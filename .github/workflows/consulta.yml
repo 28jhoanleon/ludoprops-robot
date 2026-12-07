@@ -9,6 +9,10 @@ on:
       hasta:
         description: "Fecha AAAA-MM-DD: no cuenta partidos desde ese día"
         required: false
+      dia_atras:
+        description: "Leer también la tabla de hace N jornadas (0 = no)"
+        required: false
+        default: "0"
 
 permissions:
   contents: read
@@ -34,3 +38,4 @@ jobs:
         env:
           PEDIDO: ${{ inputs.pedido }}
           HASTA: ${{ inputs.hasta }}
+          DIA_ATRAS: ${{ inputs.dia_atras }}

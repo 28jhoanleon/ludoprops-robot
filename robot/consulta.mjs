@@ -1,6 +1,7 @@
 // Consulta puntual: historial de jugadores en LudoProps para revisar apuestas pasadas.
 // PEDIDO: [["Kevin Durant","pts",14.5], ...]   HASTA: "2026-12-06" (no cuenta partidos desde esa fecha)
-import { navegador, URL_LP } from "./lib.mjs";
+import { navegador, URL_LP, LP } from "./lib.mjs";
+import { extraer } from "./extract.mjs";
 
 const pedido = JSON.parse(process.env.PEDIDO || "[]");
 const HASTA = process.env.HASTA || "";
@@ -15,10 +16,12 @@ try {
     try {
       if (!ids[nombre]) {
         await page.fill("#buscar", "");
-        await page.type("#buscar", nombre.split(" ").slice(-1)[0], { delay: 40 });
+        await page.type("#buscar", nombre.replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i, ""), { delay: 40 });
         await page.waitForSelector("#sugerencias:not([hidden]) li", { timeout: 10000 });
         const opc = await page.$$eval("#sugerencias li", ls => ls.map(l => ({ t: l.textContent.trim(), h: (l.querySelector("a") || l).getAttribute("href") || l.getAttribute("data-j") || l.getAttribute("data-id") || "", html: l.outerHTML.slice(0, 300) })));
-        const o = opc.find(x => norm(x.t).includes(norm(nombre))) || opc.find(x => norm(x.t).includes(norm(nombre).split(" ").slice(-1)[0])) || opc[0];
+        const nn = norm(nombre.replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i, ""));
+        const o = opc.find(x => norm(x.t).startsWith(nn)) || opc.find(x => norm(x.t).includes(nn)) || opc[0];
+        if (!o || !norm(o.t).includes(nn.split(" ").slice(-1)[0])) { console.log("RES " + JSON.stringify({ jugador: nombre, error: "no lo encontré", opciones: opc.map(x => x.t).slice(0, 5) })); continue; }
         let id = (String(o.h).match(/j=(\d+)/) || String(o.html).match(/(\d{5,8})/) || [])[1];
         if (!id) { await page.click("#sugerencias li"); await page.waitForTimeout(2500); id = (await page.evaluate(() => location.hash)).match(/j=(\d+)/)?.[1]; }
         ids[nombre] = id;
@@ -40,5 +43,22 @@ try {
       const minAntes = M.filter(x => !HASTA || x.f < HASTA).slice(-10);
       console.log("RES " + JSON.stringify({ jugador: r.nombre || nombre, prop, linea, ult5: pct(ult(5)), ult10: pct(ult(10)), ult20: pct(ult(20)), n: antes.length, todo: pct(antes), min10: minAntes.length ? +(minAntes.reduce((a, b) => a + b.v, 0) / minAntes.length).toFixed(1) : null, valores10: ult(10).map(x => x.v), ese_dia: dia ? dia.v : null, defensa: r.defensa }));
     } catch (e) { console.log("RES " + JSON.stringify({ jugador: nombre, prop, linea, error: e.message.slice(0, 120) })); }
+  }
+
+  // Tabla de un día pasado (sirve para 1º cuarto, que la ficha no tiene)
+  const atras = +(process.env.DIA_ATRAS || 0);
+  if (atras > 0) {
+    await page.evaluate(() => { location.hash = ""; });
+    await page.goto(URL_LP, { waitUntil: "domcontentloaded", timeout: 90000 });
+    await page.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 90000 });
+    for (let i = 0; i < atras; i++) { await page.click("#dia-ant"); await page.waitForTimeout(2500); }
+    const b1 = await page.$('#mercados button[data-m="todos"]'); if (b1) { await b1.click(); await page.waitForTimeout(1500); }
+    const b2 = await page.$('#tablero-n button[data-n="20"]'); if (b2) { await b2.click(); await page.waitForTimeout(1500); }
+    const res = await page.evaluate(extraer, { FICHAS: 0, LIMITE: 300000, MAXLINEAS: 4000 });
+    console.log("DIA " + res.titulo + " · " + res.r.length + " líneas");
+    const quiero = pedido.map(x => norm(x[0].replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i, "")));
+    const R2 = LP.expandir(res.r), A = LP.clasificar(R2, "todas");
+    R2.forEach((p, i) => { if (quiero.some(q => norm(p.n).startsWith(q))) { const a = A[i];
+      console.log("TAB " + JSON.stringify({ n: p.n, pk: p.pk, l: p.l, alt: p.alt || 0, u: p.u, t: p.t, tn: p.tn, mod: p.mod, cr: p.cr, dvp: p.dvp, mn: p.mn, cb: p.cb, c3: p.c3, k: a.k, top: a.top, cons: a.cons, no: a.no })); } });
   }
 } finally { await browser.close(); }
