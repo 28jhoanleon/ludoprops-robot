@@ -58,12 +58,13 @@ export function guardarConfig(id) {
 
 export async function avisar(titulo, cuerpo, tag) {
   const sub = process.env.PUSH_SUB, pub = VAPID_PUB, priv = process.env.VAPID_PRIVATE;
-  if (!sub || !pub || !priv) { console.log("(sin avisos configurados)", titulo, "|", cuerpo); return; }
+  if (!sub || !pub || !priv) { console.log("(sin avisos configurados)", titulo, "|", cuerpo); return false; }
   webpush.setVapidDetails("mailto:robot@ludoprops-robot.local", pub, priv);
   try {
     await webpush.sendNotification(JSON.parse(sub), JSON.stringify({ titulo, cuerpo, tag: tag || titulo }), { TTL: 3600 });
     console.log("Aviso enviado:", titulo);
-  } catch (e) { console.log("No se pudo avisar:", e.statusCode || e.message); }
+    return true;
+  } catch (e) { console.log("No se pudo avisar:", e.statusCode || e.message); return false; }
 }
 
 export async function navegador() {

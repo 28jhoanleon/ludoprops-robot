@@ -19,9 +19,9 @@ const filas = data.r.map((p, i) => ({ p, a: AN[i] })).filter(x => LP.isCasa(x.p,
 const ok = filas.filter(x => x.a.k === "ok").sort((x, y) => y.a.cons - x.a.cons);
 
 // 1) Resumen del día (a partir de las 10)
-if (data.fecha === fecha && h >= 10 && state.resumen !== fecha) {
-  await avisar(`🏀 Jugables de hoy: ${ok.length}`, ok.slice(0, 4).map(x => linea(x.p)).join(" · ") || "Ninguna sólida hoy. No apostar también es una decisión.", "resumen");
-  state.resumen = fecha; cambio = true;
+if (data.fecha === fecha && h >= 10 && h < 22 && state.resumenOk !== fecha) {
+  const enviado = await avisar(`🏀 Jugables de hoy: ${ok.length}`, ok.slice(0, 4).map(x => linea(x.p)).join(" · ") || "Ninguna sólida hoy. No apostar también es una decisión.", "resumen");
+  if (enviado) { state.resumenOk = fecha; cambio = true; }
 }
 
 // 2) 30 minutos antes de cada partido
