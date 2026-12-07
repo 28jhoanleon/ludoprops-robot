@@ -52,7 +52,8 @@ h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}.marca .sub{ma
 </header>
 <section class="glass hero">
  <div class="kpis" id="kpis"></div>
- <div class="estado"><div class="sub" id="est">Cargando datos del robot…</div><button class="btn s" id="refr">↻ Actualizar</button></div>
+ <div class="estado"><div class="sub" id="est">Cargando datos del robot…</div><div><button class="btn s" id="refr">↻ Actualizar</button><button class="btn s" id="robotBtn">🤖 Pedir datos nuevos</button></div></div>
+ <div id="robotBox"></div>
 </section>
 
 <style>
@@ -237,7 +238,21 @@ const fe=$("fe").value,F=j.f||{},out=[];const pt=ls("pt",{});(j.g||[]).forEach(g
 MAN=out;lsw("pp",MAN);render();m.textContent=out.length+" líneas importadas."}
 /* ---- Eventos ---- */
 const d0=new Date();$("fe").value=d0.getFullYear()+"-"+("0"+(d0.getMonth()+1)).slice(-2)+"-"+("0"+d0.getDate()).slice(-2);
-$("refr").onclick=cargar;
+$("refr").onclick=async()=>{const t=REM&&REM.ts;await cargar();const m=$("robotBox");m.innerHTML='<div class="sub">'+(REM&&REM.ts&&REM.ts!==t?"✅ Llegaron datos nuevos.":"Ya tenés lo último del robot ("+(REM&&REM.ts?hace(REM.ts):"sin datos")+"). Próxima lectura automática: "+proxRobot()+". Si querés datos ya, tocá 🤖 Pedir datos nuevos.")+'</div>'};
+function proxRobot(){const n=new Date();for(const h of [10,12,14,16,18,20,22]){const d=new Date(n);d.setHours(h,7,0,0);if(d>n)return("0"+h).slice(-2)+":07"}return"mañana 10:07"}
+async function pedirRobot(){const box=$("robotBox"),tok=ls("ghTok","");
+if(!tok){box.innerHTML='<div class="sub">Pegá el token del reloj (el mismo que usaste en cron-job.org, empieza con <b>github_pat_</b>). Queda guardado solo en este celular.</div><input type="password" id="tokIn" placeholder="github_pat_…" autocomplete="off"><button class="btn s" id="tokOk">Guardar y pedir</button>';
+$("tokOk").onclick=()=>{const v=$("tokIn").value.trim();if(!/^(github_pat_|ghp_)/.test(v)){box.querySelector(".sub").textContent="Eso no parece un token de GitHub (empieza con github_pat_).";return}lsw("ghTok",v);pedirRobot()};return}
+const ult=ls("robotPedido",0);if(Date.now()-ult<5*60000){box.innerHTML='<div class="sub">🤖 Ya lo pediste hace menos de 5 minutos: el robot está trabajando.</div>';return}
+box.innerHTML='<div class="sub">🤖 Pidiendo al robot…</div>';
+try{const r=await fetch("https://api.github.com/repos/"+(CFG.user||"28jhoanleon")+"/ludoprops-robot/actions/workflows/lineas.yml/dispatches",{method:"POST",headers:{Authorization:"Bearer "+tok,Accept:"application/vnd.github+json"},body:JSON.stringify({ref:"main"})});
+if(r.status==401||r.status==403||r.status==404){lsw("ghTok","");box.innerHTML='<div class="al">GitHub rechazó el token (no existe, venció o le falta el permiso Actions: Read and write). Tocá 🤖 de nuevo y pegalo otra vez.</div>';return}
+if(!r.ok)throw new Error("error "+r.status);
+lsw("robotPedido",Date.now());const t0=REM&&REM.ts||0,ini=Date.now();
+box.innerHTML='<div class="sub">🤖 El robot está leyendo LudoProps: tarda unos 4 minutos. Podés seguir usando la app, se actualiza sola.</div>';
+const tick=setInterval(async()=>{await cargar();if(REM&&REM.ts>t0){clearInterval(tick);box.innerHTML='<div class="sub">✅ Datos nuevos de LudoProps ('+hace(REM.ts)+').</div>'}else if(Date.now()-ini>10*60000){clearInterval(tick);box.innerHTML='<div class="sub">El robot tardó más de lo normal. Probá ↻ Actualizar en unos minutos.</div>'}},30000)}
+catch(e){box.innerHTML='<div class="al">No pude pedirle al robot: '+esc(e.message)+'</div>'}}
+$("robotBtn").onclick=pedirRobot;
 $("impb").onclick=()=>{imp($("imp").value);$("imp").value=""};
 $("imp").addEventListener("input",function(){const v=this.value.trim();if((v.charAt(0)=="{"&&v.charAt(v.length-1)=="}")||v.indexOf("ERROR")==0){imp(v);this.value=""}});
 $("impc").onclick=()=>{MAN=[];lsw("pp",[]);render();$("impmsg").textContent="Listo."};
