@@ -12,7 +12,7 @@ const fechaISO = t => { const m = String(t).match(/(\d{1,2})\/(\d{1,2})\/(\d{2})
 try {
   await page.goto(URL_LP, { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForSelector("#buscar", { timeout: 60000 });
-  for (const [nombre, prop, linea] of pedido) {
+  for (const [nombre, prop, linea] of (process.env.SOLO_TABLA ? [] : pedido)) {
     try {
       if (!ids[nombre]) {
         await page.fill("#buscar", "");
@@ -59,6 +59,6 @@ try {
     const quiero = pedido.map(x => norm(x[0].replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i, "")));
     const R2 = LP.expandir(res.r), A = LP.clasificar(R2, "todas");
     R2.forEach((p, i) => { if (quiero.some(q => norm(p.n).startsWith(q))) { const a = A[i];
-      console.log("TAB " + JSON.stringify({ n: p.n, pk: p.pk, l: p.l, alt: p.alt || 0, u: p.u, t: p.t, tn: p.tn, mod: p.mod, cr: p.cr, dvp: p.dvp, mn: p.mn, cb: p.cb, c3: p.c3, k: a.k, top: a.top, cons: a.cons, no: a.no })); } });
+      console.log("TAB " + JSON.stringify({ n: p.n, m: p.m, pk: p.pk, l: p.l, alt: p.alt || 0, u: p.u, t: p.t, tn: p.tn, mod: p.mod, cr: p.cr, dvp: p.dvp, mn: p.mn, cb: p.cb, c3: p.c3, k: a.k, top: a.top, cons: a.cons, no: a.no })); } });
   }
 } finally { await browser.close(); }

@@ -13,6 +13,10 @@ on:
         description: "Leer también la tabla de hace N jornadas (0 = no)"
         required: false
         default: "0"
+      solo_tabla:
+        description: "1 = solo la tabla del día, sin fichas"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -39,3 +43,4 @@ jobs:
           PEDIDO: ${{ inputs.pedido }}
           HASTA: ${{ inputs.hasta }}
           DIA_ATRAS: ${{ inputs.dia_atras }}
+          SOLO_TABLA: ${{ inputs.solo_tabla }}
