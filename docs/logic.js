@@ -24,9 +24,17 @@ function isCasa(p,cs,casa){const pk=pkOf(p);casa=casa||"bet365";if(CASAS[casa])r
 const LAD={pts:[5,10,15,20,25,30,35,40,45,50],reb:[1,2,3,4,5,6,7,8,9,10,12,15],ast:[1,2,3,4,5,6,7,8,9,10,12,15],fg3m:[1,2,3,4,5,6,7],stl:[1,2,3,4],blk:[1,2,3,4,5],pra:[10,15,20,25,30,35,40,45,50,55,60],pr:[10,15,20,25,30,35,40,45,50],pa:[10,15,20,25,30,35,40,45,50],ra:[5,7,10,12,15,17,20,25]};
 function b365(p){const pk=pkOf(p),N=Math.round(p.l+.5),L=LAD[pk];return{N,exact:!L||L.indexOf(N)>=0}}
 /* Suma como jugada propia la línea alternativa de LudoProps (la redonda de abajo, con cuota de bet365) */
+/* % de partidos por encima de una línea, con los últimos N valores */
+function pctV(v,l,n){const a=(v||[]).slice(-(n||20));return a.length?Math.round(100*a.filter(x=>x>l).length/a.length):0}
+/* Escalones cercanos a la línea con su % (sirven para cualquier casa: 3+, más de 2,5, etc.) */
+function escalones(p){if(!p.v||!p.v.length)return[];const N=Math.round(p.l+.5),big=N>=15;
+const set=big?[N-10,N-5,N-3,N,N+3,N+5,N+10]:[N-2,N-1,N,N+1,N+2,N+3];
+return[...new Set(set.filter(x=>x>=1))].map(x=>({N:x,u10:pctV(p.v,x-.5,10),u20:pctV(p.v,x-.5,20)}))}
+/* Techo realista: el escalón más alto que alcanzó en al menos 30% de los últimos 20 */
+function techo(p){if(!p.v||p.v.length<8)return null;const s=[...p.v.slice(-20)].sort((a,b)=>b-a),k=Math.max(1,Math.ceil(s.length*.3));return s[k-1]}
 function expandir(rows){const out=[],ya={};(rows||[]).forEach(p=>{ya[[p.n,pkOf(p),p.l].join("|")]=1});
 (rows||[]).forEach(p=>{out.push(p);if(p.al>0&&p.al<p.l){const k=[p.n,pkOf(p),p.al].join("|");if(ya[k])return;ya[k]=1;
-out.push(Object.assign({},p,{l:p.al,u:p.au||p.u,mod:p.amod||0,c3:p.a3||0,cb:0,alt:1,al:0,dt:p.dt,lt:p.lt}))}});return out}
+out.push(Object.assign({},p,{l:p.al,u:(p.v&&p.v.length?pctV(p.v,p.al,20):0)||p.au||p.u,mod:p.amod||0,c3:p.a3||0,cb:0,alt:1,al:0,dt:p.dt,lt:p.lt}))}});return out}
 const MAIN={pts:1,reb:1,ast:1,fg3m:1,pa:1,pr:1,pra:1,ra:1};
 /* Probabilidad estimada: promedio de últimos, temporada y modelo de LudoProps */
 const prob=p=>((p.u||0)+(p.t||0)+((p.mod||p.u)||0))/300;
@@ -87,5 +95,5 @@ function liveEstado(p,s){if(!s||s.v==null)return{e:"⚪",t:"sin datos"};const fi
 const proj=s.min>0?s.v/s.min*Math.max(exp,s.min):null;
 if(s.v>p.l)return{e:"✅",t:"cumplida ("+s.v+")",proj};if(fin)return{e:"❌",t:"no llegó ("+s.v+")",proj};
 const mg=Math.max(.5,p.l*.1),e=proj==null?"🟡":proj>=p.l+mg?"🟢":proj>p.l-mg?"🟡":"🔴";return{e,t:s.v+" de "+p.l+"+ · "+(s.min?Math.round(s.min)+" min":"sin minutos")+(s.pf>=4?" · ⚠ "+s.pf+" faltas":"")+(proj!=null?" · proyecta "+proj.toFixed(1):""),proj}}
-G.LP={TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);
