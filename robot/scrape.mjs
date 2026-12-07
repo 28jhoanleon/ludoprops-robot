@@ -25,7 +25,7 @@ try {
 
   const { fecha } = LP.artParts();
   const cs = LP.casaSet(res.r);
-  let r = res.r.filter(p => LP.isCasa(p, cs));
+  let r = res.r.filter(p => LP.isCasa(p, cs, "todas"));
   const data = { ...res, r, fecha, ts: Date.now() };
   let txt = JSON.stringify(data);
   // Si queda muy pesado, saca las líneas con peor acierto (no sirven para apostar igual)
@@ -35,7 +35,7 @@ try {
     txt = JSON.stringify(data);
   }
   await escribir(id, { "data.json": data });
-  const ok = LP.clasificar(data.r).filter(a => a.k === "ok").length;
+  const R = LP.expandir(data.r), cs2 = LP.casaSet(R), ok = LP.clasificar(R, "bet365").filter((a, i) => a.k === "ok" && LP.isCasa(R[i], cs2, "bet365")).length;
   console.log(`Listo ${fecha}: ${res.r.length} líneas leídas, ${data.r.length} guardadas, ${Object.keys(data.f).length} fichas, ${data.g.length} partidos, ${ok} jugables. Tamaño ${Math.round(txt.length / 1024)} KB`);
 } finally {
   await browser.close();

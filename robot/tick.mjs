@@ -11,11 +11,11 @@ const state = (await leer(id, "state.json")) || {};
 const now = new Date();
 const { fecha, h } = LP.artParts(now);
 let cambio = false;
-const linea = p => `${p.n} +${p.l} ${LP.mName(p)}`;
+const linea = p => `${p.n} ${Math.round(p.l + .5)}+ ${LP.mName(p)}`;
 
 const games = (data.g || []).map(g => ({ a: g[0], b: g[1], hora: g[2], id: g[3], st: LP.startOf(data.fecha, g[2]) }));
-const cs = LP.casaSet(data.r), AN = LP.clasificar(data.r);
-const filas = data.r.map((p, i) => ({ p, a: AN[i] })).filter(x => LP.isCasa(x.p, cs));
+const CASA = process.env.CASA || "bet365", R = LP.expandir(data.r), cs = LP.casaSet(R), AN = LP.clasificar(R, CASA);
+const filas = R.map((p, i) => ({ p, a: AN[i] })).filter(x => LP.isCasa(x.p, cs, CASA));
 const ok = filas.filter(x => x.a.k === "ok").sort((x, y) => y.a.cons - x.a.cons);
 
 // 1) Resumen del día (a partir de las 10)

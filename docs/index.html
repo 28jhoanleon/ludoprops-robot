@@ -112,8 +112,8 @@ h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}.marca .sub{ma
 <div class="sub" id="impmsg"></div></details>
 <details class="glass card"><summary>Cómo leer</summary>
 <p class="sub"><b>Consistencia</b> (0 a 100, la barra): firmeza de la jugada con Últimos %, Temp. %, Modelo, Cruce, minutos y vs rival; resta B2B, rotación y lesión. <b>Techo</b>: potencial de pico. <b>DvP</b>: puesto de la defensa rival (1º = la que más permite).</p>
-<p class="sub"><b>Betano</b> (naranja) o <b>bet365</b> (verde): la casa publicó esa línea con esa cuota. Sin eso, la línea es de LudoProps (promedio + 0,5) y tu casa puede tener otra.</p>
-<p class="sub">Ocultos (las casas no los ofrecen): rebotes ofensivos y defensivos, asistencias y rebotes potenciales, tiros libres intentados.</p>
+<p class="sub"><b>Casa</b>: elegí dónde apostás y solo ves sus mercados. bet365 usa escalones "N o más": "Más de 2,5" es <b>3+</b>. Si bet365 no tiene ese escalón (por ejemplo 13+ puntos), mirá la <b>alternativa</b>: la línea redonda de abajo que calcula LudoProps, con su cuota de bet365 cuando la hay.</p>
+<p class="sub">Mercados de jugador: <b>bet365</b> puntos, rebotes, asistencias, triples, robos, bloqueos, combinados y 1º cuarto. <b>Stake</b> suma triples intentados, pérdidas y faltas. <b>Betano</b> muestra además lo que publicó con cuota.</p>
 <p class="sub">✅ Jugable: Consist. 70+, máximo 1 alerta, titular con 20+ min. 🟡 Dudosa: Consist. 55+ y hasta 2 alertas. 🔥 Riesgosa: Techo 45+. ❌ Evitar: el resto. En vivo: ✅ cumplida · 🟢 va bien · 🟡 justa · 🔴 complicada. Es un filtro, no una garantía.</p></details>
 <div class="glass sum" id="sum"></div>
 </div>
@@ -121,7 +121,7 @@ h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}.marca .sub{ma
 <script src="logic.js"></script>
 <script>
 {
-const {TM,COL,GRP,pkOf,mName,mGrp,casaSet,isCasa,clasificar,startOf,liveFind,liveEstado}=window.LP;
+const {TM,COL,GRP,CASA_N,b365,expandir,pkOf,mName,mGrp,casaSet,isCasa,clasificar,startOf,liveFind,liveEstado}=window.LP;
 const CFG=window.LP_CONFIG||{};
 const ORD={ok:0,dud:1,up:2,no:3},VE={ok:"✅",dud:"🟡",up:"🔥",no:"❌"},VC={ok:"var(--g)",dud:"var(--o)",up:"var(--acc)",no:"var(--r)"},VN={ok:"Jugables",dud:"Dudosas",up:"Riesgosas",no:"Evitar"};
 const TID={};Object.keys(TM).forEach(k=>TID[TM[k]]=k);
@@ -130,18 +130,18 @@ const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse
 const lsw=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const rk=p=>[p.n,pkOf(p),p.l].join("|");
-let REM=ls("remoto",null),LIVE=ls("vivo",null),MAN=ls("pp",[]),MINE=ls("mias",{}),sel=ls("sel",{}),op={},flt="",mf="",gr="g",vf={ok:1,dud:1,up:1,no:0},rare=0,lim=60,sumOpen=false,AI=null,busy=0,CS={},data=[],AN=[],TT={},GS=[];
+let CASA=ls("casa","bet365"),REM=ls("remoto",null),LIVE=ls("vivo",null),MAN=ls("pp",[]),MINE=ls("mias",{}),sel=ls("sel",{}),op={},flt="",mf="",gr="g",vf={ok:1,dud:1,up:1,no:0},rare=0,lim=60,sumOpen=false,AI=null,busy=0,CS={},data=[],AN=[],TT={},GS=[];
 /* ---- Tema ---- */
 function tema(t){lsw("tema",t);if(t=="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;document.querySelectorAll("#tema button").forEach(b=>b.classList.toggle("on",b.dataset.t==t))}
 tema(ls("tema","auto"));$("tema").onclick=e=>{const b=e.target.closest("button");if(b)tema(b.dataset.t)};
 /* ---- Datos ---- */
 function ficha(p,F){const f=F&&F[p.id];if(!f)return null;const o={decl:f.decl,les:f.les,ritmo:f.ritmo,desc:f.desc,minp:f.minp};if(f.pk==p.pk){o.reco=f.reco;o.lect=f.lect;o.cuotas=f.cuotas}return o}
 const key=p=>(p.fecha||"")+"|"+[p.eq||"?",p.rv||"?"].sort().join(" vs ");
-function armar(){const base=REM&&REM.r?REM.r.map(p=>Object.assign({},p,{rv:TM[p.rv]||p.rv,fecha:REM.fecha,un:REM.un,f:ficha(p,REM.f)})):[];
+function armar(){const base=REM&&REM.r?expandir(REM.r).map(p=>Object.assign({},p,{rv:TM[p.rv]||p.rv,fecha:REM.fecha,un:REM.un,f:ficha(p,REM.f)})):[];
 const usar=base.length&&(!MAN.length||(MAN[0].fecha||"")<=REM.fecha)?base:MAN;
 TT={};GS=[];if(usar===base)(REM.g||[]).forEach(g=>{const k=key({fecha:REM.fecha,eq:g[0],rv:g[1]});if(/^\d{1,2}:\d{2}$/.test(g[2]))TT[k]=("0"+g[2]).slice(-5);GS.push({k,a:g[0],b:g[1],hora:g[2],id:g[3]})});
 Object.assign(TT,ls("pt",{}));
-data=usar.map(p=>{const m=MINE[rk(p)]||{};return Object.assign(p,{c:m.c||0,ia:m.ia||null})});CS=casaSet(data);AN=clasificar(data);
+data=(usar===base?usar:expandir(usar)).map(p=>{const m=MINE[rk(p)]||{};return Object.assign(p,{c:m.c||0,ia:m.ia||null})});CS=casaSet(data);AN=clasificar(data,CASA);
 if(!GS.length){const s={};data.forEach(p=>{const k=key(p);if(!s[k]){s[k]=1;GS.push({k,a:p.eq,b:p.rv,hora:TT[k]||""})}})}}
 const logo=(t,c)=>'<span class="logo'+(c?" "+c:"")+'" style="--c:'+(COL[t]||"#888")+'"><i>'+esc(t||"?")+'</i>'+(TID[t]?'<img src="https://cdn.nba.com/logos/nba/'+TID[t]+'/global/L/logo.svg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</span>';
 const fmt=f=>{try{return new Date(f+"T12:00:00").toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"})}catch(e){return f}};
@@ -158,7 +158,7 @@ const liveActivo=()=>!!(LIVE&&LIVE.games&&LIVE.games.length&&Date.now()-LIVE.ts<
 function proximo(){const n=new Date();let best=null;GS.forEach(g=>{const st=startOf(g.k.split("|")[0],TT[g.k]);if(st&&st>n&&(!best||st<best))best=st});if(!best)return"—";const m=Math.round((best-n)/60000);return m>=60?Math.floor(m/60)+"h "+(m%60)+"m":m+"m"}
 function estado(){{const t=REM&&REM.titulo?REM.titulo:REM&&REM.fecha?fmt(REM.fecha):"Sin datos todavía";$("dia").textContent=t.charAt(0).toUpperCase()+t.slice(1)}
 if(REM&&REM.ts)$("est").textContent="Robot: líneas "+hace(REM.ts)+" · "+(REM.r||[]).length+" líneas · "+Object.keys(REM.f||{}).length+" fichas"+(LIVE&&LIVE.ts?" · en vivo "+hace(LIVE.ts):"");
-const A=AN.filter((a,i)=>isCasa(data[i],CS)),n=k=>A.filter(a=>a.k==k).length,vivos=liveActivo()?LIVE.games.length:0;
+const A=AN.filter((a,i)=>isCasa(data[i],CS,CASA)),n=k=>A.filter(a=>a.k==k).length,vivos=liveActivo()?LIVE.games.length:0;
 $("kpis").innerHTML=[["✅",n("ok"),"jugables"],["🟡",n("dud"),"dudosas"],["🏀",GS.length,"partidos"],[vivos?"🔴":"⏱",vivos||proximo(),vivos?"en vivo":"próximo"]].map(x=>'<div class="kpi"><span>'+x[0]+' '+x[2]+'</span><b>'+esc(x[1])+'</b></div>').join("")}
 /* ---- Pantalla ---- */
 const chip=(a,v,on,h)=>'<button class="chip'+(on?' on':'')+'" data-'+a+'="'+esc(v)+'">'+h+'</button>';
@@ -171,7 +171,7 @@ return'<button class="gm'+(flt==g.k?' on':'')+'" data-f="'+esc(g.k)+'"><span cla
 function fichaHtml(f){if(!f)return"";return[["📰 Declaraciones",f.decl],["📈 Proyección de LudoProps",f.reco],["⚔️ Lectura del cruce",f.lect],["⏩ Ritmo",f.ritmo],["🛌 Descanso",f.desc],["🚑 Lesiones del equipo",f.les],["💰 Cuotas de las casas",f.cuotas]].filter(x=>x[1]).map(x=>'<div class="box"><b>'+x[0]+'</b>'+esc(x[1])+'</div>').join("")+(f.minp?'<div class="sub">Minutos proyectados: '+esc(f.minp)+'</div>':"")}
 function row(x){const p=x.p,a=x.a,i=x.i,k=rk(p),lv=liveActivo()&&liveFind(p,LIVE),le=lv?liveEstado(p,lv):null;
 return'<div class="row'+(sel[k]?' sel':'')+(op[k]?' open':'')+'" data-i="'+i+'">'+logo(p.eq)+'<div class="mid"><div class="nm">'+esc(p.n)+'</div><div class="ln">Más de '+p.l+' '+esc(mName(p))+'</div>'+
-'<div>'+(p.cb?'<span class="tag bet">Betano '+p.cb+'</span>':'')+(p.c3?'<span class="tag b365">bet365 '+p.c3+'</span>':'')+(p.c?'<span class="tag">mi cuota '+p.c+'</span>':'')+(p.les?'<span class="tag" style="color:var(--r)">🚑 '+esc(p.les)+'</span>':'')+(p.f?'<span class="tag">📰 ficha</span>':'')+(p.ia?'<span class="tag">🧠</span>':'')+'</div>'+
+'<div>'+(p.alt?'<span class="tag">alternativa</span>':'')+(CASA=="bet365"||(CASA=="todas"&&window.LP.CASAS.bet365[pkOf(p)])?(()=>{const b=b365(p);return b.exact?'<span class="tag b365">bet365 '+b.N+'+'+(p.c3?' · '+p.c3:'')+'</span>':'<span class="tag">bet365 no tiene '+b.N+'+</span>'})():(p.c3?'<span class="tag b365">bet365 '+p.c3+'</span>':''))+(p.cb?'<span class="tag bet">Betano '+p.cb+'</span>':'')+(p.c?'<span class="tag">mi cuota '+p.c+'</span>':'')+(p.les?'<span class="tag" style="color:var(--r)">🚑 '+esc(p.les)+'</span>':'')+(p.f?'<span class="tag">📰 ficha</span>':'')+(p.ia?'<span class="tag">🧠</span>':'')+'</div>'+
 '<div class="sub">Últ. '+(p.un||10)+' <b>'+p.u+'%</b> · Temp '+p.t+'% ('+p.tn+') · DvP '+p.dvp+'º · Cruce '+esc(p.cr)+(p.mn?' · '+esc(p.mn):'')+'</div>'+(le?'<div class="sub"><b>'+le.e+' En vivo:</b> '+esc(le.t)+'</div>':'')+'</div>'+
 '<div class="rt"><div class="vd" style="color:'+VC[a.k]+'">'+VE[a.k]+' '+a.cons+'</div><div class="bar"><i style="width:'+Math.max(4,Math.min(100,a.cons))+'%;background:'+VC[a.k]+'"></i></div><div class="sub">Techo '+a.up+'</div></div>'+
 (op[k]?'<div class="ex"><div class="sub">'+(p.cb||p.c3?'Línea publicada por la casa.':'Línea de LudoProps: confirmá la línea en tu casa.')+(p.h2n?' · vs rival '+p.h2+'% en '+p.h2n+' · Ventaja '+(p.ven>0?'+':'')+p.ven:'')+(p.mod?' · Modelo '+p.mod+'%':'')+'</div>'+
@@ -180,10 +180,10 @@ return'<div class="row'+(sel[k]?' sel':'')+(op[k]?' open':'')+'" data-i="'+i+'">
 (p.ia?'<div class="box ia"><b>🧠 Claude: '+esc(p.ia.impacto)+' ('+(p.ia.ajuste>0?'+':'')+p.ia.ajuste+')</b>'+esc(p.ia.resumen)+'</div>':"")+
 '<div class="cq"><input data-cq="'+i+'" inputmode="decimal" placeholder="cuota" value="'+(p.c||"")+'"><span class="sub">tu cuota</span></div>'+
 '<button class="btn s" data-a="s">'+(sel[k]?'Quitar de la combinada':'➕ Sumar a la combinada')+'</button>'+(AI?'<button class="btn s ai" data-a="ia">🧠 Analizar</button>':'<button class="btn s" data-a="cp">📋 Copiar para Claude</button>')+'</div>':"")+'</div>'}
-function visible(){return data.map((p,i)=>({p,i,a:AN[i]})).filter(x=>(!flt||key(x.p)==flt)&&(!mf||mGrp(x.p)==mf)&&vf[x.a.k]&&(rare||isCasa(x.p,CS)))}
+function visible(){return data.map((p,i)=>({p,i,a:AN[i]})).filter(x=>(!flt||key(x.p)==flt)&&(!mf||mGrp(x.p)==mf)&&vf[x.a.k]&&(rare||isCasa(x.p,CS,CASA)))}
 function render(){armar();estado();gamesHtml();
-const nr=data.filter(p=>!isCasa(p,CS)).length,L=visible().sort((x,y)=>(ORD[x.a.k]-ORD[y.a.k])||((y.a.k=="up"?y.a.up:y.a.cons)-(x.a.k=="up"?x.a.up:x.a.cons)));
-let h='<div class="chips">'+GRP.map(m=>chip("m",m,mf==m,m||"Todos los mercados")).join("")+'</div>';
+const nr=data.filter(p=>!isCasa(p,CS,CASA)).length,L=visible().sort((x,y)=>(ORD[x.a.k]-ORD[y.a.k])||((y.a.k=="up"?y.a.up:y.a.cons)-(x.a.k=="up"?x.a.up:x.a.cons)));
+let h='<div class="chips"><span class="sub" style="align-self:center;margin:0 2px">Casa</span>'+Object.keys(CASA_N).map(c=>chip("casa",c,CASA==c,CASA_N[c])).join("")+'</div><div class="chips">'+GRP.map(m=>chip("m",m,mf==m,m||"Todos los mercados")).join("")+'</div>';
 h+='<div class="chips">'+Object.keys(VE).map(v=>chip("v",v,vf[v],VE[v]+" "+VN[v])).join("")+chip("gr","g",gr=="g","Por partido")+chip("gr","m",gr=="m","Por mercado")+(nr?chip("rare","1",rare,"Mercados raros ("+nr+")"):"")+'</div>';
 const pend=L.filter(x=>(x.a.k=="ok"||x.a.k=="dud")&&!x.p.ia&&(x.p.dt||x.p.f)).length;
 if(AI&&pend)h+='<button class="btn ai" id="iaAll" '+(busy?'disabled':'')+'>🧠 Analizar las mejores con declaración o ficha ('+Math.min(pend,12)+')</button>';
@@ -239,7 +239,7 @@ $("games").onclick=e=>{const b=e.target.closest("button");if(!b)return;flt=b.dat
 $("fl").onclick=e=>{const b=e.target.closest("button");if(!b)return;
 if(b.id=="iaAll"){analizar(visible().filter(x=>(x.a.k=="ok"||x.a.k=="dud")&&!x.p.ia&&(x.p.dt||x.p.f)).sort((x,y)=>y.a.cons-x.a.cons).slice(0,12).map(x=>x.i));return}
 if(b.id=="cpData"){const F={};const r=data.map(p=>{const o=Object.assign({},p);delete o.f;delete o.ia;delete o.c;o.rv=TID[p.rv]||p.rv;if(p.f&&p.id)F[p.id]=Object.assign({pk:p.pk},p.f);return o});copiar(JSON.stringify({v:2,un:data[0]&&data[0].un||10,g:(REM&&REM.g)||[],r,f:F}),b);return}
-const d=b.dataset;if("m" in d)mf=d.m;else if("v" in d)vf[d.v]=vf[d.v]?0:1;else if("gr" in d)gr=d.gr;else if("rare" in d)rare=rare?0:1;lim=60;render()};
+const d=b.dataset;if("casa" in d){CASA=d.casa;lsw("casa",CASA)}else if("m" in d)mf=d.m;else if("v" in d)vf[d.v]=vf[d.v]?0:1;else if("gr" in d)gr=d.gr;else if("rare" in d)rare=rare?0:1;lim=60;render()};
 $("lst").onclick=e=>{if(e.target.closest("input"))return;if(e.target.id=="mas"){lim+=60;render();return}
 const b=e.target.closest("button"),r=e.target.closest(".row");if(!r)return;const i=+r.dataset.i,p=data[i];if(!p)return;const k=rk(p);
 if(b&&b.dataset.a){const a=b.dataset.a;if(a=="s"){sel[k]=sel[k]?0:1;lsw("sel",sel);render()}else if(a=="ia"){setMine(p,{ia:null});analizar([i])}else if(a=="cp")copiar(P_UNA+linea(p,i),b);return}

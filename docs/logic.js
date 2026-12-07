@@ -15,11 +15,22 @@ if(/triples/.test(m))return/intent/.test(m)?"fg3a":"fg3m";if(/asist/.test(m))ret
 const mName=p=>(MK[pkOf(p)]||[p.m])[0];
 const mGrp=p=>(MK[pkOf(p)]||[0,"Defensa y otros"])[1];
 function casaSet(rows){const s={};(rows||[]).forEach(p=>{if(p.cb||p.c3)s[pkOf(p)]=1});return s}
-const isCasa=(p,cs)=>!RARE[pkOf(p)]||!!(cs&&cs[pkOf(p)]);
+/* Mercados de jugador que ofrece cada casa (bet365 visto en su app: logros N+) */
+const CASAS={bet365:{pts:1,reb:1,ast:1,fg3m:1,stl:1,blk:1,pra:1,pr:1,pa:1,ra:1,"1q_pts":1,"1q_reb":1,"1q_ast":1},
+stake:{pts:1,reb:1,ast:1,fg3m:1,fg3a:1,stl:1,blk:1,tov:1,pf:1,pra:1,pr:1,pa:1,ra:1,"1q_pts":1,"1q_reb":1,"1q_ast":1}};
+const CASA_N={bet365:"bet365",stake:"Stake",betano:"Betano",todas:"Todas"};
+function isCasa(p,cs,casa){const pk=pkOf(p);casa=casa||"bet365";if(CASAS[casa])return!!CASAS[casa][pk];if(casa=="betano")return!!p.cb||!!(cs&&cs[pk])||!!CASAS.bet365[pk];return!RARE[pk]||!!(cs&&cs[pk])}
+/* Escalones de bet365 ("N o más"). En 1º cuarto no los conozco: se acepta cualquier número. */
+const LAD={pts:[5,10,15,20,25,30,35,40,45,50],reb:[1,2,3,4,5,6,7,8,9,10,12,15],ast:[1,2,3,4,5,6,7,8,9,10,12,15],fg3m:[1,2,3,4,5,6,7],stl:[1,2,3,4],blk:[1,2,3,4,5],pra:[10,15,20,25,30,35,40,45,50,55,60],pr:[10,15,20,25,30,35,40,45,50],pa:[10,15,20,25,30,35,40,45,50],ra:[5,7,10,12,15,17,20,25]};
+function b365(p){const pk=pkOf(p),N=Math.round(p.l+.5),L=LAD[pk];return{N,exact:!L||L.indexOf(N)>=0}}
+/* Suma como jugada propia la línea alternativa de LudoProps (la redonda de abajo, con cuota de bet365) */
+function expandir(rows){const out=[],ya={};(rows||[]).forEach(p=>{ya[[p.n,pkOf(p),p.l].join("|")]=1});
+(rows||[]).forEach(p=>{out.push(p);if(p.al>0&&p.al<p.l){const k=[p.n,pkOf(p),p.al].join("|");if(ya[k])return;ya[k]=1;
+out.push(Object.assign({},p,{l:p.al,u:p.au||p.u,mod:p.amod||0,c3:p.a3||0,cb:0,alt:1,al:0,dt:p.dt,lt:p.lt}))}});return out}
 const MAIN={pts:1,reb:1,ast:1,fg3m:1,pa:1,pr:1,pra:1,ra:1};
 /* Probabilidad estimada: promedio de últimos, temporada y modelo de LudoProps */
 const prob=p=>((p.u||0)+(p.t||0)+((p.mod||p.u)||0))/300;
-function an(p){const al=[],pro=[],cr=CR[p.cr]||0,tw=p.tn>=8?.25:.1,mod=p.mod||p.u,ia=p.ia,pk=pkOf(p);
+function an(p,casa){casa=casa||"bet365";const al=[],pro=[],cr=CR[p.cr]||0,tw=p.tn>=8?.25:.1,mod=p.mod||p.u,ia=p.ia,pk=pkOf(p);
 let cons=(p.u*.4+p.t*tw+mod*.25+cr*1.5)/(.4+tw+.25)+cr-(p.b2b?6:0)-(p.rot?6:0)-(p.les?8:0)+(p.h2n>=5?(p.h2-50)*.08:0);
 if(ia)cons+=Math.max(-15,Math.min(15,ia.ajuste||0));
 const up=Math.round((p.b3||0)*14+(p.c>=3?25:p.c>=2?12:0)+(p.dvp&&p.dvp<=10?15:0)+(cr>=7?8:0));
@@ -39,7 +50,9 @@ if(p.mod&&p.mod<55)no.push("modelo "+p.mod+"% (pide 55%)");
 if(cr<3)no.push("cruce "+p.cr);
 if(!st||mi<24)no.push("minutos o rol inciertos");
 if(p.les)no.push("lesión");
-if(MAIN[pk]){if(p.l<1.5&&pk!="fg3m")no.push("línea muy baja ("+p.l+")")}else if(!(p.cb||p.c3)||p.l<1.5)no.push("mercado secundario sin línea de casa");
+if(p.l<1&&!q&&(p.u<80||p.t<70))no.push("línea 0,5 sin cuota: pide 80% últimos y 70% temporada");
+if(casa=="bet365"){const b=b365(p);if(!b.exact)no.push("bet365 no ofrece "+b.N+"+ (mirá la alternativa)")}
+if(casa=="betano"&&!p.cb&&!MAIN[pk])no.push("Betano no publicó esta línea");
 if(ev!=null&&ev<0)no.push("la cuota "+q+" no paga lo que vale ("+Math.round(pr*100)+"% estimado)");
 if(ia&&ia.impacto=="desfavorable")no.push("Claude ve el contexto en contra");
 if(ev!=null&&ev>=0.05)pro.push("cuota con valor (+"+Math.round(ev*100)+"%)");
@@ -47,7 +60,7 @@ if(!pro.length)pro.push("sin señales fuertes");
 const k=!no.length&&al.length<=1?"ok":cons>=55&&al.length<=2?"dud":up>=45?"up":"no";
 return{cons,up,al,pro,no,k,pr,ev}}
 /* Clasifica todo el día: una sola ✅ por jugador (la mejor); las demás bajan a 🟡 */
-function clasificar(rows){const A=rows.map(an),best={};
+function clasificar(rows,casa){const A=rows.map(p=>an(p,casa)),best={};
 rows.forEach((p,i)=>{if(A[i].k!="ok")return;const j=p.id||p.n,b=best[j];if(b==null||A[i].cons>A[b].cons)best[j]=i});
 rows.forEach((p,i)=>{if(A[i].k=="ok"&&best[p.id||p.n]!==i){A[i].k="dud";A[i].no=["ya hay una ✅ mejor de este jugador (se mueven juntas)"]}});return A}
 /* Hora de Argentina */
@@ -72,5 +85,5 @@ function liveEstado(p,s){if(!s||s.v==null)return{e:"⚪",t:"sin datos"};const fi
 const proj=s.min>0?s.v/s.min*Math.max(exp,s.min):null;
 if(s.v>p.l)return{e:"✅",t:"cumplida ("+s.v+")",proj};if(fin)return{e:"❌",t:"no llegó ("+s.v+")",proj};
 const mg=Math.max(.5,p.l*.1),e=proj==null?"🟡":proj>=p.l+mg?"🟢":proj>p.l-mg?"🟡":"🔴";return{e,t:s.v+" de "+p.l+"+ · "+(s.min?Math.round(s.min)+" min":"sin minutos")+(s.pf>=4?" · ⚠ "+s.pf+" faltas":"")+(proj!=null?" · proyecta "+proj.toFixed(1):""),proj}}
-G.LP={TM,COL,MK,RARE,GRP,CR,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

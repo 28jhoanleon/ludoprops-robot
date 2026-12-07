@@ -17,13 +17,15 @@ const td=w.querySelectorAll("td");if(td.length<9)return null;
 const a=td[0].querySelector("a.tb-jugador"),nm=td[0].querySelector(".tb-nombre b"),ln=td[0].querySelector(".tb-linea");if(!a||!nm||!ln)return null;
 const href=a.getAttribute("href")||"",hp=new URLSearchParams(href.replace(/^#/,""));
 const c0=td[0].cloneNode(true);c0.querySelectorAll(".tb-alt").forEach(x=>x.remove());const t0=c0.textContent;
+const ta=td[0].querySelector(".tb-alt"),tat=ta?ta.textContent:"",ap=ta?new URLSearchParams((ta.getAttribute("data-alt")||"").replace(/^#/,"")):null;
+const am=tat.match(/modelo\s*(\d+)/),a3=tat.match(/bet365\s*([\d,.]+)/),aB=ta&&ta.querySelector("b.alto,b.bajo,b.medio");const au=aB?num(aB.textContent):(tat.match(/(\d+)%/)||[])[1];
 const cb=t0.match(/Betano\s*([\d,.]+)/),c3=t0.match(/bet365\s*([\d,.]+)/);
 const lt=[...ln.childNodes].filter(x=>x.nodeType==3).map(x=>x.textContent).join(" ").replace(/\s+/g," ").trim();
 const dt=td[0].querySelector(".tb-nombre .detalle"),ep=dt?dt.textContent.split(","):[""];
 const im=td[7].querySelector("img"),mi=im&&(im.getAttribute("src")||"").match(/nba\/(\d{10})\//);
 const ls=td[0].querySelector(".lesion"),md=ln.querySelector(".detalle"),d4=td[4].querySelector(".detalle"),d5=td[5].querySelector(".detalle"),cu=td[7].querySelector("b"),dc=ln.querySelector(".tag-decl"),tg=w.querySelector(".tag-b2b");
 const mn=md?md.textContent.replace(/^[\s·]+/,"").trim():"";
-return{href,n:nm.textContent.trim(),eq:ep[0].trim(),pos:(ep[1]||"").trim(),rv:mi?mi[1]:"",id:hp.get("j")||"",pk:hp.get("prop")||"",m:lt.replace(/^Más de\s*[\d,.]+\s*/i,"").trim(),l:num(hp.get("linea"))||num(lt),cb:cb?num(cb[1]):0,c3:c3?num(c3[1]):0,mod:num(td[2].textContent),u:num(td[3].textContent),t:num(td[4].textContent),tn:d4?num(d4.textContent):0,h2:num(td[5].textContent),h2n:d5?num(d5.textContent):0,dvp:num(td[6].textContent),cr:cu?cu.textContent.trim():"C",ven:num(td[8].textContent),b3:[...td[1].querySelectorAll("rect")].slice(-3).filter(x=>x.classList.contains("supero")).length,b2b:tg&&/ayer/.test(tg.textContent)?1:0,rot:/rotaci/i.test(mn)?1:0,les:ls?ls.textContent.trim():"",lt:ls?(ls.getAttribute("title")||"").slice(0,300):"",dt:dc?(dc.getAttribute("title")||"").slice(0,400):"",mn}
+return{href,n:nm.textContent.trim(),eq:ep[0].trim(),pos:(ep[1]||"").trim(),rv:mi?mi[1]:"",id:hp.get("j")||"",pk:hp.get("prop")||"",m:lt.replace(/^Más de\s*[\d,.]+\s*/i,"").trim(),l:num(hp.get("linea"))||num(lt),cb:cb?num(cb[1]):0,c3:c3?num(c3[1]):0,mod:num(td[2].textContent),u:num(td[3].textContent),t:num(td[4].textContent),tn:d4?num(d4.textContent):0,h2:num(td[5].textContent),h2n:d5?num(d5.textContent):0,dvp:num(td[6].textContent),cr:cu?cu.textContent.trim():"C",ven:num(td[8].textContent),b3:[...td[1].querySelectorAll("rect")].slice(-3).filter(x=>x.classList.contains("supero")).length,b2b:tg&&/ayer/.test(tg.textContent)?1:0,rot:/rotaci/i.test(mn)?1:0,al:ap?num(ap.get("linea")):0,au:au?num(au):0,amod:am?+am[1]:0,a3:a3?num(a3[1]):0,les:ls?ls.textContent.trim():"",lt:ls?(ls.getAttribute("title")||"").slice(0,300):"",dt:dc?(dc.getAttribute("title")||"").slice(0,400):"",mn}
 }).filter(Boolean);
 const cand=r.filter(x=>CASA.includes(x.pk)&&num(x.mn)>=20&&!x.rot).map(x=>({x,s:x.u*.5+x.t*.25+(x.mod||x.u)*.25+(CR[x.cr]||0)*1.5-(x.b2b?6:0)-(x.les?8:0)})).sort((p,q)=>q.s-p.s);
 const F={},vis=new Set();
