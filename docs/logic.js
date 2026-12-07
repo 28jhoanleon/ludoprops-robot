@@ -3,7 +3,7 @@
 const TM={1610612737:"ATL",1610612738:"BOS",1610612739:"CLE",1610612740:"NOP",1610612741:"CHI",1610612742:"DAL",1610612743:"DEN",1610612744:"GSW",1610612745:"HOU",1610612746:"LAC",1610612747:"LAL",1610612748:"MIA",1610612749:"MIL",1610612750:"MIN",1610612751:"BKN",1610612752:"NYK",1610612753:"ORL",1610612754:"IND",1610612755:"PHI",1610612756:"PHX",1610612757:"POR",1610612758:"SAC",1610612759:"SAS",1610612760:"OKC",1610612761:"TOR",1610612762:"UTA",1610612763:"MEM",1610612764:"WAS",1610612765:"DET",1610612766:"CHA"};
 const COL={ATL:"#E03A3E",BOS:"#007A33",BKN:"#222",CHA:"#1D1160",CHI:"#CE1141",CLE:"#860038",DAL:"#00538C",DEN:"#0E2240",DET:"#C8102E",GSW:"#1D428A",HOU:"#CE1141",IND:"#002D62",LAC:"#C8102E",LAL:"#552583",MEM:"#5D76A9",MIA:"#98002E",MIL:"#00471B",MIN:"#0C2340",NOP:"#0C2340",NYK:"#006BB6",OKC:"#007AC1",ORL:"#0077C0",PHI:"#006BB6",PHX:"#1D1160",POR:"#E03A3E",SAC:"#5A2D81",SAS:"#444",TOR:"#CE1141",UTA:"#002B5C",WAS:"#002B5C"};
 const MK={pts:["Puntos","Puntos"],reb:["Rebotes","Rebotes"],ast:["Asistencias","Asistencias"],fg3m:["Triples convertidos","Triples"],fg3a:["Triples intentados","Triples"],pa:["Pts + Ast","Combinados"],pra:["Pts + Reb + Ast","Combinados"],pr:["Pts + Reb","Combinados"],ra:["Reb + Ast","Combinados"],"1q_pts":["1º cuarto: puntos","1º cuarto"],"1q_reb":["1º cuarto: rebotes","1º cuarto"],"1q_ast":["1º cuarto: asistencias","1º cuarto"],fgm:["Tiros de campo convertidos","Tiros"],fga:["Tiros de campo intentados","Tiros"],fg2m:["Dobles convertidos","Tiros"],fg2a:["Dobles intentados","Tiros"],ftm:["Tiros libres convertidos","Tiros"],fta:["Tiros libres intentados","Tiros"],stl:["Robos","Defensa y otros"],blk:["Bloqueos","Defensa y otros"],tov:["Pérdidas","Defensa y otros"],pf:["Faltas","Defensa y otros"],oreb:["Rebotes ofensivos","Rebotes"],dreb:["Rebotes defensivos","Rebotes"],ast_prob:["Asist. potenciales","Asistencias"],reb_prob:["Rebotes potenciales","Rebotes"]};
-const RARE={oreb:1,dreb:1,ast_prob:1,reb_prob:1,fta:1};
+const RARE={oreb:1,dreb:1,ast_prob:1,reb_prob:1};
 const GRP=["","Puntos","Rebotes","Asistencias","Triples","Combinados","1º cuarto","Tiros","Defensa y otros"];
 const CR={A:10,B:7,C:3,D:1,E:0,F:0};
 const num=t=>{const m=String(t==null?"":t).replace(/\u2212/g,"-").replace(",",".").match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):0};
@@ -30,7 +30,7 @@ out.push(Object.assign({},p,{l:p.al,u:p.au||p.u,mod:p.amod||0,c3:p.a3||0,cb:0,al
 const MAIN={pts:1,reb:1,ast:1,fg3m:1,pa:1,pr:1,pra:1,ra:1};
 /* Probabilidad estimada: promedio de últimos, temporada y modelo de LudoProps */
 const prob=p=>((p.u||0)+(p.t||0)+((p.mod||p.u)||0))/300;
-function an(p,casa){casa=casa||"bet365";const al=[],pro=[],cr=CR[p.cr]||0,tw=p.tn>=8?.25:.1,mod=p.mod||p.u,ia=p.ia,pk=pkOf(p);
+function an(p,casa){casa=casa||"todas";const al=[],pro=[],cr=CR[p.cr]||0,tw=p.tn>=8?.25:.1,mod=p.mod||p.u,ia=p.ia,pk=pkOf(p);
 let cons=(p.u*.4+p.t*tw+mod*.25+cr*1.5)/(.4+tw+.25)+cr-(p.b2b?6:0)-(p.rot?6:0)-(p.les?8:0)+(p.h2n>=5?(p.h2-50)*.08:0);
 if(ia)cons+=Math.max(-15,Math.min(15,ia.ajuste||0));
 const up=Math.round((p.b3||0)*14+(p.c>=3?25:p.c>=2?12:0)+(p.dvp&&p.dvp<=10?15:0)+(cr>=7?8:0));
