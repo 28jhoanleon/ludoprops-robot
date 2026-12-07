@@ -16,7 +16,10 @@ const mName=p=>(MK[pkOf(p)]||[p.m])[0];
 const mGrp=p=>(MK[pkOf(p)]||[0,"Defensa y otros"])[1];
 function casaSet(rows){const s={};(rows||[]).forEach(p=>{if(p.cb||p.c3)s[pkOf(p)]=1});return s}
 const isCasa=(p,cs)=>!RARE[pkOf(p)]||!!(cs&&cs[pkOf(p)]);
-function an(p){const al=[],pro=[],cr=CR[p.cr]||0,tw=p.tn>=8?.25:.1,mod=p.mod||p.u,ia=p.ia;
+const MAIN={pts:1,reb:1,ast:1,fg3m:1,pa:1,pr:1,pra:1,ra:1};
+/* Probabilidad estimada: promedio de últimos, temporada y modelo de LudoProps */
+const prob=p=>((p.u||0)+(p.t||0)+((p.mod||p.u)||0))/300;
+function an(p){const al=[],pro=[],cr=CR[p.cr]||0,tw=p.tn>=8?.25:.1,mod=p.mod||p.u,ia=p.ia,pk=pkOf(p);
 let cons=(p.u*.4+p.t*tw+mod*.25+cr*1.5)/(.4+tw+.25)+cr-(p.b2b?6:0)-(p.rot?6:0)-(p.les?8:0)+(p.h2n>=5?(p.h2-50)*.08:0);
 if(ia)cons+=Math.max(-15,Math.min(15,ia.ajuste||0));
 const up=Math.round((p.b3||0)*14+(p.c>=3?25:p.c>=2?12:0)+(p.dvp&&p.dvp<=10?15:0)+(cr>=7?8:0));
@@ -25,9 +28,28 @@ if(p.b2b)al.push("B2B ayer");if(p.les)al.push("Lesión: "+p.les);if(p.rot)al.pus
 if(ia&&ia.impacto=="desfavorable")al.push("Claude: contexto en contra");
 const st=!p.mn||/titular/i.test(p.mn),mi=p.mn?num(p.mn):99;if(mi<20)al.push("Pocos minutos ("+mi+")");
 if(p.u>=65)pro.push("acierta "+p.u+"% en sus últimos "+(p.un||10));if(p.dvp&&p.dvp<=10)pro.push("rival defiende mal ("+p.dvp+"º)");if(p.b3==3)pro.push("superó la línea en sus últimas 3");if(p.mod>=60)pro.push("modelo "+p.mod+"%");
-if(p.h2n>=5&&p.h2>=65)pro.push("vs este rival "+p.h2+"% ("+p.h2n+")");if(ia&&ia.impacto=="favorable")pro.push("Claude: contexto a favor");if(!pro.length)pro.push("sin señales fuertes");
+if(p.h2n>=5&&p.h2>=65)pro.push("vs este rival "+p.h2+"% ("+p.h2n+")");if(ia&&ia.impacto=="favorable")pro.push("Claude: contexto a favor");
 cons=Math.round(cons);
-return{cons,up,al,pro,k:cons>=70&&al.length<=1&&st&&mi>=20?"ok":cons>=55&&al.length<=2?"dud":up>=45?"up":"no"}}
+/* Por qué no llega a ✅ (criterio estricto) */
+const no=[],q=p.c||p.cb||p.c3,pr=prob(p),ev=q?pr*q-1:null;
+if(cons<72)no.push("consistencia "+cons+" (pide 72)");
+if(p.u<70)no.push("últimos "+p.u+"% (pide 70%)");
+if(p.t<60||p.tn<10)no.push("temporada "+p.t+"% en "+p.tn+" (pide 60% en 10+)");
+if(p.mod&&p.mod<55)no.push("modelo "+p.mod+"% (pide 55%)");
+if(cr<3)no.push("cruce "+p.cr);
+if(!st||mi<24)no.push("minutos o rol inciertos");
+if(p.les)no.push("lesión");
+if(MAIN[pk]){if(p.l<1.5&&pk!="fg3m")no.push("línea muy baja ("+p.l+")")}else if(!(p.cb||p.c3)||p.l<1.5)no.push("mercado secundario sin línea de casa");
+if(ev!=null&&ev<0)no.push("la cuota "+q+" no paga lo que vale ("+Math.round(pr*100)+"% estimado)");
+if(ia&&ia.impacto=="desfavorable")no.push("Claude ve el contexto en contra");
+if(ev!=null&&ev>=0.05)pro.push("cuota con valor (+"+Math.round(ev*100)+"%)");
+if(!pro.length)pro.push("sin señales fuertes");
+const k=!no.length&&al.length<=1?"ok":cons>=55&&al.length<=2?"dud":up>=45?"up":"no";
+return{cons,up,al,pro,no,k,pr,ev}}
+/* Clasifica todo el día: una sola ✅ por jugador (la mejor); las demás bajan a 🟡 */
+function clasificar(rows){const A=rows.map(an),best={};
+rows.forEach((p,i)=>{if(A[i].k!="ok")return;const j=p.id||p.n,b=best[j];if(b==null||A[i].cons>A[b].cons)best[j]=i});
+rows.forEach((p,i)=>{if(A[i].k=="ok"&&best[p.id||p.n]!==i){A[i].k="dud";A[i].no=["ya hay una ✅ mejor de este jugador (se mueven juntas)"]}});return A}
 /* Hora de Argentina */
 function artParts(d){const f=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(d||new Date());const o={};f.forEach(x=>o[x.type]=x.value);return{fecha:o.year+"-"+o.month+"-"+o.day,h:+o.hour%24,mi:+o.minute}}
 function startOf(fecha,hora){if(!fecha||!/^\d{1,2}:\d{2}$/.test(hora||""))return null;const[h,m]=hora.split(":").map(Number);const t=new Date(fecha+"T"+("0"+h).slice(-2)+":"+("0"+m).slice(-2)+":00-03:00");if(h<6)t.setUTCDate(t.getUTCDate()+1);return t}
@@ -50,5 +72,5 @@ function liveEstado(p,s){if(!s||s.v==null)return{e:"⚪",t:"sin datos"};const fi
 const proj=s.min>0?s.v/s.min*Math.max(exp,s.min):null;
 if(s.v>p.l)return{e:"✅",t:"cumplida ("+s.v+")",proj};if(fin)return{e:"❌",t:"no llegó ("+s.v+")",proj};
 const mg=Math.max(.5,p.l*.1),e=proj==null?"🟡":proj>=p.l+mg?"🟢":proj>p.l-mg?"🟡":"🔴";return{e,t:s.v+" de "+p.l+"+ · "+(s.min?Math.round(s.min)+" min":"sin minutos")+(s.pf>=4?" · ⚠ "+s.pf+" faltas":"")+(proj!=null?" · proyecta "+proj.toFixed(1):""),proj}}
-G.LP={TM,COL,MK,RARE,GRP,CR,num,pkOf,mName,mGrp,casaSet,isCasa,an,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={TM,COL,MK,RARE,GRP,CR,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

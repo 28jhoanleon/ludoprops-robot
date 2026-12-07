@@ -92,6 +92,15 @@ h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}.marca .sub{ma
 .card{padding:14px;margin:10px 0}
 .out{white-space:pre-wrap;font-size:13.5px;margin-top:8px}
 .sum{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:840px;margin:0 auto;padding:12px 14px;max-height:62vh;overflow:auto;z-index:6}
+@media(min-width:900px){
+ body{padding:16px 24px 40px}.wrap{max-width:1240px}
+ .top{top:12px}.hero{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center}.hero .estado{flex-direction:column;align-items:flex-start}
+ .rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}.rows .row{margin:0}.rows .row.open{grid-column:1/-1}
+ .wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;column-gap:20px;align-items:start}
+ .wrap>*{grid-column:1}.wrap>.top{grid-column:1/-1}
+ .sum{grid-column:2;grid-row:2/span 40;position:sticky;top:96px;left:auto;right:auto;bottom:auto;width:auto;max-height:calc(100vh - 120px);margin:12px 0 0}
+}
+@media(min-width:1500px){.rows{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .sum .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.sum .q{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
 </style>
 <div id="lst"></div>
@@ -112,7 +121,7 @@ h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}.marca .sub{ma
 <script src="logic.js"></script>
 <script>
 {
-const {TM,COL,GRP,pkOf,mName,mGrp,casaSet,isCasa,an,startOf,liveFind,liveEstado}=window.LP;
+const {TM,COL,GRP,pkOf,mName,mGrp,casaSet,isCasa,clasificar,startOf,liveFind,liveEstado}=window.LP;
 const CFG=window.LP_CONFIG||{};
 const ORD={ok:0,dud:1,up:2,no:3},VE={ok:"✅",dud:"🟡",up:"🔥",no:"❌"},VC={ok:"var(--g)",dud:"var(--o)",up:"var(--acc)",no:"var(--r)"},VN={ok:"Jugables",dud:"Dudosas",up:"Riesgosas",no:"Evitar"};
 const TID={};Object.keys(TM).forEach(k=>TID[TM[k]]=k);
@@ -121,7 +130,7 @@ const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse
 const lsw=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const rk=p=>[p.n,pkOf(p),p.l].join("|");
-let REM=ls("remoto",null),LIVE=ls("vivo",null),MAN=ls("pp",[]),MINE=ls("mias",{}),sel=ls("sel",{}),op={},flt="",mf="",gr="g",vf={ok:1,dud:1,up:1,no:0},rare=0,lim=60,sumOpen=false,AI=null,busy=0,CS={},data=[],TT={},GS=[];
+let REM=ls("remoto",null),LIVE=ls("vivo",null),MAN=ls("pp",[]),MINE=ls("mias",{}),sel=ls("sel",{}),op={},flt="",mf="",gr="g",vf={ok:1,dud:1,up:1,no:0},rare=0,lim=60,sumOpen=false,AI=null,busy=0,CS={},data=[],AN=[],TT={},GS=[];
 /* ---- Tema ---- */
 function tema(t){lsw("tema",t);if(t=="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;document.querySelectorAll("#tema button").forEach(b=>b.classList.toggle("on",b.dataset.t==t))}
 tema(ls("tema","auto"));$("tema").onclick=e=>{const b=e.target.closest("button");if(b)tema(b.dataset.t)};
@@ -132,7 +141,7 @@ function armar(){const base=REM&&REM.r?REM.r.map(p=>Object.assign({},p,{rv:TM[p.
 const usar=base.length&&(!MAN.length||(MAN[0].fecha||"")<=REM.fecha)?base:MAN;
 TT={};GS=[];if(usar===base)(REM.g||[]).forEach(g=>{const k=key({fecha:REM.fecha,eq:g[0],rv:g[1]});if(/^\d{1,2}:\d{2}$/.test(g[2]))TT[k]=("0"+g[2]).slice(-5);GS.push({k,a:g[0],b:g[1],hora:g[2],id:g[3]})});
 Object.assign(TT,ls("pt",{}));
-data=usar.map(p=>{const m=MINE[rk(p)]||{};return Object.assign(p,{c:m.c||0,ia:m.ia||null})});CS=casaSet(data);
+data=usar.map(p=>{const m=MINE[rk(p)]||{};return Object.assign(p,{c:m.c||0,ia:m.ia||null})});CS=casaSet(data);AN=clasificar(data);
 if(!GS.length){const s={};data.forEach(p=>{const k=key(p);if(!s[k]){s[k]=1;GS.push({k,a:p.eq,b:p.rv,hora:TT[k]||""})}})}}
 const logo=(t,c)=>'<span class="logo'+(c?" "+c:"")+'" style="--c:'+(COL[t]||"#888")+'"><i>'+esc(t||"?")+'</i>'+(TID[t]?'<img src="https://cdn.nba.com/logos/nba/'+TID[t]+'/global/L/logo.svg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</span>';
 const fmt=f=>{try{return new Date(f+"T12:00:00").toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"})}catch(e){return f}};
@@ -149,7 +158,7 @@ const liveActivo=()=>!!(LIVE&&LIVE.games&&LIVE.games.length&&Date.now()-LIVE.ts<
 function proximo(){const n=new Date();let best=null;GS.forEach(g=>{const st=startOf(g.k.split("|")[0],TT[g.k]);if(st&&st>n&&(!best||st<best))best=st});if(!best)return"—";const m=Math.round((best-n)/60000);return m>=60?Math.floor(m/60)+"h "+(m%60)+"m":m+"m"}
 function estado(){{const t=REM&&REM.titulo?REM.titulo:REM&&REM.fecha?fmt(REM.fecha):"Sin datos todavía";$("dia").textContent=t.charAt(0).toUpperCase()+t.slice(1)}
 if(REM&&REM.ts)$("est").textContent="Robot: líneas "+hace(REM.ts)+" · "+(REM.r||[]).length+" líneas · "+Object.keys(REM.f||{}).length+" fichas"+(LIVE&&LIVE.ts?" · en vivo "+hace(LIVE.ts):"");
-const A=data.filter(p=>isCasa(p,CS)).map(an),n=k=>A.filter(a=>a.k==k).length,vivos=liveActivo()?LIVE.games.length:0;
+const A=AN.filter((a,i)=>isCasa(data[i],CS)),n=k=>A.filter(a=>a.k==k).length,vivos=liveActivo()?LIVE.games.length:0;
 $("kpis").innerHTML=[["✅",n("ok"),"jugables"],["🟡",n("dud"),"dudosas"],["🏀",GS.length,"partidos"],[vivos?"🔴":"⏱",vivos||proximo(),vivos?"en vivo":"próximo"]].map(x=>'<div class="kpi"><span>'+x[0]+' '+x[2]+'</span><b>'+esc(x[1])+'</b></div>').join("")}
 /* ---- Pantalla ---- */
 const chip=(a,v,on,h)=>'<button class="chip'+(on?' on':'')+'" data-'+a+'="'+esc(v)+'">'+h+'</button>';
@@ -161,17 +170,17 @@ $("games").innerHTML='<button class="gm todos'+(!flt?' on':'')+'" data-f=""><b>T
 return'<button class="gm'+(flt==g.k?' on':'')+'" data-f="'+esc(g.k)+'"><span class="eqs">'+logo(g.a)+'<span class="vs">vs</span>'+logo(g.b)+'</span>'+(L?'<span class="pill live">● EN VIVO</span><span class="cd">'+esc((L.cabeza||"").slice(0,42))+'</span>':'<span class="hr">'+esc(TT[g.k]||g.hora||"")+'</span><span class="cd cdg" data-g="'+esc(g.k)+'">'+esc(cdTxt(g.k))+'</span>')+'</button>'}).join("")}
 function fichaHtml(f){if(!f)return"";return[["📰 Declaraciones",f.decl],["📈 Proyección de LudoProps",f.reco],["⚔️ Lectura del cruce",f.lect],["⏩ Ritmo",f.ritmo],["🛌 Descanso",f.desc],["🚑 Lesiones del equipo",f.les],["💰 Cuotas de las casas",f.cuotas]].filter(x=>x[1]).map(x=>'<div class="box"><b>'+x[0]+'</b>'+esc(x[1])+'</div>').join("")+(f.minp?'<div class="sub">Minutos proyectados: '+esc(f.minp)+'</div>':"")}
 function row(x){const p=x.p,a=x.a,i=x.i,k=rk(p),lv=liveActivo()&&liveFind(p,LIVE),le=lv?liveEstado(p,lv):null;
-return'<div class="row'+(sel[k]?' sel':'')+'" data-i="'+i+'">'+logo(p.eq)+'<div class="mid"><div class="nm">'+esc(p.n)+'</div><div class="ln">Más de '+p.l+' '+esc(mName(p))+'</div>'+
+return'<div class="row'+(sel[k]?' sel':'')+(op[k]?' open':'')+'" data-i="'+i+'">'+logo(p.eq)+'<div class="mid"><div class="nm">'+esc(p.n)+'</div><div class="ln">Más de '+p.l+' '+esc(mName(p))+'</div>'+
 '<div>'+(p.cb?'<span class="tag bet">Betano '+p.cb+'</span>':'')+(p.c3?'<span class="tag b365">bet365 '+p.c3+'</span>':'')+(p.c?'<span class="tag">mi cuota '+p.c+'</span>':'')+(p.les?'<span class="tag" style="color:var(--r)">🚑 '+esc(p.les)+'</span>':'')+(p.f?'<span class="tag">📰 ficha</span>':'')+(p.ia?'<span class="tag">🧠</span>':'')+'</div>'+
 '<div class="sub">Últ. '+(p.un||10)+' <b>'+p.u+'%</b> · Temp '+p.t+'% ('+p.tn+') · DvP '+p.dvp+'º · Cruce '+esc(p.cr)+(p.mn?' · '+esc(p.mn):'')+'</div>'+(le?'<div class="sub"><b>'+le.e+' En vivo:</b> '+esc(le.t)+'</div>':'')+'</div>'+
 '<div class="rt"><div class="vd" style="color:'+VC[a.k]+'">'+VE[a.k]+' '+a.cons+'</div><div class="bar"><i style="width:'+Math.max(4,Math.min(100,a.cons))+'%;background:'+VC[a.k]+'"></i></div><div class="sub">Techo '+a.up+'</div></div>'+
 (op[k]?'<div class="ex"><div class="sub">'+(p.cb||p.c3?'Línea publicada por la casa.':'Línea de LudoProps: confirmá la línea en tu casa.')+(p.h2n?' · vs rival '+p.h2+'% en '+p.h2n+' · Ventaja '+(p.ven>0?'+':'')+p.ven:'')+(p.mod?' · Modelo '+p.mod+'%':'')+'</div>'+
-'<div class="sub ok">A favor: '+esc(a.pro.join(", "))+'</div>'+(a.al.length?'<div class="al">En contra: '+esc(a.al.join(" · "))+'</div>':"")+
+'<div class="sub">Probabilidad estimada: <b>'+Math.round(a.pr*100)+'%</b>'+(a.ev!=null?' · con cuota '+(p.c||p.cb||p.c3)+' '+(a.ev>=0?'paga +':'paga ')+Math.round(a.ev*100)+'%':' · cargá tu cuota para ver si paga')+'</div>'+'<div class="sub ok">A favor: '+esc(a.pro.join(", "))+'</div>'+(a.al.length?'<div class="al">En contra: '+esc(a.al.join(" · "))+'</div>':"")+(a.k!="ok"&&a.no.length?'<div class="sub">Por qué no es ✅: '+esc(a.no.join(" · "))+'</div>':"")+
 (p.lt?'<div class="box"><b>🚑 Lesión</b>'+esc(p.lt)+'</div>':"")+(p.dt&&!(p.f&&p.f.decl)?'<div class="box"><b>📰 Declaración</b>'+esc(p.dt)+'</div>':"")+fichaHtml(p.f)+
 (p.ia?'<div class="box ia"><b>🧠 Claude: '+esc(p.ia.impacto)+' ('+(p.ia.ajuste>0?'+':'')+p.ia.ajuste+')</b>'+esc(p.ia.resumen)+'</div>':"")+
 '<div class="cq"><input data-cq="'+i+'" inputmode="decimal" placeholder="cuota" value="'+(p.c||"")+'"><span class="sub">tu cuota</span></div>'+
 '<button class="btn s" data-a="s">'+(sel[k]?'Quitar de la combinada':'➕ Sumar a la combinada')+'</button>'+(AI?'<button class="btn s ai" data-a="ia">🧠 Analizar</button>':'<button class="btn s" data-a="cp">📋 Copiar para Claude</button>')+'</div>':"")+'</div>'}
-function visible(){return data.map((p,i)=>({p,i,a:an(p)})).filter(x=>(!flt||key(x.p)==flt)&&(!mf||mGrp(x.p)==mf)&&vf[x.a.k]&&(rare||isCasa(x.p,CS)))}
+function visible(){return data.map((p,i)=>({p,i,a:AN[i]})).filter(x=>(!flt||key(x.p)==flt)&&(!mf||mGrp(x.p)==mf)&&vf[x.a.k]&&(rare||isCasa(x.p,CS)))}
 function render(){armar();estado();gamesHtml();
 const nr=data.filter(p=>!isCasa(p,CS)).length,L=visible().sort((x,y)=>(ORD[x.a.k]-ORD[y.a.k])||((y.a.k=="up"?y.a.up:y.a.cons)-(x.a.k=="up"?x.a.up:x.a.cons)));
 let h='<div class="chips">'+GRP.map(m=>chip("m",m,mf==m,m||"Todos los mercados")).join("")+'</div>';
@@ -181,7 +190,7 @@ if(AI&&pend)h+='<button class="btn ai" id="iaAll" '+(busy?'disabled':'')+'>🧠 
 if(!AI&&data.length)h+='<button class="btn s" id="cpData">📋 Copiar datos para la app de Claude (para usar 🧠)</button>';
 h+='<div class="sub" id="iamsg"></div>';$("fl").innerHTML=h;
 const V=L.slice(0,lim),G={},O=[];V.forEach(x=>{const g=gr=="g"?key(x.p):mGrp(x.p);if(!G[g]){G[g]=[];O.push({g,p:x.p})}G[g].push(x)});
-$("lst").innerHTML=L.length?O.map(o=>'<div class="gh">'+(gr=="g"?logo(o.p.eq,"s")+'<span>'+esc(o.p.eq)+' vs '+esc(o.p.rv)+'</span>'+logo(o.p.rv,"s")+'<span class="sub cdg" data-g="'+esc(o.g)+'">'+esc(TT[o.g]?TT[o.g]+" · "+cdTxt(o.g):"")+'</span>':esc(o.g))+'</div>'+G[o.g].map(row).join("")).join("")+(L.length>lim?'<button class="btn s mas" id="mas">Mostrar más ('+(L.length-lim)+' restantes)</button>':''):'<div class="glass card sub">'+(data.length?"Nada con estos filtros.":"Todavía no hay líneas.")+'</div>';
+$("lst").innerHTML=L.length?O.map(o=>'<div class="gh">'+(gr=="g"?logo(o.p.eq,"s")+'<span>'+esc(o.p.eq)+' vs '+esc(o.p.rv)+'</span>'+logo(o.p.rv,"s")+'<span class="sub cdg" data-g="'+esc(o.g)+'">'+esc(TT[o.g]?TT[o.g]+" · "+cdTxt(o.g):"")+'</span>':esc(o.g))+'</div><div class="rows">'+G[o.g].map(row).join("")+'</div>').join("")+(L.length>lim?'<button class="btn s mas" id="mas">Mostrar más ('+(L.length-lim)+' restantes)</button>':''):'<div class="glass card sub">'+(data.length?"Nada con estos filtros.":"Todavía no hay líneas.")+'</div>';
 sum();liveCard()}
 const selRows=()=>data.filter(p=>sel[rk(p)]);
 function sum(){const S=selRows(),e=$("sum");
@@ -191,7 +200,7 @@ const sm=Object.keys(by).filter(g=>by[g]>1).length;
 e.innerHTML='<div class="t"><b>Combinada · '+S.length+(S.length==1?' selección':' selecciones')+'</b><span class="q">'+(m<S.length?"@"+c.toFixed(2):"—")+'</span></div><div class="sub">'+(m?m+' sin cuota · ':'')+'Si cada una sale 80%, acertás todas el '+(Math.pow(.8,S.length)*100).toFixed(0)+'%'+(S.length>4?' · ⚠ son muchas':'')+(sm?' · '+sm+' partido(s) con varias patas':'')+'</div><details id="sd"'+(sumOpen?' open':'')+'><summary class="sub">Ver y editar</summary>'+S.map(p=>{const lv=liveActivo()&&liveFind(p,LIVE),le=lv?liveEstado(p,lv):null;return'<div class="lv">'+logo(p.eq,"s")+'<span style="flex:1"><b>'+esc(p.n)+'</b> · '+p.l+'+ '+esc(mName(p))+(le?'<br><span class="sub">'+le.e+' '+esc(le.t)+'</span>':'')+'</span><button class="btn s" data-r="'+esc(rk(p))+'">✕</button></div>'}).join("")+'<button class="btn s" id="cpy">Copiar lista</button>'+(AI?'<button class="btn s ai" id="iaComb">🧠 Revisar combinada</button>':'<button class="btn s" id="cpComb">📋 Copiar para Claude</button>')+'<div class="out" id="combOut"></div></details>'}
 function updCd(){document.querySelectorAll(".cdg").forEach(el=>{const g=el.getAttribute("data-g");el.textContent=(el.closest(".gh")&&TT[g]?TT[g]+" · ":"")+cdTxt(g)});estado()}
 function liveCard(){const e=$("live");if(!liveActivo()){e.innerHTML="";return}
-const S=selRows().length?selRows():data.filter(p=>an(p).k=="ok");
+const S=selRows().length?selRows():data.filter((p,i)=>AN[i].k=="ok");
 e.innerHTML='<div class="glass card"><div class="estado"><b><span class="pill live">● EN VIVO</span> '+(selRows().length?'Tu combinada':'Tus jugables')+'</b><span class="sub">'+hace(LIVE.ts)+'</span></div>'+LIVE.games.map(g=>{const mias=S.map(p=>({p,s:liveFind(p,{games:[g]})})).filter(x=>x.s);
 return'<div class="gh">'+logo(g.a,"s")+'<span>'+esc(g.a)+' vs '+esc(g.b)+'</span>'+logo(g.b,"s")+'<span class="sub">'+esc(g.cabeza||"")+'</span></div>'+(mias.length?mias.map(x=>{const le=liveEstado(x.p,x.s);return'<div class="lv"><span>'+le.e+'</span><span><b>'+esc(x.p.n)+'</b> '+x.p.l+'+ '+esc(mName(x.p))+'<br><span class="sub">'+esc(le.t)+'</span></span></div>'}).join(""):(g.tablas&&g.tablas.length?'<div class="sub">Sin jugadas tuyas en este partido.</div>':'<details><summary class="sub">No pude leer el box score como tabla: ver texto</summary><div class="box">'+esc((g.texto||"").slice(0,4000))+'</div></details>'))}).join("")+'</div>'}
 /* ---- Claude ---- */
@@ -235,7 +244,7 @@ $("lst").onclick=e=>{if(e.target.closest("input"))return;if(e.target.id=="mas"){
 const b=e.target.closest("button"),r=e.target.closest(".row");if(!r)return;const i=+r.dataset.i,p=data[i];if(!p)return;const k=rk(p);
 if(b&&b.dataset.a){const a=b.dataset.a;if(a=="s"){sel[k]=sel[k]?0:1;lsw("sel",sel);render()}else if(a=="ia"){setMine(p,{ia:null});analizar([i])}else if(a=="cp")copiar(P_UNA+linea(p,i),b);return}
 op[k]=!op[k];render()};
-$("lst").addEventListener("change",e=>{const q=e.target.getAttribute("data-cq");if(q!==null&&data[q]){const v=parseFloat(String(e.target.value).replace(",","."));setMine(data[q],{c:v>1?v:0});armar();sum()}});
+$("lst").addEventListener("change",e=>{const q=e.target.getAttribute("data-cq");if(q!==null&&data[q]){const v=parseFloat(String(e.target.value).replace(",","."));setMine(data[q],{c:v>1?v:0});render()}});
 $("sum").addEventListener("toggle",e=>{sumOpen=e.target.open},true);
 $("sum").onclick=e=>{const b=e.target.closest("button");if(!b)return;const S=selRows();
 if(b.dataset.r!==undefined){sel[b.dataset.r]=0;lsw("sel",sel);render()}

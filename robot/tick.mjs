@@ -14,7 +14,8 @@ let cambio = false;
 const linea = p => `${p.n} +${p.l} ${LP.mName(p)}`;
 
 const games = (data.g || []).map(g => ({ a: g[0], b: g[1], hora: g[2], id: g[3], st: LP.startOf(data.fecha, g[2]) }));
-const filas = data.r.map(p => ({ p, a: LP.an(p) }));
+const cs = LP.casaSet(data.r), AN = LP.clasificar(data.r);
+const filas = data.r.map((p, i) => ({ p, a: AN[i] })).filter(x => LP.isCasa(x.p, cs));
 const ok = filas.filter(x => x.a.k === "ok").sort((x, y) => y.a.cons - x.a.cons);
 
 // 1) Resumen del día (a partir de las 10)

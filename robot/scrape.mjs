@@ -35,7 +35,7 @@ try {
     txt = JSON.stringify(data);
   }
   await escribir(id, { "data.json": data });
-  const ok = data.r.filter(p => LP.an(p).k === "ok").length;
+  const ok = LP.clasificar(data.r).filter(a => a.k === "ok").length;
   console.log(`Listo ${fecha}: ${res.r.length} líneas leídas, ${data.r.length} guardadas, ${Object.keys(data.f).length} fichas, ${data.g.length} partidos, ${ok} jugables. Tamaño ${Math.round(txt.length / 1024)} KB`);
 } finally {
   await browser.close();
