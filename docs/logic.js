@@ -44,9 +44,9 @@ cons=Math.round(cons);
 /* Por qué no llega a ✅ (criterio estricto) */
 const no=[],q=p.c||p.cb||p.c3,pr=prob(p),ev=q?pr*q-1:null;
 if(cons<72)no.push("consistencia "+cons+" (pide 72)");
-if(p.u<70)no.push("últimos "+p.u+"% (pide 70%)");
+if(p.u<65)no.push("últimos "+p.u+"% (pide 65%)");
 if(p.t<60||p.tn<10)no.push("temporada "+p.t+"% en "+p.tn+" (pide 60% en 10+)");
-if(p.mod&&p.mod<55)no.push("modelo "+p.mod+"% (pide 55%)");
+if(p.mod&&p.mod<50)no.push("modelo "+p.mod+"% (pide 50%)");
 if(cr<3)no.push("cruce "+p.cr);
 if(!st||mi<24)no.push("minutos o rol inciertos");
 if(p.les)no.push("lesión");
@@ -58,11 +58,13 @@ if(ia&&ia.impacto=="desfavorable")no.push("Claude ve el contexto en contra");
 if(ev!=null&&ev>=0.05)pro.push("cuota con valor (+"+Math.round(ev*100)+"%)");
 if(!pro.length)pro.push("sin señales fuertes");
 const k=!no.length&&al.length<=1?"ok":cons>=55&&al.length<=2?"dud":up>=45?"up":"no";
-return{cons,up,al,pro,no,k,pr,ev}}
+/* 💎 Top: además pasa el criterio súper estricto */
+const top=k=="ok"&&p.u>=70&&(!p.mod||p.mod>=55);
+return{cons,up,al,pro,no,k,pr,ev,top}}
 /* Clasifica todo el día: una sola ✅ por jugador (la mejor); las demás bajan a 🟡 */
 function clasificar(rows,casa){const A=rows.map(p=>an(p,casa)),best={};
-rows.forEach((p,i)=>{if(A[i].k!="ok")return;const j=p.id||p.n,b=best[j];if(b==null||A[i].cons>A[b].cons)best[j]=i});
-rows.forEach((p,i)=>{if(A[i].k=="ok"&&best[p.id||p.n]!==i){A[i].k="dud";A[i].no=["ya hay una ✅ mejor de este jugador (se mueven juntas)"]}});return A}
+rows.forEach((p,i)=>{if(A[i].k!="ok")return;const j=p.id||p.n,b=best[j];if(b==null||(A[i].top&&!A[b].top)||(A[i].top==A[b].top&&A[i].cons>A[b].cons))best[j]=i});
+rows.forEach((p,i)=>{if(A[i].k=="ok"&&best[p.id||p.n]!==i){A[i].k="dud";A[i].top=false;A[i].no=["ya hay una ✅ mejor de este jugador (se mueven juntas)"]}});return A}
 /* Hora de Argentina */
 function artParts(d){const f=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(d||new Date());const o={};f.forEach(x=>o[x.type]=x.value);return{fecha:o.year+"-"+o.month+"-"+o.day,h:+o.hour%24,mi:+o.minute}}
 function startOf(fecha,hora){if(!fecha||!/^\d{1,2}:\d{2}$/.test(hora||""))return null;const[h,m]=hora.split(":").map(Number);const t=new Date(fecha+"T"+("0"+h).slice(-2)+":"+("0"+m).slice(-2)+":00-03:00");if(h<6)t.setUTCDate(t.getUTCDate()+1);return t}

@@ -16,11 +16,11 @@ const linea = p => `${p.n} ${Math.round(p.l + .5)}+ ${LP.mName(p)}`;
 const games = (data.g || []).map(g => ({ a: g[0], b: g[1], hora: g[2], id: g[3], st: LP.startOf(data.fecha, g[2]) }));
 const CASA = process.env.CASA || "todas", R = LP.expandir(data.r), cs = LP.casaSet(R), AN = LP.clasificar(R, CASA);
 const filas = R.map((p, i) => ({ p, a: AN[i] })).filter(x => LP.isCasa(x.p, cs, CASA));
-const ok = filas.filter(x => x.a.k === "ok").sort((x, y) => y.a.cons - x.a.cons);
+const ok = filas.filter(x => x.a.k === "ok").sort((x, y) => ((y.a.top ? 1 : 0) - (x.a.top ? 1 : 0)) || y.a.cons - x.a.cons);
 
 // 1) Resumen del día (a partir de las 10)
 if (data.fecha === fecha && h >= 10 && h < 22 && state.resumenOk !== fecha) {
-  const enviado = await avisar(`🏀 Jugables de hoy: ${ok.length}`, ok.slice(0, 4).map(x => linea(x.p)).join(" · ") || "Ninguna sólida hoy. No apostar también es una decisión.", "resumen");
+  const enviado = await avisar(`🏀 Hoy: ${ok.length} jugables (${ok.filter(x => x.a.top).length} 💎)`, ok.slice(0, 4).map(x => (x.a.top ? "💎 " : "") + linea(x.p)).join(" · ") || "Ninguna sólida hoy. No apostar también es una decisión.", "resumen");
   if (enviado) { state.resumenOk = fecha; cambio = true; }
 }
 

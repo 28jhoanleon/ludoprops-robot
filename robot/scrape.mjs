@@ -44,6 +44,7 @@ try {
   const unico = AN.map((a, i) => ({ a, i })).filter(x => en[x.i] && x.a.k !== "ok" && x.a.no.length === 1).map(x => x.a.no[0].replace(/[\d.,]+%?/g, "#").replace(/\s*\(.*\)/, "")), u1 = {};
   unico.forEach(k => u1[k] = (u1[k] || 0) + 1);
   console.log("Les falta UNA sola condición:", unico.length, JSON.stringify(u1));
+  console.log(`💎 top: ${AN.filter((a, i) => a.top && en[i]).length}`);
   console.log(`Listo ${fecha}: ${res.r.length} líneas leídas, ${data.r.length} guardadas, ${Object.keys(data.f).length} fichas, ${data.g.length} partidos, ${ok} jugables. Tamaño ${Math.round(txt.length / 1024)} KB`);
 } finally {
   await browser.close();
