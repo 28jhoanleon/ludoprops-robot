@@ -1,0 +1,45 @@
+name: Robot líneas
+
+on:
+  schedule:
+    # Hora Argentina: 10, 12, 14, 16, 18, 20 y 22 hs
+    - cron: "5 13,15,17,19,21,23,1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lineas
+  cancel-in-progress: false
+
+jobs:
+  lineas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.49.1
+      - run: npx playwright install --with-deps chromium
+      - name: Leer LudoProps
+        run: node robot/scrape.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          FICHAS: "40"
+      - name: Guardar configuración de la web
+        run: |
+          git config user.name "ludoprops-robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/config.js
+          git diff --cached --quiet || git commit -m "Robot: configuración de la web"
+          last=$(git log -1 --format=%ct); now=$(date +%s)
+          if [ $((now-last)) -gt 2592000 ]; then git commit --allow-empty -m "Robot: sigo activo"; fi
+          git push || true

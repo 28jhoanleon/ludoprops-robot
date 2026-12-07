@@ -1,0 +1,13 @@
+{
+  "name": "ludoprops-robot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "scrape": "node robot/scrape.mjs",
+    "tick": "node robot/tick.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.49.1",
+    "web-push": "3.6.7"
+  }
+}

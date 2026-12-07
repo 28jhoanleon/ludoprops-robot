@@ -1,0 +1,54 @@
+/* Lógica compartida entre la web y el robot: mercados, veredictos y en vivo. */
+(function(G){
+const TM={1610612737:"ATL",1610612738:"BOS",1610612739:"CLE",1610612740:"NOP",1610612741:"CHI",1610612742:"DAL",1610612743:"DEN",1610612744:"GSW",1610612745:"HOU",1610612746:"LAC",1610612747:"LAL",1610612748:"MIA",1610612749:"MIL",1610612750:"MIN",1610612751:"BKN",1610612752:"NYK",1610612753:"ORL",1610612754:"IND",1610612755:"PHI",1610612756:"PHX",1610612757:"POR",1610612758:"SAC",1610612759:"SAS",1610612760:"OKC",1610612761:"TOR",1610612762:"UTA",1610612763:"MEM",1610612764:"WAS",1610612765:"DET",1610612766:"CHA"};
+const COL={ATL:"#E03A3E",BOS:"#007A33",BKN:"#222",CHA:"#1D1160",CHI:"#CE1141",CLE:"#860038",DAL:"#00538C",DEN:"#0E2240",DET:"#C8102E",GSW:"#1D428A",HOU:"#CE1141",IND:"#002D62",LAC:"#C8102E",LAL:"#552583",MEM:"#5D76A9",MIA:"#98002E",MIL:"#00471B",MIN:"#0C2340",NOP:"#0C2340",NYK:"#006BB6",OKC:"#007AC1",ORL:"#0077C0",PHI:"#006BB6",PHX:"#1D1160",POR:"#E03A3E",SAC:"#5A2D81",SAS:"#444",TOR:"#CE1141",UTA:"#002B5C",WAS:"#002B5C"};
+const MK={pts:["Puntos","Puntos"],reb:["Rebotes","Rebotes"],ast:["Asistencias","Asistencias"],fg3m:["Triples convertidos","Triples"],fg3a:["Triples intentados","Triples"],pa:["Pts + Ast","Combinados"],pra:["Pts + Reb + Ast","Combinados"],pr:["Pts + Reb","Combinados"],ra:["Reb + Ast","Combinados"],"1q_pts":["1º cuarto: puntos","1º cuarto"],"1q_reb":["1º cuarto: rebotes","1º cuarto"],"1q_ast":["1º cuarto: asistencias","1º cuarto"],fgm:["Tiros de campo convertidos","Tiros"],fga:["Tiros de campo intentados","Tiros"],fg2m:["Dobles convertidos","Tiros"],fg2a:["Dobles intentados","Tiros"],ftm:["Tiros libres convertidos","Tiros"],fta:["Tiros libres intentados","Tiros"],stl:["Robos","Defensa y otros"],blk:["Bloqueos","Defensa y otros"],tov:["Pérdidas","Defensa y otros"],pf:["Faltas","Defensa y otros"],oreb:["Rebotes ofensivos","Rebotes"],dreb:["Rebotes defensivos","Rebotes"],ast_prob:["Asist. potenciales","Asistencias"],reb_prob:["Rebotes potenciales","Rebotes"]};
+const RARE={oreb:1,dreb:1,ast_prob:1,reb_prob:1,fta:1};
+const GRP=["","Puntos","Rebotes","Asistencias","Triples","Combinados","1º cuarto","Tiros","Defensa y otros"];
+const CR={A:10,B:7,C:3,D:1,E:0,F:0};
+const num=t=>{const m=String(t==null?"":t).replace(/\u2212/g,"-").replace(",",".").match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):0};
+function pkOf(p){if(p.pk)return p.pk;const m=(p.m||"").toLowerCase();
+if(/cuarto/.test(m))return/asist/.test(m)?"1q_ast":/rebote/.test(m)?"1q_reb":"1q_pts";if(/potenciales/.test(m))return/asist/.test(m)?"ast_prob":"reb_prob";if(/ofensiv/.test(m))return"oreb";if(/defensiv/.test(m))return"dreb";
+if(/dobles/.test(m))return/intent/.test(m)?"fg2a":"fg2m";if(/tiros de campo/.test(m))return/intent/.test(m)?"fga":"fgm";if(/tiros libres/.test(m))return/intent/.test(m)?"fta":"ftm";
+if(/pts\s*\+\s*reb\s*\+\s*ast/.test(m))return"pra";if(/pts\s*\+\s*ast/.test(m))return"pa";if(/pts\s*\+\s*reb/.test(m))return"pr";if(/reb\s*\+\s*ast/.test(m))return"ra";
+if(/triples/.test(m))return/intent/.test(m)?"fg3a":"fg3m";if(/asist/.test(m))return"ast";if(/rebote/.test(m))return"reb";if(/robos/.test(m))return"stl";if(/bloqueos/.test(m))return"blk";if(/faltas/.test(m))return"pf";if(/p.rdidas/.test(m))return"tov";return"pts"}
+const mName=p=>(MK[pkOf(p)]||[p.m])[0];
+const mGrp=p=>(MK[pkOf(p)]||[0,"Defensa y otros"])[1];
+function casaSet(rows){const s={};(rows||[]).forEach(p=>{if(p.cb||p.c3)s[pkOf(p)]=1});return s}
+const isCasa=(p,cs)=>!RARE[pkOf(p)]||!!(cs&&cs[pkOf(p)]);
+function an(p){const al=[],pro=[],cr=CR[p.cr]||0,tw=p.tn>=8?.25:.1,mod=p.mod||p.u,ia=p.ia;
+let cons=(p.u*.4+p.t*tw+mod*.25+cr*1.5)/(.4+tw+.25)+cr-(p.b2b?6:0)-(p.rot?6:0)-(p.les?8:0)+(p.h2n>=5?(p.h2-50)*.08:0);
+if(ia)cons+=Math.max(-15,Math.min(15,ia.ajuste||0));
+const up=Math.round((p.b3||0)*14+(p.c>=3?25:p.c>=2?12:0)+(p.dvp&&p.dvp<=10?15:0)+(cr>=7?8:0));
+if(p.tn<8)al.push("Muestra chica ("+p.tn+" partidos)");if("CDEF".indexOf(p.cr)>=0)al.push("Cruce "+p.cr);
+if(p.b2b)al.push("B2B ayer");if(p.les)al.push("Lesión: "+p.les);if(p.rot)al.push("Rol de rotación");if(p.dvp>=18)al.push("DvP flojo ("+p.dvp+"º)");
+if(ia&&ia.impacto=="desfavorable")al.push("Claude: contexto en contra");
+const st=!p.mn||/titular/i.test(p.mn),mi=p.mn?num(p.mn):99;if(mi<20)al.push("Pocos minutos ("+mi+")");
+if(p.u>=65)pro.push("acierta "+p.u+"% en sus últimos "+(p.un||10));if(p.dvp&&p.dvp<=10)pro.push("rival defiende mal ("+p.dvp+"º)");if(p.b3==3)pro.push("superó la línea en sus últimas 3");if(p.mod>=60)pro.push("modelo "+p.mod+"%");
+if(p.h2n>=5&&p.h2>=65)pro.push("vs este rival "+p.h2+"% ("+p.h2n+")");if(ia&&ia.impacto=="favorable")pro.push("Claude: contexto a favor");if(!pro.length)pro.push("sin señales fuertes");
+cons=Math.round(cons);
+return{cons,up,al,pro,k:cons>=70&&al.length<=1&&st&&mi>=20?"ok":cons>=55&&al.length<=2?"dud":up>=45?"up":"no"}}
+/* Hora de Argentina */
+function artParts(d){const f=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(d||new Date());const o={};f.forEach(x=>o[x.type]=x.value);return{fecha:o.year+"-"+o.month+"-"+o.day,h:+o.hour%24,mi:+o.minute}}
+function startOf(fecha,hora){if(!fecha||!/^\d{1,2}:\d{2}$/.test(hora||""))return null;const[h,m]=hora.split(":").map(Number);const t=new Date(fecha+"T"+("0"+h).slice(-2)+":"+("0"+m).slice(-2)+":00-03:00");if(h<6)t.setUTCDate(t.getUTCDate()+1);return t}
+/* En vivo: columnas del box score */
+const COLS={min:/^(min|mins|minutos)$/i,pts:/^(pts|puntos|pt)$/i,reb:/^(reb|rebotes|tr|trb)$/i,ast:/^(ast|asis|asist|asistencias|as)$/i,stl:/^(stl|rob|robos|st)$/i,blk:/^(blk|blq|bloq|bloqueos|tap)$/i,tov:/^(tov|to|p[ée]r|p[ée]rdidas)$/i,pf:/^(pf|fp|fal|faltas|f)$/i,fg3:/^(3pm?|3pt|3p|triples|tri|3pm-a|3p\s*m-a)$/i,fg3a:/^(3pa|3pi|triples int)$/i,fg:/^(fg|tc|tiros|fgm-a|fg\s*m-a|tcc)$/i,fga:/^(fga|tci)$/i,ft:/^(ft|tl|ftm-a|tl\s*m-a)$/i,fta:/^(fta|tli)$/i};
+function colIdx(h){const o={};h.forEach((x,i)=>{const t=String(x).trim();for(const k in COLS){if(o[k]==null&&COLS[k].test(t))o[k]=i}});return o}
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim();
+function sameName(a,b){a=norm(a);b=norm(b);if(!a||!b)return false;if(a==b||a.indexOf(b)==0||b.indexOf(a)==0)return true;const A=a.split(" "),B=b.split(" "),la=A[A.length-1],lb=B[B.length-1];
+const sa=A.filter(w=>!/^(jr|sr|ii|iii|iv)$/.test(w)),sb=B.filter(w=>!/^(jr|sr|ii|iii|iv)$/.test(w));const ua=sa[sa.length-1],ub=sb[sb.length-1];return ua==ub&&sa[0][0]==sb[0][0]}
+function splitMA(v){const m=String(v).match(/(\d+)\s*[-/]\s*(\d+)/);return m?[+m[1],+m[2]]:[num(v),null]}
+function liveStat(row,ci,pk){const g=k=>ci[k]!=null?row[ci[k]]:null;const n=k=>num(g(k));
+const fg3=g("fg3")!=null?splitMA(g("fg3")):[0,null],fg=g("fg")!=null?splitMA(g("fg")):[0,null],ft=g("ft")!=null?splitMA(g("ft")):[0,null];
+const S={pts:n("pts"),reb:n("reb"),ast:n("ast"),stl:n("stl"),blk:n("blk"),tov:n("tov"),pf:n("pf"),fg3m:fg3[0],fg3a:ci.fg3a!=null?n("fg3a"):fg3[1],fgm:fg[0],fga:ci.fga!=null?n("fga"):fg[1],ftm:ft[0],fta:ci.fta!=null?n("fta"):ft[1]};
+S.pa=S.pts+S.ast;S.pr=S.pts+S.reb;S.pra=S.pts+S.reb+S.ast;S.ra=S.reb+S.ast;S.fg2m=S.fgm-S.fg3m;S.fg2a=S.fga!=null&&S.fg3a!=null?S.fga-S.fg3a:null;
+const mv=String(g("min")||"");const mm=mv.match(/(\d+):(\d+)/);S.min=mm?+mm[1]+(+mm[2])/60:num(mv);
+return pk in S?{v:S[pk],min:S.min,pf:S.pf}:null}
+function liveFind(p,live){if(!live||!live.games)return null;for(const gm of live.games){for(const tb of gm.tablas||[]){const ci=colIdx(tb.h||[]);if(ci.pts==null&&ci.reb==null&&ci.ast==null)continue;
+for(const r of tb.rows||[]){if(sameName(r[0],p.n)){const s=liveStat(r,ci,pkOf(p));if(s)return Object.assign(s,{gm})}}}}return null}
+function liveEstado(p,s){if(!s||s.v==null)return{e:"⚪",t:"sin datos"};const fin=/final/i.test(s.gm.cabeza||"");const exp=num(p.mn)||32;
+const proj=s.min>0?s.v/s.min*Math.max(exp,s.min):null;
+if(s.v>p.l)return{e:"✅",t:"cumplida ("+s.v+")",proj};if(fin)return{e:"❌",t:"no llegó ("+s.v+")",proj};
+const mg=Math.max(.5,p.l*.1),e=proj==null?"🟡":proj>=p.l+mg?"🟢":proj>p.l-mg?"🟡":"🔴";return{e,t:s.v+" de "+p.l+"+ · "+(s.min?Math.round(s.min)+" min":"sin minutos")+(s.pf>=4?" · ⚠ "+s.pf+" faltas":"")+(proj!=null?" · proyecta "+proj.toFixed(1):""),proj}}
+G.LP={TM,COL,MK,RARE,GRP,CR,num,pkOf,mName,mGrp,casaSet,isCasa,an,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+})(typeof window!=="undefined"?window:globalThis);

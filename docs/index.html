@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Props NBA">
+<meta name="theme-color" content="#0f1115"><meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<title>Props NBA</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#14171c;--mu:#6b7280;--bd:#e3e6ea;--g:#16a34a;--o:#d97706;--r:#dc2626;--b:#2563eb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#1a1d23;--tx:#eef0f3;--mu:#98a0ab;--bd:#2a2e36}}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,system-ui,sans-serif;padding:12px 12px 170px}
+h1{font-size:20px;margin:4px 0 2px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin:8px 0}
+label{font-size:12px;color:var(--mu);display:block;margin-top:6px}
+input,textarea{width:100%;font:16px inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+textarea{font:13px ui-monospace,monospace}
+button{font:600 15px inherit;padding:10px 14px;border:0;border-radius:10px;background:var(--g);color:#fff;margin:8px 6px 0 0;cursor:pointer}
+button.s{background:var(--bd);color:var(--tx);padding:7px 10px;font-size:13px;margin:6px 6px 0 0}
+button.ai{background:var(--b);color:#fff}
+summary{font-weight:600;cursor:pointer}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:3px 0}
+.chip{flex:none;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:16px;padding:6px 10px;font:600 13px inherit;margin:0;display:flex;align-items:center;gap:3px}
+.chip.on{background:var(--g);color:#fff;border-color:var(--g)}
+.bd{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;color:#fff;font:800 11px/1 system-ui;flex:none;border:2px solid rgba(255,255,255,.35)}
+.bd.s{width:22px;height:22px;font-size:8px;border-width:1px}
+.gh{display:flex;align-items:center;gap:6px;margin:16px 0 6px;font-weight:700;flex-wrap:wrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px;margin-bottom:6px}
+.row.sel{outline:2px solid var(--g)}.mid{flex:1}.rt{text-align:right;font-size:13px;font-weight:700;white-space:nowrap}
+.sub{font-size:12px;color:var(--mu);margin-top:2px}.al{font-size:12px;color:var(--r);margin-top:3px}.ok{color:var(--g)}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;border:1px solid var(--bd);margin:0 4px 2px 0}.tag.m{font-weight:700}
+.ex{flex-basis:100%;margin-top:4px}
+.box{border-left:3px solid var(--bd);padding:4px 8px;margin:6px 0;font-size:12.5px;white-space:pre-wrap;max-height:220px;overflow:auto}
+.box b{display:block;font-size:12px;color:var(--mu);margin-bottom:2px}.box.ia{border-color:var(--b)}
+.cq{display:flex;gap:6px;align-items:center;margin-top:6px}.cq input{width:90px;padding:6px}
+.sum{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;max-height:60vh;overflow:auto;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.out{white-space:pre-wrap;font-size:13px;margin-top:6px}
+.estado{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.lv{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--bd);font-size:13px}.lv:last-child{border:0}
+</style></head><body>
+<h1>Props NBA</h1>
+<div class="estado"><div class="sub" id="est">Cargando datos del robot…</div><button class="s" id="refr">↻ Actualizar</button></div>
+<div id="avisos"></div>
+<div id="live"></div>
+<details class="card" id="imd"><summary>Importar a mano (si el robot falla)</summary>
+<label>Día de los partidos</label><input type="date" id="fe">
+<label>Pegá lo que copió el atajo (se importa solo)</label><textarea id="imp" rows="2" placeholder="Pegar acá"></textarea>
+<button class="s" id="impb">Importar texto</button><button class="s" id="impc">Vaciar lo importado</button>
+<div class="sub" id="impmsg"></div></details>
+<details class="card"><summary>Cómo leer</summary>
+<p class="sub"><b>Consist.</b> (0 a 100): firmeza de la jugada con Últimos %, Temp. %, Modelo, Cruce, minutos y vs rival; resta B2B, rotación y lesión. <b>Techo</b> (0 a 100): potencial de pico. <b>DvP</b>: puesto de la defensa rival (1º = la que más permite).</p>
+<p class="sub"><b>Betano @</b>: la casa publicó esa línea. Sin eso, la línea es de LudoProps (promedio + 0,5) y tu casa puede tener otra.</p>
+<p class="sub">Ocultos (las casas no los ofrecen): rebotes ofensivos y defensivos, asistencias y rebotes potenciales, tiros libres intentados. Si Betano publica alguno, aparece.</p>
+<p class="sub">✅ Jugable: Consist. 70+, máximo 1 alerta, titular con 20+ min. 🟡 Dudosa: Consist. 55+ y hasta 2 alertas. 🔥 Riesgosa: Techo 45+. ❌ Evitar: el resto. Es un filtro, no una garantía.</p>
+<p class="sub">En vivo: ✅ cumplida · 🟢 va bien · 🟡 justa · 🔴 complicada, según su ritmo y los minutos que suele jugar.</p></details>
+<div id="fl"></div><div id="lst"></div><div class="sum" id="sum"></div>
+<script src="config.js"></script>
+<script src="logic.js"></script>
+<script>
+{
+const {TM,COL,GRP,num,pkOf,mName,mGrp,casaSet,isCasa,an,startOf,liveFind,liveEstado}=window.LP;
+const CFG=window.LP_CONFIG||{};
+const ORD={ok:0,dud:1,up:2,no:3},VE={ok:"✅",dud:"🟡",up:"🔥",no:"❌"};
+const $=i=>document.getElementById(i);
+const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const lsw=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const rk=p=>[p.n,pkOf(p),p.l].join("|");
+let REM=ls("remoto",null),LIVE=ls("vivo",null),MAN=ls("pp",[]),MINE=ls("mias",{}),sel=ls("sel",{}),op={},flt="",mf="",gr="g",vf={ok:1,dud:1,up:1,no:0},rare=0,sumOpen=false,AI=null,busy=0,CS={},data=[],TT={},FECHA="";
+function armar(){const base=REM&&REM.r?REM.r.map(p=>Object.assign({},p,{rv:TM[p.rv]||p.rv,fecha:REM.fecha,un:REM.un,f:ficha(p,REM.f)})):[];
+const usar=base.length&&(!MAN.length||(MAN[0].fecha||"")<=REM.fecha)?base:MAN;
+FECHA=usar===base?REM.fecha:(MAN[0]&&MAN[0].fecha)||"";
+TT={};if(usar===base)(REM.g||[]).forEach(g=>{if(/^\d{1,2}:\d{2}$/.test(g[2]))TT[key({fecha:REM.fecha,eq:g[0],rv:g[1]})]=("0"+g[2]).slice(-5)});Object.assign(TT,ls("pt",{}));
+data=usar.map(p=>{const m=MINE[rk(p)]||{};return Object.assign(p,{c:m.c||0,ia:m.ia||null})});CS=casaSet(data)}
+function ficha(p,F){const f=F&&F[p.id];if(!f)return null;const o={decl:f.decl,les:f.les,ritmo:f.ritmo,desc:f.desc,minp:f.minp};if(f.pk==p.pk){o.reco=f.reco;o.lect=f.lect;o.cuotas=f.cuotas}return o}
+const key=p=>(p.fecha||"")+"|"+[p.eq||"?",p.rv||"?"].sort().join(" vs ");
+const bd=(t,s)=>'<span class="bd'+(s?" s":"")+'" style="background:'+(COL[t]||"#666")+'">'+esc(t||"?")+'</span>';
+const fmt=f=>{try{return new Date(f+"T12:00:00").toLocaleDateString("es-AR",{weekday:"short",day:"numeric",month:"short"})}catch(e){return f}};
+const hace=ts=>{const m=Math.round((Date.now()-ts)/60000);return m<1?"recién":m<60?"hace "+m+" min":"hace "+Math.floor(m/60)+" h "+(m%60)+" min"};
+function setMine(p,o){const k=rk(p);MINE[k]=Object.assign(MINE[k]||{},o);lsw("mias",MINE)}
+/* ---- Datos del robot ---- */
+async function gistFile(files,name){const f=files&&files[name];if(!f)return null;let t=f.content;if(f.truncated)t=await (await fetch(f.raw_url,{cache:"no-store"})).text();return JSON.parse(t)}
+async function cargar(){if(!CFG.gist){$("est").textContent="El robot todavía no corrió. Mientras tanto podés importar a mano.";return}
+try{const r=await fetch((CFG.api||"https://api.github.com")+"/gists/"+CFG.gist,{cache:"no-store"});if(!r.ok)throw new Error(r.status==403?"límite de GitHub, probá en unos minutos":"error "+r.status);
+const j=await r.json(),d=await gistFile(j.files,"data.json"),l=await gistFile(j.files,"live.json");
+if(d){REM=d;lsw("remoto",d)}if(l){LIVE=l;lsw("vivo",l)}estado();render()}catch(e){$("est").textContent="No pude traer los datos del robot ("+e.message+"). Muestro lo último guardado.";render()}}
+function estado(){const e=$("est");if(REM&&REM.ts)e.textContent="Robot: "+(REM.titulo||fmt(REM.fecha))+" · líneas "+hace(REM.ts)+" · "+(REM.r||[]).length+" líneas, "+Object.keys(REM.f||{}).length+" fichas"+(LIVE&&LIVE.ts?" · en vivo "+hace(LIVE.ts):"")}
+/* ---- Lista ---- */
+const chip=(a,v,on,h)=>'<button class="chip'+(on?' on':'')+'" data-'+a+'="'+esc(v)+'">'+h+'</button>';
+function fichaHtml(f){if(!f)return"";return[["📰 Declaraciones",f.decl],["Proyección de LudoProps",f.reco],["Lectura del cruce",f.lect],["Ritmo",f.ritmo],["Descanso",f.desc],["Lesiones del equipo",f.les],["Cuotas de las casas",f.cuotas]].filter(x=>x[1]).map(x=>'<div class="box"><b>'+x[0]+'</b>'+esc(x[1])+'</div>').join("")+(f.minp?'<div class="sub">Minutos proyectados: '+esc(f.minp)+'</div>':"")}
+function row(x){const p=x.p,a=x.a,i=x.i,k=rk(p),lv=LIVE&&liveFind(p,LIVE),le=lv?liveEstado(p,lv):null;
+return'<div class="row'+(sel[k]?' sel':'')+'" data-i="'+i+'">'+bd(p.eq)+'<div class="mid"><b>'+esc(p.n)+'</b> <span class="tag m">'+esc(mName(p))+' '+p.l+'+</span>'+(p.cb?'<span class="tag">Betano @'+p.cb+'</span>':p.c3?'<span class="tag">bet365 @'+p.c3+'</span>':'')+(p.c?'<span class="tag">mi cuota @'+p.c+'</span>':'')+(p.f?'<span class="tag">📰</span>':'')+(p.ia?'<span class="tag">🧠</span>':'')+
+'<div class="sub">Últ. '+(p.un||10)+' '+p.u+'% · Temp '+p.t+'% ('+p.tn+') · DvP '+p.dvp+'º · Cruce '+esc(p.cr)+(p.mn?' · '+esc(p.mn):'')+'</div>'+(le?'<div class="sub"><b>'+le.e+' En vivo:</b> '+esc(le.t)+'</div>':'')+'</div><div class="rt">'+VE[a.k]+' '+a.cons+'<div class="sub">Techo '+a.up+'</div></div>'+
+(op[k]?'<div class="ex"><div class="sub">'+(p.cb||p.c3?'Línea publicada por la casa.':'Línea de LudoProps: confirmá la línea en tu casa.')+(p.h2n?' · vs rival '+p.h2+'% en '+p.h2n+' · Ventaja '+(p.ven>0?'+':'')+p.ven:'')+(p.mod?' · Modelo '+p.mod+'%':'')+'</div>'+
+'<div class="sub ok">A favor: '+esc(a.pro.join(", "))+'</div>'+(a.al.length?'<div class="al">En contra: '+esc(a.al.join(" · "))+'</div>':"")+
+(p.lt?'<div class="box"><b>🚑 Lesión</b>'+esc(p.lt)+'</div>':"")+(p.dt&&!(p.f&&p.f.decl)?'<div class="box"><b>📰 Declaración</b>'+esc(p.dt)+'</div>':"")+fichaHtml(p.f)+
+(p.ia?'<div class="box ia"><b>🧠 Claude: '+esc(p.ia.impacto)+' ('+(p.ia.ajuste>0?'+':'')+p.ia.ajuste+')</b>'+esc(p.ia.resumen)+'</div>':"")+
+'<div class="cq"><input data-cq="'+i+'" inputmode="decimal" placeholder="cuota" value="'+(p.c||"")+'"><span class="sub">tu cuota</span></div>'+
+'<button class="s" data-a="s">'+(sel[k]?'Quitar de la combinada':'➕ Sumar a la combinada')+'</button>'+(AI?'<button class="s ai" data-a="ia">🧠 Analizar</button>':'<button class="s" data-a="cp">📋 Copiar para Claude</button>')+'</div>':"")+'</div>'}
+function visible(){return data.map((p,i)=>({p,i,a:an(p)})).filter(x=>(!flt||key(x.p)==flt)&&(!mf||mGrp(x.p)==mf)&&vf[x.a.k]&&(rare||isCasa(x.p,CS)))}
+function render(){armar();
+const gs={};data.forEach(p=>{if(!gs[key(p)])gs[key(p)]=p});
+const nr=data.filter(p=>!isCasa(p,CS)).length,L=visible().sort((x,y)=>(ORD[x.a.k]-ORD[y.a.k])||((y.a.k=="up"?y.a.up:y.a.cons)-(x.a.k=="up"?x.a.up:x.a.cons)));
+let h='<div class="chips">'+chip("f","",!flt,"Todos")+Object.keys(gs).map(k=>{const p=gs[k];return chip("f",k,flt==k,bd(p.eq,1)+bd(p.rv,1)+(TT[k]?" "+TT[k]:""))}).join("")+'</div>';
+h+='<div class="chips">'+GRP.map(m=>chip("m",m,mf==m,m||"Todos los mercados")).join("")+'</div>';
+h+='<div class="chips">'+Object.keys(VE).map(v=>chip("v",v,vf[v],VE[v])).join("")+chip("gr","g",gr=="g","Por partido")+chip("gr","m",gr=="m","Por mercado")+(nr?chip("rare","1",rare,"Mercados raros ("+nr+")"):"")+'</div>';
+const pend=L.filter(x=>(x.a.k=="ok"||x.a.k=="dud")&&!x.p.ia&&(x.p.dt||x.p.f)).length;
+if(AI&&pend)h+='<button class="ai" id="iaAll" '+(busy?'disabled':'')+'>🧠 Analizar las mejores con declaración/ficha ('+Math.min(pend,12)+')</button>';
+if(!AI&&data.length)h+='<button class="s" id="cpData">📋 Copiar datos para la app de Claude (para usar 🧠)</button>';
+h+='<div class="sub" id="iamsg"></div>';$("fl").innerHTML=h;
+const G={},O=[];L.forEach(x=>{const g=gr=="g"?key(x.p):mGrp(x.p);if(!G[g]){G[g]=[];O.push({g,p:x.p})}G[g].push(x)});
+$("lst").innerHTML=L.length?O.map(o=>'<div class="gh">'+(gr=="g"?bd(o.p.eq,1)+' vs '+bd(o.p.rv,1)+' <span>'+esc(TT[o.g]||"")+'</span><span class="cd sub" data-g="'+esc(o.g)+'"></span>':esc(o.g))+'</div>'+G[o.g].map(row).join("")).join(""):'<div class="card sub">'+(data.length?"Nada con estos filtros.":"Todavía no hay líneas.")+'</div>';
+sum();updCd();liveCard()}
+const selRows=()=>data.filter(p=>sel[rk(p)]);
+function sum(){const S=selRows(),e=$("sum");
+if(!S.length){e.innerHTML='<div class="sub">Abrí una jugada y tocá ➕ para armar tu combinada.</div>';return}
+let c=1,m=0;const by={};S.forEach(p=>{if(p.c)c*=p.c;else m++;by[key(p)]=(by[key(p)]||0)+1});
+const sm=Object.keys(by).filter(g=>by[g]>1).length;
+e.innerHTML='<b>Combinada: '+S.length+' selecciones'+(m<S.length?' · cuota '+c.toFixed(2)+(m?' (faltan '+m+' cuotas)':''):' · sin cuotas cargadas')+'</b><div class="sub">Si cada una sale 80% de las veces, acertás todas el '+(Math.pow(.8,S.length)*100).toFixed(0)+'%'+(S.length>4?' ⚠ son muchas':'')+(sm?' · '+sm+' partido(s) con varias patas (se mueven juntas)':'')+'</div><details id="sd"'+(sumOpen?' open':'')+'><summary>Ver y editar</summary>'+S.map(p=>{const lv=LIVE&&liveFind(p,LIVE),le=lv?liveEstado(p,lv):null;return'<div class="sub">'+bd(p.eq,1)+' <b>'+esc(p.n)+'</b> '+esc(mName(p))+' '+p.l+'+'+(le?' · '+le.e+' '+esc(le.t):'')+' <button class="s" data-r="'+esc(rk(p))+'">✕</button></div>'}).join("")+'<button class="s" id="cpy">Copiar lista</button>'+(AI?'<button class="s ai" id="iaComb">🧠 Revisar combinada</button>':'<button class="s" id="cpComb">📋 Copiar para Claude</button>')+'<div class="out" id="combOut"></div></details>'}
+function updCd(){document.querySelectorAll(".cd").forEach(el=>{const g=el.getAttribute("data-g"),h=TT[g],f=g.split("|")[0],st=startOf(f,h);if(!st){el.textContent="";return}
+const n=new Date(),cf=new Date(st-1800000),t=m=>{m=Math.abs(m);return(m>=60?Math.floor(m/60)+" h ":"")+(m%60)+" min"};
+el.textContent=n>=st?"🔴 en juego o terminado":n>=cf?"🟢 verificá la alineación oficial (faltan "+t(Math.round((st-n)/60000))+")":"⏱ titulares en ~"+t(Math.round((cf-n)/60000))})}
+function liveCard(){const e=$("live");if(!LIVE||!LIVE.games||!LIVE.games.length||Date.now()-LIVE.ts>6*3600000){e.innerHTML="";return}
+const S=selRows().length?selRows():data.filter(p=>an(p).k=="ok");
+e.innerHTML='<div class="card"><b>🔴 En vivo</b> <span class="sub">'+hace(LIVE.ts)+'</span>'+LIVE.games.map(g=>{const mias=S.map(p=>({p,s:liveFind(p,{games:[g]})})).filter(x=>x.s);
+return'<div class="gh">'+bd(g.a,1)+' vs '+bd(g.b,1)+' <span class="sub">'+esc(g.cabeza||"")+'</span></div>'+(mias.length?mias.map(x=>{const le=liveEstado(x.p,x.s);return'<div class="lv"><span>'+le.e+'</span><span><b>'+esc(x.p.n)+'</b> '+esc(mName(x.p))+' '+x.p.l+'+ · '+esc(le.t)+'</span></div>'}).join(""):(g.tablas&&g.tablas.length?'<div class="sub">Sin jugadas tuyas o jugables en este partido.</div>':'<details><summary class="sub">No pude leer el box score como tabla: ver texto</summary><div class="box">'+esc((g.texto||"").slice(0,4000))+'</div></details>'))}).join("")+'</div>'}
+/* ---- Claude ---- */
+function linea(p,i){const f=p.f||{};return"#"+i+" | "+p.n+" ("+p.eq+" vs "+p.rv+") | Más de "+p.l+" "+mName(p)+(p.c?" @"+p.c:p.cb?" Betano @"+p.cb:"")+" | Últ."+(p.un||10)+" "+p.u+"%, Temp "+p.t+"% ("+p.tn+"), vs rival "+p.h2+"% ("+p.h2n+"), DvP "+p.dvp+"º, Cruce "+p.cr+", Modelo "+(p.mod||"-")+"% | "+(p.mn||"")+(p.b2b?" | B2B":"")+(p.les?" | Lesión: "+p.les+" "+(p.lt||""):"")+(p.dt?"\nDeclaración: "+p.dt:"")+(f.decl?"\nDeclaraciones (ficha): "+f.decl.slice(0,1200):"")+(f.reco?"\nProyección: "+f.reco.slice(0,600):"")+(f.lect?"\nLectura: "+f.lect.slice(0,400):"")+(f.les?"\nLesiones del equipo: "+f.les.slice(0,300):"")+(f.desc?"\nDescanso: "+f.desc:"")+(f.ritmo?"\nRitmo: "+f.ritmo:"")}
+const P_UNA="Sos un analista de props de NBA. Para cada jugada (apuesta al MÁS de la línea), leé las declaraciones, lesiones y el contexto y decidí si favorecen, perjudican o no cambian las chances de superar la línea. Usá solo los datos dados, no inventes. Pensá en minutos, rol, quién falta o vuelve, plan de juego y ritmo.\nRespondé SOLO un JSON: [{\"i\":número,\"impacto\":\"favorable\"|\"neutral\"|\"desfavorable\",\"ajuste\":entero entre -15 y 15,\"resumen\":\"máximo 220 caracteres en español rioplatense\"}]\n\n";
+const P_COMB="Sos un analista de props de NBA. Revisá esta combinada (todas al MÁS). En 4 a 6 viñetas cortas, en español rioplatense: la pata más débil y por qué, correlaciones entre patas del mismo partido, riesgos de minutos o lesiones según las declaraciones, y si sacarías alguna. Usá solo estos datos, sin prometer resultados.\n\n";
+function copiar(t,b){try{navigator.clipboard.writeText(t).then(()=>{if(b)b.textContent="Copiado ✓ (pegalo en Claude)"},()=>{if(b)b.textContent="No se pudo copiar"})}catch(x){if(b)b.textContent="No se pudo copiar"}}
+function aiErr(e,el){const c=e&&e.code;if(c=="not_granted"){AI=null;render()}else if(el)el.textContent=c=="rate_limited"?"Demasiados pedidos: esperá un minuto.":"No se pudo analizar: "+((e&&e.message)||"error")}
+async function analizar(idx){if(!AI||busy||!idx.length)return;busy=1;const msg=$("iamsg");if(msg)msg.textContent="🧠 Analizando "+idx.length+"…";
+try{const r=await AI(P_UNA+idx.map(i=>linea(data[i],i)).join("\n\n"),{modelTier:"default"});const t=r.text||"",a=t.indexOf("["),b=t.lastIndexOf("]");const arr=JSON.parse(t.slice(a,b+1));
+arr.forEach(o=>{const p=data[o.i];if(p&&idx.indexOf(+o.i)>=0)setMine(p,{ia:{impacto:String(o.impacto||"neutral"),ajuste:Math.max(-15,Math.min(15,parseInt(o.ajuste)||0)),resumen:String(o.resumen||"").slice(0,300)}})});busy=0;render()}catch(e){busy=0;render();aiErr(e,$("iamsg"))}}
+/* ---- Avisos (notificaciones web) ---- */
+function avisosCard(){const e=$("avisos");if(!("serviceWorker" in navigator)||!("PushManager" in window)){e.innerHTML=/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone?'<div class="card sub">🔔 Para recibir avisos: Compartir → <b>Agregar a inicio</b>, y abrí la app desde ese ícono.</div>':"";return}
+if(ls("subOk",0)){e.innerHTML="";return}
+e.innerHTML='<div class="card"><b>🔔 Avisos</b><div class="sub">Resumen del día, 30 min antes de cada partido, lesiones nuevas y jugables cumplidas.</div><button id="subBtn">Activar avisos</button><div id="subOut"></div></div>'}
+function b64(s){const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)))}
+async function suscribir(){const o=$("subOut");try{if(!CFG.vapid)throw new Error("el robot todavía no corrió");const perm=await Notification.requestPermission();if(perm!=="granted")throw new Error("no diste permiso de notificaciones");
+const reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(CFG.vapid)});
+const t=JSON.stringify(s);o.innerHTML='<div class="sub">Último paso: copiá esto y pegalo en GitHub como secreto <b>PUSH_SUB</b> (te lo explico en el chat).</div><textarea rows="4" readonly>'+esc(t)+'</textarea><button class="s" id="subCopy">Copiar</button><button class="s" id="subDone">Ya lo pegué</button>';
+$("subCopy").onclick=e=>copiar(t,e.target);$("subDone").onclick=()=>{lsw("subOk",1);avisosCard()}}catch(e){o.innerHTML='<div class="al">No se pudo: '+esc(e.message)+'</div>'}}
+/* ---- Importar a mano ---- */
+function imp(raw){const m=$("impmsg");let j;raw=String(raw||"").trim();if(raw.indexOf("ERROR")==0){m.textContent="El atajo dio un error: "+raw.slice(0,160);return}
+try{j=JSON.parse(raw)}catch(e){m.textContent="El texto está incompleto o no es del atajo.";return}
+if(j.v==9){m.textContent="El en vivo ahora lo trae el robot solo.";return}
+const fe=$("fe").value,F=j.f||{},out=[];const pt=ls("pt",{});(j.g||[]).forEach(g=>{if(/^\d{1,2}:\d{2}$/.test(g[2]))pt[fe+"|"+[g[0],g[1]].sort().join(" vs ")]=("0"+g[2]).slice(-5)});lsw("pt",pt);
+(j.r||[]).forEach(r=>{if(Array.isArray(r))return;const p=Object.assign({},r);p.rv=TM[r.rv]||r.rv||"";p.f=ficha(r,F);p.fecha=fe;p.un=j.un||10;out.push(p)});
+MAN=out;lsw("pp",MAN);render();m.textContent=out.length+" líneas importadas ("+fmt(fe)+")."}
+/* ---- Eventos ---- */
+const d0=new Date();$("fe").value=d0.getFullYear()+"-"+("0"+(d0.getMonth()+1)).slice(-2)+"-"+("0"+d0.getDate()).slice(-2);
+$("refr").onclick=cargar;
+$("impb").onclick=()=>{imp($("imp").value);$("imp").value=""};
+$("imp").addEventListener("input",function(){const v=this.value.trim();if((v.charAt(0)=="{"&&v.charAt(v.length-1)=="}")||v.indexOf("ERROR")==0){imp(v);this.value=""}});
+$("impc").onclick=()=>{MAN=[];lsw("pp",[]);render();$("impmsg").textContent="Listo."};
+$("avisos").onclick=e=>{if(e.target.id=="subBtn")suscribir()};
+$("fl").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+if(b.id=="iaAll"){analizar(visible().filter(x=>(x.a.k=="ok"||x.a.k=="dud")&&!x.p.ia&&(x.p.dt||x.p.f)).sort((x,y)=>y.a.cons-x.a.cons).slice(0,12).map(x=>x.i));return}
+if(b.id=="cpData"){const F={};const r=data.map(p=>{const o=Object.assign({},p);delete o.f;delete o.ia;delete o.c;o.rv=Object.keys(TM).find(k=>TM[k]==p.rv)||p.rv;if(p.f&&p.id)F[p.id]=Object.assign({pk:p.pk},p.f);return o});copiar(JSON.stringify({v:2,un:data[0]&&data[0].un||10,g:(REM&&REM.g)||[],r,f:F}),b);return}
+const d=b.dataset;if("f" in d)flt=d.f;else if("m" in d)mf=d.m;else if("v" in d)vf[d.v]=vf[d.v]?0:1;else if("gr" in d)gr=d.gr;else if("rare" in d)rare=rare?0:1;render()};
+$("lst").onclick=e=>{if(e.target.closest("input"))return;const b=e.target.closest("button"),r=e.target.closest(".row");if(!r)return;const i=+r.dataset.i,p=data[i];if(!p)return;const k=rk(p);
+if(b&&b.dataset.a){const a=b.dataset.a;if(a=="s"){sel[k]=sel[k]?0:1;lsw("sel",sel);render()}else if(a=="ia"){setMine(p,{ia:null});analizar([i])}else if(a=="cp")copiar(P_UNA+linea(p,i),b);return}
+op[k]=!op[k];render()};
+$("lst").addEventListener("change",e=>{const q=e.target.getAttribute("data-cq");if(q!==null&&data[q]){const v=parseFloat(String(e.target.value).replace(",","."));setMine(data[q],{c:v>1?v:0});armar();sum()}});
+$("sum").addEventListener("toggle",e=>{sumOpen=e.target.open},true);
+$("sum").onclick=e=>{const b=e.target.closest("button");if(!b)return;const S=selRows();
+if(b.dataset.r!==undefined){sel[b.dataset.r]=0;lsw("sel",sel);render()}
+else if(b.id=="cpy")copiar(S.map(p=>p.n+" - Más de "+p.l+" "+mName(p)+" ("+p.eq+" vs "+p.rv+")"+(p.c?" @"+p.c:"")).join("\n"),b);
+else if(b.id=="cpComb")copiar(P_COMB+S.map(p=>linea(p,data.indexOf(p))).join("\n\n"),b);
+else if(b.id=="iaComb"&&AI&&!busy){busy=1;const o=$("combOut");o.textContent="🧠 Pensando…";AI(P_COMB+S.map(p=>linea(p,data.indexOf(p))).join("\n\n"),{modelTier:"default",onText:x=>{o.textContent=x.text}}).then(r=>{o.textContent=r.text;busy=0}).catch(x=>{busy=0;aiErr(x,o)})}};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)cargar()});
+setInterval(()=>{if(!document.hidden)cargar()},180000);setInterval(updCd,30000);
+estado();avisosCard();render();cargar();
+if(window.claude&&window.claude.use)window.claude.use("sample").then(s=>{if(s){AI=s;render()}}).catch(()=>{});
+}
+</script></body></html>

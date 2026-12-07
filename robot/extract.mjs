@@ -1,0 +1,53 @@
+// Se ejecuta DENTRO de la página de LudoProps (page.evaluate). No puede usar nada de afuera.
+export async function extraer(o){
+const FICHAS=o.FICHAS||40,LIMITE=o.LIMITE||400000,MAXLINEAS=o.MAXLINEAS||3000;
+const T0=Date.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms)),$=id=>document.getElementById(id);
+const num=s=>{const m=String(s||"").replace(/−/g,"-").replace(",",".").match(/-?\d+(\.\d+)?/);return m?+m[0]:0};
+const tx=(e,max)=>e?String(e.innerText||e.textContent||"").replace(/[ \t ]+/g," ").replace(/\s*\n\s*/g,"\n").trim().slice(0,max||800):"";
+const CASA="pts ast reb fg3m fg3a fg2m fg2a fgm fga ftm pa pra pr ra 1q_pts 1q_reb 1q_ast stl blk pf tov".split(" ");
+const CR={A:10,B:7,C:3,D:1,E:0,F:0};
+const orig=location.hash;
+const b=$("tablero-mas");let quieto=0,antes=-1;
+while(b&&!b.hidden&&Date.now()-T0<LIMITE/3&&quieto<6){const n=document.querySelectorAll("#tablero tbody tr").length;if(n>=MAXLINEAS)break;quieto=n==antes?quieto+1:0;antes=n;b.click();await sleep(250)}
+const hb=document.querySelector('#tablero th button[data-orden="pct_ult"]');
+const tri=el=>{for(const x of el.childNodes){if(x.nodeType==3&&x.textContent.trim())return x.textContent.trim().slice(0,3)}return""};
+const g=[...document.querySelectorAll("#tira-partidos button[data-pj]")].map(q0=>{const q=q0.querySelectorAll(".tp-eq"),h=q0.querySelector(".tp-hora");if(q.length<2||!h)return null;return[tri(q[0]),tri(q[1]),h.textContent.trim(),q0.getAttribute("data-pj")||""]}).filter(Boolean);
+const r=[...document.querySelectorAll("#tablero tbody tr")].map(w=>{
+const td=w.querySelectorAll("td");if(td.length<9)return null;
+const a=td[0].querySelector("a.tb-jugador"),nm=td[0].querySelector(".tb-nombre b"),ln=td[0].querySelector(".tb-linea");if(!a||!nm||!ln)return null;
+const href=a.getAttribute("href")||"",hp=new URLSearchParams(href.replace(/^#/,""));
+const c0=td[0].cloneNode(true);c0.querySelectorAll(".tb-alt").forEach(x=>x.remove());const t0=c0.textContent;
+const cb=t0.match(/Betano\s*([\d,.]+)/),c3=t0.match(/bet365\s*([\d,.]+)/);
+const lt=[...ln.childNodes].filter(x=>x.nodeType==3).map(x=>x.textContent).join(" ").replace(/\s+/g," ").trim();
+const dt=td[0].querySelector(".tb-nombre .detalle"),ep=dt?dt.textContent.split(","):[""];
+const im=td[7].querySelector("img"),mi=im&&(im.getAttribute("src")||"").match(/nba\/(\d{10})\//);
+const ls=td[0].querySelector(".lesion"),md=ln.querySelector(".detalle"),d4=td[4].querySelector(".detalle"),d5=td[5].querySelector(".detalle"),cu=td[7].querySelector("b"),dc=ln.querySelector(".tag-decl"),tg=w.querySelector(".tag-b2b");
+const mn=md?md.textContent.replace(/^[\s·]+/,"").trim():"";
+return{href,n:nm.textContent.trim(),eq:ep[0].trim(),pos:(ep[1]||"").trim(),rv:mi?mi[1]:"",id:hp.get("j")||"",pk:hp.get("prop")||"",m:lt.replace(/^Más de\s*[\d,.]+\s*/i,"").trim(),l:num(hp.get("linea"))||num(lt),cb:cb?num(cb[1]):0,c3:c3?num(c3[1]):0,mod:num(td[2].textContent),u:num(td[3].textContent),t:num(td[4].textContent),tn:d4?num(d4.textContent):0,h2:num(td[5].textContent),h2n:d5?num(d5.textContent):0,dvp:num(td[6].textContent),cr:cu?cu.textContent.trim():"C",ven:num(td[8].textContent),b3:[...td[1].querySelectorAll("rect")].slice(-3).filter(x=>x.classList.contains("supero")).length,b2b:tg&&/ayer/.test(tg.textContent)?1:0,rot:/rotaci/i.test(mn)?1:0,les:ls?ls.textContent.trim():"",lt:ls?(ls.getAttribute("title")||"").slice(0,300):"",dt:dc?(dc.getAttribute("title")||"").slice(0,400):"",mn}
+}).filter(Boolean);
+const cand=r.filter(x=>CASA.includes(x.pk)&&num(x.mn)>=20&&!x.rot).map(x=>({x,s:x.u*.5+x.t*.25+(x.mod||x.u)*.25+(CR[x.cr]||0)*1.5-(x.b2b?6:0)-(x.les?8:0)})).sort((p,q)=>q.s-p.s);
+const F={},vis=new Set();
+for(const {x} of cand){
+if(Object.keys(F).length>=FICHAS||Date.now()-T0>LIMITE-5000)break;
+if(vis.has(x.id)||!x.href)continue;vis.add(x.id);
+const prev=tx($("recomendada"),2000);location.hash=x.href;
+let ok=0;const t1=Date.now();
+while(Date.now()-t1<6000){await sleep(200);const rc=tx($("recomendada"),2000);if(tx($("nombre"),80)===x.n&&rc&&rc!==prev){ok=1;break}}
+await sleep(400);
+if(tx($("nombre"),80)!==x.n)continue;
+F[x.id]={pk:x.pk,ok,decl:tx($("decl-cuerpo")||$("declaraciones"),1800),les:tx($("lesion-equipo"),500),reco:tx($("recomendada"),1000),lect:tx($("lat-lectura"),500),ritmo:tx($("lat-ritmo"),300),desc:tx($("lat-descanso"),300),cuotas:tx($("cuotas-casas"),400),minp:tx($("min-valor"),10)};
+await sleep(500);
+}
+if(vis.size)location.hash=orig||"#";
+r.forEach(x=>{delete x.href});
+return{v:2,titulo:tx($("dia-titulo"),60),un:hb?+((hb.textContent.match(/\d+/)||[10])[0]):10,g,r,f:F};
+}
+
+// Box score de un partido: tablas genéricas + texto, para que la web lo lea.
+export function leerBox(){
+const tx=e=>e?String(e.innerText||e.textContent||"").replace(/[ \t ]+/g," ").replace(/\s*\n\s*/g,"\n").trim():"";
+const root=document.getElementById("box")||document.body;
+const tablas=[...root.querySelectorAll("table")].map(t=>{const hr=t.tHead?t.tHead.rows[t.tHead.rows.length-1]:t.rows[0];if(!hr)return null;
+const h=[...hr.cells].map(c=>tx(c));const rows=[...(t.tBodies[0]?t.tBodies[0].rows:t.rows)].filter(x=>x!==hr).map(x=>[...x.cells].map(c=>tx(c)));return{h,rows}}).filter(x=>x&&x.rows.length);
+return{cabeza:tx(document.getElementById("box-cabeza")).slice(0,300),tablas,texto:tablas.length?"":tx(root).slice(0,15000)};
+}
