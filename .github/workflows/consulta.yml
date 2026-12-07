@@ -1,0 +1,36 @@
+name: Consulta de jugadores
+
+on:
+  workflow_dispatch:
+    inputs:
+      pedido:
+        description: 'Lista JSON: [["Nombre","prop",linea], ...]'
+        required: true
+      hasta:
+        description: "Fecha AAAA-MM-DD: no cuenta partidos desde ese día"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  consulta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.49.1
+      - run: npx playwright install --with-deps chromium
+      - name: Consultar
+        run: node robot/consulta.mjs
+        env:
+          PEDIDO: ${{ inputs.pedido }}
+          HASTA: ${{ inputs.hasta }}
