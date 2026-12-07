@@ -35,7 +35,15 @@ try {
     txt = JSON.stringify(data);
   }
   await escribir(id, { "data.json": data });
-  const R = LP.expandir(data.r), cs2 = LP.casaSet(R), ok = LP.clasificar(R, "bet365").filter((a, i) => a.k === "ok" && LP.isCasa(R[i], cs2, "bet365")).length;
+  const R = LP.expandir(data.r), cs2 = LP.casaSet(R), AN = LP.clasificar(R, "todas"), en = R.map(p => LP.isCasa(p, cs2, "todas"));
+  const ok = AN.filter((a, i) => a.k === "ok" && en[i]).length;
+  // Diagnóstico: qué frena a las que están cerca de ✅
+  const cerca = AN.filter((a, i) => en[i] && a.k !== "ok" && a.cons >= 65), motivos = {};
+  cerca.forEach(a => a.no.forEach(m => { const k = m.replace(/[\d.,]+%?/g, "#").replace(/\s*\(.*\)/, ""); motivos[k] = (motivos[k] || 0) + 1; }));
+  console.log("Cerca de ✅ (consistencia 65+):", cerca.length, JSON.stringify(Object.entries(motivos).sort((a, b) => b[1] - a[1]).slice(0, 12)));
+  const unico = AN.map((a, i) => ({ a, i })).filter(x => en[x.i] && x.a.k !== "ok" && x.a.no.length === 1).map(x => x.a.no[0].replace(/[\d.,]+%?/g, "#").replace(/\s*\(.*\)/, "")), u1 = {};
+  unico.forEach(k => u1[k] = (u1[k] || 0) + 1);
+  console.log("Les falta UNA sola condición:", unico.length, JSON.stringify(u1));
   console.log(`Listo ${fecha}: ${res.r.length} líneas leídas, ${data.r.length} guardadas, ${Object.keys(data.f).length} fichas, ${data.g.length} partidos, ${ok} jugables. Tamaño ${Math.round(txt.length / 1024)} KB`);
 } finally {
   await browser.close();
