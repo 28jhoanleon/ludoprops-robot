@@ -50,7 +50,7 @@ export async function escribir(id, archivos) {
 export function guardarConfig(id) {
   const archivo = path.join(RAIZ, "docs", "config.js");
   const vapid = VAPID_PUB;
-  const nuevo = `window.LP_CONFIG=${JSON.stringify({ gist: id, vapid })};\n`;
+  const nuevo = `window.LP_CONFIG=${JSON.stringify({ gist: id, vapid, user: process.env.GITHUB_REPOSITORY_OWNER || "28jhoanleon" })};\n`;
   const viejo = fs.existsSync(archivo) ? fs.readFileSync(archivo, "utf8") : "";
   if (viejo !== nuevo) { fs.writeFileSync(archivo, nuevo); return true; }
   return false;

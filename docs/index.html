@@ -150,8 +150,11 @@ function setMine(p,o){const k=rk(p);MINE[k]=Object.assign(MINE[k]||{},o);lsw("mi
 async function gistFile(files,name){const f=files&&files[name];if(!f)return null;let t=f.content;if(f.truncated)t=await (await fetch(f.raw_url,{cache:"no-store"})).text();return JSON.parse(t)}
 async function cargar(){if(!CFG.gist){render();$("est").textContent="El robot todavía no corrió. Mientras tanto podés importar a mano.";return}
 $("refr").textContent="↻ …";
-try{const r=await fetch((CFG.api||"https://api.github.com")+"/gists/"+CFG.gist,{cache:"no-store"});if(!r.ok)throw new Error(r.status==403?"límite de GitHub, probá en unos minutos":"error "+r.status);
-const j=await r.json(),d=await gistFile(j.files,"data.json"),l=await gistFile(j.files,"live.json");
+/* Primero el archivo directo del gist (sin límite de pedidos); si falla, la API de GitHub */
+const raw=n=>"https://gist.githubusercontent.com/"+(CFG.user||"28jhoanleon")+"/"+CFG.gist+"/raw/"+n+"?t="+Date.now();
+const traer=async n=>{try{const r=await fetch(raw(n),{cache:"no-store"});if(r.ok)return await r.json();if(r.status==404)return null}catch(e){}
+const r=await fetch((CFG.api||"https://api.github.com")+"/gists/"+CFG.gist,{cache:"no-store"});if(!r.ok)throw new Error(r.status==403?"límite de GitHub, probá en unos minutos":"error "+r.status);return gistFile((await r.json()).files,n)};
+try{const d=await traer("data.json");let l=null;try{l=await traer("live.json")}catch(e){}
 if(d){REM=d;lsw("remoto",d)}if(l){LIVE=l;lsw("vivo",l)}render()}catch(e){render();$("est").textContent="No pude traer los datos ("+e.message+"). Muestro lo último guardado."}
 $("refr").textContent="↻ Actualizar"}
 const liveActivo=()=>!!(LIVE&&LIVE.games&&LIVE.games.length&&Date.now()-LIVE.ts<6*3600000);
