@@ -3,7 +3,7 @@ name: Robot líneas
 on:
   schedule:
     # Hora Argentina: 10, 12, 14, 16, 18, 20 y 22 hs
-    - cron: "5 13,15,17,19,21,23,1 * * *"
+    - cron: "7 13,15,17,19,21,23,1 * * *"
   workflow_dispatch:
 
 permissions:
