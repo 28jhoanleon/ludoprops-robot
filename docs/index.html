@@ -79,6 +79,12 @@ body[data-tab=jug] #live,body[data-tab=jug] #ideas,body[data-tab=jug] #tickets{d
 body[data-tab=vivo] #fl,body[data-tab=vivo] #lst,body[data-tab=vivo] #imd,body[data-tab=vivo] #leer,body[data-tab=vivo] #tickets{display:none}
 body[data-tab=tk] #fl,body[data-tab=tk] #lst,body[data-tab=tk] #imd,body[data-tab=tk] #leer,body[data-tab=tk] #live,body[data-tab=tk] #ideas{display:none}
 .kpi.go{cursor:pointer}
+.tkt>summary::before{display:none!important}.chev{display:inline-block;margin-right:8px;transition:transform .2s;color:var(--mu);font-style:normal}.tkt[open] .chev{transform:rotate(90deg)}
+.dts{display:flex;align-items:center;gap:5px;margin-top:6px}.dts .sub{margin-left:auto;font-size:12.5px}
+.dt{width:10px;height:10px;border-radius:50%;border:2px solid rgba(200,200,200,.7);box-sizing:border-box;display:inline-block}.dt.on{background:#f2f2f7;border-color:#f2f2f7}.dt.ok{background:#30d158;border-color:#30d158}.dt.ko{background:#ff453a;border-color:#ff453a}.dt.an{border-style:dashed;opacity:.5}
+.pend{font-size:12.5px;margin-top:3px}.tkbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}.tkbar .btn{margin:0;white-space:nowrap;flex:none}
+.pace{text-align:center;font-size:13.5px;margin:2px 0 4px}.alr{padding:9px 0;border-bottom:1px solid var(--edge);font-size:13.5px;line-height:1.4}.alr:last-child{border:0}
+.lvj>summary::before{display:none!important}.lvj{margin-top:6px}
 .pt.an{opacity:.55}.pt.an b{text-decoration:line-through}.pt.an:after{border-style:dashed}.anl{background:rgba(127,127,127,.3);color:var(--tx);padding:1px 8px;border-radius:6px;text-decoration:none}
 .bal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.12)}.bal span{display:grid}.bal b{font-size:16px;font-variant-numeric:tabular-nums}.bal .sub{font-size:11.5px}
 .cashf{display:flex;gap:6px;align-items:center;margin-top:8px}.cashf input{flex:1}.cashf .btn{margin:0}
@@ -180,9 +186,9 @@ body[data-tab=tk] #fl,body[data-tab=tk] #lst,body[data-tab=tk] #imd,body[data-ta
 <p class="sub">💎 Top: jugable que además acierta 70%+ en los últimos y tiene modelo 55%+. ✅ Jugable: 65%+ en los últimos, 60%+ en la temporada (10+ partidos), consistencia 72+, modelo 50%+, cruce A a C, titular con 24+ min, sin lesión y, si hay cuota, que pague lo que vale. Una por jugador. 🟡 Dudosa: Consist. 55+ y hasta 2 alertas. 🔥 Riesgosa: Techo 45+. ❌ Evitar: el resto. En vivo: ✅ cumplida · 🟢 va bien · 🟡 justa · 🔴 complicada. Es un filtro, no una garantía.</p></details>
 <div class="glass sum" id="sum"></div>
 </div>
-<script src="config.js?v=20261207m"></script>
-<script src="logic.js?v=20261207m"></script>
-<script src="tickets.js?v=20261207m"></script>
+<script src="config.js?v=20261207n"></script>
+<script src="logic.js?v=20261207n"></script>
+<script src="tickets.js?v=20261207n"></script>
 <script>
 {
 const {TM,COL,GRP,CASA_N,b365,expandir,pkOf,mName,mGrp,casaSet,isCasa,clasificar,startOf,liveFind,liveEstado}=window.LP;
@@ -273,7 +279,7 @@ function tabsUpd(){document.body.dataset.tab=TAB;const nv=liveActivo()?LIVE.game
 document.querySelectorAll("#tabs button").forEach(b=>{const t=b.dataset.tab;b.classList.toggle("on",t==TAB);if(t=="vivo")b.innerHTML=(nv?'<span class="rd"></span>':'⏱ ')+'En vivo'+(nv?' <span class="n">'+nv+'</span>':'');if(t=="tk")b.innerHTML='🎟️ Tickets'+(nt?' <span class="n">'+nt+'</span>':'')})}
 function irTab(t){TAB=t;lsw("tab",t);tabsUpd();const el=$("tabs");if(el.getBoundingClientRect().top<0||window.scrollY>el.offsetTop)window.scrollTo({top:Math.max(0,el.offsetTop-100),behavior:"smooth"})}
 document.addEventListener("click",e=>{const b=e.target.closest("#tabs button,[data-goto]");if(b)irTab(b.dataset.tab||b.dataset.goto)});
-window.APP={st:()=>({LIVE,data,REM}),logo:(t,c)=>logo(t,c),irTab:t=>irTab(t),tabsUpd:()=>tabsUpd(),marcador:g=>marcador(g),hace:t=>hace(t)};
+window.APP={st:()=>({LIVE,data,REM}),hace:t=>hace(t),logo:(t,c)=>logo(t,c),irTab:t=>irTab(t),tabsUpd:()=>tabsUpd(),marcador:g=>marcador(g),hace:t=>hace(t)};
 function marcador(g){const m=g.m;if(m&&m.a)return m;const t=String(g.cabeza||"").replace(/\s+/g," ").trim();
 const r=t.match(/^([A-Z]{2,3}) .*? (\d+) (En vivo|Final|Finalizado|Entretiempo|Descanso|Previa)\s*(.*?) ([A-Z]{2,3}) .*? (\d+)$/i);
 return r?{a:r[1],pa:+r[2],est:r[3],det:r[4],b:r[5],pb:+r[6]}:{a:g.a,b:g.b,pa:"",pb:"",est:"",det:t}}
@@ -313,26 +319,40 @@ const C=comp.competitors||[],ab=C.map(c=>tri(c.team&&c.team.abbreviation)),g=viv
 try{const q=await fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event="+ev.id,{cache:"no-store"});if(!q.ok)return;const G=espnAGame(g[3]||ev.id,ev,await q.json());if(G.tablas.length){RTG[G.id]={g:G,ts:Date.now()};ok++}}catch(e){}}))}catch(e){}
 if(!ok){RTfail=Date.now()+2*60000;RTok=0;return}RTok=1;aplicarRT();try{liveCard();gamesHtml();if(window.TK)window.TK.render();tabsUpd();estado()}catch(e){}}
 setInterval(tiempoReal,20000);setTimeout(tiempoReal,2500);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(tiempoReal,500)});
-let LSEL=ls("lsel","");
+let LSEL=ls("lsel",""),LVJ=false;
+function minJugados(m){const d=String(m.det||"");if(/entretiempo/i.test(m.est+d))return 24;const p=+((d.match(/(\d)º cuarto/)||[])[1]||0),po=+((d.match(/Prórroga (\d)/)||[])[1]||0);
+let c=12;const mm=d.match(/(\d+):(\d+)/),ss=d.match(/·\s*(\d+(?:\.\d+)?)\s*$/);if(mm)c=+mm[1]+ +mm[2]/60;else if(ss)c=+ss[1]/60;
+if(po)return 48+(po-1)*5+(5-Math.min(5,c));if(!p)return 0;return(p-1)*12+(12-Math.min(12,c))}
+function paceTxt(m,f){const a=+m.pa||0,b=+m.pb||0;if(f)return"Total final: <b>"+(a+b)+"</b> pts";const t=minJugados(m);if(t<6)return"";
+const k=48/t;return"Ritmo: el total va para <b>~"+Math.round((a+b)*k)+"</b> pts <span class=\"sub\">("+esc(m.a)+" ~"+Math.round(a*k)+" · "+esc(m.b)+" ~"+Math.round(b*k)+")</span>"}
+function alertas(g,m){const out=[],vis={},t=minJugados(m),d=Math.abs((+m.pa||0)-(+m.pb||0)),lider=(+m.pa||0)>(+m.pb||0)?m.a:m.b;
+if(!/final/i.test(m.est||"")){if(t>=30&&d>=18)out.push("🧹 <b>Paliza</b> (+"+d+" "+esc(lider)+"): los titulares pueden descansar el último cuarto. Cuidado con los \"más de\" de titulares; ojo también con suplentes que sumen minutos.");
+else if(t>=36&&d<=6)out.push("🔥 <b>Partido parejo</b> en el final: los titulares van a jugar muchos minutos. Bueno para \"más de\" de las estrellas.");}
+data.forEach(p=>{if(vis[p.n]||(p.eq!=g.a&&p.eq!=g.b))return;vis[p.n]=1;const s=liveFind(Object.assign({},p,{pk:"pts"}),{games:[g]});if(!s)return;
+if(s.pf>=5)out.push("🚨 <b>"+esc(p.n)+"</b> tiene "+s.pf+" faltas: una más y queda afuera.");else if(s.pf>=4&&t<40)out.push("⚠️ <b>"+esc(p.n)+"</b> con "+s.pf+" faltas: puede jugar menos minutos.");});
+return out.length?out.map(x=>'<div class="alr">'+x+'</div>').join(""):""}
+
 function liveCard(){const e=$("live");if(!liveActivo()){e.innerHTML='<div class="glass card"><b>⏱ Sin partidos en vivo</b><div class="sub">Cuando empiece uno, acá vas a ver el marcador, tus tickets y las ideas para apostar en vivo.</div></div>';return}
 const G=LIVE.games,fin=g=>/final/i.test((marcador(g).est||"")+" "+(g.cabeza||""));
 let g=G.find(x=>x.id==LSEL)||G.find(x=>!fin(x))||G[0];
 const mine=selRows().length>0,S=mine?selRows():data.filter((p,i)=>AN[i].k=="ok");
 const chips='<div class="lgsel">'+G.map(x=>{const m=marcador(x);return'<button class="lgc'+(x===g?' on':'')+'" data-lsel="'+esc(x.id)+'"><span class="r">'+logo(m.a||x.a,"s")+'<b>'+esc(m.pa)+'</b><span class="vs">-</span><b>'+esc(m.pb)+'</b>'+logo(m.b||x.b,"s")+'</span><span class="d">'+(fin(x)?'Final':'<i class="rd"></i>'+esc(String(m.det||"").replace(/º cuarto · /,"º C ").replace("Entretiempo","Entret.")))+'</span></button>'}).join("")+'</div>';
 const m=marcador(g),f=fin(g);
+const ritmo=paceTxt(m,f);
 const sb='<div class="sb">'+'<span class="tm">'+logo(m.a||g.a,"s")+esc(m.a||g.a)+'</span><span class="pts">'+m.pa+'</span><span class="mid">'+(f?'<b style="color:var(--mu)">FINAL</b>':'<b>● EN VIVO</b>')+'<br>'+esc(m.det||"")+'</span><span class="pts">'+m.pb+'</span><span class="tm">'+esc(m.b||g.b)+logo(m.b||g.b,"s")+'</span></div>';
-const tk=window.TK?TK.ticketsEnJuego(g):"";
 const mias=S.map(p=>({p,s:liveFind(p,{games:[g]})})).filter(x=>x.s);
 const sec=(ic,t,n,body,info)=>'<div class="sec"><span>'+ic+' '+t+(n?' <span class="cnt">'+n+'</span>':'')+'</span>'+(info?'<details class="inf"><summary>ℹ️</summary><div class="sub">'+info+'</div></details>':'')+'</div>'+body;
-let h=chips+'<div class="glass card lvc">'+sb+'<div class="sub upd">'+(g.rt&&Date.now()-LIVE.ts<90000?'<b style="color:#30d158">⚡ Tiempo real</b> · ESPN · se actualiza cada 20 s':'Datos del robot de '+hace(LIVE.ts)+' · cada ~10 min')+'</div>';
+let h=chips+'<div class="glass card lvc">'+sb+(ritmo?'<div class="pace">'+ritmo+'</div>':'')+'<div class="sub upd">'+(g.rt&&Date.now()-LIVE.ts<90000?'<b style="color:#30d158">⚡ Tiempo real</b> · ESPN · se actualiza cada 20 s':'Datos del robot de '+hace(LIVE.ts)+' · cada ~10 min')+'</div>';
 if(!(g.tablas&&g.tablas.length))h+='<div class="sub vacio">No pude leer el box score de este partido todavía.</div>';
 else{
- if(tk)h+=sec("🎟️","Tus tickets",(tk.match(/class="tkj"/g)||[]).length,tk);
- h+=sec("✅",mine?"Tu combinada":"Jugables de la app",mias.length,mias.length?mias.map(x=>legHtml(x.p,x.s)).join(""):'<div class="sub vacio">'+(mine?'Ninguna pata de tu combinada en este partido.':'Ninguna ✅ en este partido.')+'</div>',"Son las ✅ que eligió la app antes del partido. El número blanco es lo que lleva y la rayita la línea. ⏳ Muy temprano = menos de 12 min jugados.");
- h+=sec("💡","Ideas en vivo",0,window.TK?TK.ideasHtml(g):"","Con lo que lleva cada jugador, sus minutos, faltas y su historial. 🟢 = 80%+ de chance, 🟡 = 55-80%. La <b>cuota justa</b> es lo mínimo que debería pagar la casa: si en vivo te ofrecen más, conviene. Tocá para armar tu bet en vivo. Confirmá en la casa lo que lleva antes de apostar.");
+ const al=alertas(g,m);
+ h+=sec("💡","Ideas para apostar ahora",0,window.TK?TK.ideasHtml(g):"","Con lo que lleva cada jugador, sus minutos, faltas y su historial. 🟢 = 80%+ de chance, 🟡 = 55-80%. La <b>cuota justa</b> es lo mínimo que debería pagar la casa: si en vivo te ofrecen más, conviene. Tocá para armar tu bet en vivo. Confirmá en la casa lo que lleva antes de apostar.");
+ if(al)h+=sec("⚠️","Alertas",0,al);
+ h+='<details class="lvj"'+(LVJ?' open':'')+'><summary class="sec" style="display:flex"><span>✅ '+(mine?'Tu combinada':'Cómo van las ✅ de la app')+' <span class="cnt">'+mias.length+'</span></span><span class="sub">'+(LVJ?'ocultar':'ver')+'</span></summary>'+(mias.length?mias.map(x=>legHtml(x.p,x.s)).join(""):'<div class="sub vacio">'+(mine?'Ninguna pata de tu combinada en este partido.':'Ninguna ✅ en este partido.')+'</div>')+'</details>';
 }
 h+='</div>'+(window.TK?TK.selHtml():"");
 e.innerHTML=h;
+const dj=e.querySelector("details.lvj");if(dj)dj.addEventListener("toggle",()=>{LVJ=dj.open;const t=dj.querySelector("summary .sub");if(t)t.textContent=LVJ?"ocultar":"ver"});
 e.querySelectorAll("[data-lsel]").forEach(b=>b.onclick=()=>{LSEL=b.dataset.lsel;lsw("lsel",LSEL);liveCard()});
 if(window.TK)TK.bindLive(liveCard)}
 /* ---- Claude ---- */
