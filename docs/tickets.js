@@ -158,7 +158,7 @@
   /* ---------- Guardado ---------- */
   let TK = ls("tickets", []), BORR = null, CASHED = null, OPN = {};
   const guardar = () => lsw("tickets", TK);
-  const hoy = () => { const d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+  const hoy = () => { const d = new Date(Date.now() - 6 * 3600000); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
 
   /* ---------- Pantalla: Mis tickets ---------- */
   function editor() {
@@ -215,7 +215,7 @@
     const vis = TK.filter(t => t.fecha >= hoy() || !cerrado(t)).concat(TK.filter(t => t.fecha < hoy() && cerrado(t)).slice(-5));
     let ap = 0, co = 0, res = 0, n = 0; TK.filter(t => t.fecha == hoy()).forEach(t => { const s = estadoTicket(t); if (t.monto) ap += t.monto; if (!s.fin || !t.monto) return; n++;
       const c = s.fin == "cash" ? t.cash : s.fin == "ganado" ? t.monto * (t.cuota || 0) : 0; co += c; res += c - t.monto; });
-    const bal = ap ? '<div class="bal"><span><span class="sub">Apostado hoy</span><b>$' + Math.round(ap).toLocaleString("es-AR") + '</b></span><span><span class="sub">Cobrado</span><b>$' + Math.round(co).toLocaleString("es-AR") + '</b></span><span><span class="sub">Resultado' + (n ? "" : " (cerrados)") + '</span><b style="color:' + (res > 0 ? "#30d158" : res < 0 ? "#ff453a" : "inherit") + '">' + (res > 0 ? "+" : res < 0 ? "−" : "") + '$' + Math.abs(Math.round(res)).toLocaleString("es-AR") + '</b></span></div>' : "";
+    const bal = ap ? '<div class="bal"><span><span class="sub">Apostado (jornada)</span><b>$' + Math.round(ap).toLocaleString("es-AR") + '</b></span><span><span class="sub">Cobrado</span><b>$' + Math.round(co).toLocaleString("es-AR") + '</b></span><span><span class="sub">Resultado' + (n ? "" : " (cerrados)") + '</span><b style="color:' + (res > 0 ? "#30d158" : res < 0 ? "#ff453a" : "inherit") + '">' + (res > 0 ? "+" : res < 0 ? "−" : "") + '$' + Math.abs(Math.round(res)).toLocaleString("es-AR") + '</b></span></div>' : "";
     let h = '<div class="glass card"><div class="estado"><b>🎟️ Mis tickets</b><span class="sub">' + (TK.length ? TK.length + " guardados" : "") + '</span></div>' +
       '<div class="sub">Subí la captura de tu apuesta (Betano, bet365, Stake…) y la sigo en vivo. Arriba van los que tienen más chance de salir.</div>' +
       '<label class="btn" style="display:inline-block">📸 Subir ticket<input type="file" id="tkFile" accept="image/*" multiple hidden></label><button class="btn s" id="tkManual">✍️ Cargar a mano</button><div class="sub" id="tkMsg"></div>' + bal +
