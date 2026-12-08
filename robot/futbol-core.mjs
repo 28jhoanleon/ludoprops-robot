@@ -112,7 +112,7 @@ export async function recolectar(get, opciones = {}) {
     const a = meta.arbitro || null;
     return {
       id: p.id, ligaId: p.ligaId, liga: p.liga, hora: meta.fecha || p.fecha, ronda: meta.ronda || null,
-      xi: meta.xi || p.xi || null,
+      xi: (x => x === "standard" ? "confirmed" : x)(meta.xi || p.xi || null), // "standard" = XI oficial
       arb: a ? { n: a.nombre, pj: a.partidos, am: a.amarillas_pj, aml: a.amarillas_liga, f: a.faltas_pj } : null,
       eq: eqs, j: Object.values(jug), q, casas
     };

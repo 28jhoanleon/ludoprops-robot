@@ -43,7 +43,9 @@ for (const p of enVentana) {
   let d;
   try { d = await get(`partido?id=${p.id}&stat=remates&linea=0.5&ultimos=5&supersub=1`); }
   catch (e) { console.log("No pude leer", p.id, e.message); continue; }
-  const xi = (d.partido && d.partido.xi) || null;
+  // LudoProps usa "standard" para el XI oficial ya anunciado (verificado contra StatsHub): lo trato como confirmado
+  const xiRaw = (d.partido && d.partido.xi) || null;
+  const xi = xiRaw === "standard" ? "confirmed" : xiRaw;
   const tit = [], nom = {};
   (d.equipos || []).forEach((e, ie) => (e.jugadores || []).forEach(j => { if (j.titular) { tit.push(j.id); nom[j.id] = [j.nombre, j.posicion, ie]; } }));
   const previo = prev ? new Set(prev.tit) : null;
@@ -53,6 +55,8 @@ for (const p of enVentana) {
   const partido = p.eq.map(e => e.n).join(" vs ");
   console.log(`${partido}: XI ${xi}, ${tit.length} titulares`);
   if (xi !== "confirmed") continue;
+  // Solo aviso de partidos donde hay jugadores con edge (los demás no te interesan para apostar)
+  if (!p.j.some(j => conEdge.has(p.id + "|" + j.id))) continue;
   // Comparo contra lo que usó el análisis (XI probable o último XI)
   const titSet = new Set(tit), base = new Set(p.j.filter(j => j.tit).map(j => j.id));
   const fuera = p.j.filter(j => base.has(j.id) && !titSet.has(j.id) && conEdge.has(p.id + "|" + j.id)).map(j => j.n);
