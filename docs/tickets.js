@@ -134,7 +134,7 @@
     const le = window.LP.liveEstado(q, s), fin = /final/i.test(s.gm.cabeza || "");
     if (le.e == "✅" || (fin && le.e == "❌")) { p.res = le.e == "✅" ? "g" : "p"; p.fin = s.v; guardar(); return { e: le.e, t: (le.e == "✅" ? "cumplida (" : "no llegó (") + s.v + ")" }; }
     const n = Math.floor(p.l) + 1; let t = "Lleva " + s.v + " · le faltan " + Math.max(0, n - s.v) + (s.min ? " · " + Math.round(s.min) + " min" : "") + (le.proj != null ? " · proyecta " + coma(le.proj.toFixed(1)) : "") + (s.pf >= 4 ? " · ⚠ " + s.pf + " faltas" : "");
-    if (p.pk == "dd") t = "Pts " + (s.pts ?? "") + " · lleva " + (s.v ? "doble-doble ✅" : "todavía no");
+    if (p.pk == "dd") t = (s.v ? "ya tiene el doble-doble" : "todavía no tiene doble-doble") + (s.min ? " · " + Math.round(s.min) + " min" : "");
     return { e: (s.min || 0) < 12 && le.e != "✅" ? "⏳" : le.e, t };
   }
   function estadoTicket(t) {
