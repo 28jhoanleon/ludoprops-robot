@@ -1,0 +1,34 @@
+name: Robot fútbol alineaciones
+
+on:
+  schedule:
+    # Cada 10 minutos: solo trabaja si hay partidos en los próximos 100 minutos
+    - cron: "6-59/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: futbol-xi
+  cancel-in-progress: false
+
+jobs:
+  xi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Revisar alineaciones
+        run: node robot/futbol-xi.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PUSH_SUB: ${{ secrets.PUSH_SUB }}

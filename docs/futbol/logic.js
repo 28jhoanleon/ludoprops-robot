@@ -140,8 +140,38 @@
     if (e.n < 15) a.push(`muestra corta: ${e.n} partidos con el club actual`);
     if (e.sede.n >= 5 && Math.abs(e.sede.pct - w40.pct) >= 0.15) a.push(`${e.sedeTxt} cambia: ${e.sede.h}/${e.sede.n} (${pct(e.sede.pct)})`);
     if (e.cr.lado === "favorece el under") a.push("cruce en contra: " + e.cr.txt);
-    if (e.p.xi && e.p.xi !== "confirmed") a.push("XI no confirmado: revisá alineaciones antes del partido");
+    if (e.p.xi === "predicted") a.push("XI probable: se confirma más o menos 1 hora antes del partido");
+    else if (e.p.xi !== "confirmed") a.push("todavía no hay XI probable: figura como titular porque jugó de titular el último partido");
     return a;
+  }
+
+  /* ---------- Alineaciones (xi.json del robot de alineaciones) ---------- */
+  // Aplica el XI más nuevo sobre los datos del día. Guarda el titular original en tit0 para marcar cambios.
+  function aplicarXI(D, XIS) {
+    if (!D || !D.partidos) return;
+    for (const p of D.partidos) {
+      for (const j of p.j || []) { if (j.tit0 == null) j.tit0 = j.tit; j.tit = j.tit0; j.xiCambio = null; }
+      if (p.xi0 == null) p.xi0 = p.xi || null;
+      p.xi = p.xi0; p.xiTs = null;
+      const X = XIS && XIS[p.id];
+      if (!X || !(X.xi === "confirmed" || X.ts > D.ts)) continue;
+      const s = new Set(X.tit);
+      p.xi = X.xi; p.xiTs = X.ts;
+      for (const j of p.j || []) {
+        j.tit = s.has(j.id) ? 1 : 0;
+        j.xiCambio = j.tit0 && !j.tit ? "sale" : !j.tit0 && j.tit ? "entra" : null;
+      }
+    }
+  }
+  // Estado del jugador en la alineación, para mostrar en cada tarjeta
+  function xiEstado(p, j) {
+    if (p.xi === "confirmed") {
+      if (!j.tit) return { k: "banco", txt: "❌ Suplente en el XI confirmado" };
+      if (j.xiCambio === "entra") return { k: "entra", txt: "⬆ Pasó a titular (XI confirmado)" };
+      return { k: "ok", txt: "✅ Titular confirmado" };
+    }
+    if (p.xi === "predicted") return j.tit ? { k: "prob", txt: "🟡 Titular en el XI probable" } : { k: "banco", txt: "Suplente en el XI probable" };
+    return j.tit ? { k: "ult", txt: "⚪ Sin XI probable: titular en su último partido" } : { k: "banco", txt: "No fue titular en su último partido" };
   }
 
   /* ---------- Suplente+ ---------- */
@@ -331,6 +361,6 @@
     return L.join("\n");
   }
 
-  const FB = { NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+  const FB = { NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();

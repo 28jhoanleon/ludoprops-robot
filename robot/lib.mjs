@@ -56,12 +56,12 @@ export function guardarConfig(id) {
   return false;
 }
 
-export async function avisar(titulo, cuerpo, tag) {
+export async function avisar(titulo, cuerpo, tag, url) {
   const sub = process.env.PUSH_SUB, pub = VAPID_PUB, priv = process.env.VAPID_PRIVATE;
   if (!sub || !pub || !priv) { console.log("(sin avisos configurados)", titulo, "|", cuerpo); return false; }
   webpush.setVapidDetails("https://28jhoanleon.github.io/ludoprops-robot/", pub, priv.trim());
   try {
-    await webpush.sendNotification(JSON.parse(sub), JSON.stringify({ titulo, cuerpo, tag: tag || titulo }), { TTL: 3600 });
+    await webpush.sendNotification(JSON.parse(sub), JSON.stringify({ titulo, cuerpo, tag: tag || titulo, url: url || undefined }), { TTL: 3600 });
     console.log("Aviso enviado:", titulo);
     return true;
   } catch (e) { console.log("No se pudo avisar:", e.statusCode || e.message, String(e.body || "").slice(0, 200)); return false; }
