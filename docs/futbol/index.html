@@ -273,9 +273,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612081529"></script>
-<script src="vivo.js?v=202612081529"></script>
-<script src="logic.js?v=202612081529"></script>
+<script src="../config.js?v=202612081532"></script>
+<script src="vivo.js?v=202612081532"></script>
+<script src="logic.js?v=202612081532"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -300,7 +300,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612081529";
+const VER = "202612081532";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -731,7 +731,9 @@ function vRegistro() {
   return vImport() + `<article class="glass card"><div class="quien">📊 ¿Las patas con edge ganan más?</div>
    ${ABIERTO.has("stats") ? `<div class="sub">La única forma de validar el método: comparar el acierto real de las patas con edge contra su break-even. Cargá el resultado de cada pata.</div>
    <div class="scroll"><table><thead><tr><th>Patas</th><th class="n">Cerradas</th><th class="n">Acierto real</th><th class="n">Break-even medio</th><th class="n">Diferencia</th></tr></thead><tbody>${fila("Con edge (✅)", cE)}${fila("Sin edge", sE)}</tbody></table></div>` : `<div class="sub">Con edge: ${cE.n ? pct(cE.h / cE.n) + " de " + cE.n + " patas (break-even " + pct(cE.be) + ")" : "todavía sin patas cerradas"}</div>`}
-   <div class="dato" style="margin-top:8px"><span>Apostado <b>${plata(inv)}</b></span><span>Cobrado <b>${plata(cob)}</b></span><span>Resultado <b class="${cob - inv >= 0 ? "pos" : "neg"}">${plata(cob - inv)}</b></span>${inv ? `<span>ROI <b>${pct((cob - inv) / inv)}</b></span>` : ""}</div>
+   ${(() => { const pen = REG.filter(r => r.estado === "pendiente"), enJ = pen.reduce((a, r) => a + (r.stake || 0), 0), pot = pen.reduce((a, r) => a + (r.stake && r.cuota ? r.stake * r.cuota : 0), 0);
+     return pen.length ? `<div class="dato" style="margin-top:8px"><span>En juego <b>${plata(enJ)}</b> <span class="sub">(${pen.length} apuesta${pen.length > 1 ? "s" : ""})</span></span><span>Potencial <b>${plata(pot)}</b></span></div>` : "" })()}
+   <div class="dato" style="margin-top:4px"><span>Cerradas: apostado <b>${plata(inv)}</b></span><span>Cobrado <b>${plata(cob)}</b></span><span>Resultado <b class="${cob - inv >= 0 ? "pos" : "neg"}">${plata(cob - inv)}</b></span>${inv ? `<span>ROI <b>${pct((cob - inv) / inv)}</b></span>` : ""}</div>
    ${ABIERTO.has("stats") ? `<div class="acc"><button class="btn s" data-act="csv">📋 Copiar CSV</button></div>
    <div class="sub">El registro queda guardado en este dispositivo (iPhone y PC llevan registros separados).</div>` : ""}${tog("stats", "Ver detalle")}</article>` +
    (REG.length ? REG.slice().reverse().map(r => { const ab = ABIERTO.has("r" + r.id), res = r.patas.filter(p => p.res === 1).length, cer = r.patas.filter(p => p.res != null).length;
