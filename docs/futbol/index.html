@@ -291,9 +291,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612081618"></script>
-<script src="vivo.js?v=202612081618"></script>
-<script src="logic.js?v=202612081618"></script>
+<script src="../config.js?v=202612081702"></script>
+<script src="vivo.js?v=202612081702"></script>
+<script src="logic.js?v=202612081702"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -318,7 +318,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612081618";
+const VER = "202612081702";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -751,7 +751,8 @@ function vImport() {
    ${ok.map(q => { const e = q.e; return `<div class="pata lente"><div class="pata-cab"><b>${escudo(eqDe(e), "m")}${esc(e.j.n)}</b><span>${selI(e.s, e.L)}${q.cuota ? ` <b>@${fmtC(q.cuota)}</b>` : ""}</span></div>
      <div class="sub">${esc(eqDe(e).n)} vs ${esc(rivDe(e).n)} · últ. 10 ${e.W[10].h}/${e.W[10].n} · últ. 40 ${e.W[40].h}/${e.W[40].n} (<b>${pct(e.hit)}</b>)${e.cuota ? ` · bet365 @${fmtC(e.cuota)} → edge ${pts(e.edge)}` : ""}${q.cuota ? ` · a tu cuota ${pts(e.hit - 1 / q.cuota)}` : ""}</div>
      <div class="chips-c">${claseB(e.clase)}${deDonde(e)}${xiChip(e.p, e.j)}</div></div>` }).join("")}
-   ${nok.map(q => `<div class="pata lente sub">❓ ${esc(q.txt)}: ${q.x ? (q.N ? `encontré a ${esc(q.x.j.n)} pero no tengo datos de ${q.N}+` : `encontré a ${esc(q.x.j.n)} pero no pude leer la línea (2+, 3+…)`) : "no lo encontré en los partidos de hoy"}</div>`).join("")}
+   ${nok.map(q => `<div class="pata lente sub">❓ ${esc(q.txt)}: ${q.x ? (q.N ? `encontré a ${esc(q.x.j.n)} pero no tengo datos de ${q.N}+` : `encontré a ${esc(q.x.j.n)} pero no pude leer la línea.`) : "no lo encontré en los partidos de hoy"}
+     ${q.x && q.s !== "tarjetas" ? `<div class="acc" style="margin-top:6px"><label>¿Qué línea era?</label><select data-impl="${r.patas.indexOf(q)}"><option value="">elegí</option>${FB.LINEAS[q.s].map(L => `<option value="${L}">${L + 0.5}+</option>`).join("")}</select></div>` : ""}</div>`).join("")}
    <details class="ayuda" style="margin-top:8px"><summary>Texto leído de la captura</summary><pre class="sub" style="white-space:pre-wrap;font-size:11.5px">${esc(IMP.texto || "")}</pre></details>
    ${!r.patas.length ? '<div class="sub">No reconocí ninguna pata. Probá con una captura más nítida o pegando el texto.</div>' : ""}</div>
    ${ver ? `<div class="veredicto ${ver[0]}">${esc(ver[1])}</div><div class="sub" style="margin-top:4px">${mismo && ok.length > 1 ? "Patas del mismo partido: la probabilidad no ajusta la correlación (si el partido se abre, suben juntas)." : "La probabilidad multiplica el acierto de los últimos 40 de cada pata."}${nok.length ? " Las patas que no reconocí no entran en la cuenta." : ""}</div>` : ""}
@@ -916,6 +917,9 @@ function potTxt(id) { const st = num(($("st-" + id) || {}).value), c = numC(($("
 $("main").addEventListener("input", e => { const t = e.target; if (t.dataset.pot) potTxt(t.dataset.pot) });
 $("main").addEventListener("change", e => {
   const t = e.target;
+  if (t.dataset.impl != null && IMP && IMP.r) { const q = IMP.r.patas[+t.dataset.impl], L = +t.value; if (!q || !t.value) return;
+    q.e = A.todos.find(y => y.p.id === q.x.p.id && y.j.id === q.x.j.id && y.s === q.s && y.L === L) || null; q.N = L + 0.5;
+    const ok = IMP.r.patas.filter(z => z.e); IMP.r.prob = ok.length ? ok.reduce((a, z) => a * z.e.hit, 1) : null; IMP.r.edge = IMP.r.prob != null && IMP.r.cuota ? IMP.r.prob - 1 / IMP.r.cuota : null; rerender(); return }
   if (t.id === "impF") { if (t.files && t.files[0]) leerFoto(t.files[0]); return }
   if (t.dataset.casa) { const v = cuotaCasa(t.dataset.casa, t.value), c = $("cu-" + t.dataset.casa); if (c) { c.value = v; potTxt(t.dataset.casa) } return }
   if (t.dataset.orden) { ORD[t.dataset.orden] = t.value; lsw("fb2_orden", ORD); rerender(); return }

@@ -458,7 +458,7 @@
         // Umbral "2+" en la misma línea o en las 2 anteriores; también "más de 1.5"
         let N = null;
         for (const t of [n, normT(lineas[i - 1]), normT(lineas[i - 2]), normT(lineas[i - 3])]) {
-          const a = t && (t.match(/(?:^|\s|:)(\d{1,2})\s*[+*t#]/) || t.match(/(?:mas de|over)\s*(\d+)[.,]5/));
+          const a = t && (t.match(/(?:^|[^\d.,$])(\d{1,2})\s*[+*t#]/) || t.match(/^\W*[o0]\s?(\d)\s*[+*t#]/) || (t.length <= 8 && t.match(/^\W*[o0]\s?(\d)\b/)) || t.match(/(?:mas de|over)\s*(\d+)[.,]5/));
           if (a) { N = /mas de|over/.test(a[0]) ? +a[1] + 1 : +a[1]; break; }
         }
         if (s === "tarjetas") N = 1;
@@ -491,9 +491,12 @@
       if (n.length < 45 && /^.{0,10}?\b(simple|doble|triple|cuadruple|multiple|combinada|\d+ selecciones|crear apuesta|creador de apuestas)/.test(n)) { const sin$ = x => String(x || "").replace(/\$\s*[\d.,]+/g, ""), t = sin$(lineas[i]), t2 = sin$(lineas[i + 1]); const a = t.match(/\b(\d{1,4}[.,]\d{2})\b/) || t.match(/\b(\d{3,5})\b(?!\s*selecciones)/) || t2.match(/^\W*(\d{1,4}[.,]\d{2})\W*$/); if (a) cuota = a[1].includes(".") || a[1].includes(",") ? +a[1].replace(",", ".") : +a[1] / 100; }
     }
     const casa = /bet365|suplente\+|reutilizar selecciones|cerrar apuesta|apuesta asegurada|jugador\s*[-–]\s*remates|crear apuesta/.test(T) && !/creador de apuestas/.test(T) ? "bet365" : /betano|creador|ganancias potenciales|volver a apostar|tackles totales|faltas ganadas|remates totales|mantener/.test(T) ? "Betano" : "Otra";
+    const stake = plata(/^(simple|doble|triple|cuadruple|multiple|combinada|total|apuesta|importe|stake)/), pot = plata(/ganancias? potencial|retorno potencial|pago potencial|ganancia posible/, 1);
+    // Sin cuota legible: la saco de ganancia potencial / monto
+    if (!cuota && stake && pot && aNum(stake) > 0) { const c = aNum(pot) / aNum(stake); if (c > 1.01 && c < 5000) cuota = Math.round(c * 100) / 100; }
     const conE = patas.filter(q => q.e);
     const prob = conE.length ? conE.reduce((a, q) => a * q.e.hit, 1) : null;
-    return { casa, stake: plata(/^(simple|doble|triple|cuadruple|multiple|combinada|total|apuesta|importe|stake)/), pot: plata(/ganancias? potencial|retorno potencial|pago potencial|ganancia posible/, 1), cuota, patas, prob, edge: prob != null && cuota ? prob - 1 / cuota : null };
+    return { casa, stake, pot, cuota, patas, prob, edge: prob != null && cuota ? prob - 1 / cuota : null };
   }
 
   const FB = { leerTicket, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
