@@ -17,26 +17,29 @@
   /* ---------- Lectura del texto del ticket ---------- */
   function mercado(s) {
     const t = norm(s);
-    let q = /(1(er|º|°|o)? ?cuarto|primer cuarto|\b1q\b|1st quarter)/.test(t) ? "1q_" : "";
-    let m = null;
+    const q = /(1(er|º|°|o)? ?cuarto|primer cuarto|\b1q\b|1st quarter)/.test(t) ? "1q_" : "";
     if (/doble[- ]?doble|double[- ]?double/.test(t)) return "dd";
-    if (/puntos,? rebotes y asistencias|pts ?\+ ?reb ?\+ ?ast|p ?\+ ?r ?\+ ?a\b|\bpra\b/.test(t)) m = "pra";
-    else if (/puntos (y|\+) asistencias|pts ?\+ ?ast/.test(t)) m = "pa";
-    else if (/puntos (y|\+) rebotes|pts ?\+ ?reb/.test(t)) m = "pr";
-    else if (/rebotes (y|\+) asistencias|reb ?\+ ?ast/.test(t)) m = "ra";
-    else if (/(tres puntos|triples|3 puntos|3pt|de tres).*intentad|intentad.*(tres puntos|triples|3 puntos|de tres)/.test(t)) m = "fg3a";
-    else if (/tres puntos|triples|3 puntos|\b3pt\b|tiros? de tres|de tres/.test(t)) m = "fg3m";
+    let m = null;
+    if (/(tres puntos|triples|3 puntos|3pt|de tres).*intentad|intentad.*(tres puntos|triples|3 puntos|de tres)/.test(t)) m = "fg3a";
+    else if (/tres puntos|triples|3 puntos|\b3pt\b|tiros? de tres/.test(t)) m = "fg3m";
     else if (/tiros libres.*intentad|intentad.*tiros libres/.test(t)) m = "fta";
     else if (/tiros libres/.test(t)) m = "ftm";
     else if (/tiros de campo.*intentad/.test(t)) m = "fga";
     else if (/tiros de campo/.test(t)) m = "fgm";
-    else if (/perdida/.test(t)) m = "tov";
-    else if (/robo/.test(t)) m = "stl";
-    else if (/tapon|tapas|bloqueo/.test(t)) m = "blk";
-    else if (/faltas/.test(t)) m = "pf";
-    else if (/rebote/.test(t)) m = "reb";
-    else if (/asistencia/.test(t)) m = "ast";
-    else if (/punto/.test(t)) m = "pts";
+    else {
+      const P = /\bpuntos?\b|\bpts\b/.test(t), Rb = /\brebotes?\b|\breb\b/.test(t), As = /\basistencias?\b|\bast\b/.test(t);
+      if (/\bpra\b|p ?\+ ?r ?\+ ?a\b/.test(t) || (P && Rb && As)) m = "pra";
+      else if (P && As) m = "pa";
+      else if (P && Rb) m = "pr";
+      else if (Rb && As) m = "ra";
+      else if (/perdida/.test(t)) m = "tov";
+      else if (/robo/.test(t)) m = "stl";
+      else if (/tapon|tapas|bloqueo/.test(t)) m = "blk";
+      else if (/faltas/.test(t)) m = "pf";
+      else if (Rb) m = "reb";
+      else if (As) m = "ast";
+      else if (P) m = "pts";
+    }
     if (!m) return null;
     return q && /^(pts|reb|ast)$/.test(m) ? q + m : m;
   }
