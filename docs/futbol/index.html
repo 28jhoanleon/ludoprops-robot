@@ -88,8 +88,8 @@ details.mas summary{cursor:pointer;font-size:13px;color:var(--b);margin-top:8px;
 <p class="sub" style="margin:24px 6px">Datos: LudoProps (series con Suplente+, últimos 10) y cuotas bet365/Betano que publica LudoProps. Cruce = lo que concede el rival comparado con la media de los equipos del día. Ventaja = probabilidad estimada menos la que paga la cuota. Son estimaciones, no certezas: apostá solo lo que estés dispuesto a perder.</p>
 </div>
 
-<script src="../config.js?v=20261208f"></script>
-<script src="logic.js?v=20261208f"></script>
+<script src="../config.js?v=20261208g"></script>
+<script src="logic.js?v=20261208g"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -210,6 +210,8 @@ function vJugadas() {
   const h = [];
   h.push(`<h2>✅ Simples de valor <span class="sub">(${v.length})</span></h2>`);
   h.push(v.length ? v.slice(0, 15).map(tarjetaSimple).join("") : `<div class="glass vacio">Nada pasa los filtros de valor con estos datos.</div>`);
+  const sc = filtra(A.sinCuota);
+  if (sc.length) h.push(`<details class="glass card mas"><summary>Valor sin cuota en LudoProps (${sc.length}): ligas o líneas que bet365 no publica ahí</summary><p class="sub">Solo los muy firmes (8 de 10 o más, y 4 de 5 en los últimos). Buscá el precio en bet365 y cargalo: si paga, pasa arriba con su ventaja calculada.</p>${sc.slice(0, 12).map(tarjetaSimple).join("")}</details>`);
   h.push(`<h2>🧩 Crear Apuesta <span class="sub">(${cr.length})</span></h2>`);
   h.push(cr.length ? cr.map(c => tarjetaCombo(c, "Crear Apuesta")).join("") : `<div class="glass vacio">Ningún partido junta 2 patas firmes.</div>`);
   h.push(`<h2>🔗 Combinadas entre partidos <span class="sub">(${co.length})</span></h2>`);

@@ -136,8 +136,8 @@
     const t = e.j.tit && !e.j.baja && e.N >= 6;
     const valor = t && e.pct >= 0.7 && e.pct5 >= 0.6 && e.prob >= 0.66 && e.cr.f >= 0.9 && (e.cuota ? e.cuota >= 1.3 && e.ev >= 0 : true);
     if (valor) return "valor";
-    const techo = t && e.prob >= 0.33 && e.prob < 0.7 && e.pct5 >= 0.4 && e.techo > e.L && e.cr.f >= 1 &&
-      (e.cuota ? e.cuota >= 2 && e.ev >= 0.05 : e.L >= e.avg - 0.5);
+    // Techo solo con cuota: sin precio no hay forma de saber si paga el riesgo
+    const techo = t && e.cuota && e.prob >= 0.33 && e.prob < 0.7 && e.pct5 >= 0.4 && e.techo > e.L && e.cr.f >= 1 && e.cuota >= 2 && e.ev >= 0.05;
     if (techo) return "techo";
     return null;
   }
@@ -187,7 +187,7 @@
   /* ---- Análisis completo del día ---- */
   function analizar(D, mis) {
     const C = contexto(D);
-    const todos = [], valor = [], techo = [], arq = [], revisar = [];
+    const todos = [], valor = [], techo = [], arq = [], revisar = [], sinCuota = [];
     const porJugStat = {};
     for (const p of D.partidos || []) for (const j of p.j || []) {
       const stats = j.pos === "POR" ? ["atajadas"] : STATS_JUG;
@@ -205,7 +205,15 @@
         if (s === "atajadas") continue;
         // Valor: la línea más alta que cumple (paga más); techo: la de mejor EV o la más alta si no hay cuota
         const v = evs.filter(e => e.nivel === "valor");
-        if (v.length) { const e = v[v.length - 1]; valor.push({ ...e, escalera: evs, tipo: "valor" }); }
+        if (v.length) {
+          const conC = v.filter(e => e.cuota);
+          if (conC.length) valor.push({ ...conC[conC.length - 1], escalera: evs, tipo: "valor" });
+          else {
+            // Sin cuota: solo los muy firmes y en líneas que algo paguen (no la de 1+ con 90%)
+            const f = v.filter(e => e.pct >= 0.8 && e.pct5 >= 0.8 && e.prob <= 0.88);
+            if (f.length) sinCuota.push({ ...f[f.length - 1], escalera: evs, tipo: "valor" });
+          }
+        }
         const t = evs.filter(e => e.nivel === "techo").sort((a, b) => (b.ev ?? -1) - (a.ev ?? -1) || b.L - a.L);
         if (t.length) techo.push({ ...t[0], escalera: evs, tipo: "techo" });
         const r = evs.filter(e => e.nivel === "revisar" && e.j.tit && e.N >= 6 && e.modelo >= 0.35);
@@ -213,11 +221,11 @@
       }
     }
     const orden = (a, b) => (b.ev != null) - (a.ev != null) || (b.ev ?? 0) - (a.ev ?? 0) || b.prob - a.prob;
-    valor.sort(orden); techo.sort(orden);
+    valor.sort(orden); techo.sort(orden); sinCuota.sort((a, b) => b.cr.f * b.prob - a.cr.f * a.prob);
     arq.sort((a, b) => b.cr.f * b.avg - a.cr.f * a.avg);
-    [...valor, ...techo, ...arq, ...revisar].forEach(e => { e.st = stake(e, e.tipo); e.sup = suplente(e); e.co = cashout(e, e.tipo); });
+    [...valor, ...techo, ...arq, ...revisar, ...sinCuota].forEach(e => { e.st = stake(e, e.tipo); e.sup = suplente(e); e.co = cashout(e, e.tipo); });
     revisar.sort((a, b) => (b.modelo - 1 / b.cuota) - (a.modelo - 1 / a.cuota));
-    return { C, todos, valor, techo, arq, revisar, crear: crearApuesta(D, valor, arq), combos: combinadas(valor), equipos: equipos(D, C), porJugStat };
+    return { C, todos, valor, techo, arq, revisar, sinCuota, crear: crearApuesta(D, [...valor, ...sinCuota], arq), combos: combinadas(valor), equipos: equipos(D, C), porJugStat };
   }
 
   /* Crear Apuesta: 2 a 4 patas sólidas del mismo partido, con nota de correlación */
@@ -240,6 +248,8 @@
       if (prob < 0.4) continue;
       const conCuota = patas.every(x => x.cuota);
       const cuota = conCuota ? patas.reduce((a, x) => a * x.cuota, 1) : null;
+      // Un ticket que paga menos de 1.60 no compensa el riesgo de que falle una pata
+      if ((cuota || 1 / prob) < 1.6) continue;
       const notas = [];
       const mismos = patas.filter((x, i) => patas.findIndex(y => y.j.id === x.j.id) !== i);
       if (mismos.length) notas.push("Dos mercados del mismo jugador: están correlacionados a favor (si juega bien, salen juntos) y bet365 lo descuenta en la cuota.");
@@ -251,7 +261,7 @@
       out.push({ p, patas, prob, cuota, ev: cuota ? prob * cuota - 1 : null, notas, st: { u: 0.5, r: "Medio" },
         co: cashoutCombo(patas, true) });
     }
-    return out.sort((a, b) => (b.ev ?? -9) - (a.ev ?? -9) || b.prob - a.prob).slice(0, 8);
+    return out.sort((a, b) => (b.cuota != null) - (a.cuota != null) || (b.ev ?? 0) - (a.ev ?? 0) || b.prob - a.prob).slice(0, 8);
   }
 
   /* Combinadas entre partidos: dobles y una triple con las patas más firmes, una por partido */
@@ -314,6 +324,7 @@
     L.push("Series con Suplente+ (la del jugador más su reemplazo si lo cambiaron), últimos 10, del más nuevo al más viejo. Cruce = lo que concede el rival / media del día. Prob = modelo (serie + Poisson con cruce). Ventaja = prob − 1/cuota.");
     const fila = e => `- ${e.j.n} (${e.p.eq[e.j.eq].n} vs ${e.p.eq[1 - e.j.eq].n}, ${hora(e.p.hora)}, ${e.p.liga}) · ${sel(e.s, e.L)} · ${e.hits}/${e.N} (últ.5 ${e.h5}/${e.n5}) · prom ${r1(e.avg)} · serie [${e.serie.join(",")}] · min ~${Math.round(e.j.minp || 0)}' · cruce ${r2(e.cr.f)} · prob ${pct(e.prob)} (datos ${pct(e.modelo)})${e.cuota ? ` · cuota ${e.cuota} (${e.fuente})${e.betano ? " / Betano " + e.betano : ""} · ventaja ${(e.ventaja * 100).toFixed(1)}pp` : " · sin cuota"}${e.alertas.length ? " · ⚠ " + e.alertas.join("; ") : ""}`;
     L.push("", "VALOR (consistencia):"); A.valor.slice(0, 20).forEach(e => L.push(fila(e)));
+    if (A.sinCuota.length) { L.push("", "VALOR SIN CUOTA EN LUDOPROPS (buscar el precio en bet365):"); A.sinCuota.slice(0, 10).forEach(e => L.push(fila(e))); }
     L.push("", "TECHO / CUOTA ALTA:"); A.techo.slice(0, 12).forEach(e => L.push(fila(e)));
     if (A.revisar.length) { L.push("", "REVISAR (la cuota paga mucho más que los datos: posible diferencia en cómo cuenta bet365):"); A.revisar.slice(0, 8).forEach(e => L.push(fila(e))); }
     L.push("", "ARQUEROS (atajadas, sin cuota en LudoProps):"); A.arq.slice(0, 10).forEach(e => L.push(fila(e) + " · escalera " + e.escalera.map(x => `${x.L + 0.5}+ ${pct(x.prob)}`).join(", ")));
