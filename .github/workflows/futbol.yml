@@ -5,6 +5,7 @@ on:
     # Hora Argentina: 8:40, 11:40, 13:40, 15:40, 17:40 y 20:40
     - cron: "40 11,14,16,18,20,23 * * *"
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

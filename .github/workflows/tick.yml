@@ -33,3 +33,8 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           PUSH_SUB: ${{ secrets.PUSH_SUB }}
+
+  # Fútbol: alineaciones (aparte, para que un error acá no frene el robot de NBA)
+  futbol-xi:
+    uses: ./.github/workflows/futbol-xi.yml
+    secrets: inherit

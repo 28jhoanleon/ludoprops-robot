@@ -43,3 +43,8 @@ jobs:
           last=$(git log -1 --format=%ct); now=$(date +%s)
           if [ $((now-last)) -gt 2592000 ]; then git commit --allow-empty -m "Robot: sigo activo"; fi
           git push || true
+
+  # Fútbol: lectura completa (aparte, corre en paralelo con la de NBA)
+  futbol:
+    uses: ./.github/workflows/futbol.yml
+    secrets: inherit

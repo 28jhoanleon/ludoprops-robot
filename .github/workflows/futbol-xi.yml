@@ -5,6 +5,7 @@ on:
     # Cada 10 minutos: solo trabaja si hay partidos en los próximos 100 minutos
     - cron: "6-59/10 * * * *"
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
