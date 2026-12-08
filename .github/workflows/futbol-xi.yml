@@ -33,3 +33,10 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           PUSH_SUB: ${{ secrets.PUSH_SUB }}
+      - name: Resultados de los partidos terminados
+        if: always()
+        run: node robot/futbol-res.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PUSH_SUB: ${{ secrets.PUSH_SUB }}

@@ -266,8 +266,8 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=20261208t"></script>
-<script src="logic.js?v=20261208t"></script>
+<script src="../config.js?v=20261208u"></script>
+<script src="logic.js?v=20261208u"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -289,7 +289,7 @@ FORMATO DE SALIDA para cada propuesta:
 Si faltan datos, alineaciones o cuotas exactas, decilo o trabajá con supuestos marcados como tales.`;
 const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El rival tiene 10"], [0.75, "Su equipo tiene 10"], [0.6, "Remates a la mitad en el 2º tiempo"], [0.8, "Ya juega el suplente"]];
 
-let XIS = ls("fb_xi", {});
+let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 let D = ls("fb_datos", null), A = null, MIS = ls("fb_mis", {}), CA = ls("fb_ca", {}), vista = ls("fb2_vista", "picks"), liga = ls("fb_liga", ""), soloPend = 1;
 let EX = ls("fb2_ex", { s: "remates", L: 1.5, cl: "", q: "" });
 let CALC = ls("fb2_calc", { patas: [], minuto: 60, adicion: 4, potencial: "", oferta: "" });
@@ -310,7 +310,7 @@ async function cargar() {
   try {
     let d = null;
     try { const r = await fetch(raw, { cache: "no-store" }); if (r.ok) d = await r.json() } catch (e) { }
-    await cargarXI(false);
+    await cargarXI(false); await cargarRES(false);
     if (!d) {
       const r = await fetch("https://api.github.com/gists/" + CFG.gist, { cache: "no-store" });
       if (!r.ok) throw new Error(r.status == 403 ? "límite de GitHub, probá en unos minutos" : "error " + r.status);
@@ -323,6 +323,42 @@ async function cargar() {
   $("refr").textContent = "↻ Actualizar";
 }
 // Alineaciones: archivo chico que el robot de alineaciones actualiza cada 10 minutos
+// Resultados: el robot guarda lo que hizo cada jugador cuando termina el partido (res.json)
+async function cargarRES(redibujar) {
+  if (!CFG.gist) return;
+  try {
+    const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/res.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const x = await r.json(), p = x && x.p || {};
+    if (JSON.stringify(p) === JSON.stringify(RES)) return;
+    RES = p; lsw("fb_res", RES);
+    if (redibujar) rerender();
+  } catch (e) { }
+}
+// Marca solas las patas registradas cuando su partido terminó (salvo las que marcaste a mano)
+function liquidar() {
+  let cambio = 0;
+  for (const r of REG) {
+    for (const p of r.patas) {
+      if (p.res != null && !p.auto) continue;
+      const x = p.mid && RES[p.mid]; if (!x) continue;
+      let res = null, nulo = 0, val = null, sin = null;
+      if (x.e === "cancelado") nulo = 1;
+      else { const jj = x.j && x.j[p.pid]; if (!jj) nulo = 1; else { const v = jj.s && jj.s[p.s]; val = v ? v[0] : 0; sin = v ? v[1] : 0; res = val > p.L ? 1 : 0 } }
+      if (p.res !== res || !!p.nulo !== !!nulo || p.val !== val || !p.auto) { Object.assign(p, { res, nulo, val, sin, auto: 1 }); cambio++ }
+    }
+    if (r.estado === "pendiente" || r.autoEst) {
+      const P = r.patas, est = P.some(p => p.res === 0) ? "perdida" : P.every(p => p.res === 1 || p.nulo) && P.some(p => p.res === 1) ? "ganada" : P.every(p => p.nulo) ? "anulada" : "pendiente";
+      if (est !== r.estado) { r.estado = est; r.autoEst = est !== "pendiente" ? 1 : 0; cambio++ }
+    }
+  }
+  if (cambio) lsw("fb2_reg", REG);
+}
+setInterval(() => {
+  if (document.visibilityState !== "visible") return;
+  const ahora = Date.now();
+  if (REG.some(r => r.patas.some(p => p.res == null && !p.nulo && p.mid && D && D.partidos && (pp => !pp || ahora - new Date(pp.hora).getTime() > 100 * 60000)(D.partidos.find(q => q.id === p.mid))))) cargarRES(true);
+}, 300000);
 async function cargarXI(redibujar) {
   if (!CFG.gist) return false;
   try {
@@ -361,7 +397,7 @@ const escudo = (eq, c) => eq && eq.id ? `<img class="escudo ${c || ""}" src="${L
 const escudoId = (id, c) => id ? escudo({ id }, c) : "";
 const vsHtml = p => `<span class="vsx"><span>${escudo(p.eq[0], "g")}${esc(p.eq[0].n)}</span><span class="sub">vs</span><span>${escudo(p.eq[1], "g")}${esc(p.eq[1].n)}</span></span>`;
 const ABIERTO = new Set(); // tarjetas desplegadas (como en Betano: cerradas por defecto)
-const tog = (k, txt) => `<button class="tog ${ABIERTO.has(k) ? "on" : ""}" data-act="tog" data-k="${esc(k)}" aria-expanded="${ABIERTO.has(k)}">${ABIERTO.has(k) ? "Ocultar análisis" : (txt || "Ver análisis")} <i aria-hidden="true">⌄</i></button>`;
+const tog = (k, txt) => `<button class="tog ${ABIERTO.has(k) ? "on" : ""}" data-act="tog" data-k="${esc(k)}" aria-expanded="${ABIERTO.has(k)}">${ABIERTO.has(k) ? "Ocultar" : (txt || "Ver análisis")} <i aria-hidden="true">⌄</i></button>`;
 function miniAcc(id, patas) {
   const bk = bkDe(patas);
   return `<div class="mini">${bk ? `<a class="btn betano" href="${esc(bk.u)}" target="_blank" rel="noopener">Abrir en Betano${bk.c ? " · " + fmtC(bk.c) : ""}</a>` : ""}<button class="btn s" data-act="copiar" data-id="${id}">📋 Copiar patas</button></div>`;
@@ -627,7 +663,7 @@ function vRegistro() {
   const grupo = f => { const g = patas.filter(f); return { n: g.length, h: g.filter(p => p.res === 1).length, be: g.length ? g.reduce((a, p) => a + (p.cuota ? 1 / p.cuota : 0), 0) / g.length : null } };
   const cE = grupo(p => p.edge != null && p.edge > 0.03), sE = grupo(p => !(p.edge != null && p.edge > 0.03));
   const cerr = REG.filter(r => r.estado !== "pendiente");
-  const inv = cerr.reduce((a, r) => a + (r.stake || 0), 0), cob = cerr.reduce((a, r) => a + (r.estado === "ganada" ? (r.stake || 0) * (r.cuota || 0) : r.estado === "cashout" ? (num(r.cobro) || 0) : 0), 0);
+  const inv = cerr.reduce((a, r) => a + (r.stake || 0), 0), cob = cerr.reduce((a, r) => a + (r.estado === "ganada" ? (r.stake || 0) * (r.cuota || 0) : r.estado === "cashout" ? (num(r.cobro) || 0) : r.estado === "anulada" ? (r.stake || 0) : 0), 0);
   const fila = (nom, g) => `<tr><td>${nom}</td><td class="n">${g.n}</td><td class="n">${g.n ? pct(g.h / g.n) : "–"}</td><td class="n">${g.be != null ? pct(g.be) : "–"}</td><td class="n">${g.n && g.be != null ? pts(g.h / g.n - g.be) : "–"}</td></tr>`;
   return vImport() + `<article class="glass card"><div class="quien">📊 ¿Las patas con edge ganan más?</div>
    ${ABIERTO.has("stats") ? `<div class="sub">La única forma de validar el método: comparar el acierto real de las patas con edge contra su break-even. Cargá el resultado de cada pata.</div>
@@ -637,14 +673,15 @@ function vRegistro() {
    <div class="sub">El registro queda guardado en este dispositivo (iPhone y PC llevan registros separados).</div>` : ""}${tog("stats", "Ver detalle")}</article>` +
    (REG.length ? REG.slice().reverse().map(r => { const ab = ABIERTO.has("r" + r.id), res = r.patas.filter(p => p.res === 1).length, cer = r.patas.filter(p => p.res != null).length;
      return `<article class="glass card"><div class="reg-cab"><div class="tit"><div class="quien">${(r.eqs || []).map(i => escudoId(i)).join("")}${esc(r.tipo)} <span class="sub" style="font-weight:500">${r.stake ? plata(r.stake) : ""}</span></div><div class="donde">${esc(r.casa || "bet365")} · ${esc(r.fecha)} · ${esc(r.partido || "")}</div></div><span class="q">${fmtC(r.cuota)}</span></div>
-     <div class="res-p">${r.patas.map(p => `${p.res === 1 ? "✅ " : p.res === 0 ? "❌ " : ""}${esc(p.jug)} ${esc(p.sel)}`).join(", ")}</div>
-     <div class="mini"><select data-r="${r.id}" data-f="estado" aria-label="Estado">${[["pendiente", "Pendiente"], ["ganada", "Ganada"], ["perdida", "Perdida"], ["cashout", "Cashout"]].map(([v, n]) => `<option value="${v}" ${r.estado === v ? "selected" : ""}>${n}</option>`).join("")}</select><span class="sub">${r.stake && r.cuota ? "Potencial <b>" + plata(r.stake * r.cuota) + "</b>" : ""}${cer ? ` · ${res}/${cer} patas salieron` : ""}</span></div>
+     <div class="res-p">${r.patas.map(p => `${p.res === 1 ? "✅ " : p.res === 0 ? "❌ " : p.nulo ? "⚪ " : ""}${esc(p.jug)} ${esc(p.sel)}${p.val != null ? " (" + p.val + ")" : ""}`).join(", ")}</div>
+     <div class="mini"><select data-r="${r.id}" data-f="estado" aria-label="Estado">${[["pendiente", "Pendiente"], ["ganada", "Ganada"], ["perdida", "Perdida"], ["cashout", "Cashout"], ["anulada", "Anulada"]].map(([v, n]) => `<option value="${v}" ${r.estado === v ? "selected" : ""}>${n}</option>`).join("")}</select><span class="sub">${r.stake && r.cuota ? "Potencial <b>" + plata(r.stake * r.cuota) + "</b>" : ""}${cer ? ` · ${res}/${cer} patas salieron` : ""}</span></div>
      ${r.estado === "cashout" ? `<div class="acc"><label>Cobrado $</label><input data-r="${r.id}" data-f="cobro" inputmode="decimal" value="${esc(r.cobro || "")}"></div>` : ""}
      ${ab ? `
      <div class="reg-ed"><div><label>Monto $</label><input data-r="${r.id}" data-f="stake" inputmode="decimal" value="${r.stake || ""}"></div><div><label>Cuota</label><input data-r="${r.id}" data-f="cuota" inputmode="decimal" value="${r.cuota || ""}"></div>
       <div><label>Casa</label><select data-r="${r.id}" data-f="casa">${CASAS.map(c => `<option ${c === (r.casa || "bet365") ? "selected" : ""}>${c}</option>`).join("")}</select></div><div><label>Potencial</label><b>${r.stake && r.cuota ? plata(r.stake * r.cuota) : "–"}</b></div></div>
      ${r.patas.map((p, i) => { const ub = ubicar(p), x = ub ? FB.xiEstado(ub.p, ub.j) : null; return `<div class="pata lente">${escudoId(p.eqId, "m")}<b>${esc(p.jug)}</b> <span class="sub">(${esc(p.eq || "")})</span> · ${esc(p.sel)} @${fmtC(p.cuota)} <span class="sub">edge ${pts(p.edge)} · últ. 10 ${p.l10} · últ. 40 ${pct(p.p40)} · vs ${esc(p.rival)}</span>
        ${x ? `<br><span class="xi xi-${x.k}">${esc(x.txt)}</span>${x.k === "banco" && ub.p.xi === "confirmed" ? '<div class="sub">Según las reglas de bet365: si no juega, la pata se anula; si entra desde el banco cuenta lo que haga, pero sin Suplente+.</div>' : ""}` : ""}
+       ${p.auto ? `<div class="sub" style="margin-top:4px">🤖 ${p.nulo ? "No jugó o se suspendió: la pata se anula" : `Hizo <b>${p.val}</b> con Suplente+${p.sin !== p.val ? ` (${p.sin} sin Suplente+)` : ""} → ${p.res ? "salió" : "no salió"}`}. Si no coincide con tu casa, tocá el botón correcto.</div>` : ""}
        <div class="acc" style="margin-top:4px"><button class="btn s ${p.res === 1 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${i}" data-v="1">${p.res === 1 ? "✅ Salió" : "Salió"}</button><button class="btn s" data-act="res" data-r="${r.id}" data-i="${i}" data-v="0">${p.res === 0 ? "❌ No salió" : "No salió"}</button></div></div>` }).join("")}
      <button class="btn s" data-act="borrar" data-r="${r.id}">Borrar</button>` : ""}${tog("r" + r.id, "Ver patas y editar")}</article>` }).join("") : `<div class="glass vacio">Todavía no registraste apuestas. Usá 📝 Registrar en una simple o un ticket.</div>`);
 }
@@ -654,6 +691,7 @@ function render() {
   if (!D || D.v !== 2) { $("kpis").innerHTML = ""; $("est").textContent = D ? "Datos en formato viejo: esperando la próxima lectura del robot." : "Todavía no hay datos del robot."; $("main").innerHTML = vista === "cashout" ? vCashout() : vista === "registro" ? vRegistro() : `<div class="glass vacio">Tocá 🤖 Pedir datos nuevos para que el robot lea LudoProps.</div>`; marcarTabs(); return }
   FB.aplicarXI(D, XIS);
   A = FB.analizar(D, MIS);
+  liquidar();
   misJugadas();
   const t = D.fecha ? new Date(D.fecha + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" }) : "";
   $("dia").textContent = t.charAt(0).toUpperCase() + t.slice(1);
@@ -736,7 +774,7 @@ $("main").addEventListener("click", e => {
   if (act === "quitar") CALC.patas.splice(+b.dataset.i, 1);
   if (act === "limpiar") CALC = { patas: [], minuto: 60, adicion: 4, potencial: "", oferta: "" };
   if (["agregar", "quitar", "limpiar"].includes(act)) { lsw("fb2_calc", CALC); rerender(); return }
-  if (act === "res") { const r = REG.find(x => x.id === b.dataset.r); if (!r) return; const p = r.patas[+b.dataset.i], v = +b.dataset.v; p.res = p.res === v ? null : v; lsw("fb2_reg", REG); rerender(); return }
+  if (act === "res") { const r = REG.find(x => x.id === b.dataset.r); if (!r) return; const p = r.patas[+b.dataset.i], v = +b.dataset.v; p.res = p.res === v ? null : v; p.auto = 0; p.nulo = 0; r.autoEst = 0; lsw("fb2_reg", REG); rerender(); return }
   if (act === "borrar") { REG = REG.filter(x => x.id !== b.dataset.r); lsw("fb2_reg", REG); rerender(); return }
   if (act === "csv") {
     const L = ["fecha;tipo;casa;partido;cuota_ticket;stake;estado;cobrado;jugador;mercado;cuota;edge;ult10;ult40;rival;resultado"];
@@ -754,7 +792,7 @@ $("main").addEventListener("change", e => {
   if (t.classList.contains("miC")) { const v = numC(t.value); if (v > 1.01) MIS[t.dataset.k] = r2(v); else delete MIS[t.dataset.k]; lsw("fb_mis", MIS); rerender(); return }
   if (t.classList.contains("caI")) { const v = numC(t.value); if (v > 1.01) CA[t.dataset.k] = r2(v); else delete CA[t.dataset.k]; lsw("fb_ca", CA); rerender(); return }
   if (t.dataset.c || (t.dataset.p != null && t.dataset.f)) return; // la calculadora se actualiza con "input"
-  if (t.dataset.r && t.dataset.f) { const r = REG.find(x => x.id === t.dataset.r), f = t.dataset.f; if (r) { r[f] = f === "stake" ? (num(t.value) || null) : f === "cuota" ? (numC(t.value) > 1 ? r2(numC(t.value)) : null) : t.value; lsw("fb2_reg", REG); rerender() } return }
+  if (t.dataset.r && t.dataset.f) { const r = REG.find(x => x.id === t.dataset.r), f = t.dataset.f; if (r) { if (f === "estado") r.autoEst = 0; r[f] = f === "stake" ? (num(t.value) || null) : f === "cuota" ? (numC(t.value) > 1 ? r2(numC(t.value)) : null) : t.value; lsw("fb2_reg", REG); rerender() } return }
   if (t.id === "exS") { EX.s = t.value; EX.L = LINEAS[EX.s][Math.min(1, LINEAS[EX.s].length - 1)] }
   if (t.id === "exL") EX.L = +t.value;
   if (t.id === "exC") EX.cl = t.value;
