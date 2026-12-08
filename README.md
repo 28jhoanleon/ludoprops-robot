@@ -5,6 +5,8 @@ Robot personal que lee LudoProps y arma la web de props NBA.
 - **Robot líneas** (`.github/workflows/lineas.yml`): a las 10, 12, 14, 16, 18, 20 y 22 hs (Argentina) lee todas las líneas del día y las fichas de los mejores 40 candidatos.
 - **Robot avisos y en vivo** (`.github/workflows/tick.yml`): cada 10 minutos manda avisos (resumen del día, 30 min antes de cada partido, lesiones nuevas, jugables cumplidas) y, si hay partidos en juego, lee el box score.
 - **Web** (`docs/`): se publica con GitHub Pages y lee los datos sola.
+- **Robot fútbol** (`.github/workflows/futbol.yml`): a las 8:40, 11:40, 13:40, 15:40, 17:40 y 20:40 (Argentina) lee la API de LudoProps Fútbol (series con Suplente+, volúmenes de equipo, árbitro y cuotas bet365/Betano) y guarda `futbol.json` en el mismo gist. Si LudoProps bloquea los pedidos directos, lo reintenta con un navegador.
+- **Web fútbol** (`docs/futbol/`): simples de valor, techo, arqueros, Crear Apuesta, combinadas entre partidos, proyecciones por equipo y un botón para copiar todo listo para Claude. Cada jugada trae stake, Suplente+ y criterio de cashout.
 
 Los datos se guardan en un gist secreto (no en este repositorio).
 

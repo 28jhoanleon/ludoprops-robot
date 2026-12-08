@@ -1,0 +1,46 @@
+name: Robot fútbol
+
+on:
+  schedule:
+    # Hora Argentina: 8:40, 11:40, 13:40, 15:40, 17:40 y 20:40
+    - cron: "40 11,14,16,18,20,23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: futbol
+  cancel-in-progress: false
+
+jobs:
+  futbol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Leer LudoProps Fútbol
+        id: directo
+        continue-on-error: true
+        run: node robot/futbol.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+      # Si LudoProps bloqueó los pedidos directos, se lee desde un navegador de verdad
+      - uses: actions/cache@v4
+        if: steps.directo.outcome == 'failure'
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.49.1
+      - if: steps.directo.outcome == 'failure'
+        run: npx playwright install --with-deps chromium
+      - name: Leer LudoProps Fútbol (navegador)
+        if: steps.directo.outcome == 'failure'
+        run: node robot/futbol.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          NAVEGADOR: "1"

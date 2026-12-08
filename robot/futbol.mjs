@@ -1,0 +1,87 @@
+// Robot de fútbol: lee la API de LudoProps Fútbol y guarda futbol.json en el gist de datos.
+// Primero intenta con pedidos directos (rápido). Si LudoProps lo bloquea, sale con código 42
+// y el workflow lo vuelve a correr con NAVEGADOR=1 (Chromium de Playwright, como el robot de NBA).
+import { gistId, escribir, navegador } from "./lib.mjs";
+import { recolectar } from "./futbol-core.mjs";
+
+const URL_FUTBOL = process.env.LP_FUTBOL_URL || "https://ludoprops.com/futbol/";
+const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
+const MAX = +(process.env.MAX_PARTIDOS || 45);
+const LIMITE = 950000; // bytes: el gist se lee mejor por debajo de ~1 MB
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+
+async function conFetch() {
+  return async ruta => {
+    let ultimo = "";
+    for (let i = 0; i < 3; i++) {
+      try {
+        const r = await fetch(URL_FUTBOL + "api/" + ruta, { headers: { "User-Agent": UA, Accept: "application/json", "Accept-Language": "es-AR,es;q=0.9", Referer: URL_FUTBOL } });
+        if (r.ok) return await r.json();
+        if (r.status === 403 || r.status === 429 || r.status === 503) { const e = new Error("LudoProps bloqueó el pedido directo (" + r.status + ")"); e.bloqueado = true; throw e; }
+        ultimo = "HTTP " + r.status;
+      } catch (e) { if (e.bloqueado) throw e; ultimo = e.message; }
+      await dormir(1500 * (i + 1));
+    }
+    throw new Error("Sin respuesta de " + ruta.split("?")[0] + ": " + ultimo);
+  };
+}
+
+async function conNavegador() {
+  const { browser, page } = await navegador();
+  await page.goto(URL_FUTBOL, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.waitForTimeout(3000);
+  const get = ruta => page.evaluate(async r => {
+    const x = await fetch("api/" + r, { cache: "no-store" });
+    if (!x.ok) throw new Error("HTTP " + x.status);
+    return x.json();
+  }, ruta);
+  return { get, cerrar: () => browser.close() };
+}
+
+function achicar(data) {
+  let txt = JSON.stringify(data);
+  const pasos = [
+    // 1) Sin la serie "sin Suplente+" (se puede vivir sin ella)
+    d => d.partidos.forEach(p => p.j.forEach(j => { j.v = {}; })),
+    // 2) Sin los habituales que no figuran en el XI
+    d => d.partidos.forEach(p => { const ids = new Set(p.j.filter(j => j.tit).map(j => String(j.id))); p.j = p.j.filter(j => j.tit); for (const k of Object.keys(p.q)) for (const pid of Object.keys(p.q[k])) if (!ids.has(pid)) delete p.q[k][pid]; }),
+    // 3) Menos partidos (los de ligas menores quedan al final de la lista)
+    d => { while (JSON.stringify(d).length > LIMITE && d.partidos.length > 10) { d.partidos.pop(); d.saltados++; } }
+  ];
+  for (const paso of pasos) {
+    if (txt.length <= LIMITE) break;
+    paso(data);
+    txt = JSON.stringify(data);
+  }
+  return txt;
+}
+
+const modoNavegador = process.env.NAVEGADOR === "1";
+let get, cerrar = async () => {};
+if (modoNavegador) { ({ get, cerrar } = await conNavegador()); console.log("Modo navegador (Chromium)"); }
+else get = await conFetch();
+
+try {
+  const t0 = Date.now();
+  let pedidos = 0;
+  const contar = async r => { pedidos++; return get(r); };
+  let data;
+  try {
+    data = await recolectar(contar, { maxPartidos: MAX, pausa: modoNavegador ? 80 : 150, log: (...a) => console.log(...a) });
+  } catch (e) {
+    if (e.bloqueado && !modoNavegador) { console.log(e.message, "→ pruebo con el navegador"); process.exit(42); }
+    throw e;
+  }
+  if (!data.partidos.length) {
+    // Si había partidos y no pude leer ninguno, no piso los datos buenos del gist
+    if (data.pendientes) throw new Error(`Había ${data.pendientes} partidos y no pude leer ninguno: dejo el gist como estaba.`);
+    console.log("No hay partidos pendientes para leer ahora.");
+  }
+  const txt = achicar(data);
+  const id = await gistId();
+  await escribir(id, { "futbol.json": data });
+  const conCuotas = data.partidos.filter(p => Object.keys(p.q).length).length;
+  console.log(`Listo ${data.fecha}: ${data.partidos.length} partidos (${conCuotas} con cuotas), ${pedidos} pedidos en ${Math.round((Date.now() - t0) / 1000)} s, ${Math.round(txt.length / 1024)} KB.`);
+} finally {
+  await cerrar();
+}
