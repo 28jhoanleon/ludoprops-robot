@@ -214,9 +214,13 @@
     const e = $("tickets"); if (!e) return;
     const cerrado = t => t.cash != null || t.patas.every(p => p.res || p.anul);
     const vis = TK.filter(t => t.fecha >= hoy() || !cerrado(t)).concat(TK.filter(t => t.fecha < hoy() && cerrado(t)).slice(-5));
-    let ap = 0, co = 0, res = 0, n = 0; TK.filter(t => t.fecha == hoy()).forEach(t => { const s = estadoTicket(t); if (t.monto) ap += t.monto; if (!s.fin || !t.monto) return; n++;
-      const c = s.fin == "cash" ? t.cash : s.fin == "ganado" ? t.monto * (t.cuota || 0) : 0; co += c; res += c - t.monto; });
-    const bal = ap ? '<div class="bal"><span><span class="sub">Apostado (jornada)</span><b>$' + Math.round(ap).toLocaleString("es-AR") + '</b></span><span><span class="sub">Cobrado</span><b>$' + Math.round(co).toLocaleString("es-AR") + '</b></span><span><span class="sub">Resultado' + (n ? "" : " (cerrados)") + '</span><b style="color:' + (res > 0 ? "#30d158" : res < 0 ? "#ff453a" : "inherit") + '">' + (res > 0 ? "+" : res < 0 ? "−" : "") + '$' + Math.abs(Math.round(res)).toLocaleString("es-AR") + '</b></span></div>' : "";
+    let apC = 0, co = 0, apO = 0, nO = 0, potO = 0, nC = 0;
+    TK.filter(t => t.fecha == hoy()).forEach(t => { const s = estadoTicket(t); if (!t.monto) return;
+      if (s.fin) { nC++; apC += t.monto; co += s.fin == "cash" ? t.cash : s.fin == "ganado" ? t.monto * (t.cuota || 0) : 0; }
+      else { nO++; apO += t.monto; potO += t.monto * (t.cuota || 0); } });
+    const res = co - apC, $m = x => "$" + Math.round(x).toLocaleString("es-AR");
+    const bal = (nC || nO) ? '<div class="bal">' + (nC ? '<span><span class="sub">Apostado en cerrados</span><b>' + $m(apC) + '</b></span><span><span class="sub">Cobrado</span><b>' + $m(co) + '</b></span><span><span class="sub">Resultado</span><b style="color:' + (res > 0 ? "#30d158" : res < 0 ? "#ff453a" : "inherit") + '">' + (res > 0 ? "+" : res < 0 ? "−" : "") + $m(Math.abs(res)) + '</b></span>' : '<span class="sub" style="grid-column:1/-1">Todavía no cerró ningún ticket de esta jornada.</span>') +
+      (nO ? '<span class="sub balo">⏳ En juego: ' + $m(apO) + ' en ' + nO + (nO == 1 ? ' ticket' : ' tickets') + (potO ? ' · si salen cobrás ' + $m(potO) : '') + '</span>' : '') + '</div>' : "";
     let h = '<div class="glass card"><div class="estado"><b>🎟️ Mis tickets</b><span class="sub">' + (TK.length ? TK.length + " guardados" : "") + '</span></div>' +
       '<div class="sub">Subí la captura de tu apuesta (Betano, bet365, Stake…) y la sigo en vivo. Arriba van los que tienen más chance de salir.</div>' +
       '<label class="btn" style="display:inline-block">📸 Subir ticket<input type="file" id="tkFile" accept="image/*" multiple hidden></label><button class="btn s" id="tkManual">✍️ Cargar a mano</button><div class="sub" id="tkMsg"></div>' + bal +
