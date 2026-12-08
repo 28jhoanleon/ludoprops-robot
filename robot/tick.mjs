@@ -62,12 +62,16 @@ if (vivos.length) {
     for (const g of vivos) {
       let box = null;
       for (let intento = 0; intento < 2; intento++) {
+        await page.goto("about:blank");
         await page.goto(URL_LP + "#box=" + g.id, { waitUntil: "domcontentloaded", timeout: 90000 });
         await page.waitForTimeout(3000);
         await page.evaluate(h => { if (location.hash !== h) location.hash = h; window.dispatchEvent(new HashChangeEvent("hashchange")); }, "#box=" + g.id);
-        await page.waitForSelector("#box-cuerpo table.tabla-box tbody tr", { timeout: 30000 }).catch(() => {});
+        await page.waitForFunction(eq => { const t = [...document.querySelectorAll("#box-cabeza .pc-tri")].map(x => x.textContent.trim());
+          return t.some(x => eq.includes(x)) && document.querySelector("#box-cuerpo table.tabla-box tbody tr"); }, [g.a, g.b], { timeout: 30000 }).catch(() => {});
         await page.waitForTimeout(1500);
         box = await page.evaluate(leerBox);
+        const ok = !box.m || !box.m.a || [g.a, g.b].includes(box.m.a) || [g.a, g.b].includes(box.m.b);
+        if (!ok) { console.log("Box de otro partido para", g.a, g.b, "→", box.m.a, box.m.b); box = { m: null, cabeza: "", tablas: [], texto: "" }; continue; }
         if (box.tablas.length) break;
         console.log("Reintento box", g.id);
       }

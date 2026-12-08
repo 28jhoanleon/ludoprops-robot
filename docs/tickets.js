@@ -24,8 +24,8 @@
     else if (/puntos (y|\+) asistencias|pts ?\+ ?ast/.test(t)) m = "pa";
     else if (/puntos (y|\+) rebotes|pts ?\+ ?reb/.test(t)) m = "pr";
     else if (/rebotes (y|\+) asistencias|reb ?\+ ?ast/.test(t)) m = "ra";
-    else if (/(tres puntos|triples|3 puntos|3pt).*intentad|intentad.*(tres puntos|triples|3 puntos)/.test(t)) m = "fg3a";
-    else if (/tres puntos|triples|3 puntos|\b3pt\b/.test(t)) m = "fg3m";
+    else if (/(tres puntos|triples|3 puntos|3pt|de tres).*intentad|intentad.*(tres puntos|triples|3 puntos|de tres)/.test(t)) m = "fg3a";
+    else if (/tres puntos|triples|3 puntos|\b3pt\b|tiros? de tres|de tres/.test(t)) m = "fg3m";
     else if (/tiros libres.*intentad|intentad.*tiros libres/.test(t)) m = "fta";
     else if (/tiros libres/.test(t)) m = "ftm";
     else if (/tiros de campo.*intentad/.test(t)) m = "fga";
@@ -177,7 +177,7 @@
   }
   function cajaJuego(g) {
     if (!g) return "";
-    const live = liveDe(A().st()), lg = live && live.games.find(x => x.id == g.id || (x.a == g.a && x.b == g.b));
+    const live = liveDe(A().st()), lg0 = live && live.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)), mm = lg0 && A().marcador(lg0), lg = lg0 && (!mm || !mm.a || [g.a, g.b].includes(mm.a) || [g.a, g.b].includes(mm.b)) ? lg0 : null;
     const T = window.LP.TEAM || {}, nom = x => esc(x) + ' <span class="sub">' + esc(window.LP.corto ? window.LP.corto(x) : "") + '</span>';
     if (lg) { const m = A().marcador(lg), fin = /final/i.test(m.est || lg.cabeza || ""), det = String(m.det || "").replace(/º cuarto · /, "º C ").replace(/cuarto/, "C");
       return '<div class="gbox"><span class="gd">' + (fin ? "Final" : '<i class="rd"></i>' + esc(det)) + '</span><span class="gt">' + nom(m.a || g.a) + '</span><b>' + esc(m.pa) + '</b><span class="gt">' + nom(m.b || g.b) + '</span><b>' + esc(m.pb) + '</b></div>'; }
