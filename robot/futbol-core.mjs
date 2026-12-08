@@ -93,16 +93,16 @@ export async function recolectar(get, opciones = {}) {
     if (!meta) return null;
 
     // Cuotas de bet365 y Betano por línea (LudoProps no publica atajadas). Primero una prueba.
-    const q = {}, casas = {};
+    const q = {}, casas = {}, sel = {}; // sel: identificadores de Betano por línea (solo para reservar tickets; no se guardan)
     const prueba = await pedir(`cuotas?id=${p.id}&stat=remates&linea=1.5`).catch(() => null);
     const casaOk = c => c && c.casas && Object.values(c.casas).some(x => x && x.estado === "ok");
-    if (prueba && prueba.casas) for (const [k, c] of Object.entries(prueba.casas)) casas[k] = { e: c.estado, u: c.url || null };
+    if (prueba && prueba.casas) for (const [k, c] of Object.entries(prueba.casas)) casas[k] = { e: c.estado, u: c.url || null, ev: c.ev || undefined };
     if (prueba && prueba.soporta && casaOk(prueba)) {
-      guardarCuotas(q, "remates", 1.5, prueba.jugadores);
+      guardarCuotas(q, "remates", 1.5, prueba.jugadores, sel);
       for (const s of STATS_CUOTA) for (const L of lineasUtiles(s)) {
         if (s === "remates" && L === 1.5) continue;
         const c = await pedir(`cuotas?id=${p.id}&stat=${s}&linea=${L}`).catch(() => null);
-        if (c && c.jugadores) guardarCuotas(q, s, L, c.jugadores);
+        if (c && c.jugadores) guardarCuotas(q, s, L, c.jugadores, sel);
       }
     }
     for (const k of Object.keys(q)) {
@@ -114,7 +114,7 @@ export async function recolectar(get, opciones = {}) {
       id: p.id, ligaId: p.ligaId, liga: p.liga, hora: meta.fecha || p.fecha, ronda: meta.ronda || null,
       xi: (x => x === "standard" ? "confirmed" : x)(meta.xi || p.xi || null), // "standard" = XI oficial
       arb: a ? { n: a.nombre, pj: a.partidos, am: a.amarillas_pj, aml: a.amarillas_liga, f: a.faltas_pj } : null,
-      eq: eqs, j: Object.values(jug), q, casas
+      eq: eqs, j: Object.values(jug), q, casas, _sel: sel
     };
 
     function lineasUtiles(s) {
@@ -134,11 +134,12 @@ export async function recolectar(get, opciones = {}) {
     }
   }
 
-  function guardarCuotas(q, s, L, jugadores) {
+  function guardarCuotas(q, s, L, jugadores, sel) {
     const m = {};
     for (const [pid, o] of Object.entries(jugadores || {})) {
       const b = +o.b365 || 0, t = +o.betano || 0;
       if (b || t) m[pid] = [b ? Math.round(b * 100) / 100 : 0, t ? Math.round(t * 100) / 100 : 0];
+      if (sel && o.betano_sel) sel[s + "|" + L + "|" + pid] = String(o.betano_sel);
     }
     if (Object.keys(m).length) q[s + "|" + L] = m;
   }

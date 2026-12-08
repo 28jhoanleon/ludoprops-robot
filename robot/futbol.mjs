@@ -1,8 +1,18 @@
 // Robot de fútbol: lee la API de LudoProps Fútbol y guarda futbol.json en el gist de datos.
 // Primero intenta con pedidos directos (rápido). Si LudoProps lo bloquea, sale con código 42
 // y el workflow lo vuelve a correr con NAVEGADOR=1 (Chromium de Playwright, como el robot de NBA).
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { gistId, escribir, navegador } from "./lib.mjs";
 import { recolectar } from "./futbol-core.mjs";
+
+// La misma lógica que usa la web (para elegir qué tickets reservar en Betano)
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+new Function(fs.readFileSync(path.join(RAIZ, "docs", "futbol", "logic.js"), "utf8"))();
+const FB = globalThis.FB;
+const REGION = process.env.BETANO_REGION || "pba";
+const MAX_RESERVAS = +(process.env.MAX_RESERVAS || 45);
 
 const URL_FUTBOL = process.env.LP_FUTBOL_URL || "https://ludoprops.com/futbol/";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
@@ -37,6 +47,34 @@ async function conNavegador() {
     return x.json();
   }, ruta);
   return { get, cerrar: () => browser.close() };
+}
+
+// Reserva en Betano (vía LudoProps) los tickets y las mejores simples: devuelve el link con el ticket armado
+// y la cuota real que Betano le pone al Crear Apuesta. Los identificadores de Betano no se guardan.
+async function reservarBetano(data, get) {
+  const limpio = JSON.parse(JSON.stringify(data, (k, v) => k === "_sel" ? undefined : v));
+  const A = FB.analizar(limpio, {});
+  if (!A) return {};
+  const porId = Object.fromEntries(data.partidos.map(p => [p.id, p]));
+  const objetivos = [...A.tickets.map(t => t.patas), ...A.picks.slice(0, MAX_RESERVAS).map(e => [e])];
+  const bk = {};
+  let ok = 0, sinBetano = 0, errores = 0;
+  for (const patas of objetivos) {
+    const p = porId[patas[0].p.id];
+    const ev = p && p.casas && p.casas.betano && p.casas.betano.ev;
+    const sels = patas.map(e => p && p._sel && p._sel[e.s + "|" + e.L + "|" + e.j.id]);
+    if (!ev || sels.some(x => !x)) { sinBetano++; continue; }
+    const clave = FB.claveBk(patas);
+    if (bk[clave]) continue;
+    try {
+      const r = await get(`apuesta?patas=${encodeURIComponent(sels.map(x => ev + ":" + x).join(","))}&region=${REGION}`);
+      if (r && r.url && !(r.errores || []).length) { bk[clave] = { u: r.url, c: r.total ? Math.round(r.total * 100) / 100 : null, ts: Date.now() }; ok++; }
+      else errores++;
+    } catch (e) { errores++; }
+    await dormir(250);
+  }
+  console.log(`Betano ${REGION}: ${ok} tickets armados, ${sinBetano} sin todas las líneas en Betano, ${errores} con error.`);
+  return bk;
 }
 
 function achicar(data) {
@@ -84,6 +122,9 @@ try {
     if (data.pendientes) throw new Error(`Había ${data.pendientes} partidos y no pude leer ninguno: dejo el gist como estaba.`);
     console.log("No hay partidos pendientes para leer ahora.");
   }
+  try { data.bk = await reservarBetano(data, contar); data.bkRegion = REGION; }
+  catch (e) { console.log("No pude reservar en Betano:", e.message); data.bk = {}; }
+  data.partidos.forEach(p => { delete p._sel; });
   const crudo = JSON.stringify(data).length;
   const txt = achicar(data);
   const id = await gistId();

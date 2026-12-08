@@ -177,10 +177,10 @@
 
   /* ---------- Suplente+ ---------- */
   function perfilSuplente(j, s, D) {
-    if (j.pos === "POR") return { txt: "Arquero: casi nunca lo cambian, así que Suplente+ prácticamente no juega." };
+    if (j.pos === "POR") return { txt: "Arquero: casi nunca lo cambian, así que Suplente+ prácticamente no juega.", corto: "arquero: no aplica" };
     const ini = [];
     for (let i = 0; i < j._ti.length && ini.length < 20; i++) if (j._ti[i] === true && j._min[i] != null) ini.push(i);
-    if (ini.length < 5) return { txt: "Pocas titularidades recientes para medir cuándo lo cambian." };
+    if (ini.length < 5) return { txt: "Pocas titularidades recientes para medir cuándo lo cambian.", corto: "pocas titularidades para medirlo" };
     const sale = ini.filter(i => j._min[i] < 85);
     const pctSale = sale.length / ini.length;
     const minSale = sale.length ? sale.reduce((a, i) => a + j._min[i], 0) / sale.length : null;
@@ -195,7 +195,8 @@
       else txt += " (Sin el detalle del reemplazo para este mercado.)";
     } else if (pctSale < 0.2) txt = `Juega casi siempre completo (lo sacan en ${pct(pctSale)} de sus titularidades): Suplente+ casi no entra en juego.`;
     else txt = `Lo sacan en ${pct(pctSale)} de sus titularidades${minSale ? ", en promedio al " + Math.round(minSale) + "'" : ""}.` + (repl != null ? ` El reemplazo suma ${r1(repl)} por partido.` : "");
-    return { txt, pctSale, minSale, repl, ideal };
+    const corto = ideal ? `sale en ${pct(pctSale)} (~${Math.round(minSale)}')` + (repl != null ? `, el reemplazo suma ${r1(repl)}` : "") : pctSale < 0.2 ? "juega completo: Suplente+ casi no entra" : `sale en ${pct(pctSale)}` + (minSale ? ` (~${Math.round(minSale)}')` : "");
+    return { txt, corto, pctSale, minSale, repl, ideal };
   }
 
   /* ---------- Lectura del partido ---------- */
@@ -231,8 +232,49 @@
   }
   function cashoutSimple(e) {
     if (e.s === "tarjetas") return "Un solo evento: no hay cashout parcial útil. Cerrá solo si la oferta supera el valor justo (calculadora).";
-    return `Si a los 60' lleva ${e.L - 0.5 >= 0 ? e.L - 0.5 : 0} o más, cargalo en la calculadora con el minuto y lo que lleva, y cerrá solo si bet365 ofrece más que el valor justo. Señales para cerrar antes: remates que caen a la mitad en el segundo tiempo, expulsión en su equipo, o que la pata ya dependa del suplente.`;
+    const k = e.L + 0.5;
+    const senal = "Señales para cerrar antes: remates que caen a la mitad en el segundo tiempo, expulsión en su equipo, o que la pata ya dependa del suplente.";
+    if (k === 1) return `Con el primer ${e.s === "atajadas" ? "evento" : CORTO[e.s].replace(/s$/, "")} ya está en verde. Si al 70' sigue en 0, mandalo a la calculadora y cerrá si la oferta supera el valor justo. ${senal}`;
+    return `Si a los 60' ya lleva ${k - 1}, el ritmo suele alcanzar. Si va atrasado, mandalo a la calculadora con el minuto y lo que lleva, y cerrá solo si bet365 ofrece más que el valor justo. ${senal}`;
   }
+
+  /* ---------- Puntaje "mejor" ----------
+     Valor (criterio de Kelly: cuánto de la banca justificaría el edge a esa cuota) × confianza del dato.
+     Kelly pondera edge y cuota a la vez: no premia solo la cuota alta ni solo la pata segura. */
+  function confianza(e) {
+    const f = [];
+    let c = 0.85 + 0.15 * clamp((e.n - 10) / 30, 0, 1);
+    f.push(["muestra", e.n >= 40 ? "40+ partidos" : e.n + " partidos", c]);
+    const w10 = e.W[10], w40 = e.W[40];
+    if (w10.n >= 8 && Math.abs(w10.pct - w40.pct) >= 0.25) { c *= 0.85; f.push(["racha", w10.pct > w40.pct ? "racha que no coincide con los 40" : "bajón reciente", 0.85]); }
+    if (e.cr.lado === "favorece el over") { c *= 1.08; f.push(["cruce", "rival a favor", 1.08]); }
+    else if (e.cr.lado === "favorece el under") { c *= 0.8; f.push(["cruce", "rival en contra", 0.8]); }
+    if (e.sede.n >= 5 && e.be && e.sede.pct < e.be) { c *= 0.85; f.push(["sede", "en esta sede no llega al break-even", 0.85]); }
+    if (e.p.xi === "confirmed" && e.j.tit) { c *= 1.05; f.push(["XI", "titular confirmado", 1.05]); }
+    else if (e.p.xi !== "predicted" && e.p.xi !== "confirmed") { c *= 0.9; f.push(["XI", "sin XI probable", 0.9]); }
+    if (e.alineada) { c *= 1.05; f.push(["lectura", "a favor de la lectura del partido", 1.05]); }
+    return { c: clamp(c, 0, 1.2), f };
+  }
+  const kelly = (p, c) => c > 1 ? (p * c - 1) / (c - 1) : 0;
+  // Piso razonable del acierto (límite inferior de Wilson, 80%): 40/40 no es "100% seguro", y 5/5 vale mucho menos que 38/40
+  function piso(h, n, z = 1.28) {
+    if (!n) return 0;
+    const p = h / n, z2 = z * z;
+    return (p + z2 / (2 * n) - z * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n))) / (1 + z2 / n);
+  }
+  function puntajeSimple(e) {
+    if (!e.cuota || e.edge == null) return null;
+    const pl = piso(e.W[40].h, e.W[40].n), k = kelly(pl, e.cuota), cf = confianza(e);
+    const v = k <= 0 ? 0 : Math.round(100 * (1 - Math.exp(-(k * cf.c) / 0.25)));
+    return { v, k, pl, conf: cf.c, f: cf.f };
+  }
+  function puntajeTicket(t, cuota) {
+    const c = cuota || t.cuota, pl = t.patas.reduce((a, e) => a * piso(e.W[40].h, e.W[40].n), 1), k = kelly(pl, c);
+    const conf = t.patas.reduce((a, e) => a + (e.pj ? e.pj.conf : confianza(e).c), 0) / t.patas.length * (1 + 0.04 * t.alin);
+    return { v: k <= 0 ? 0 : Math.round(100 * (1 - Math.exp(-(k * conf) / 0.06))), k, pl, conf };
+  }
+  // Clave de una apuesta (para los códigos de Betano que genera el robot)
+  const claveBk = patas => patas.map(e => [e.p.id, e.j.id, e.s, e.L].join("|")).sort().join(",");
 
   /* ---------- Análisis del día ---------- */
   function analizar(D, mis) {
@@ -251,13 +293,13 @@
           const sup = perfilSuplente(j, s, D);
           const conC = evs.filter(e => e.cuota);
           const mejor = conC.length ? conC.reduce((a, b) => b.edge > a.edge ? b : a) : null;
-          evs.forEach(e => { e.escalera = evs; e.mejorEscalon = mejor === e; e.alertas = alertas(e); e.sup = sup; e.st = stake(e); e.co = cashoutSimple(e); e.alineada = alineada(e, lecturas[p.id]); todos.push(e); });
+          evs.forEach(e => { e.escalera = evs; e.mejorEscalon = mejor === e; e.alertas = alertas(e); e.sup = sup; e.st = stake(e); e.co = cashoutSimple(e); e.alineada = alineada(e, lecturas[p.id]); e.pj = puntajeSimple(e); todos.push(e); });
           if (s === "atajadas") { if (j.tit) arq.push({ j, p, evs, mejor, cr: evs[0].cr, sup }); continue; }
           if (mejor && mejor.clase === "valor" && j.tit && mejor.n >= MIN_N) picks.push(mejor);
         }
       }
     }
-    picks.sort((a, b) => b.edge - a.edge);
+    picks.sort((a, b) => b.pj.v - a.pj.v || b.edge - a.edge);
     arq.sort((a, b) => ((b.mejor && b.mejor.clase === "valor") ? 1 : 0) - ((a.mejor && a.mejor.clase === "valor") ? 1 : 0) || b.cr.f * b.evs[0].avg - a.cr.f * a.evs[0].avg);
     return { C, todos, picks, arq, tickets: armarTickets(D, todos, lecturas), lecturas, equipos: equipos(D, lecturas) };
   }
@@ -284,17 +326,19 @@
         if (prob - 1 / cuota <= 0) continue;
         arm.push(ticket(p, patas, lecturas[p.id]));
       }
-      arm.sort((x, y) => y.ev - x.ev);
+      arm.sort((x, y) => y.pj.v - x.pj.v || y.ev - x.ev);
       out.push(...arm.slice(0, 2));
     }
-    return out.sort((x, y) => y.ev - x.ev).slice(0, 12);
+    return out.sort((x, y) => y.pj.v - x.pj.v || y.ev - x.ev).slice(0, 12);
   }
   function ticket(p, patas, lec) {
     patas = patas.slice().sort((a, b) => a.edge - b.edge);
     const cuota = patas.reduce((x, y) => x * y.cuota, 1), prob = patas.reduce((x, y) => x * y.hit, 1);
     const resto = patas.slice(1);
     const c2 = resto.reduce((x, y) => x * y.cuota, 1), p2 = resto.reduce((x, y) => x * y.hit, 1);
-    return { p, patas, cuota, prob, edge: prob - 1 / cuota, ev: prob * cuota - 1, debil: patas[0], sin: { cuota: c2, prob: p2, edge: p2 - 1 / c2 }, alin: patas.filter(e => e.alineada).length, lec };
+    const t = { p, patas, cuota, prob, edge: prob - 1 / cuota, ev: prob * cuota - 1, debil: patas[0], sin: { cuota: c2, prob: p2, edge: p2 - 1 / c2 }, alin: patas.filter(e => e.alineada).length, lec };
+    t.pj = puntajeTicket(t);
+    return t;
   }
   // Compara la cuota real del Crear Apuesta con el producto de las cuotas sueltas
   function compararCA(t, ca) {
@@ -350,10 +394,10 @@
     L.push(prompt.trim(), "", `=== DATOS DEL DÍA (robot LudoProps, ${D.fecha}, leídos ${new Date(D.ts).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}) ===`);
     L.push("Acierto con Suplente+ (como liquida bet365) en los últimos 10/20/40 partidos del jugador con su club actual. Edge = acierto de los últimos 40 − 1/cuota bet365. Valor > +3 pts, justa ±3, mala < −5. Cruce = lo que concede el rival en la sede de hoy contra la media de su liga.");
     const w = x => `${x.h}/${x.n}`;
-    const fila = e => `- ${e.j.n} (${e.p.eq[e.j.eq].n} vs ${e.p.eq[1 - e.j.eq].n}, ${hora(e.p.hora)}, ${e.p.liga}) · ${sel(e.s, e.L)} · L10 ${w(e.W[10])} · L20 ${w(e.W[20])} · L40 ${w(e.W[40])} (${pct(e.hit)})${e.WV[40] ? " · sin Suplente+ " + pct(e.WV[40].pct) : ""} · ${e.sedeTxt} ${w(e.sede)} · cuota ${e.cuota || "–"}${e.fuente === "tuya" ? " (cargada a mano)" : ""} · edge ${pts(e.edge)} · cruce: ${e.cr.lado}${e.alertas.length ? " · ⚠ " + e.alertas.join("; ") : ""}`;
+    const fila = e => `- ${e.pj ? "[puntaje " + e.pj.v + "] " : ""}${e.j.n} (${e.p.eq[e.j.eq].n} vs ${e.p.eq[1 - e.j.eq].n}, ${hora(e.p.hora)}, ${e.p.liga}) · ${sel(e.s, e.L)} · L10 ${w(e.W[10])} · L20 ${w(e.W[20])} · L40 ${w(e.W[40])} (${pct(e.hit)})${e.WV[40] ? " · sin Suplente+ " + pct(e.WV[40].pct) : ""} · ${e.sedeTxt} ${w(e.sede)} · cuota ${e.cuota || "–"}${e.fuente === "tuya" ? " (cargada a mano)" : ""} · edge ${pts(e.edge)} · cruce: ${e.cr.lado}${e.alertas.length ? " · ⚠ " + e.alertas.join("; ") : ""}`;
     L.push("", "SIMPLES CON EDGE (mejor escalón de cada jugador):"); A.picks.slice(0, 20).forEach(e => L.push(fila(e)));
     L.push("", "TICKETS (3 patas, mismo partido, cuota 8-30, probabilidad sin ajustar correlación):");
-    A.tickets.slice(0, 8).forEach(t => L.push(`- ${partidoTxt(t.p)} · cuota ${r2(t.cuota)} · prob ${pct(t.prob)} · edge ${pts(t.edge)}: ` + t.patas.map(e => `${e.j.n} ${sel(e.s, e.L)} @${e.cuota} (${pct(e.hit)})`).join(" + ")));
+    A.tickets.slice(0, 8).forEach(t => L.push(`- [puntaje ${t.pj.v}] ${partidoTxt(t.p)} · cuota ${r2(t.cuota)} · prob ${pct(t.prob)} · edge ${pts(t.edge)}: ` + t.patas.map(e => `${e.j.n} ${sel(e.s, e.L)} @${e.cuota} (${pct(e.hit)})`).join(" + ")));
     L.push("", "ARQUEROS (LudoProps no publica cuotas de atajadas; 'valor desde' = cuota mínima para +3 pts):");
     A.arq.slice(0, 12).forEach(g => L.push(`- ${g.j.n} (${g.p.eq[g.j.eq].n} vs ${g.p.eq[1 - g.j.eq].n}, ${hora(g.p.hora)}) · cruce: ${g.cr.txt} · ` + g.evs.map(e => `${e.L + 0.5}+ ${pct(e.hit)} (valor desde ${e.desde ? r2(e.desde) : "–"}${e.cuota ? ", cuota " + e.cuota + " edge " + pts(e.edge) : ""})`).join(", ")));
     L.push("", "LECTURA DE PARTIDOS Y PROYECCIONES (local / visitante / total):");
@@ -362,6 +406,6 @@
     return L.join("\n");
   }
 
-  const FB = { NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+  const FB = { NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();
