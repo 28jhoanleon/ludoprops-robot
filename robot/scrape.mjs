@@ -23,7 +23,14 @@ try {
   await page.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 30000 });
   const res = await page.evaluate(extraer, { FICHAS, LIMITE: 420000, MAXLINEAS: 3000 });
 
-  const { fecha } = LP.artParts();
+  const hoyArt = LP.artParts().fecha;
+  /* La fecha sale del título de LudoProps ("Lunes, 7 de diciembre"), no del reloj: a la madrugada todavía muestra la jornada anterior */
+  const MES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+  const mt = String(res.titulo || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/(\d{1,2}) de ([a-z]+)/);
+  let fecha = hoyArt;
+  if (mt && MES[mt[2]]) { const y = +hoyArt.slice(0, 4), m = MES[mt[2]], yy = m == 12 && hoyArt.slice(5, 7) == "01" ? y - 1 : m == 1 && hoyArt.slice(5, 7) == "12" ? y + 1 : y;
+    fecha = yy + "-" + String(m).padStart(2, "0") + "-" + String(+mt[1]).padStart(2, "0"); }
+  if (fecha !== hoyArt) console.log("Ojo: LudoProps muestra", res.titulo, "→ guardo la jornada", fecha);
   const cs = LP.casaSet(res.r);
   let r = res.r.filter(p => LP.isCasa(p, cs, "todas"));
   const data = { ...res, r, fecha, ts: Date.now() };
