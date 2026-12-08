@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gistId, leer, escribir, avisar } from "./lib.mjs";
+import { xiEspn, cruzar } from "./futbol-espn.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 new Function(fs.readFileSync(path.join(RAIZ, "docs", "futbol", "logic.js"), "utf8"))();
@@ -45,22 +46,41 @@ for (const p of enVentana) {
   catch (e) { console.log("No pude leer", p.id, e.message); continue; }
   // LudoProps usa "standard" para el XI oficial ya anunciado (verificado contra StatsHub): lo trato como confirmado
   const xiRaw = (d.partido && d.partido.xi) || null;
-  const xi = xiRaw === "standard" ? "confirmed" : xiRaw;
-  const tit = [], nom = {};
+  let xi = xiRaw === "standard" ? "confirmed" : xiRaw, src = "ludoprops", extra = [];
+  let tit = [], nom = {};
   (d.equipos || []).forEach((e, ie) => (e.jugadores || []).forEach(j => { if (j.titular) { tit.push(j.id); nom[j.id] = [j.nombre, j.posicion, ie]; } }));
+  // Si LudoProps todavía no lo confirmó, pruebo con ESPN (suele publicar el XI oficial antes)
+  if (xi !== "confirmed") {
+    try {
+      const es = await xiEspn(p);
+      if (!es) console.log(`  ${p.eq[0].n} vs ${p.eq[1].n}: ESPN no tiene este partido`);
+      else if (!es.confirmado) console.log(`  ${es.nombre}: ESPN todavía sin XI (${es.local.length}/${es.visita.length} titulares)`);
+      else {
+        const eqs = d.equipos || [], porLado = [eqs.find(e => e.id === p.eq[0].id) || eqs[0], eqs.find(e => e.id === p.eq[1].id) || eqs[1]];
+        const r = [cruzar(es.local, (porLado[0].jugadores || []).map(j => ({ id: j.id, nombre: j.nombre }))), cruzar(es.visita, (porLado[1].jugadores || []).map(j => ({ id: j.id, nombre: j.nombre })))];
+        if (r[0].ids.length >= 9 && r[1].ids.length >= 9) {
+          tit = []; nom = {};
+          r.forEach((x, ie) => x.ids.forEach(id => { const j = porLado[ie].jugadores.find(y => y.id === id); tit.push(id); nom[id] = [j.nombre, j.posicion, p.eq.findIndex(e => e.id === porLado[ie].id)]; }));
+          extra = [...r[0].sinMatch, ...r[1].sinMatch];
+          xi = "confirmed"; src = "espn";
+          console.log(`  ${es.nombre}: XI confirmado por ESPN (${r[0].ids.length}+${r[1].ids.length} cruzados${extra.length ? ", sin cruzar: " + extra.join(", ") : ""})`);
+        } else console.log(`  ${es.nombre}: ESPN tiene XI pero crucé pocos nombres (${r[0].ids.length}/${r[1].ids.length}): sigo con LudoProps`);
+      }
+    } catch (e) { console.log("  ESPN no respondió:", e.message); }
+  }
   const previo = prev ? new Set(prev.tit) : null;
   if (prev && prev.xi === xi && tit.length === prev.tit.length && tit.every(x => previo.has(x))) continue;
-  XI[p.id] = { xi, ts: Date.now(), tit, nom };
+  XI[p.id] = { xi, ts: Date.now(), tit, nom, src, extra };
   cambios++;
   const partido = p.eq.map(e => e.n).join(" vs ");
-  console.log(`${partido}: XI ${xi}, ${tit.length} titulares`);
+  console.log(`${partido}: XI ${xi} (${src}), ${tit.length} titulares`);
   if (xi !== "confirmed") continue;
   // Solo aviso de partidos donde hay jugadores con edge (los demás no te interesan para apostar)
   if (!p.j.some(j => conEdge.has(p.id + "|" + j.id))) continue;
   // Comparo contra lo que usó el análisis (XI probable o último XI)
   const titSet = new Set(tit), base = new Set(p.j.filter(j => j.tit).map(j => j.id));
   const fuera = p.j.filter(j => base.has(j.id) && !titSet.has(j.id) && conEdge.has(p.id + "|" + j.id)).map(j => j.n);
-  const entran = tit.filter(x => !base.has(x)).map(x => nom[x][0]);
+  const entran = [...tit.filter(x => !base.has(x)).map(x => nom[x][0]), ...extra];
   const siguen = p.j.filter(j => base.has(j.id) && titSet.has(j.id) && conEdge.has(p.id + "|" + j.id)).length;
   const partes = [];
   if (fuera.length) partes.push("❌ Al banco: " + fuera.join(", "));

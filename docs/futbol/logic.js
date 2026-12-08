@@ -152,12 +152,12 @@
     for (const p of D.partidos) {
       for (const j of p.j || []) { if (j.tit0 == null) j.tit0 = j.tit; j.tit = j.tit0; j.xiCambio = null; }
       if (p.xi0 == null) p.xi0 = p.xi === "standard" ? "confirmed" : (p.xi || null); // "standard" = XI oficial en LudoProps
-      p.xi = p.xi0; p.xiTs = null;
+      p.xi = p.xi0; p.xiTs = null; p.xiSrc = null;
       const X = XIS && XIS[p.id];
       const xx = X && (X.xi === "standard" ? "confirmed" : X.xi);
       if (!X || !(xx === "confirmed" || X.ts > D.ts)) continue;
       const s = new Set(X.tit);
-      p.xi = xx; p.xiTs = X.ts;
+      p.xi = xx; p.xiTs = X.ts; p.xiSrc = X.src || "ludoprops";
       for (const j of p.j || []) {
         j.tit = s.has(j.id) ? 1 : 0;
         j.xiCambio = j.tit0 && !j.tit ? "sale" : !j.tit0 && j.tit ? "entra" : null;
