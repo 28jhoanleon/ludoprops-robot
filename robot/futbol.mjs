@@ -75,11 +75,11 @@ async function reservarBetano(data, get) {
         break;
       } catch (e) {
         // Betano/LudoProps frena si vamos rápido: espero y reintento
-        if (intento < 2) { await dormir(4000 * (intento + 1)); continue; }
+        if (intento < 2) { await dormir(7000 * (intento + 1)); continue; }
         errores++; motivos.push(e.message);
       }
     }
-    await dormir(900);
+    await dormir(1500);
   }
   console.log(`Betano ${REGION}: ${ok} tickets armados, ${sinBetano} sin todas las líneas en Betano, ${errores} con error.`);
   if (motivos.length) console.log("Motivos de error (primeros):", [...new Set(motivos)].slice(0, 4).join(" | "));
