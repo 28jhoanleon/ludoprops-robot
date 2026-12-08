@@ -138,7 +138,7 @@
     const le = window.LP.liveEstado(q, s), fin = /final/i.test(s.gm.cabeza || "");
     if (le.e == "✅" || (fin && le.e == "❌")) { p.res = le.e == "✅" ? "g" : "p"; p.fin = s.v; guardar(); return { e: le.e, t: le.e == "✅" ? "Cumplida" : "No llegó", v: s.v, n, fin: 1 }; }
     let t = (s.min ? Math.round(s.min) + " min" : "") + (le.proj != null ? " · proyecta " + coma(le.proj.toFixed(1)) : "") + (s.pf >= 4 ? " · ⚠ " + s.pf + " faltas" : "");
-    return { e: (s.min || 0) < 12 ? "⏳" : le.e, t, v: s.v, n, proj: le.proj };
+    return { e: (s.min || 0) < 12 ? "⏳" : le.e, t, v: s.v, n, proj: le.proj, enc: fin ? null : s.enc };
   }
   function estadoTicket(t) {
     const E = t.patas.map(estadoPata), g = E.filter(e => e.e == "✅").length, p = E.filter(e => e.e == "❌").length;
@@ -193,7 +193,7 @@
     const dot = E.e == "✅" ? "ok" : E.e == "❌" ? "ko" : E.v != null ? "on" : "";
     const tit = p.pk == "dd" ? "Doble-doble" : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase());
     const est = { "🟢": '<span style="color:#30d158">Va bien</span>', "🟡": '<span style="color:#ffd60a">Justo</span>', "🔴": '<span style="color:#ff453a">Viene atrás</span>', "✅": '<span style="color:#30d158">✓ Cumplida</span>', "❌": '<span style="color:#ff453a">✕ No llegó</span>' }[E.e] || "";
-    return '<div class="pt ' + dot + '"><div class="ptn"><b>' + esc(p.n) + ' - ' + tit + '</b>' + (est ? '<span class="pe">' + est + '</span>' : "") + '</div><div class="sub">' + esc((MN[p.pk] || "").replace(/^1º cuarto: /, "1º C ")) + (E.t && !E.fin ? " · " + esc(E.t) : "") + '</div>' +
+    return '<div class="pt ' + dot + '"><div class="ptn"><b>' + esc(p.n) + ' - ' + tit + (E.enc == 1 ? ' <span class="enc si">● en cancha</span>' : E.enc === 0 ? ' <span class="enc no">● banco</span>' : '') + '</b>' + (est ? '<span class="pe">' + est + '</span>' : "") + '</div><div class="sub">' + esc((MN[p.pk] || "").replace(/^1º cuarto: /, "1º C ")) + (E.t && !E.fin ? " · " + esc(E.t) : "") + '</div>' +
       (E.e == "⚪" ? "" : slider(E.n, E.v, E.e, p.pk == "dd" ? "Sí" : coma(E.n - .5))) + '</div>';
   }
   function ticketsCard() {
@@ -263,7 +263,7 @@
     if (!I.length) return '<div class="sub vacio">Todavía nada: espero que cada jugador tenga 6+ minutos en cancha.</div>';
     return I.map(x => { const nm = (MN[x.pk] || x.pk).toLowerCase(), b = (o, c) => { if (!o) return ""; const id = x.n + "|" + x.pk + "|" + o.N, on = !!SELI[id];
         return '<button class="ib' + (on ? " on" : "") + '" data-idea="' + esc(id) + '" data-pr="' + o.pr.toFixed(3) + '"><b>' + c + ' ' + o.N + '+</b><span>' + Math.round(o.pr * 100) + '% · justa ' + coma((1 / o.pr).toFixed(2)) + '</span></button>'; };
-      return '<div class="idea"><div class="it">' + L(x.eq, "s") + '<span class="in"><b>' + esc(x.n) + '</b><span class="sub">' + esc(nm) + ' · lleva <b>' + x.s.v + '</b> en ' + Math.round(x.s.min) + ' min' + (x.s.pf >= 4 ? ' · ⚠ ' + x.s.pf + ' faltas' : '') + '</span></span><span class="sub pre">antes ' + x.pre + '+</span></div><div class="ibs">' + b(x.seg, "🟢") + b(x.val, "🟡") + '</div></div>'; }).join("");
+      return '<div class="idea"><div class="it">' + L(x.eq, "s") + '<span class="in"><b>' + esc(x.n) + (x.s.enc == 1 ? ' <span class="enc si">● en cancha</span>' : x.s.enc === 0 ? ' <span class="enc no">● banco</span>' : '') + '</b><span class="sub">' + esc(nm) + ' · lleva <b>' + x.s.v + '</b> en ' + Math.round(x.s.min) + ' min' + (x.s.pf >= 4 ? ' · ⚠ ' + x.s.pf + ' faltas' : '') + '</span></span><span class="sub pre">antes ' + x.pre + '+</span></div><div class="ibs">' + b(x.seg, "🟢") + b(x.val, "🟡") + '</div></div>'; }).join("");
   }
   function ticketsEnJuego(lg) {
     const out = [];
