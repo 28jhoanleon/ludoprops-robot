@@ -14,6 +14,7 @@
   const POS = { POR: "Arquero", DEF: "Defensor", MED: "Mediocampista", DEL: "Delantero" };
   const CLASE = { valor: "✅ Valor", justa: "➖ Justa", floja: "⚠ Floja", mala: "❌ Mala", sin: "Sin cuota" };
   const VENTANAS = [10, 20, 40, 0]; // 0 = total disponible
+  const MIN_N = 10; // menos partidos que esto: solo en Explorar (muestra demasiado corta para recomendar)
 
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100;
@@ -221,7 +222,7 @@
           const mejor = conC.length ? conC.reduce((a, b) => b.edge > a.edge ? b : a) : null;
           evs.forEach(e => { e.escalera = evs; e.mejorEscalon = mejor === e; e.alertas = alertas(e); e.sup = sup; e.st = stake(e); e.co = cashoutSimple(e); e.alineada = alineada(e, lecturas[p.id]); todos.push(e); });
           if (s === "atajadas") { if (j.tit) arq.push({ j, p, evs, mejor, cr: evs[0].cr, sup }); continue; }
-          if (mejor && mejor.clase === "valor" && j.tit) picks.push(mejor);
+          if (mejor && mejor.clase === "valor" && j.tit && mejor.n >= MIN_N) picks.push(mejor);
         }
       }
     }
@@ -237,7 +238,7 @@
       // Una pata por jugador y mercado: su mejor escalón con valor (remates o atajadas), titular y sin baja
       const porJug = {};
       for (const e of todos) {
-        if (e.p.id !== p.id || !STATS_TICKET.includes(e.s) || e.clase !== "valor" || !e.j.tit || e.j.baja) continue;
+        if (e.p.id !== p.id || !STATS_TICKET.includes(e.s) || e.clase !== "valor" || !e.j.tit || e.j.baja || e.n < MIN_N) continue;
         const k = e.j.id + "|" + e.s;
         if (!porJug[k] || e.edge > porJug[k].edge) porJug[k] = e;
       }

@@ -90,8 +90,8 @@ details.mas summary{cursor:pointer;font-size:13px;color:var(--b);margin-top:8px;
 <p class="sub" style="margin:24px 6px">Datos: LudoProps (series con Suplente+, hasta 60 partidos del jugador con su club actual) y cuotas bet365/Betano que publica LudoProps. Edge = acierto de los últimos 40 − 1/cuota. Las probabilidades de los tickets no ajustan la correlación entre patas. Son estimaciones, no certezas: apostá solo lo que estés dispuesto a perder.</p>
 </div>
 
-<script src="../config.js?v=20261208h"></script>
-<script src="logic.js?v=20261208h"></script>
+<script src="../config.js?v=20261208i"></script>
+<script src="logic.js?v=20261208i"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -226,7 +226,7 @@ function tarjetaTicket(t) {
 /* ---------- Vistas ---------- */
 function vPicks() {
   const ps = A.picks.filter(e => okP(e.p));
-  return `<p class="sub" style="margin:8px 4px">Una tarjeta por jugador y mercado, en su escalón con más edge. Solo titulares con ✅ valor (edge mayor a +3 pts sobre la cuota de bet365).</p>` +
+  return `<p class="sub" style="margin:8px 4px">Una tarjeta por jugador y mercado, en su escalón con más edge. Solo titulares con ✅ valor (edge mayor a +3 pts sobre la cuota de bet365) y al menos 10 partidos con su club; los de muestra más corta quedan en Explorar.</p>` +
     (ps.length ? ps.slice(0, 25).map(tarjetaSimple).join("") : `<div class="glass vacio">Ninguna pata con edge en los partidos que quedan.</div>`);
 }
 function vTickets() {
