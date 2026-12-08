@@ -92,6 +92,16 @@ h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}.marca .sub{ma
 .cq{display:flex;gap:8px;align-items:center;margin-top:8px}.cq input{width:100px;padding:8px}
 .mas{display:block;margin:10px auto}
 .lv{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--edge);font-size:13.5px}.lv:last-child{border:0}
+.sb{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;margin:10px 0 6px;border-radius:16px;background:rgba(127,127,127,.10)}
+.sb .tm{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}.sb .pts{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.sb .mid{text-align:center;font-size:12px;opacity:.85;line-height:1.3}.sb .mid b{color:#ff453a}
+.leg{padding:10px 0;border-bottom:1px solid var(--edge)}.leg:last-child{border:0}
+.leg .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:14px}
+.leg .st{font-weight:700;font-size:12.5px;white-space:nowrap}
+.leg .bar{height:8px;border-radius:6px;background:rgba(127,127,127,.18);margin:7px 0 5px;position:relative;overflow:hidden}
+.leg .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.leg .bar u{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.55);text-decoration:none}
+.leg .sub{font-size:12.5px}
 .card{padding:14px;margin:10px 0}
 .out{white-space:pre-wrap;font-size:13.5px;margin-top:8px}
 .sum{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:840px;margin:0 auto;padding:12px 14px;max-height:62vh;overflow:auto;z-index:6}
@@ -120,8 +130,8 @@ h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}.marca .sub{ma
 <p class="sub">💎 Top: jugable que además acierta 70%+ en los últimos y tiene modelo 55%+. ✅ Jugable: 65%+ en los últimos, 60%+ en la temporada (10+ partidos), consistencia 72+, modelo 50%+, cruce A a C, titular con 24+ min, sin lesión y, si hay cuota, que pague lo que vale. Una por jugador. 🟡 Dudosa: Consist. 55+ y hasta 2 alertas. 🔥 Riesgosa: Techo 45+. ❌ Evitar: el resto. En vivo: ✅ cumplida · 🟢 va bien · 🟡 justa · 🔴 complicada. Es un filtro, no una garantía.</p></details>
 <div class="glass sum" id="sum"></div>
 </div>
-<script src="config.js"></script>
-<script src="logic.js"></script>
+<script src="config.js?v=20261207c"></script>
+<script src="logic.js?v=20261207c"></script>
 <script>
 {
 const {TM,COL,GRP,CASA_N,b365,expandir,pkOf,mName,mGrp,casaSet,isCasa,clasificar,startOf,liveFind,liveEstado}=window.LP;
@@ -207,10 +217,29 @@ let c=1,m=0;const by={};S.forEach(p=>{if(p.c)c*=p.c;else m++;by[key(p)]=(by[key(
 const sm=Object.keys(by).filter(g=>by[g]>1).length;
 e.innerHTML='<div class="t"><b>Combinada · '+S.length+(S.length==1?' selección':' selecciones')+'</b><span class="q">'+(m<S.length?"@"+c.toFixed(2):"—")+'</span></div><div class="sub">'+(m?m+' sin cuota · ':'')+'Si cada una sale 80%, acertás todas el '+(Math.pow(.8,S.length)*100).toFixed(0)+'%'+(S.length>4?' · ⚠ son muchas':'')+(sm?' · '+sm+' partido(s) con varias patas':'')+'</div><details id="sd"'+(sumOpen?' open':'')+'><summary class="sub">Ver y editar</summary>'+S.map(p=>{const lv=liveActivo()&&liveFind(p,LIVE),le=lv?liveEstado(p,lv):null;return'<div class="lv">'+logo(p.eq,"s")+'<span style="flex:1"><b>'+esc(p.n)+'</b> <span class="sub">('+esc(window.LP.corto(p.eq))+')</span> · '+p.l+'+ '+esc(mName(p))+(le?'<br><span class="sub">'+le.e+' '+esc(le.t)+'</span>':'')+'</span><button class="btn s" data-r="'+esc(rk(p))+'">✕</button></div>'}).join("")+'<button class="btn s" id="cpy">Copiar lista</button>'+(AI?'<button class="btn s ai" id="iaComb">🧠 Revisar combinada</button>':'<button class="btn s" id="cpComb">📋 Copiar para Claude</button>')+'<div class="out" id="combOut"></div></details>'}
 function updCd(){document.querySelectorAll(".cdg").forEach(el=>{const g=el.getAttribute("data-g");el.textContent=(el.closest(".gh")&&TT[g]?TT[g]+" · ":"")+cdTxt(g)});estado()}
+function marcador(g){const m=g.m;if(m&&m.a)return m;const t=String(g.cabeza||"").replace(/\s+/g," ").trim();
+const r=t.match(/^([A-Z]{2,3}) .*? (\d+) (En vivo|Final|Finalizado|Entretiempo|Descanso|Previa)\s*(.*?) ([A-Z]{2,3}) .*? (\d+)$/i);
+return r?{a:r[1],pa:+r[2],est:r[3],det:r[4],b:r[5],pb:+r[6]}:{a:g.a,b:g.b,pa:"",pb:"",est:"",det:t}}
+function lnN(p){return Math.floor(p.l)+1}
+function legHtml(p,s){const le=liveEstado(p,s),n=lnN(p),v=s.v==null?0:s.v,fin=/final/i.test(s.gm.cabeza||"");
+const temprano=!fin&&le.e!="✅"&&(s.min||0)<12;
+const map={"✅":["✅ Cumplida","#30d158"],"❌":["❌ No llegó","#ff453a"],"🟢":["🟢 Va bien","#30d158"],"🟡":["🟡 Justo","#ffd60a"],"🔴":["🔴 Viene atrás","#ff453a"]};
+let [st,col]=map[le.e]||["⚪ Sin datos","#8e8e93"];if(temprano&&(le.e=="🔴"||le.e=="🟡"))[st,col]=["⏳ Muy temprano","#8e8e93"];
+const max=Math.max(n*1.25,v,le.proj||0),pc=Math.min(100,v/max*100),pp=le.proj!=null?Math.min(100,le.proj/max*100):0,lp=n/max*100;
+const falta=Math.max(0,n-v);
+let txt=le.e=="✅"?"Ya hizo "+v+" (necesitaba "+n+")":le.e=="❌"?"Terminó con "+v+" (necesitaba "+n+")":"Lleva <b>"+v+"</b> · le faltan <b>"+falta+"</b>"+(s.min?" · "+Math.round(s.min)+" min jugados":"");
+if(le.proj!=null&&le.e!="✅"&&le.e!="❌")txt+="<br>A este ritmo terminaría con ~"+le.proj.toFixed(1).replace(".",",");
+if(s.pf>=4)txt+=" · ⚠ "+s.pf+" faltas";
+return'<div class="leg"><div class="top"><span><b>'+esc(p.n)+'</b> · '+n+'+ '+esc(mName(p).toLowerCase())+'</span><span class="st" style="color:'+col+'">'+st+'</span></div>'+
+'<div class="bar"><i style="width:'+pp+'%;background:'+col+';opacity:.25"></i><i style="width:'+pc+'%;background:'+col+'"></i><u style="left:'+lp+'%"></u></div><div class="sub">'+txt+'</div></div>'}
 function liveCard(){const e=$("live");if(!liveActivo()){e.innerHTML="";return}
-const S=selRows().length?selRows():data.filter((p,i)=>AN[i].k=="ok");
-e.innerHTML='<div class="glass card"><div class="estado"><b><span class="pill live">● EN VIVO</span> '+(selRows().length?'Tu combinada':'Tus jugables')+'</b><span class="sub">'+hace(LIVE.ts)+'</span></div>'+LIVE.games.map(g=>{const mias=S.map(p=>({p,s:liveFind(p,{games:[g]})})).filter(x=>x.s);
-return'<div class="gh">'+logo(g.a,"s")+'<span>'+esc(window.LP.corto(g.a))+' vs '+esc(window.LP.corto(g.b))+'</span>'+logo(g.b,"s")+'<span class="sub">'+esc(g.cabeza||"")+'</span></div>'+(mias.length?mias.map(x=>{const le=liveEstado(x.p,x.s);return'<div class="lv"><span>'+le.e+'</span><span><b>'+esc(x.p.n)+'</b> '+x.p.l+'+ '+esc(mName(x.p))+'<br><span class="sub">'+esc(le.t)+'</span></span></div>'}).join(""):(g.tablas&&g.tablas.length?'<div class="sub">Sin jugadas tuyas en este partido.</div>':'<details><summary class="sub">No pude leer el box score como tabla: ver texto</summary><div class="box">'+esc((g.texto||"").slice(0,4000))+'</div></details>'))}).join("")+'</div>'}
+const mine=selRows().length>0,S=mine?selRows():data.filter((p,i)=>AN[i].k=="ok");
+e.innerHTML='<div class="glass card"><div class="estado"><b><span class="pill live">● EN VIVO</span> '+(mine?'Tu combinada':'Jugables ✅ de la app')+'</b><span class="sub">actualizado '+hace(LIVE.ts)+'</span></div>'+
+(mine?'':'<div class="sub">Estas son las ✅ que eligió la app, no tus tickets. Para seguir tus apuestas, tocá cada jugada y ➕ (se arma "Tu combinada").</div>')+
+LIVE.games.map(g=>{const m=marcador(g),mias=S.map(p=>({p,s:liveFind(p,{games:[g]})})).filter(x=>x.s);
+const sb='<div class="sb"><span class="tm">'+logo(m.a||g.a,"s")+esc(m.a||g.a)+'</span><span class="pts">'+m.pa+'</span><span class="mid">'+(/vivo/i.test(m.est)?'<b>● EN VIVO</b>':esc(m.est||""))+'<br>'+esc(m.det||"")+'</span><span class="pts">'+m.pb+'</span><span class="tm">'+esc(m.b||g.b)+logo(m.b||g.b,"s")+'</span></div>';
+return sb+(mias.length?mias.map(x=>legHtml(x.p,x.s)).join(""):(g.tablas&&g.tablas.length?'<div class="sub">'+(mine?'Ninguna pata de tu combinada en este partido.':'Ninguna ✅ en este partido.')+'</div>':'<details><summary class="sub">No pude leer el box score: ver texto</summary><div class="box">'+esc((g.texto||"").slice(0,4000))+'</div></details>'))}).join("")+
+'<div class="sub" style="margin-top:8px">La barra muestra lo que lleva (color fuerte), lo que proyecta (claro) y la raya blanca es lo que necesita. "Muy temprano" = menos de 12 minutos jugados, todavía no se puede sacar conclusión.</div></div>'}
 /* ---- Claude ---- */
 function linea(p,i){const f=p.f||{};return"#"+i+" | "+p.n+" ("+p.eq+" vs "+p.rv+") | Más de "+p.l+" "+mName(p)+(p.c?" @"+p.c:p.cb?" Betano @"+p.cb:"")+" | Últ."+(p.un||10)+" "+p.u+"%, Temp "+p.t+"% ("+p.tn+"), vs rival "+p.h2+"% ("+p.h2n+"), DvP "+p.dvp+"º, Cruce "+p.cr+", Modelo "+(p.mod||"-")+"% | "+(p.mn||"")+(p.b2b?" | B2B":"")+(p.les?" | Lesión: "+p.les+" "+(p.lt||""):"")+(p.dt?"\nDeclaración: "+p.dt:"")+(f.decl?"\nDeclaraciones (ficha): "+f.decl.slice(0,1200):"")+(f.reco?"\nProyección: "+f.reco.slice(0,600):"")+(f.lect?"\nLectura: "+f.lect.slice(0,400):"")+(f.les?"\nLesiones del equipo: "+f.les.slice(0,300):"")+(f.desc?"\nDescanso: "+f.desc:"")+(f.ritmo?"\nRitmo: "+f.ritmo:"")}
 const P_UNA="Sos un analista de props de NBA. Para cada jugada (apuesta al MÁS de la línea), leé las declaraciones, lesiones y el contexto y decidí si favorecen, perjudican o no cambian las chances de superar la línea. Usá solo los datos dados, no inventes. Pensá en minutos, rol, quién falta o vuelve, plan de juego y ritmo.\nRespondé SOLO un JSON: [{\"i\":número,\"impacto\":\"favorable\"|\"neutral\"|\"desfavorable\",\"ajuste\":entero entre -15 y 15,\"resumen\":\"máximo 220 caracteres en español rioplatense\"}]\n\n";

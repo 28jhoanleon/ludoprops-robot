@@ -54,5 +54,6 @@ const tx=e=>e?String(e.innerText||e.textContent||"").replace(/[ \t ]+/g," ").re
 const root=document.getElementById("box")||document.body;
 const tablas=[...root.querySelectorAll("table")].map(t=>{const hr=t.tHead?t.tHead.rows[t.tHead.rows.length-1]:t.rows[0];if(!hr)return null;
 const h=[...hr.cells].map(c=>tx(c));const rows=(t.tBodies.length?[...t.tBodies].flatMap(tb=>[...tb.rows]):[...t.rows]).filter(x=>x!==hr&&x.querySelector("td")&&!x.closest("tfoot")).map(x=>[...x.cells].map(c=>tx(c))).filter(r=>r.length>3&&!/^(total|titulares|suplentes)/i.test(r[0]));return{h,rows}}).filter(x=>x&&x.rows.length);
-return{cabeza:tx(document.getElementById("box-cabeza")).slice(0,300),tablas,texto:tablas.length?"":tx(root).slice(0,15000)};
+const cb=document.getElementById("box-cabeza"),q=(sel)=>cb?tx(cb.querySelector(sel)):"";const m=cb?{a:q(".pc-visita .pc-tri"),pa:q(".pc-visita .pc-pts"),b:q(".pc-local .pc-tri"),pb:q(".pc-local .pc-pts"),est:q(".pc-estado .vf-marca"),det:q(".pc-estado .detalle")}:null;
+return{m,cabeza:tx(cb).slice(0,300),tablas,texto:tablas.length?"":tx(root).slice(0,15000)};
 }
