@@ -88,7 +88,7 @@ function splitMA(v){const m=String(v).match(/(\d+)\s*[-/]\s*(\d+)/);return m?[+m
 function liveStat(row,ci,pk){const g=k=>ci[k]!=null?row[ci[k]]:null;const n=k=>num(g(k));
 const fg3=g("fg3")!=null?splitMA(g("fg3")):[0,null],fg=g("fg")!=null?splitMA(g("fg")):[0,null],ft=g("ft")!=null?splitMA(g("ft")):[0,null];
 const S={pts:n("pts"),reb:n("reb"),ast:n("ast"),stl:n("stl"),blk:n("blk"),tov:n("tov"),pf:n("pf"),fg3m:fg3[0],fg3a:ci.fg3a!=null?n("fg3a"):fg3[1],fgm:fg[0],fga:ci.fga!=null?n("fga"):fg[1],ftm:ft[0],fta:ci.fta!=null?n("fta"):ft[1]};
-S.pa=S.pts+S.ast;S.pr=S.pts+S.reb;S.pra=S.pts+S.reb+S.ast;S.ra=S.reb+S.ast;S.fg2m=S.fgm-S.fg3m;S.fg2a=S.fga!=null&&S.fg3a!=null?S.fga-S.fg3a:null;
+S.dd=[S.pts,S.reb,S.ast,S.stl,S.blk].filter(x=>x>=10).length>=2?1:0;S.pa=S.pts+S.ast;S.pr=S.pts+S.reb;S.pra=S.pts+S.reb+S.ast;S.ra=S.reb+S.ast;S.fg2m=S.fgm-S.fg3m;S.fg2a=S.fga!=null&&S.fg3a!=null?S.fga-S.fg3a:null;
 const mv=String(g("min")||"");const mm=mv.match(/(\d+):(\d+)/);S.min=mm?+mm[1]+(+mm[2])/60:num(mv);
 return pk in S?{v:S[pk],min:S.min,pf:S.pf}:null}
 function liveFind(p,live){if(!live||!live.games)return null;for(const gm of live.games){for(const tb of gm.tablas||[]){const ci=colIdx(tb.h||[]);if(ci.pts==null&&ci.reb==null&&ci.ast==null)continue;

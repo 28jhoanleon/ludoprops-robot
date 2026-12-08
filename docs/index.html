@@ -74,6 +74,8 @@ h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}.marca .sub{ma
 <div id="games" class="games"></div>
 <div id="avisos"></div>
 <div id="live"></div>
+<div id="tickets"></div>
+<div id="ideas"></div>
 <div id="fl"></div>
 
 <style>
@@ -130,8 +132,9 @@ h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}.marca .sub{ma
 <p class="sub">💎 Top: jugable que además acierta 70%+ en los últimos y tiene modelo 55%+. ✅ Jugable: 65%+ en los últimos, 60%+ en la temporada (10+ partidos), consistencia 72+, modelo 50%+, cruce A a C, titular con 24+ min, sin lesión y, si hay cuota, que pague lo que vale. Una por jugador. 🟡 Dudosa: Consist. 55+ y hasta 2 alertas. 🔥 Riesgosa: Techo 45+. ❌ Evitar: el resto. En vivo: ✅ cumplida · 🟢 va bien · 🟡 justa · 🔴 complicada. Es un filtro, no una garantía.</p></details>
 <div class="glass sum" id="sum"></div>
 </div>
-<script src="config.js?v=20261207c"></script>
-<script src="logic.js?v=20261207c"></script>
+<script src="config.js?v=20261207d"></script>
+<script src="logic.js?v=20261207d"></script>
+<script src="tickets.js?v=20261207d"></script>
 <script>
 {
 const {TM,COL,GRP,CASA_N,b365,expandir,pkOf,mName,mGrp,casaSet,isCasa,clasificar,startOf,liveFind,liveEstado}=window.LP;
@@ -209,7 +212,7 @@ if(!AI&&data.length)h+='<button class="btn s" id="cpData">📋 Copiar datos para
 h+='<div class="sub" id="iamsg"></div>';$("fl").innerHTML=h;
 const V=L.slice(0,lim),G={},O=[];V.forEach(x=>{const g=gr=="g"?key(x.p):mGrp(x.p);if(!G[g]){G[g]=[];O.push({g,p:x.p})}G[g].push(x)});
 $("lst").innerHTML=L.length?O.map(o=>'<div class="gh">'+(gr=="g"?logo(o.p.eq,"s")+'<span>'+esc(window.LP.corto(o.p.eq))+' vs '+esc(window.LP.corto(o.p.rv))+'</span>'+logo(o.p.rv,"s")+'<span class="sub cdg" data-g="'+esc(o.g)+'">'+esc(TT[o.g]?TT[o.g]+" · "+cdTxt(o.g):"")+'</span>':esc(o.g))+'</div><div class="rows">'+G[o.g].map(row).join("")+'</div>').join("")+(L.length>lim?'<button class="btn s mas" id="mas">Mostrar más ('+(L.length-lim)+' restantes)</button>':''):'<div class="glass card sub">'+(data.length?"Nada con estos filtros.":"Todavía no hay líneas.")+'</div>';
-sum();liveCard()}
+sum();liveCard();if(window.TK)window.TK.render()}
 const selRows=()=>data.filter(p=>sel[rk(p)]);
 function sum(){const S=selRows(),e=$("sum");
 if(!S.length){e.innerHTML='<div class="sub">Tocá una jugada y después ➕ para armar tu combinada.</div>';return}
@@ -217,6 +220,7 @@ let c=1,m=0;const by={};S.forEach(p=>{if(p.c)c*=p.c;else m++;by[key(p)]=(by[key(
 const sm=Object.keys(by).filter(g=>by[g]>1).length;
 e.innerHTML='<div class="t"><b>Combinada · '+S.length+(S.length==1?' selección':' selecciones')+'</b><span class="q">'+(m<S.length?"@"+c.toFixed(2):"—")+'</span></div><div class="sub">'+(m?m+' sin cuota · ':'')+'Si cada una sale 80%, acertás todas el '+(Math.pow(.8,S.length)*100).toFixed(0)+'%'+(S.length>4?' · ⚠ son muchas':'')+(sm?' · '+sm+' partido(s) con varias patas':'')+'</div><details id="sd"'+(sumOpen?' open':'')+'><summary class="sub">Ver y editar</summary>'+S.map(p=>{const lv=liveActivo()&&liveFind(p,LIVE),le=lv?liveEstado(p,lv):null;return'<div class="lv">'+logo(p.eq,"s")+'<span style="flex:1"><b>'+esc(p.n)+'</b> <span class="sub">('+esc(window.LP.corto(p.eq))+')</span> · '+p.l+'+ '+esc(mName(p))+(le?'<br><span class="sub">'+le.e+' '+esc(le.t)+'</span>':'')+'</span><button class="btn s" data-r="'+esc(rk(p))+'">✕</button></div>'}).join("")+'<button class="btn s" id="cpy">Copiar lista</button>'+(AI?'<button class="btn s ai" id="iaComb">🧠 Revisar combinada</button>':'<button class="btn s" id="cpComb">📋 Copiar para Claude</button>')+'<div class="out" id="combOut"></div></details>'}
 function updCd(){document.querySelectorAll(".cdg").forEach(el=>{const g=el.getAttribute("data-g");el.textContent=(el.closest(".gh")&&TT[g]?TT[g]+" · ":"")+cdTxt(g)});estado()}
+window.APP={st:()=>({LIVE,data,REM}),marcador:g=>marcador(g),hace:t=>hace(t)};
 function marcador(g){const m=g.m;if(m&&m.a)return m;const t=String(g.cabeza||"").replace(/\s+/g," ").trim();
 const r=t.match(/^([A-Z]{2,3}) .*? (\d+) (En vivo|Final|Finalizado|Entretiempo|Descanso|Previa)\s*(.*?) ([A-Z]{2,3}) .*? (\d+)$/i);
 return r?{a:r[1],pa:+r[2],est:r[3],det:r[4],b:r[5],pb:+r[6]}:{a:g.a,b:g.b,pa:"",pb:"",est:"",det:t}}

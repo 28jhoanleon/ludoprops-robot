@@ -1,0 +1,246 @@
+/* Mis tickets (foto → patas → seguimiento) e Ideas en vivo */
+(function () {
+  const A = () => window.APP;
+  const $ = id => document.getElementById(id);
+  const ls = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const lsw = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const coma = x => String(x).replace(".", ",");
+
+  const MERC = [["pts", "Puntos"], ["reb", "Rebotes"], ["ast", "Asistencias"], ["pra", "Pts + Reb + Ast"], ["pa", "Pts + Ast"], ["pr", "Pts + Reb"], ["ra", "Reb + Ast"],
+    ["fg3m", "Triples convertidos"], ["fg3a", "Triples intentados"], ["ftm", "Tiros libres convertidos"], ["fta", "Tiros libres intentados"], ["fgm", "Tiros de campo convertidos"],
+    ["fga", "Tiros de campo intentados"], ["stl", "Robos"], ["blk", "Tapas"], ["tov", "Pérdidas"], ["pf", "Faltas"], ["dd", "Doble-doble"],
+    ["1q_pts", "1º cuarto: puntos"], ["1q_reb", "1º cuarto: rebotes"], ["1q_ast", "1º cuarto: asistencias"]];
+  const MN = Object.fromEntries(MERC);
+
+  /* ---------- Lectura del texto del ticket ---------- */
+  function mercado(s) {
+    const t = norm(s);
+    let q = /(1(er|º|°|o)? ?cuarto|primer cuarto|\b1q\b|1st quarter)/.test(t) ? "1q_" : "";
+    let m = null;
+    if (/doble[- ]?doble|double[- ]?double/.test(t)) return "dd";
+    if (/puntos,? rebotes y asistencias|pts ?\+ ?reb ?\+ ?ast|p ?\+ ?r ?\+ ?a\b|\bpra\b/.test(t)) m = "pra";
+    else if (/puntos (y|\+) asistencias|pts ?\+ ?ast/.test(t)) m = "pa";
+    else if (/puntos (y|\+) rebotes|pts ?\+ ?reb/.test(t)) m = "pr";
+    else if (/rebotes (y|\+) asistencias|reb ?\+ ?ast/.test(t)) m = "ra";
+    else if (/(tres puntos|triples|3 puntos|3pt).*intentad|intentad.*(tres puntos|triples|3 puntos)/.test(t)) m = "fg3a";
+    else if (/tres puntos|triples|3 puntos|\b3pt\b/.test(t)) m = "fg3m";
+    else if (/tiros libres.*intentad|intentad.*tiros libres/.test(t)) m = "fta";
+    else if (/tiros libres/.test(t)) m = "ftm";
+    else if (/tiros de campo.*intentad/.test(t)) m = "fga";
+    else if (/tiros de campo/.test(t)) m = "fgm";
+    else if (/perdida/.test(t)) m = "tov";
+    else if (/robo/.test(t)) m = "stl";
+    else if (/tapon|tapas|bloqueo/.test(t)) m = "blk";
+    else if (/faltas/.test(t)) m = "pf";
+    else if (/rebote/.test(t)) m = "reb";
+    else if (/asistencia/.test(t)) m = "ast";
+    else if (/punto/.test(t)) m = "pts";
+    if (!m) return null;
+    return q && /^(pts|reb|ast)$/.test(m) ? q + m : m;
+  }
+  function umbral(s) {
+    const t = norm(s);
+    let r = t.match(/mas de\s*(\d{1,2})\s*[.,]\s*5/); if (r) return +r[1] + 0.5;
+    r = t.match(/(?:^|[^\d.,])(\d{1,2})\s*\+/); if (r) return +r[1] - 0.5;
+    if (/^\s*(si|sí)\s*$/.test(t)) return 0.5;
+    return null;
+  }
+  function nombres() {
+    const st = A().st(), set = {};
+    (st.data || []).forEach(p => { if (p.n) set[p.n] = p.eq; });
+    ((st.LIVE && st.LIVE.games) || []).forEach(g => (g.tablas || []).forEach(tb => (tb.rows || []).forEach(r => {
+      const n = String(r[0] || "").replace(/\s+(PG|SG|SF|PF|C|G|F)$/, "").trim(); if (n && !set[n]) set[n] = "";
+    })));
+    return Object.keys(set).sort((a, b) => b.length - a.length);
+  }
+  function encuentra(linea, N) {
+    const t = " " + norm(linea).replace(/[^a-z' ]/g, " ").replace(/\s+/g, " ") + " ";
+    for (const n of N) { if (t.indexOf(" " + norm(n).replace(/[^a-z' ]/g, " ").replace(/\s+/g, " ").trim() + " ") >= 0) return n; }
+    for (const n of N) {
+      const w = norm(n).replace(/[^a-z' ]/g, " ").split(/\s+/).filter(x => x && !/^(jr|sr|ii|iii|iv)$/.test(x));
+      if (w.length < 2) continue; const ape = w[w.length - 1];
+      if (ape.length >= 5 && t.indexOf(" " + ape + " ") >= 0 && t.indexOf(" " + w[0].slice(0, 3)) >= 0) return n;
+    }
+    return null;
+  }
+  const dinero = s => { const r = String(s).match(/\$\s?(\d[\d. ]*(?:,\d{1,2})?)/); return r ? +r[1].replace(/[. ]/g, "").replace(",", ".") : null; };
+  function leerTicket(texto) {
+    const L = texto.split(/\n/).map(x => x.trim()).filter(Boolean), N = nombres(), patas = [], vistos = {};
+    for (let i = 0; i < L.length; i++) {
+      let n = encuentra(L[i], N), junto = false;
+      if (!n && L[i + 1] && !encuentra(L[i + 1], N)) { n = encuentra(L[i] + " " + L[i + 1], N); junto = !!n; }
+      if (!n) continue;
+      const mismo = junto ? L[i] + " " + L[i + 1] : L[i], sig = L[i + (junto ? 2 : 1)];
+      const mismoM = mismo + (sig && !encuentra(sig, N) && umbral(sig) == null && !/\d{1,2}[.,]\d{2}/.test(sig) ? " " + sig : "");
+      let m = mercado(mismoM.replace(new RegExp(n.split(" ").pop(), "i"), "")), l = umbral(mismo);
+      for (const j of [i - 1, i - 2, i + (junto ? 2 : 1)]) { if (m || !L[j] || encuentra(L[j], N)) continue; m = mercado(L[j]); }
+      for (const j of [i - 1, i - 2, i + (junto ? 2 : 1)]) { if (l != null || !L[j]) continue; if (j < i && encuentra(L[j], N) && j != i - 1) continue; l = umbral(L[j]); }
+      if (m == "dd" && l == null) l = 0.5;
+      const k = n + "|" + m; if (vistos[k]) continue; vistos[k] = 1;
+      patas.push({ n, pk: m || "pts", l: l == null ? 9.5 : l, dudosa: !m || l == null });
+      if (junto) i++;
+    }
+    const tx = norm(texto);
+    const casa = /betano|bet builder|creador de apuestas/.test(tx) ? "Betano" : /stake/.test(tx) ? "Stake" : /bet ?365|crear apuesta|apuesta realizada|reutilizar/.test(tx) ? "bet365" : "Otra";
+    let monto = null, gan = null;
+    L.forEach((x, i) => { const t = norm(x);
+      if (monto == null && /^apuesta\b|importe|monto/.test(t)) monto = dinero(x) ?? dinero(L[i + 1] || "");
+      if (gan == null && /ganancia|pago potencial|retorno|cobro/.test(t)) gan = dinero(x) ?? dinero(L[i + 1] || ""); });
+    let cuota = monto && gan ? +(gan / monto).toFixed(2) : null;
+    if (!cuota) { const sub = [];
+      for (const x of L) { const t = norm(x), r = x.match(/(\d{1,4}[.,]\d{2})\s*$/); if (!r) continue; const v = +r[1].replace(",", ".");
+        if (/combinada|^doble|^triple|multi|parlay/.test(t)) { cuota = v; break; } if (/crear apuesta|bet builder|creador/.test(t)) sub.push(v); }
+      if (!cuota && sub.length) cuota = +sub.reduce((a, b) => a * b, 1).toFixed(2); }
+    return { casa, cuota, monto, patas };
+  }
+
+  /* ---------- OCR en el celular ---------- */
+  let tess = null;
+  function cargarTess() {
+    if (tess) return tess;
+    tess = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; s.onload = () => ok(window.Tesseract); s.onerror = () => { tess = null; no(new Error("no pude bajar el lector de texto")); }; document.head.appendChild(s); });
+    return tess;
+  }
+  function prepara(file) {
+    return new Promise((ok, no) => { const img = new Image(); img.onload = () => {
+      const k = Math.min(3, Math.max(1, 1600 / img.width)), c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k;
+      const x = c.getContext("2d"); x.drawImage(img, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height), a = d.data;
+      let sum = 0; for (let i = 0; i < a.length; i += 4) sum += a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11;
+      const osc = sum / (a.length / 4) < 128;
+      for (let i = 0; i < a.length; i += 4) { let g = a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11; if (osc) g = 255 - g; g = g < 150 ? Math.max(0, g - 60) : 255; a[i] = a[i + 1] = a[i + 2] = g; }
+      x.putImageData(d, 0, 0); URL.revokeObjectURL(img.src); ok(c); }; img.onerror = () => no(new Error("no pude abrir la imagen")); img.src = URL.createObjectURL(file); });
+  }
+  async function ocr(files, msg) {
+    const T = await cargarTess(); let texto = "";
+    for (let i = 0; i < files.length; i++) {
+      msg("📸 Leyendo imagen " + (i + 1) + " de " + files.length + "… (la primera vez tarda un poco más)");
+      const c = await prepara(files[i]); const r = await T.recognize(c, "spa+eng"); texto += "\n" + r.data.text;
+    }
+    return texto;
+  }
+
+  /* ---------- Estado en vivo de una pata ---------- */
+  function estadoPata(p) {
+    const st = A().st();
+    if (p.res) return { e: p.res == "g" ? "✅" : "❌", t: p.res == "g" ? "cumplida" + (p.fin != null ? " (" + p.fin + ")" : "") : "no llegó" + (p.fin != null ? " (" + p.fin + ")" : "") };
+    if (/^1q_/.test(p.pk)) return { e: "⚪", t: "1º cuarto: miralo en la casa (el box es del partido entero)" };
+    const live = st.LIVE && Date.now() - st.LIVE.ts < 6 * 3600000 ? st.LIVE : null;
+    const row = (st.data || []).find(x => x.n == p.n);
+    const q = { n: p.n, pk: p.pk, l: p.l, mn: row && row.mn };
+    const s = live && window.LP.liveFind(q, live);
+    if (!s) return { e: "⏳", t: "todavía no empezó o no hay datos en vivo" };
+    const le = window.LP.liveEstado(q, s), fin = /final/i.test(s.gm.cabeza || "");
+    if (le.e == "✅" || (fin && le.e == "❌")) { p.res = le.e == "✅" ? "g" : "p"; p.fin = s.v; guardar(); return { e: le.e, t: (le.e == "✅" ? "cumplida (" : "no llegó (") + s.v + ")" }; }
+    const n = Math.floor(p.l) + 1; let t = "Lleva " + s.v + " · le faltan " + Math.max(0, n - s.v) + (s.min ? " · " + Math.round(s.min) + " min" : "") + (le.proj != null ? " · proyecta " + coma(le.proj.toFixed(1)) : "") + (s.pf >= 4 ? " · ⚠ " + s.pf + " faltas" : "");
+    if (p.pk == "dd") t = "Pts " + (s.pts ?? "") + " · lleva " + (s.v ? "doble-doble ✅" : "todavía no");
+    return { e: (s.min || 0) < 12 && le.e != "✅" ? "⏳" : le.e, t };
+  }
+  function estadoTicket(t) {
+    const E = t.patas.map(estadoPata), g = E.filter(e => e.e == "✅").length, p = E.filter(e => e.e == "❌").length;
+    return { E, g, p, txt: p ? "❌ Perdido" : g == t.patas.length ? "✅ Ganado" : g ? "⏳ " + g + "/" + t.patas.length + " cumplidas" : "⏳ En juego" };
+  }
+
+  /* ---------- Guardado ---------- */
+  let TK = ls("tickets", []), BORR = null;
+  const guardar = () => lsw("tickets", TK);
+  const hoy = () => { const d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+
+  /* ---------- Pantalla: Mis tickets ---------- */
+  function editor() {
+    const b = BORR, N = nombres();
+    return '<div class="glass card" style="margin-top:10px;border:1px solid var(--acc)"><b>Revisá lo que leí</b><div class="sub">Corregí lo que haga falta. Las marcadas con ⚠ no las pude leer bien.</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px"><span><label class="sub">Casa</label><input id="tkCasa" value="' + esc(b.casa || "") + '"></span><span><label class="sub">Cuota</label><input id="tkCuota" inputmode="decimal" value="' + esc(b.cuota || "") + '"></span><span><label class="sub">Monto $</label><input id="tkMonto" inputmode="decimal" value="' + esc(b.monto || "") + '"></span></div>' +
+      '<datalist id="tkNombres">' + N.map(n => '<option value="' + esc(n) + '">').join("") + '</datalist>' +
+      b.patas.map((p, i) => '<div style="display:grid;grid-template-columns:1.6fr 1.4fr .7fr auto;gap:6px;margin-top:8px;align-items:center">' +
+        '<input data-tk="n" data-i="' + i + '" list="tkNombres" value="' + esc(p.n) + '" placeholder="Jugador">' +
+        '<select data-tk="pk" data-i="' + i + '" style="font:15px inherit;padding:9px;border-radius:12px;background:var(--glass2);color:var(--tx);border:1px solid var(--edge)">' + MERC.map(m => '<option value="' + m[0] + '"' + (m[0] == p.pk ? " selected" : "") + '>' + m[1] + '</option>').join("") + '</select>' +
+        '<input data-tk="l" data-i="' + i + '" inputmode="numeric" value="' + (p.pk == "dd" ? "Sí" : Math.floor(p.l) + 1) + '" title="Cuánto necesita (5 = 5+)">' +
+        '<button class="btn s" data-tkdel="' + i + '" style="margin:0">' + (p.dudosa ? "⚠✕" : "✕") + '</button></div>').join("") +
+      '<div class="sub" style="margin-top:4px">El número es lo que necesita: 5 = "5+" = "más de 4,5".</div>' +
+      '<button class="btn s" id="tkAdd">➕ Agregar pata</button><button class="btn" id="tkSave">Guardar ticket</button><button class="btn s" id="tkCancel">Cancelar</button></div>';
+  }
+  function leerEditor() {
+    const b = BORR; b.casa = $("tkCasa").value.trim(); b.cuota = parseFloat(String($("tkCuota").value).replace(",", ".")) || null; b.monto = parseFloat(String($("tkMonto").value).replace(/\./g, "").replace(",", ".")) || null;
+    document.querySelectorAll("[data-tk]").forEach(el => { const p = b.patas[+el.dataset.i], k = el.dataset.tk; if (!p) return;
+      if (k == "n") p.n = el.value.trim(); else if (k == "pk") p.pk = el.value; else { const v = parseInt(el.value); p.l = isNaN(v) ? 0.5 : v - 0.5; } });
+  }
+  function ticketsCard() {
+    const e = $("tickets"); if (!e) return;
+    const vis = TK.filter(t => t.fecha >= hoy() || !t.patas.every(p => p.res) ).concat(TK.filter(t => t.fecha < hoy() && t.patas.every(p => p.res)).slice(-5));
+    let h = '<div class="glass card"><div class="estado"><b>🎟️ Mis tickets</b><span class="sub">' + (TK.length ? TK.length + " guardados" : "") + '</span></div>' +
+      '<div class="sub">Subí la captura de tu apuesta (Betano, bet365, Stake…) y la sigo en vivo.</div>' +
+      '<label class="btn" style="display:inline-block">📸 Subir ticket<input type="file" id="tkFile" accept="image/*" multiple hidden></label><button class="btn s" id="tkManual">✍️ Cargar a mano</button><div class="sub" id="tkMsg"></div>';
+    if (BORR) h += editor();
+    h += vis.slice().reverse().map(t => {
+      const s = estadoTicket(t), pago = t.monto && t.cuota ? " → $" + Math.round(t.monto * t.cuota).toLocaleString("es-AR") : "";
+      return '<details class="tk" style="margin-top:10px;border-top:1px solid var(--edge);padding-top:8px"' + (t.fecha == hoy() ? " open" : "") + '><summary><b>' + esc(t.casa || "Ticket") + (t.cuota ? " @" + coma(t.cuota) : "") + '</b> <span class="sub">' + (t.monto ? "$" + t.monto.toLocaleString("es-AR") + pago : "") + ' · ' + t.fecha.slice(8) + "/" + t.fecha.slice(5, 7) + '</span><br><span class="st">' + s.txt + '</span></summary>' +
+        t.patas.map((p, i) => '<div class="lv"><span>' + s.E[i].e + '</span><span style="flex:1"><b>' + esc(p.n) + '</b> · ' + (p.pk == "dd" ? "Doble-doble" : (Math.floor(p.l) + 1) + "+ " + esc((MN[p.pk] || p.pk).toLowerCase())) + '<br><span class="sub">' + esc(s.E[i].t) + '</span></span></div>').join("") +
+        '<button class="btn s" data-tkx="' + t.id + '">🗑 Borrar</button></details>';
+    }).join("");
+    e.innerHTML = h + '</div>';
+    const msg = t => { const m = $("tkMsg"); if (m) m.textContent = t; };
+    $("tkFile").onchange = async ev => { const f = [...ev.target.files]; if (!f.length) return;
+      try { const tx = await ocr(f, msg); const r = leerTicket(tx); BORR = Object.assign({ fecha: hoy() }, r); if (!r.patas.length) { BORR.patas = [{ n: "", pk: "pts", l: 9.5, dudosa: true }]; msg("No reconocí jugadores: cargalos a mano abajo."); } else msg("Leí " + r.patas.length + " patas."); ticketsCard(); }
+      catch (x) { msg("No se pudo leer: " + x.message); } };
+    $("tkManual").onclick = () => { BORR = { fecha: hoy(), casa: "", cuota: null, monto: null, patas: [{ n: "", pk: "pts", l: 9.5 }] }; ticketsCard(); };
+    if (BORR) {
+      $("tkAdd").onclick = () => { leerEditor(); BORR.patas.push({ n: "", pk: "pts", l: 9.5 }); ticketsCard(); };
+      $("tkCancel").onclick = () => { BORR = null; ticketsCard(); };
+      $("tkSave").onclick = () => { leerEditor(); BORR.patas = BORR.patas.filter(p => p.n).map(p => ({ n: p.n, pk: p.pk, l: p.l })); if (!BORR.patas.length) { msg("Falta al menos una pata."); return; }
+        BORR.id = Date.now().toString(36); TK.push(BORR); BORR = null; guardar(); ticketsCard(); msg("✅ Ticket guardado. Lo sigo en vivo cuando empiece."); };
+      document.querySelectorAll("[data-tkdel]").forEach(b => b.onclick = () => { leerEditor(); BORR.patas.splice(+b.dataset.tkdel, 1); ticketsCard(); });
+    }
+    document.querySelectorAll("[data-tkx]").forEach(b => b.onclick = () => { if (!confirm("¿Borrar este ticket?")) return; TK = TK.filter(t => t.id != b.dataset.tkx); guardar(); ticketsCard(); });
+  }
+
+  /* ---------- Ideas en vivo ---------- */
+  function Phi(z) { const t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
+  const CORE = { pts: 1, reb: 1, ast: 1, pra: 1, pa: 1, pr: 1, ra: 1, fg3m: 1 };
+  let SELI = {};
+  function ideas(g) {
+    const st = A().st(), m = A().marcador(g); if (/final/i.test(g.cabeza || "")) return [];
+    const per = +((String(m.det || "").match(/(\d)º/) || [])[1] || 1), dif = Math.abs((+m.pa || 0) - (+m.pb || 0));
+    const vistos = {}, out = [];
+    (st.data || []).forEach(p => {
+      const pk = window.LP.pkOf(p); if (!CORE[pk] || (p.eq != g.a && p.eq != g.b) || !p.v || p.v.length < 8) return;
+      const k = p.n + "|" + pk; if (vistos[k]) return; vistos[k] = 1;
+      const s = window.LP.liveFind(Object.assign({}, p, { pk }), { games: [g] }); if (!s || s.v == null || !(s.min >= 6)) return;
+      const v = p.v.filter(x => x != null), mu = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.max(1, Math.sqrt(v.reduce((a, b) => a + (b - mu) ** 2, 0) / v.length));
+      const exp = Math.max(s.min + 2, window.LP.num(p.mn) || 30); let rest = Math.max(0, exp - s.min);
+      if (s.pf >= 5) rest *= .6; else if (s.pf >= 4) rest *= .8; if (per >= 3 && dif >= 18) rest *= .7; if (per >= 4 && dif >= 15) rest *= .6;
+      const w = Math.min(.6, s.min / 40), media = rest * (w * s.v / s.min + (1 - w) * mu / exp), desv = sd * Math.sqrt(Math.max(.05, rest / exp)) + .4;
+      const P = N => 1 - Phi((N - .5 - s.v - media) / desv);
+      let seg = null, val = null;
+      for (let N = s.v + 1; N <= s.v + Math.ceil(media + 3 * desv) + 1; N++) { const pr = P(N); if (pr >= .8) seg = { N, pr }; else if (pr >= .55) val = { N, pr }; }
+      if (!seg && !val) return;
+      const pre = Math.floor(p.l) + 1;
+      out.push({ n: p.n, eq: p.eq, pk, s, seg, val, pre, score: ((seg ? seg.N : val.N) - pre) / Math.max(1, pre) + (seg ? .2 : 0) });
+    });
+    return out.sort((a, b) => b.score - a.score).slice(0, 8);
+  }
+  function ideasCard() {
+    const e = $("ideas"); if (!e) return; const st = A().st();
+    const live = st.LIVE && st.LIVE.games && Date.now() - st.LIVE.ts < 6 * 3600000 ? st.LIVE : null;
+    if (!live) { e.innerHTML = ""; return; }
+    const G = live.games.map(g => ({ g, I: ideas(g) })).filter(x => x.I.length);
+    const sel = Object.values(SELI), pc = sel.reduce((a, x) => a * x.pr, 1);
+    let h = '<div class="glass card"><div class="estado"><b>💡 Ideas en vivo</b><span class="sub">datos de ' + A().hace(live.ts) + '</span></div>' +
+      '<div class="sub">Con lo que lleva cada uno, sus minutos y su historial: <b>Segura</b> = 80%+ de chance, <b>Valor</b> = 55-80%. La <b>cuota justa</b> es lo mínimo que debería pagar la casa: si en vivo te ofrecen más, conviene.</div>';
+    if (!G.length) h += '<div class="sub" style="margin-top:8px">Todavía nada: espero que cada jugador tenga 6+ minutos.</div>';
+    h += G.map(({ g, I }) => { const m = A().marcador(g);
+      return '<div class="gh" style="margin-top:10px"><b>' + esc(m.a || g.a) + ' ' + (m.pa ?? "") + ' - ' + (m.pb ?? "") + ' ' + esc(m.b || g.b) + '</b> <span class="sub">' + esc(m.det || "") + '</span></div>' +
+        I.map(x => { const nm = (MN[x.pk] || x.pk).toLowerCase(), b = (o, tipo) => { if (!o) return ""; const id = x.n + "|" + x.pk + "|" + o.N, on = !!SELI[id];
+            return '<button class="btn s" data-idea="' + esc(id) + '" data-pr="' + o.pr.toFixed(3) + '" style="' + (on ? "background:var(--acc);color:#fff" : "") + '">' + tipo + ' ' + o.N + '+ · ' + Math.round(o.pr * 100) + '% · justa ' + coma((1 / o.pr).toFixed(2)) + '</button>'; };
+          return '<div class="leg"><div class="top"><span><b>' + esc(x.n) + '</b> · ' + esc(nm) + '</span><span class="sub">antes: ' + x.pre + '+</span></div><div class="sub">Lleva <b>' + x.s.v + '</b> en ' + Math.round(x.s.min) + ' min' + (x.s.pf >= 4 ? ' · ⚠ ' + x.s.pf + ' faltas' : '') + '</div>' + b(x.seg, "🟢 Segura") + b(x.val, "🟡 Valor") + '</div>'; }).join(""); }).join("");
+    if (sel.length) h += '<div class="sb" style="display:block"><b>Tu bet en vivo · ' + sel.length + ' patas</b><div class="sub">' + sel.map(x => esc(x.id.split("|")[0]) + ' ' + x.id.split("|")[2] + '+ ' + esc((MN[x.id.split("|")[1]] || "").toLowerCase())).join(" · ") + '</div><div style="margin-top:6px">Chance de todas: <b>' + Math.round(pc * 100) + '%</b> · cuota justa <b>' + coma((1 / pc).toFixed(2)) + '</b></div><div class="sub">Si la casa paga más que eso, tiene valor. Patas del mismo partido se mueven juntas: tomalo como aproximado.</div><button class="btn s" id="ideaSave">🎟️ Guardar como ticket</button><button class="btn s" id="ideaClr">Limpiar</button></div>';
+    h += '<div class="sub" style="margin-top:8px">⏱ El en vivo se actualiza cada ~10 min: antes de apostar, confirmá en la casa lo que lleva el jugador.</div></div>';
+    e.innerHTML = h;
+    document.querySelectorAll("[data-idea]").forEach(b => b.onclick = () => { const id = b.dataset.idea; if (SELI[id]) delete SELI[id]; else { Object.keys(SELI).forEach(k => { if (k.split("|").slice(0, 2).join("|") == id.split("|").slice(0, 2).join("|")) delete SELI[k]; }); SELI[id] = { id, pr: +b.dataset.pr }; } ideasCard(); });
+    if ($("ideaClr")) $("ideaClr").onclick = () => { SELI = {}; ideasCard(); };
+    if ($("ideaSave")) $("ideaSave").onclick = () => { BORR = { fecha: hoy(), casa: "En vivo", cuota: null, monto: null, patas: Object.values(SELI).map(x => { const [n, pk, N] = x.id.split("|"); return { n, pk, l: +N - .5 }; }) }; SELI = {}; ideasCard(); ticketsCard(); $("tickets").scrollIntoView({ behavior: "smooth" }); };
+  }
+
+  window.TK = { render() { try { if (!BORR) ticketsCard(); } catch (x) { console.error(x); } try { ideasCard(); } catch (x) { console.error(x); } }, leerTicket };
+})();
