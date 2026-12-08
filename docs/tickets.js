@@ -256,27 +256,31 @@
     });
     return out.sort((a, b) => b.score - a.score).slice(0, 8);
   }
-  function ideasCard() {
-    const e = $("ideas"); if (!e) return; const st = A().st();
-    const live = st.LIVE && st.LIVE.games && Date.now() - st.LIVE.ts < 6 * 3600000 ? st.LIVE : null;
-    if (!live) { e.innerHTML = ""; return; }
-    const G = live.games.map(g => ({ g, I: ideas(g) })).filter(x => x.I.length);
-    const sel = Object.values(SELI), pc = sel.reduce((a, x) => a * x.pr, 1);
-    let h = '<div class="glass card"><div class="estado"><b>💡 Ideas en vivo</b><span class="sub">datos de ' + A().hace(live.ts) + '</span></div>' +
-      '<div class="sub">Con lo que lleva cada uno, sus minutos y su historial: <b>Segura</b> = 80%+ de chance, <b>Valor</b> = 55-80%. La <b>cuota justa</b> es lo mínimo que debería pagar la casa: si en vivo te ofrecen más, conviene.</div>';
-    if (!G.length) h += '<div class="sub" style="margin-top:8px">Todavía nada: espero que cada jugador tenga 6+ minutos.</div>';
-    h += G.map(({ g, I }) => { const m = A().marcador(g);
-      return '<div class="gh" style="margin-top:10px"><b>' + esc(m.a || g.a) + ' ' + (m.pa ?? "") + ' - ' + (m.pb ?? "") + ' ' + esc(m.b || g.b) + '</b> <span class="sub">' + esc(m.det || "") + '</span></div>' +
-        I.map(x => { const nm = (MN[x.pk] || x.pk).toLowerCase(), b = (o, tipo) => { if (!o) return ""; const id = x.n + "|" + x.pk + "|" + o.N, on = !!SELI[id];
-            return '<button class="btn s" data-idea="' + esc(id) + '" data-pr="' + o.pr.toFixed(3) + '" style="' + (on ? "background:var(--acc);color:#fff" : "") + '">' + tipo + ' ' + o.N + '+ · ' + Math.round(o.pr * 100) + '% · justa ' + coma((1 / o.pr).toFixed(2)) + '</button>'; };
-          return '<div class="leg"><div class="top"><span><b>' + esc(x.n) + '</b> · ' + esc(nm) + '</span><span class="sub">antes: ' + x.pre + '+</span></div><div class="sub">Lleva <b>' + x.s.v + '</b> en ' + Math.round(x.s.min) + ' min' + (x.s.pf >= 4 ? ' · ⚠ ' + x.s.pf + ' faltas' : '') + '</div>' + b(x.seg, "🟢 Segura") + b(x.val, "🟡 Valor") + '</div>'; }).join(""); }).join("");
-    if (sel.length) h += '<div class="sb" style="display:block"><b>Tu bet en vivo · ' + sel.length + ' patas</b><div class="sub">' + sel.map(x => esc(x.id.split("|")[0]) + ' ' + x.id.split("|")[2] + '+ ' + esc((MN[x.id.split("|")[1]] || "").toLowerCase())).join(" · ") + '</div><div style="margin-top:6px">Chance de todas: <b>' + Math.round(pc * 100) + '%</b> · cuota justa <b>' + coma((1 / pc).toFixed(2)) + '</b></div><div class="sub">Si la casa paga más que eso, tiene valor. Patas del mismo partido se mueven juntas: tomalo como aproximado.</div><button class="btn s" id="ideaSave">🎟️ Guardar como ticket</button><button class="btn s" id="ideaClr">Limpiar</button></div>';
-    h += '<div class="sub" style="margin-top:8px">⏱ El en vivo se actualiza cada ~10 min: antes de apostar, confirmá en la casa lo que lleva el jugador.</div></div>';
-    e.innerHTML = h;
-    document.querySelectorAll("[data-idea]").forEach(b => b.onclick = () => { const id = b.dataset.idea; if (SELI[id]) delete SELI[id]; else { Object.keys(SELI).forEach(k => { if (k.split("|").slice(0, 2).join("|") == id.split("|").slice(0, 2).join("|")) delete SELI[k]; }); SELI[id] = { id, pr: +b.dataset.pr }; } ideasCard(); });
-    if ($("ideaClr")) $("ideaClr").onclick = () => { SELI = {}; ideasCard(); };
-    if ($("ideaSave")) $("ideaSave").onclick = () => { BORR = { fecha: hoy(), casa: "En vivo", cuota: null, monto: null, patas: Object.values(SELI).map(x => { const [n, pk, N] = x.id.split("|"); return { n, pk, l: +N - .5 }; }) }; SELI = {}; ideasCard(); ticketsCard(); $("tickets").scrollIntoView({ behavior: "smooth" }); };
+  function ideasCard() { const e = $("ideas"); if (e) e.innerHTML = ""; }
+  const mismoJuego = (g, lg) => !!g && ((g.id && lg.id == g.id) || (g.a == lg.a && g.b == lg.b) || (g.a == lg.b && g.b == lg.a));
+  function ideasHtml(lg) {
+    const I = ideas(lg), L = A().logo;
+    if (!I.length) return '<div class="sub vacio">Todavía nada: espero que cada jugador tenga 6+ minutos en cancha.</div>';
+    return I.map(x => { const nm = (MN[x.pk] || x.pk).toLowerCase(), b = (o, c) => { if (!o) return ""; const id = x.n + "|" + x.pk + "|" + o.N, on = !!SELI[id];
+        return '<button class="ib' + (on ? " on" : "") + '" data-idea="' + esc(id) + '" data-pr="' + o.pr.toFixed(3) + '"><b>' + c + ' ' + o.N + '+</b><span>' + Math.round(o.pr * 100) + '% · justa ' + coma((1 / o.pr).toFixed(2)) + '</span></button>'; };
+      return '<div class="idea"><div class="it">' + L(x.eq, "s") + '<span class="in"><b>' + esc(x.n) + '</b><span class="sub">' + esc(nm) + ' · lleva <b>' + x.s.v + '</b> en ' + Math.round(x.s.min) + ' min' + (x.s.pf >= 4 ? ' · ⚠ ' + x.s.pf + ' faltas' : '') + '</span></span><span class="sub pre">antes ' + x.pre + '+</span></div><div class="ibs">' + b(x.seg, "🟢") + b(x.val, "🟡") + '</div></div>'; }).join("");
   }
-
-  window.TK = { slider, render() { try { if (!BORR) ticketsCard(); } catch (x) { console.error(x); } try { ideasCard(); } catch (x) { console.error(x); } }, leerTicket };
+  function ticketsEnJuego(lg) {
+    const out = [];
+    TK.forEach(t => { t.patas.forEach(p => { const g = juegoDe(p.n); if (g && mismoJuego(g, lg)) out.push([t, p]); }); });
+    if (!out.length) return "";
+    return out.map(([t, p]) => { const E = estadoPata(p); return '<div class="tkj"><span class="sub">' + esc(t.casa || "Ticket") + (t.cuota ? " @" + coma(t.cuota) : "") + '</span>' + pataHtml(p, E) + '</div>'; }).join("");
+  }
+  function selHtml() {
+    const sel = Object.values(SELI); if (!sel.length) return "";
+    const pc = sel.reduce((a, x) => a * x.pr, 1);
+    return '<div class="betv"><div class="estado"><b>🧾 Tu bet en vivo · ' + sel.length + '</b><span><b>' + Math.round(pc * 100) + '%</b> · justa <b>' + coma((1 / pc).toFixed(2)) + '</b></span></div><div class="sub">' + sel.map(x => { const [n, pk, N] = x.id.split("|"); return esc(n.split(" ").slice(-1)[0]) + ' ' + N + '+ ' + esc((MN[pk] || "").toLowerCase()); }).join(" · ") + '</div><button class="btn s" id="ideaSave">🎟️ Guardar como ticket</button><button class="btn s" id="ideaClr">Limpiar</button></div>';
+  }
+  function bindLive(rerender) {
+    document.querySelectorAll("[data-idea]").forEach(b => b.onclick = () => { const id = b.dataset.idea, base = id.split("|").slice(0, 2).join("|");
+      if (SELI[id]) delete SELI[id]; else { Object.keys(SELI).forEach(k => { if (k.split("|").slice(0, 2).join("|") == base) delete SELI[k]; }); SELI[id] = { id, pr: +b.dataset.pr }; } rerender(); });
+    if ($("ideaClr")) $("ideaClr").onclick = () => { SELI = {}; rerender(); };
+    if ($("ideaSave")) $("ideaSave").onclick = () => { BORR = { fecha: hoy(), casa: "En vivo", cuota: null, monto: null, patas: Object.values(SELI).map(x => { const [n, pk, N] = x.id.split("|"); return { n, pk, l: +N - .5 }; }) }; SELI = {}; rerender(); ticketsCard(); A().irTab("tk"); };
+  }
+  window.TK = { slider, ideasHtml, ticketsEnJuego, selHtml, bindLive, render() { try { if (!BORR) ticketsCard(); } catch (x) { console.error(x); } try { ideasCard(); } catch (x) { console.error(x); } }, leerTicket };
 })();
