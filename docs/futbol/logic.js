@@ -406,6 +406,85 @@
     return L.join("\n");
   }
 
-  const FB = { NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+
+  /* ---------- Leer un ticket (texto de una captura de Betano/bet365) ---------- */
+  const normT = x => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[øØ]/g, "o").replace(/[æÆ]/g, "ae").replace(/[ßẞ]/g, "ss").replace(/[łŁ]/g, "l").replace(/[đĐ]/g, "d").toLowerCase();
+  const MERCADOS = [
+    [/remates? (al arco|a puerta|a porteria)|tiros? (al arco|a puerta)|disparos? (al arco|a puerta)|shots? on target/, "al_arco"],
+    [/remates?|tiros?|disparos?|shots?/, "remates"],
+    [/faltas? (ganadas?|recibidas?|sufridas?|provocadas?)|fouls? (won|drawn)/, "recibidas"],
+    [/faltas?( cometidas?)?|fouls?( committed)?/, "faltas"],
+    [/tackles?|entradas?|barridas?/, "entradas"],
+    [/atajadas?|paradas?|saves?/, "atajadas"],
+    [/tarjetas?|amonestad|booked|carded/, "tarjetas"]
+  ];
+  // Distancia de edición chica para tolerar errores del OCR
+  function dist(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 9;
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  const tokIgual = (a, b) => a === b || (a.length >= 5 && b.length >= 5 && dist(a, b) <= 1);
+  function leerTicket(txt, A) {
+    const lineas = String(txt || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const T = normT(txt);
+    // Jugadores de hoy (uno por jugador y partido)
+    const jugs = [], vistos = new Set();
+    for (const e of A.todos) { const k = e.p.id + "|" + e.j.id; if (vistos.has(k)) continue; vistos.add(k); jugs.push({ p: e.p, j: e.j, tk: normT(e.j.n).split(/[^a-z0-9]+/).filter(t => t.length > 1) }); }
+    const equipoEnTexto = p => p.eq.some(q => normT(q.n).split(/\s+/).filter(t => t.length > 3).some(t => T.includes(t)));
+    const buscar = nombre => {
+      const tk = normT(nombre).split(/[^a-z0-9]+/).filter(t => t.length > 1 && !/^\d+$/.test(t));
+      if (!tk.length) return null;
+      let mejor = null;
+      for (const x of jugs) {
+        const ok = tk.filter(t => x.tk.some(u => tokIgual(t, u))).length;
+        if (!ok) continue;
+        const apellido = x.tk.some(u => tokIgual(tk[tk.length - 1], u)) || x.tk.some(u => tokIgual(tk[0], u) && tk.length === 1);
+        if (!apellido) continue;
+        const sc = ok / tk.length + ok / x.tk.length * 0.3 + (equipoEnTexto(x.p) ? 0.5 : 0);
+        if (!mejor || sc > mejor.sc) mejor = { ...x, sc };
+      }
+      return mejor && mejor.sc >= 0.8 ? mejor : null;
+    };
+    const patas = [];
+    lineas.forEach((l, i) => {
+      const n = normT(l);
+      for (const [re, s] of MERCADOS) {
+        const m = n.match(re); if (!m) continue;
+        if (/^(remates|faltas|tiros)\s*(totales)?$/.test(n.trim()) && s !== "tarjetas") { /* encabezado de mercado sin jugador */ }
+        // Umbral "2+" en la misma línea o en las 2 anteriores; también "más de 1.5"
+        let N = null;
+        for (const t of [n, normT(lineas[i - 1]), normT(lineas[i - 2])]) {
+          const a = t && (t.match(/(\d+)\s*\+/) || t.match(/(?:mas de|over)\s*(\d+)[.,]5/));
+          if (a) { N = /mas de|over/.test(a[0]) ? +a[1] + 1 : +a[1]; break; }
+        }
+        if (s === "tarjetas") N = 1;
+        // Nombre: lo que está antes del mercado; si no hay, la línea anterior
+        let nom = n.slice(0, m.index).replace(/\d+\s*\+|mas de \d+[.,]5/g, "").trim();
+        let x = buscar(nom);
+        if (!x && i > 0) x = buscar(normT(lineas[i - 1]).replace(/\d+\s*\+/g, ""));
+        if (!x) { if (nom.length > 3) patas.push({ txt: l, s, N, e: null }); break; }
+        const L = N != null ? N - 0.5 : null;
+        const e = L != null ? A.todos.find(y => y.p.id === x.p.id && y.j.id === x.j.id && y.s === s && y.L === L) : null;
+        const cq = l.match(/\b(\d{1,2}[.,]\d{2})\s*$/); if (!patas.some(q => q.e && e && q.e === e)) patas.push({ txt: l, s, N, x, e, cuota: cq ? +cq[1].replace(",", ".") : null });
+        break;
+      }
+    });
+    // Monto, cuota total y ganancia potencial
+    const plata = re => { for (let i = 0; i < lineas.length; i++) { const n = normT(lineas[i]); if (!re.test(n)) continue; const a = (lineas[i] + " " + (lineas[i + 1] || "")).match(/\$\s*([\d.]+(?:,\d{1,2})?)/); if (a) return a[1]; } return null; };
+    let cuota = null;
+    for (let i = 0; i < lineas.length && cuota == null; i++) {
+      const n = normT(lineas[i]);
+      if (/^(simple|doble|triple|cuadruple|multiple|combinada|\d+ selecciones|crear apuesta|creador de apuestas)/.test(n)) { const a = (lineas[i] + " " + (lineas[i + 1] || "")).replace(/\$\s*[\d.,]+/g, "").match(/\b(\d{1,4}[.,]\d{2})\b/); if (a) cuota = +a[1].replace(",", "."); }
+    }
+    const casa = /betano|creador de apuestas/.test(T) ? "Betano" : /bet365|crear apuesta/.test(T) ? "bet365" : "Otra";
+    const conE = patas.filter(q => q.e);
+    const prob = conE.length ? conE.reduce((a, q) => a * q.e.hit, 1) : null;
+    return { casa, stake: plata(/^(simple|doble|triple|cuadruple|multiple|combinada|total|apuesta|importe|stake)/), pot: plata(/ganancias? potencial|retorno potencial|pago potencial|ganancia posible/), cuota, patas, prob, edge: prob != null && cuota ? prob - 1 / cuota : null };
+  }
+
+  const FB = { leerTicket, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();

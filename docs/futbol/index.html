@@ -260,8 +260,8 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=20261208r"></script>
-<script src="logic.js?v=20261208r"></script>
+<script src="../config.js?v=20261208s"></script>
+<script src="logic.js?v=20261208s"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -559,6 +559,54 @@ function vCashout() {
    <div class="sub" style="margin-top:6px">Valor justo = probabilidad × ganancia potencial. No ajusta correlación entre patas del mismo partido (si el partido se abre, suben juntas). Señales para cerrar antes: remates que caen a la mitad en el segundo tiempo, expulsiones, o una pata que ya depende del suplente.</div>
    <button class="btn s" data-act="limpiar">Vaciar calculadora</button></div></article>`;
 }
+/* ---------- Cargar un ticket desde la captura ---------- */
+let IMP = null; // { estado, prog, texto, r }
+function cargarTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  return new Promise((ok, mal) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; sc.onload = ok; sc.onerror = () => mal(new Error("No pude cargar el lector de texto")); document.head.appendChild(sc) });
+}
+async function leerFoto(file) {
+  IMP = { estado: "leyendo", prog: 0 }; rerender();
+  try {
+    await cargarTesseract();
+    const r = await Tesseract.recognize(file, "spa", { logger: m => { if (m.status === "recognizing text" && IMP) { IMP.prog = m.progress; const el = $("impProg"); if (el) el.textContent = Math.round(m.progress * 100) + "%" } } });
+    analizarTexto(r.data.text);
+  } catch (e) { IMP = { estado: "error", msg: e.message || String(e) }; rerender() }
+}
+function analizarTexto(t) {
+  if (!A) { IMP = { estado: "error", msg: "Todavía no hay datos de hoy para comparar." }; rerender(); return }
+  const r = FB.leerTicket(t, A);
+  IMP = { estado: "listo", texto: t, r }; rerender();
+}
+function deDonde(e) {
+  if (A.tickets.some(t => t.patas.includes(e))) return '<span class="tag">🎟 estaba en un ticket de la app</span>';
+  if (A.picks.includes(e)) return '<span class="tag">🎯 estaba en Simples</span>';
+  if (e.clase === "valor") return '<span class="tag">🔎 con valor (en Explorar)</span>';
+  return '<span class="tag">no la recomendaba la app</span>';
+}
+function vImport() {
+  const cab = `<div class="quien">📷 Cargar un ticket</div><div class="sub">Subí la captura del ticket que hiciste (Betano o bet365): la app reconoce las patas, te dice si las tenía y si valía la pena, y lo registra con un toque.</div>`;
+  const botones = `<div class="acc"><button class="btn" data-act="impFoto">📷 Elegir captura</button><input type="file" id="impF" accept="image/*" hidden></div>
+   <details class="ayuda" style="margin-top:8px"><summary>o pegá el texto del ticket</summary><textarea id="impT" rows="5" style="width:100%;margin-top:6px" placeholder="Pegá acá el texto"></textarea><button class="btn s" data-act="impTxt" style="margin-top:6px">Analizar texto</button></details>`;
+  if (!IMP) return `<article class="glass card">${cab}${botones}</article>`;
+  if (IMP.estado === "leyendo") return `<article class="glass card">${cab}<div class="veredicto aguantar">⏳ Leyendo la captura… <b id="impProg">${Math.round((IMP.prog || 0) * 100)}%</b><div class="sub">La primera vez tarda un poco más (baja el lector de texto).</div></div></article>`;
+  if (IMP.estado === "error") return `<article class="glass card">${cab}<div class="veredicto cerrar">No pude leerla: ${esc(IMP.msg)}</div>${botones}</article>`;
+  const r = IMP.r, ok = r.patas.filter(q => q.e), nok = r.patas.filter(q => !q.e);
+  const ver = r.edge == null ? null : r.edge > 0.03 ? ["aguantar", `✅ Valía la pena: salen todas ~${pct(r.prob)} (cuota justa ${fmtC(1 / r.prob)}) y te pagaron ${fmtC(r.cuota)} → edge ${pts(r.edge)}`] : r.edge >= -0.03 ? ["aguantar", `➖ Justa: salen todas ~${pct(r.prob)} (cuota justa ${fmtC(1 / r.prob)}) y te pagaron ${fmtC(r.cuota)} → edge ${pts(r.edge)}`] : ["cerrar", `❌ No valía la pena: salen todas ~${pct(r.prob)} (cuota justa ${fmtC(1 / r.prob)}) y te pagaron ${fmtC(r.cuota)} → edge ${pts(r.edge)}`];
+  const mismo = new Set(ok.map(q => q.e.p.id)).size <= 1;
+  return `<article class="glass card">${cab}
+   <div class="dato" style="margin-top:8px"><span>Casa <b>${esc(r.casa)}</b></span><span>Monto <b>${r.stake ? "$" + esc(r.stake) : "–"}</b></span><span>Cuota <b>${fmtC(r.cuota)}</b></span>${r.pot ? `<span>Potencial <b>$${esc(r.pot)}</b></span>` : ""}</div>
+   <div class="blq"><h3>Patas reconocidas (${ok.length}${nok.length ? " de " + r.patas.length : ""})</h3>
+   ${ok.map(q => { const e = q.e; return `<div class="pata lente"><div class="pata-cab"><b>${escudo(eqDe(e), "m")}${esc(e.j.n)}</b><span>${esc(sel(e.s, e.L))}${q.cuota ? ` <b>@${fmtC(q.cuota)}</b>` : ""}</span></div>
+     <div class="sub">${esc(eqDe(e).n)} vs ${esc(rivDe(e).n)} · últ. 10 ${e.W[10].h}/${e.W[10].n} · últ. 40 ${e.W[40].h}/${e.W[40].n} (<b>${pct(e.hit)}</b>)${e.cuota ? ` · bet365 @${fmtC(e.cuota)} → edge ${pts(e.edge)}` : ""}${q.cuota ? ` · a tu cuota ${pts(e.hit - 1 / q.cuota)}` : ""}</div>
+     <div class="chips-c">${claseB(e.clase)}${deDonde(e)}${xiChip(e.p, e.j)}</div></div>` }).join("")}
+   ${nok.map(q => `<div class="pata lente sub">❓ ${esc(q.txt)}: ${q.x ? "no tengo esa línea" : "no lo encontré en los partidos de hoy"}</div>`).join("")}
+   ${!r.patas.length ? '<div class="sub">No reconocí ninguna pata. Probá con una captura más nítida o pegando el texto.</div>' : ""}</div>
+   ${ver ? `<div class="veredicto ${ver[0]}">${esc(ver[1])}</div><div class="sub" style="margin-top:4px">${mismo && ok.length > 1 ? "Patas del mismo partido: la probabilidad no ajusta la correlación (si el partido se abre, suben juntas)." : "La probabilidad multiplica el acierto de los últimos 40 de cada pata."}${nok.length ? " Las patas que no reconocí no entran en la cuenta." : ""}</div>` : ""}
+   ${ok.length ? `<div class="reg-ed"><div><label>Monto $</label><input id="impS" inputmode="decimal" value="${esc(r.stake || "")}"></div><div><label>Cuota</label><input id="impC" inputmode="decimal" value="${r.cuota || ""}"></div>
+     <div><label>Casa</label><select id="impK">${CASAS.map(c => `<option ${c === r.casa ? "selected" : ""}>${c}</option>`).join("")}</select></div></div>
+   <div class="acc"><button class="btn" data-act="impReg">📝 Registrar este ticket</button><button class="btn s" data-act="impX">Descartar</button></div>` : `<div class="acc"><button class="btn s" data-act="impX">Probar con otra</button></div>`}</article>`;
+}
 function vRegistro() {
   const patas = REG.flatMap(r => r.patas.filter(p => p.res === 1 || p.res === 0));
   const grupo = f => { const g = patas.filter(f); return { n: g.length, h: g.filter(p => p.res === 1).length, be: g.length ? g.reduce((a, p) => a + (p.cuota ? 1 / p.cuota : 0), 0) / g.length : null } };
@@ -566,7 +614,7 @@ function vRegistro() {
   const cerr = REG.filter(r => r.estado !== "pendiente");
   const inv = cerr.reduce((a, r) => a + (r.stake || 0), 0), cob = cerr.reduce((a, r) => a + (r.estado === "ganada" ? (r.stake || 0) * (r.cuota || 0) : r.estado === "cashout" ? (num(r.cobro) || 0) : 0), 0);
   const fila = (nom, g) => `<tr><td>${nom}</td><td class="n">${g.n}</td><td class="n">${g.n ? pct(g.h / g.n) : "–"}</td><td class="n">${g.be != null ? pct(g.be) : "–"}</td><td class="n">${g.n && g.be != null ? pts(g.h / g.n - g.be) : "–"}</td></tr>`;
-  return `<article class="glass card"><div class="quien">📊 ¿Las patas con edge ganan más?</div>
+  return vImport() + `<article class="glass card"><div class="quien">📊 ¿Las patas con edge ganan más?</div>
    <div class="sub">La única forma de validar el método: comparar el acierto real de las patas con edge contra su break-even. Cargá el resultado de cada pata.</div>
    <div class="scroll"><table><thead><tr><th>Patas</th><th class="n">Cerradas</th><th class="n">Acierto real</th><th class="n">Break-even medio</th><th class="n">Diferencia</th></tr></thead><tbody>${fila("Con edge (✅)", cE)}${fila("Sin edge", sE)}</tbody></table></div>
    <div class="dato" style="margin-top:8px"><span>Apostado <b>${plata(inv)}</b></span><span>Cobrado <b>${plata(cob)}</b></span><span>Resultado <b class="${cob - inv >= 0 ? "pos" : "neg"}">${plata(cob - inv)}</b></span>${inv ? `<span>ROI <b>${pct((cob - inv) / inv)}</b></span>` : ""}</div>
@@ -652,6 +700,16 @@ $("main").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act;
   if (act === "reg") { const id = b.dataset.id, o = OBJ[id]; if (!o) return; aRegistro(o, num($("st-" + id).value), numC($("cu-" + id).value), $("cs-" + id).value); b.textContent = "✅ Registrada"; b.disabled = true; const pt = $("pot-" + id); if (pt) pt.innerHTML = 'Guardada en <b>Registro</b>: ahí podés cambiar monto, cuota y casa, y cargar el resultado.'; return }
+  if (act === "impFoto") { $("impF").click(); return }
+  if (act === "impTxt") { analizarTexto($("impT").value); return }
+  if (act === "impX") { IMP = null; rerender(); return }
+  if (act === "impReg") {
+    const ok = IMP.r.patas.filter(q => q.e), ps = [...new Set(ok.map(q => q.e.p))];
+    aRegistro({ tipo: ok.length === 1 ? "Simple" : ps.length === 1 ? "Crear Apuesta" : "Combinada", patas: ok.map(q => q.e), cuota: null }, num($("impS").value), numC($("impC").value), $("impK").value);
+    const r = REG[REG.length - 1]; if (ps.length > 1) { r.partido = ps.map(partidoTxt).join(" + "); r.eqs = ps.flatMap(p => p.eq.map(q => q.id)).slice(0, 4) }
+    ok.forEach((q, i) => { if (q.cuota) r.patas[i].cuota = q.cuota }); lsw("fb2_reg", REG);
+    IMP = null; rerender(); return
+  }
   if (act === "copiar") { const o = OBJ[b.dataset.id]; if (!o) return; copiar(textoPatas(o.patas)).then(ok => { b.textContent = ok ? "✅ Copiado" : "No pude copiar"; setTimeout(() => { b.textContent = "📋 Copiar patas" }, 1800) }); return }
   if (act === "mas") { LIM[b.dataset.v] += 20; rerender(); return }
   if (act === "calc") { const o = OBJ[b.dataset.id]; if (!o) return; aCalc(o); vista = "cashout"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
@@ -671,6 +729,7 @@ function potTxt(id) { const st = num(($("st-" + id) || {}).value), c = numC(($("
 $("main").addEventListener("input", e => { const t = e.target; if (t.dataset.pot) potTxt(t.dataset.pot) });
 $("main").addEventListener("change", e => {
   const t = e.target;
+  if (t.id === "impF") { if (t.files && t.files[0]) leerFoto(t.files[0]); return }
   if (t.dataset.casa) { const v = cuotaCasa(t.dataset.casa, t.value), c = $("cu-" + t.dataset.casa); if (c) { c.value = v; potTxt(t.dataset.casa) } return }
   if (t.dataset.orden) { ORD[t.dataset.orden] = t.value; lsw("fb2_orden", ORD); rerender(); return }
   if (t.classList.contains("miC")) { const v = numC(t.value); if (v > 1.01) MIS[t.dataset.k] = r2(v); else delete MIS[t.dataset.k]; lsw("fb_mis", MIS); rerender(); return }
