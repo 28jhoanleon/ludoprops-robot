@@ -8,90 +8,215 @@
 <title>Props Fútbol</title>
 <script>try{const t=JSON.parse(localStorage.getItem("tema")||'"auto"');if(t!="auto")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
-:root{--bg1:#eef3ef;--bg2:#dfeae2;--glow1:rgba(40,190,110,.30);--glow2:rgba(70,120,255,.24);--glass:rgba(255,255,255,.6);--glass2:rgba(255,255,255,.8);--line:rgba(255,255,255,.75);--edge:rgba(20,30,50,.10);--tx:#111622;--mu:#5d6676;--g:#12a150;--o:#d97706;--r:#dc2626;--b:#2f6bff;--acc:#16a34a;--shadow:0 10px 30px rgba(30,40,70,.12);--hl:inset 0 1px 0 rgba(255,255,255,.9)}
-:root[data-theme=dark]{--bg1:#070b09;--bg2:#0d1512;--glow1:rgba(30,170,90,.20);--glow2:rgba(60,110,255,.20);--glass:rgba(22,30,27,.58);--glass2:rgba(30,40,36,.82);--line:rgba(255,255,255,.10);--edge:rgba(255,255,255,.08);--tx:#eef3f0;--mu:#9aa8a1;--shadow:0 10px 30px rgba(0,0,0,.45);--hl:inset 0 1px 0 rgba(255,255,255,.08)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg1:#070b09;--bg2:#0d1512;--glow1:rgba(30,170,90,.20);--glow2:rgba(60,110,255,.20);--glass:rgba(22,30,27,.58);--glass2:rgba(30,40,36,.82);--line:rgba(255,255,255,.10);--edge:rgba(255,255,255,.08);--tx:#eef3f0;--mu:#9aa8a1;--shadow:0 10px 30px rgba(0,0,0,.45);--hl:inset 0 1px 0 rgba(255,255,255,.08)}}
-*{box-sizing:border-box;min-width:0}html{background:var(--bg1)}
-body{margin:0;color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:calc(10px + env(safe-area-inset-top)) 12px 120px;min-height:100vh;
-background:radial-gradient(60% 40% at 0% 0%,var(--glow1),transparent 70%),radial-gradient(50% 40% at 100% 10%,var(--glow2),transparent 70%),linear-gradient(180deg,var(--bg1),var(--bg2));background-attachment:fixed}
-.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid var(--line);box-shadow:var(--shadow),var(--hl);border-radius:22px}
-.wrap{max-width:920px;margin:0 auto}
-button{font:600 15px inherit;border:0;cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent}
-.btn{padding:10px 14px;border-radius:14px;background:var(--acc);color:#fff;margin:6px 6px 0 0;box-shadow:0 6px 16px rgba(22,163,74,.3)}
-.btn.s{background:var(--glass2);color:var(--tx);box-shadow:var(--hl);border:1px solid var(--edge);padding:8px 12px;font-size:13px;border-radius:12px}
-.btn.ai{background:var(--b);color:#fff;box-shadow:0 6px 16px rgba(47,107,255,.35)}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--b);outline-offset:2px}
-input,select,textarea{font:16px inherit;padding:8px 10px;border:1px solid var(--edge);border-radius:12px;background:var(--glass2);color:var(--tx)}
+/* ===== Liquid Glass: material, luz y fondo ===== */
+:root{
+ --bg:#e9f1ed;--a1:rgba(52,211,153,.55);--a2:rgba(59,130,246,.42);--a3:rgba(167,139,250,.38);--a4:rgba(250,204,21,.28);
+ --glass:rgba(255,255,255,.50);--glass2:rgba(255,255,255,.62);--glass3:rgba(255,255,255,.38);
+ --borde:rgba(255,255,255,.55);--spec1:rgba(255,255,255,.95);--spec2:rgba(255,255,255,.45);--hl1:rgba(255,255,255,.85);--hl2:rgba(15,23,42,.06);
+ --sombra:0 1px 1px rgba(15,23,42,.04),0 12px 32px -8px rgba(15,23,42,.18);
+ --tx:#0d1418;--mu:#56616b;--g:#0f9d58;--o:#c46a05;--r:#d92d2d;--b:#2563eb;--acc:#10b981;--acc2:#059669;
+ --ring:rgba(37,99,235,.55)}
+:root[data-theme=dark]{
+ --bg:#04070a;--a1:rgba(16,185,129,.30);--a2:rgba(37,99,235,.30);--a3:rgba(139,92,246,.24);--a4:rgba(20,184,166,.18);
+ --glass:rgba(24,32,40,.42);--glass2:rgba(255,255,255,.06);--glass3:rgba(255,255,255,.035);
+ --borde:rgba(255,255,255,.09);--spec1:rgba(255,255,255,.38);--spec2:rgba(255,255,255,.10);--hl1:rgba(255,255,255,.10);--hl2:rgba(0,0,0,.35);
+ --sombra:0 1px 1px rgba(0,0,0,.3),0 16px 40px -10px rgba(0,0,0,.65);
+ --tx:#ecf3ef;--mu:#93a29b;--g:#34d399;--o:#fbbf24;--r:#f87171;--b:#60a5fa;--acc:#10b981;--acc2:#059669;--ring:rgba(96,165,250,.6)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+ --bg:#04070a;--a1:rgba(16,185,129,.30);--a2:rgba(37,99,235,.30);--a3:rgba(139,92,246,.24);--a4:rgba(20,184,166,.18);
+ --glass:rgba(24,32,40,.42);--glass2:rgba(255,255,255,.06);--glass3:rgba(255,255,255,.035);
+ --borde:rgba(255,255,255,.09);--spec1:rgba(255,255,255,.38);--spec2:rgba(255,255,255,.10);--hl1:rgba(255,255,255,.10);--hl2:rgba(0,0,0,.35);
+ --sombra:0 1px 1px rgba(0,0,0,.3),0 16px 40px -10px rgba(0,0,0,.65);
+ --tx:#ecf3ef;--mu:#93a29b;--g:#34d399;--o:#fbbf24;--r:#f87171;--b:#60a5fa;--ring:rgba(96,165,250,.6)}}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+ padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(112px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));min-height:100vh}
+/* Fondo vivo: manchas de color que el vidrio refracta */
+.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg);pointer-events:none}
+.aurora i{position:absolute;width:70vmax;height:70vmax;border-radius:50%;will-change:transform;animation:flota 28s ease-in-out infinite alternate}
+.aurora i:nth-child(1){left:-25vmax;top:-30vmax;background:radial-gradient(closest-side,var(--a1),transparent)}
+.aurora i:nth-child(2){right:-30vmax;top:-10vmax;background:radial-gradient(closest-side,var(--a2),transparent);animation-duration:34s;animation-delay:-8s}
+.aurora i:nth-child(3){left:-10vmax;bottom:-40vmax;background:radial-gradient(closest-side,var(--a3),transparent);animation-duration:40s;animation-delay:-15s}
+.aurora i:nth-child(4){right:-20vmax;bottom:-35vmax;width:55vmax;height:55vmax;background:radial-gradient(closest-side,var(--a4),transparent);animation-duration:31s;animation-delay:-4s}
+@keyframes flota{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(5vmax,3vmax,0) scale(1.08)}100%{transform:translate3d(-3vmax,6vmax,0) scale(.96)}}
+/* Material de vidrio: desenfoque + saturación + borde especular + brillo interno */
+.glass{position:relative;background:linear-gradient(160deg,var(--glass2),var(--glass) 40%,var(--glass3));
+ -webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);
+ border:1px solid var(--borde);border-radius:26px;box-shadow:var(--sombra),inset 0 1px 0 var(--hl1),inset 0 -1px 0 var(--hl2)}
+.glass::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+ background:linear-gradient(150deg,var(--spec1),transparent 32%,transparent 66%,var(--spec2));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:var(--bg)}}
+/* Lente: superficie interna (sin desenfoque extra, más liviano en el iPhone) */
+.lente{background:var(--glass2);border:1px solid var(--borde);border-radius:16px;box-shadow:inset 0 1px 0 var(--hl1)}
+.wrap{max-width:1180px;margin:0 auto}
+/* ===== Controles ===== */
+button{font:600 15px/1.2 inherit;border:0;cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent;transition:transform .15s,background .2s,box-shadow .2s}
+button:active{transform:scale(.97)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:10px 16px;border-radius:999px;color:#fff;margin:0;
+ background:linear-gradient(180deg,#34d399,var(--acc2));box-shadow:0 8px 20px -6px rgba(16,185,129,.55),inset 0 1px 0 rgba(255,255,255,.45)}
+.btn.s{color:var(--tx);background:var(--glass2);border:1px solid var(--borde);box-shadow:inset 0 1px 0 var(--hl1),0 2px 8px -4px rgba(0,0,0,.2);font-size:14px;min-height:40px;padding:8px 14px}
+.btn.ai{background:linear-gradient(180deg,#60a5fa,#2563eb);box-shadow:0 8px 20px -6px rgba(37,99,235,.6),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn:disabled{opacity:.7}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+input,select,textarea{font:16px inherit;padding:9px 12px;border:1px solid var(--borde);border-radius:14px;background:var(--glass2);color:var(--tx);box-shadow:inset 0 1px 2px rgba(0,0,0,.06);-webkit-appearance:none;appearance:none}
+select{padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+input::placeholder{color:var(--mu);opacity:.8}
 textarea{width:100%;font:13px ui-monospace,monospace;min-height:140px}
-label{font-size:12px;color:var(--mu)}a{color:var(--b)}
-.sub{font-size:12.5px;color:var(--mu)}.al{font-size:12.5px;color:var(--r);margin-top:3px}.ok{color:var(--g)}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:5}
-.marca{display:flex;align-items:center;gap:10px;min-width:0}.marca .bola{font-size:30px;line-height:1}.marca .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}
-h2{font-size:17px;margin:18px 4px 8px;letter-spacing:-.01em}
-.seg{display:flex;padding:3px;border-radius:14px;background:var(--glass2);border:1px solid var(--edge);flex:none;overflow-x:auto}
-.seg button{padding:7px 10px;border-radius:11px;font-size:13px;background:none;color:var(--mu);white-space:nowrap}.seg button.on{background:var(--acc);color:#fff}
-.hero{margin:12px 0;padding:14px;display:grid;gap:10px}
+input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto;width:auto}
+label{font-size:12px;color:var(--mu);font-weight:550}
+a{color:var(--b);text-decoration:none}a:hover{text-decoration:underline}
+.sub{font-size:13px;color:var(--mu)}.al{font-size:13px;color:var(--r);margin-top:4px;display:flex;gap:6px}.ok{color:var(--g)}
+/* ===== Encabezado ===== */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 10px 14px;position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:20;border-radius:999px}
+.marca{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font-size:24px;background:var(--glass2);border:1px solid var(--borde);box-shadow:inset 0 1px 0 var(--hl1);flex:none}
+.marca .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+h1{font-size:19px;line-height:1.1;margin:0;letter-spacing:-.02em;font-weight:750}
+.acciones-top{display:flex;gap:6px;align-items:center;flex:none}
+.ibtn{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--glass2);border:1px solid var(--borde);box-shadow:inset 0 1px 0 var(--hl1);font-size:18px;text-decoration:none}
+.seg{display:flex;padding:3px;border-radius:999px;background:var(--glass2);border:1px solid var(--borde);box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+.seg button{min-width:32px;height:32px;padding:0 10px;border-radius:999px;font-size:13px;background:none;color:var(--mu)}
+.seg button.on{background:var(--glass);color:var(--tx);box-shadow:0 2px 8px -2px rgba(0,0,0,.25),inset 0 1px 0 var(--hl1)}
+h2{font-size:18px;margin:22px 6px 10px;letter-spacing:-.015em}
+/* ===== Resumen ===== */
+.hero{margin:14px 0 12px;padding:14px;display:grid;gap:12px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.kpi{padding:10px;border-radius:16px;background:var(--glass2);border:1px solid var(--edge);box-shadow:var(--hl)}
-.kpi b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}.kpi span{font-size:11.5px;color:var(--mu)}
-.tabs{margin:8px 0;position:sticky;top:calc(76px + env(safe-area-inset-top));z-index:4}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px}
-.chip{padding:6px 10px;border-radius:999px;font-size:12.5px;background:var(--glass2);border:1px solid var(--edge);white-space:nowrap}.chip.on{background:var(--tx);color:var(--bg1)}
-.card{padding:14px;margin:10px 0}
+.kpi{padding:10px 12px;border-radius:18px}
+.kpi b{display:block;font-size:26px;line-height:1.05;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.kpi span{display:block;font-size:11.5px;color:var(--mu);margin-top:2px;line-height:1.25}
+.estado{display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--g);box-shadow:0 0 0 4px color-mix(in srgb,var(--g) 22%,transparent);flex:none}
+.dot.viejo{background:var(--o);box-shadow:0 0 0 4px color-mix(in srgb,var(--o) 22%,transparent)}
+.botones{display:flex;flex-wrap:wrap;gap:8px}
+/* ===== Pestañas: barra flotante abajo en el celular, arriba en la PC ===== */
+.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;width:min(calc(100% - 20px),560px);
+ display:grid;grid-template-columns:repeat(7,1fr);padding:6px;border-radius:30px}
+.tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;border-radius:22px;background:none;color:var(--mu);font-size:10px;font-weight:600;letter-spacing:-.01em}
+.tabbar button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button.on{color:var(--acc2);background:var(--glass2);box-shadow:inset 0 1px 0 var(--hl1),0 4px 14px -6px rgba(16,185,129,.55)}
+:root[data-theme=dark] .tabbar button.on{color:var(--g)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tabbar button.on{color:var(--g)}}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.chips:empty{display:none}
+#robotBox:empty,#claudeBox:empty{display:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 13px;border-radius:999px;font-size:13px;background:var(--glass2);border:1px solid var(--borde);box-shadow:inset 0 1px 0 var(--hl1);white-space:nowrap;color:var(--tx);font-weight:550}
+.chip.on{background:var(--tx);color:var(--bg);border-color:transparent}
+.intro{margin:8px 6px 4px;max-width:760px}
+/* ===== Tarjetas ===== */
+.card{padding:16px;margin:12px 0}
+.grid > .card{margin:0 0 14px}
 .cab{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.quien{font-weight:700;font-size:16px}.donde{font-size:12.5px;color:var(--mu)}
-.badge{display:inline-block;flex:none;font:700 11.5px system-ui;padding:3px 8px;border-radius:999px;white-space:nowrap}
-.c-valor{background:rgba(18,161,80,.15);color:var(--g)}.c-justa{background:rgba(120,130,140,.15);color:var(--mu)}.c-floja{background:rgba(217,119,6,.15);color:var(--o)}.c-mala{background:rgba(220,38,38,.12);color:var(--r)}.c-sin{background:rgba(47,107,255,.12);color:var(--b)}
-.pick{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 4px;padding:10px 12px;border-radius:16px;background:var(--glass2);border:1px solid var(--edge)}
-.pick .sel{font-weight:750;font-size:17px}.pick .cuota{text-align:right;font-variant-numeric:tabular-nums}.pick .cuota b{font-size:20px}
-.blq{margin-top:12px}.blq h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin:0 0 4px}
-.serie{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
-.serie i{font-style:normal;font:700 12px/1 ui-monospace,monospace;min-width:24px;padding:5px 0;text-align:center;border-radius:8px}
-.serie i.si{background:rgba(18,161,80,.18);color:var(--g)}.serie i.no{background:rgba(220,38,38,.12);color:var(--r)}
-.dato{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}.dato b{font-variant-numeric:tabular-nums}
+.quien{font-weight:720;font-size:17px;letter-spacing:-.015em}.donde{font-size:12.5px;color:var(--mu);margin-top:1px}
+.badge{display:inline-flex;align-items:center;gap:4px;flex:none;font:700 12px/1 system-ui;padding:6px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
+.c-valor{background:color-mix(in srgb,var(--g) 16%,transparent);color:var(--g);border-color:color-mix(in srgb,var(--g) 30%,transparent)}
+.c-justa{background:color-mix(in srgb,var(--mu) 14%,transparent);color:var(--mu)}
+.c-floja{background:color-mix(in srgb,var(--o) 16%,transparent);color:var(--o)}
+.c-mala{background:color-mix(in srgb,var(--r) 14%,transparent);color:var(--r)}
+.c-sin{background:color-mix(in srgb,var(--b) 14%,transparent);color:var(--b)}
+.pick{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 6px;padding:12px 14px;border-radius:18px}
+.pick .sel{font-weight:760;font-size:19px;letter-spacing:-.02em}.pick .cuota{text-align:right;font-variant-numeric:tabular-nums}
+.pick .cuota b{font-size:26px;letter-spacing:-.03em;font-weight:760}
+.blq{margin-top:16px;padding-top:14px;border-top:1px solid var(--borde)}
+.blq h3{display:flex;align-items:center;gap:8px;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin:0 0 8px;font-weight:700}
+.blq h3 em{font-style:normal;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--glass2);border:1px solid var(--borde);font-size:11px;color:var(--tx);letter-spacing:0}
+.card > .blq:first-of-type{margin-top:12px}
+.serie{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 6px}
+.serie i{font-style:normal;font:700 12.5px/1 ui-rounded,system-ui;width:28px;height:28px;display:grid;place-items:center;border-radius:9px}
+.serie i.si{background:color-mix(in srgb,var(--g) 18%,transparent);color:var(--g)}.serie i.no{background:color-mix(in srgb,var(--r) 13%,transparent);color:var(--r)}
+.dato{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px}.dato b{font-variant-numeric:tabular-nums}
 .pos{color:var(--g)}.neg{color:var(--r)}
-.esc{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
-.esc div{flex:none;padding:6px 8px;border-radius:12px;background:var(--glass2);border:1px solid var(--edge);font-size:12px;text-align:center;min-width:74px}
-.esc div.yo{box-shadow:0 0 0 2px var(--acc) inset}.esc b{display:block;font-size:13px}
-.miC{width:86px;padding:6px 8px;font-size:15px}
-.pata{padding:8px 10px;border-radius:12px;background:var(--glass2);border:1px solid var(--edge);margin:6px 0;font-size:14px}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--edge);vertical-align:middle}th{color:var(--mu);font-weight:600;font-size:12px}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-.scroll{overflow-x:auto}
-.vacio{padding:16px;text-align:center;color:var(--mu)}
-.fil{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:10px 12px;margin:8px 0}.fil > div{display:grid;gap:2px}
-details.mas summary{cursor:pointer;font-size:13px;color:var(--b);margin-top:8px;list-style:none}details.mas summary::-webkit-details-marker{display:none}
-.acc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.acc input{width:110px}
-.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(47,107,255,.12);color:var(--b);margin:2px 4px 2px 0}
-.calc input{width:76px}.calc .nom{width:100%;min-width:140px}
-.big{font-size:22px;font-weight:750;font-variant-numeric:tabular-nums}
-@media(max-width:480px){h1{font-size:19px}#tema button{padding:7px 8px}.kpi b{font-size:20px}.kpis{gap:6px}.kpi{padding:8px}.pick .sel{font-size:16px}}
+.esc{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 4px;scroll-snap-type:x proximity;scrollbar-width:none}.esc::-webkit-scrollbar{display:none}
+.esc > div{flex:none;scroll-snap-align:start;padding:8px 10px;border-radius:16px;font-size:12px;text-align:center;min-width:80px;line-height:1.35}
+.esc > div.yo{box-shadow:0 0 0 2px var(--acc) inset,0 6px 16px -8px rgba(16,185,129,.6)}
+.esc b{display:block;font-size:14px}
+.miC{width:92px;padding:7px 10px;font-size:16px;text-align:right}
+.pata{padding:10px 12px;border-radius:16px;margin:8px 0;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--borde);vertical-align:middle}
+th{color:var(--mu);font-weight:650;font-size:11px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.vacio{padding:22px 16px;text-align:center;color:var(--mu)}
+.fil{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:12px 14px;margin:8px 0}.fil > div{display:grid;gap:3px}
+details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8px;list-style:none;font-weight:600}details.mas summary::-webkit-details-marker{display:none}
+.acc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.acc input{width:124px}
+.tag{display:inline-block;font-size:11.5px;font-weight:650;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--b) 14%,transparent);color:var(--b);margin:2px 4px 2px 0}
+.lec{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mu);margin-top:6px}
+.calc input{width:84px}.calc .nom{width:100%;min-width:150px}
+.veredicto{margin-top:10px;padding:10px 12px;border-radius:14px;font-weight:650;font-size:14px}
+.veredicto.cerrar{background:color-mix(in srgb,var(--g) 15%,transparent);color:var(--g)}.veredicto.aguantar{background:color-mix(in srgb,var(--b) 12%,transparent);color:var(--tx)}
+.big{font-size:24px;font-weight:760;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+/* Ventanas de acierto con barritas */
+.vent{display:grid;grid-template-columns:minmax(78px,1.1fr) repeat(4,minmax(0,1fr));gap:6px 8px;align-items:center;margin-top:2px}
+.vent .vh{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em;font-weight:650;text-align:right}
+.vent .vr{font-size:12.5px;color:var(--mu);font-weight:600;line-height:1.2}
+.vent .vc{text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+.vent .vc b{font-weight:700}.vent .vc small{color:var(--mu);font-size:11px;margin-left:3px}
+.bar{display:block;height:4px;border-radius:99px;background:color-mix(in srgb,var(--mu) 18%,transparent);margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--acc),#34d399)}
+.bar.baja i{background:linear-gradient(90deg,var(--o),#fbbf24)}
+.pie{margin:26px 8px 8px;font-size:12px;color:var(--mu);max-width:760px}
+/* ===== Responsive ===== */
+@media(max-width:480px){
+ h1{font-size:17px}.logo,.ibtn{width:34px;height:34px}.seg button{min-width:28px;height:28px;padding:0 8px}
+ .hero{padding:12px}.kpis{gap:6px}.kpi{padding:9px 8px 8px}.kpi b{font-size:21px}.kpi span{font-size:10.5px}
+ .botones{display:grid;grid-template-columns:1fr 1fr}.botones .btn{width:100%}#claudeBtn{grid-column:1/-1}
+ .card{padding:14px}.pick .sel{font-size:17px}.pick .cuota b{font-size:22px}
+ .vent{grid-template-columns:70px repeat(4,minmax(0,1fr));gap:6px 6px}.vent .vc small{display:none}
+ .hm{display:none}th,td{padding:8px 4px}.miC{width:78px}
+ .estado .sub{font-size:12px}
+}
+@media(min-width:760px){
+ body{padding-bottom:40px}
+ .tabbar{position:sticky;left:auto;transform:none;bottom:auto;top:calc(84px + env(safe-area-inset-top));width:100%;margin:0 0 10px;display:flex;gap:4px;border-radius:999px;z-index:15}
+ .tabbar button{flex:1;flex-direction:row;justify-content:center;gap:7px;font-size:13.5px;padding:9px 10px;border-radius:999px}
+ .tabbar button svg{width:18px;height:18px}
+ .top{padding:12px 14px 12px 16px}
+ .hero{grid-template-columns:1.6fr 1fr;align-items:center}
+ .hero .kpis{grid-row:span 2}
+ .hero #robotBox,.hero #claudeBox{grid-column:1/-1}
+}
+@media(min-width:1000px){
+ .grid{columns:2;column-gap:16px}
+ .grid > .card{break-inside:avoid;display:inline-block;width:100%}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-</style></head><body><div class="wrap">
+</style></head><body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="wrap">
 
 <header class="glass top">
- <div class="marca"><span class="bola" aria-hidden="true">⚽</span><div><h1>Props Fútbol</h1><div class="sub" id="dia">—</div></div></div>
- <div style="display:flex;gap:8px;align-items:center;flex:none"><a class="btn s" href="../" style="margin:0;text-decoration:none" aria-label="Ir a Props NBA">🏀</a>
- <div class="seg" id="tema" role="group" aria-label="Tema"><button data-t="auto">Auto</button><button data-t="light" aria-label="Día">☀︎</button><button data-t="dark" aria-label="Noche">☾</button></div></div>
+ <div class="marca"><span class="logo" aria-hidden="true">⚽</span><div><h1>Props Fútbol</h1><div class="sub" id="dia">—</div></div></div>
+ <div class="acciones-top"><a class="ibtn" href="../" aria-label="Ir a Props NBA" title="Props NBA">🏀</a>
+ <div class="seg" id="tema" role="group" aria-label="Tema"><button data-t="auto" aria-label="Automático" title="Automático">A</button><button data-t="light" aria-label="Día" title="Día">☀︎</button><button data-t="dark" aria-label="Noche" title="Noche">☾</button></div></div>
 </header>
 
 <section class="glass hero">
  <div class="kpis" id="kpis"></div>
- <div class="sub" id="est">Cargando datos del robot…</div>
- <div><button class="btn s" id="refr">↻ Actualizar</button><button class="btn s" id="robotBtn">🤖 Pedir datos nuevos</button><button class="btn ai" id="claudeBtn">📋 Copiar para Claude</button></div>
+ <div class="estado"><span class="dot" id="dot" aria-hidden="true"></span><span class="sub" id="est">Cargando datos del robot…</span></div>
+ <div class="botones"><button class="btn s" id="refr">↻ Actualizar</button><button class="btn s" id="robotBtn">🤖 Datos nuevos</button><button class="btn ai" id="claudeBtn">📋 Copiar para Claude</button></div>
  <div id="robotBox"></div><div id="claudeBox"></div>
 </section>
 
-<nav class="tabs"><div class="seg" id="tabs" role="tablist">
- <button data-v="picks">Simples</button><button data-v="tickets">Tickets</button><button data-v="arqueros">Arqueros</button><button data-v="partidos">Partidos</button><button data-v="explorar">Explorar</button><button data-v="cashout">Cashout</button><button data-v="registro">Registro</button>
-</div></nav>
+<nav class="glass tabbar" id="tabs" role="tablist" aria-label="Secciones">
+ <button data-v="picks" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg><span>Simples</span></button>
+ <button data-v="tickets" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v1.5a2 2 0 0 0 0 4v1.5a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2V14a2 2 0 0 0 0-4z"/><path d="M14 7v1.5M14 11v2M14 15.5V17"/></svg><span>Tickets</span></button>
+ <button data-v="arqueros" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.4 8.6-7 10-3.6-1.4-7-5-7-10V6z"/></svg><span>Arqueros</span></button>
+ <button data-v="partidos" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.6"/></svg><span>Partidos</span></button>
+ <button data-v="explorar" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Explorar</span></button>
+ <button data-v="cashout" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 12h.01M17.5 12h.01"/></svg><span>Cashout</span></button>
+ <button data-v="registro" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9.5 11h6M9.5 14.5h6M9.5 18h3.5"/></svg><span>Registro</span></button>
+</nav>
 <div class="chips" id="ligas" aria-label="Ligas"></div>
 <main id="main"></main>
-<p class="sub" style="margin:24px 6px">Datos: LudoProps (series con Suplente+, hasta 60 partidos del jugador con su club actual) y cuotas bet365/Betano que publica LudoProps. Edge = acierto de los últimos 40 − 1/cuota. Las probabilidades de los tickets no ajustan la correlación entre patas. Son estimaciones, no certezas: apostá solo lo que estés dispuesto a perder.</p>
+<p class="pie">Datos: LudoProps (series con Suplente+, hasta 60 partidos del jugador con su club actual) y cuotas bet365/Betano que publica LudoProps. Edge = acierto de los últimos 40 − 1/cuota. Las probabilidades de los tickets no ajustan la correlación entre patas. Son estimaciones, no certezas: apostá solo lo que estés dispuesto a perder.</p>
+</div>
 </div>
 
-<script src="../config.js?v=20261208i"></script>
-<script src="logic.js?v=20261208i"></script>
+<script src="../config.js?v=20261208k"></script>
+<script src="logic.js?v=20261208k"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -157,7 +282,7 @@ const edgeTxt = e => e.edge == null ? '<span class="sub">sin cuota</span>' : `<b
 const wTxt = w => w ? `${w.h}/${w.n} <span class="sub">${pct(w.pct)}</span>` : "–";
 const linkCasa = p => p.casas && p.casas.b365 && p.casas.b365.u && p.casas.b365.e === "ok" ? `<a href="${esc(p.casas.b365.u)}" target="_blank" rel="noopener">Abrir en bet365</a>` : "";
 const serieHtml = e => `<div class="serie" aria-label="Últimos ${e.ult10.length}, del más nuevo al más viejo">${e.ult10.map(x => `<i class="${x > e.L ? "si" : "no"}">${x}</i>`).join("")}</div>`;
-const tagsLec = (lec, e) => lec && lec.tags.length ? lec.tags.map(t => `<div class="sub">🧭 ${esc(t.txt)}${e && e.alineada ? ' <b class="ok">· esta pata va a favor</b>' : ""}</div>`).join("") : "";
+const tagsLec = (lec, e) => lec && lec.tags.length ? lec.tags.map(t => `<div class="lec"><span aria-hidden="true">🧭</span><span>${esc(t.txt)}${e && e.alineada ? ' <b class="ok">· esta pata va a favor</b>' : ""}</span></div>`).join("") : "";
 const ID = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 function cuotaInput(e) {
@@ -166,14 +291,15 @@ function cuotaInput(e) {
   return `<div class="cuota"><label for="c-${esc(k)}">${e.fuente === "tuya" ? "Tu cuota" : "Cuota bet365"}</label><br><input class="miC" id="c-${esc(k)}" data-k="${esc(k)}" inputmode="decimal" placeholder="ej. 2.50" value="${e.fuente === "tuya" ? e.cuota : ""}"></div>`;
 }
 function escalera(e) {
-  return `<div class="esc">${e.escalera.map(x => `<div class="${x === e ? "yo" : ""}" title="${x.mejorEscalon ? "Mejor escalón" : ""}"><b>${x.s === "tarjetas" ? "Tarjeta" : (x.L + 0.5) + "+"}${x.mejorEscalon ? " ★" : ""}</b>${pct(x.hit)}<br><span class="sub">${x.cuota ? "@" + fmtC(x.cuota) : "sin cuota"}</span><br>${x.cuota ? `<span class="${x.edge > 0.03 ? "pos" : x.edge < -0.03 ? "neg" : "sub"}">${pts(x.edge)}</span>` : `<span class="sub">valor ≥ ${x.desde ? fmtC(x.desde) : "–"}</span>`}</div>`).join("")}</div>
+  return `<div class="esc">${e.escalera.map(x => `<div class="lente ${x === e ? "yo" : ""}" title="${x.mejorEscalon ? "Mejor escalón" : ""}"><b>${x.s === "tarjetas" ? "Tarjeta" : (x.L + 0.5) + "+"}${x.mejorEscalon ? " ★" : ""}</b>${pct(x.hit)}<br><span class="sub">${x.cuota ? "@" + fmtC(x.cuota) : "sin cuota"}</span><br>${x.cuota ? `<span class="${x.edge > 0.03 ? "pos" : x.edge < -0.03 ? "neg" : "sub"}">${pts(x.edge)}</span>` : `<span class="sub">valor ≥ ${x.desde ? fmtC(x.desde) : "–"}</span>`}</div>`).join("")}</div>
   <div class="sub">★ = escalón con más edge. Bajar la línea no arregla una pata mala: la cuota cae casi en la misma proporción que sube el acierto.</div>`;
 }
 function ventanas(e) {
-  const fila = (nom, W) => `<tr><td>${nom}</td>${[10, 20, 40, 0].map(n => `<td class="n">${W ? wTxt(W[n]) : '<span class="sub">–</span>'}</td>`).join("")}</tr>`;
-  return `<div class="scroll"><table><thead><tr><th></th><th class="n">Últ. 10</th><th class="n">Últ. 20</th><th class="n">Últ. 40</th><th class="n">Total</th></tr></thead><tbody>
-   ${fila("Con Suplente+", e.W)}${fila("Sin Suplente+", e.WV)}
-   <tr><td>${e.sedeTxt === "de local" ? "De local" : "De visitante"}</td><td class="n" colspan="4">${wTxt(e.sede)} <span class="sub">(últimos ${e.sede.n} en esta sede)</span></td></tr></tbody></table></div>`;
+  const celda = w => w && w.n ? `<div class="vc"><b>${w.h}/${w.n}</b><small>${pct(w.pct)}</small><span class="bar ${e.be && w.pct < e.be ? "baja" : ""}"><i style="width:${Math.round(w.pct * 100)}%"></i></span></div>` : `<div class="vc sub">–</div>`;
+  const fila = (nom, W) => `<div class="vr">${nom}</div>${[10, 20, 40, 0].map(n => celda(W ? W[n] : null)).join("")}`;
+  return `<div class="vent" role="table" aria-label="Acierto por ventana"><div></div>${["Últ. 10", "Últ. 20", "Últ. 40", "Total"].map(t => `<div class="vh">${t}</div>`).join("")}
+   ${fila("Con Suplente+", e.W)}${fila("Sin Suplente+", e.WV)}</div>
+   <div class="dato" style="margin-top:10px"><span>${e.sedeTxt === "de local" ? "De local" : "De visitante"}: <b>${e.sede.h}/${e.sede.n}</b> ${pct(e.sede.pct)} <span class="sub">(últimos ${e.sede.n} en esta sede)</span></span>${e.be ? `<span class="sub">Barra verde: por encima del break-even (${pct(e.be)})</span>` : ""}</div>`;
 }
 function registrarHtml(id) { return `<div class="acc"><input inputmode="decimal" placeholder="Stake $" id="st-${id}" aria-label="Monto apostado"><button class="btn s" data-act="reg" data-id="${id}">📝 Registrar</button><button class="btn s" data-act="calc" data-id="${id}">🧮 A la calculadora</button></div>` }
 const OBJ = {}; // objetos de la vista actual, para registrar o mandar a la calculadora
@@ -182,17 +308,17 @@ function tarjetaSimple(e) {
   const id = "s" + Object.keys(OBJ).length; OBJ[id] = { tipo: "Simple", patas: [e], cuota: e.cuota };
   return `<article class="glass card">
   <div class="cab"><div><div class="quien">${esc(e.j.n)}</div><div class="donde">${esc(POS[e.j.pos] || e.j.pos)} · ${esc(eqDe(e).n)} vs ${esc(rivDe(e).n)} · ${hora(e.p.hora)} · ${esc(e.p.liga)}</div></div>${claseB(e.clase)}</div>
-  <div class="blq"><h3>1. Mercado y selección</h3>
-   <div class="pick"><div><div class="sel">${esc(sel(e.s, e.L))}</div><div class="sub">Simple · break-even ${e.be ? pct(e.be) : "–"} · edge ${edgeTxt(e)}</div></div>${cuotaInput(e)}</div>
+  <div class="blq"><h3><em>1</em>Mercado y selección</h3>
+   <div class="pick lente"><div><div class="sel">${esc(sel(e.s, e.L))}</div><div class="sub">Simple · break-even ${e.be ? pct(e.be) : "–"} · edge ${edgeTxt(e)}</div></div>${cuotaInput(e)}</div>
    ${escalera(e)}</div>
-  <div class="blq"><h3>2. Lectura LudoProps</h3>
+  <div class="blq"><h3><em>2</em>Lectura LudoProps</h3>
    ${ventanas(e)}
    ${serieHtml(e)}
    <div class="dato"><span>Promedio últ. 40 <b>${r1(e.avg)}</b></span><span>Piso <b>${e.piso}</b> · Techo <b>${e.techo}</b> (últ. 10)</span><span>Minutos <b>~${Math.round(e.j.minp || 0)}'</b></span></div>
    <div class="sub" style="margin-top:6px">Cruce (${esc(e.cr.lado)}): ${esc(e.cr.txt)}.</div>
    ${tagsLec(A.lecturas[e.p.id], e)}
    ${e.alertas.map(a => `<div class="al">⚠ ${esc(a)}</div>`).join("")}</div>
-  <div class="blq"><h3>3. Suplente+ y Cashout</h3>
+  <div class="blq"><h3><em>3</em>Suplente+ y Cashout</h3>
    <div class="sub"><b>Stake ${e.st.u}u</b> · riesgo ${esc(e.st.r)}</div>
    <div class="sub">🔁 ${esc(e.sup.txt)}</div>
    <div class="sub">💸 ${esc(e.co)}</div>
@@ -205,17 +331,17 @@ function tarjetaTicket(t) {
   const caV = CA[kca], cmp = FB.compararCA(t, caV);
   return `<article class="glass card">
   <div class="cab"><div><div class="quien">Ticket · ${esc(partidoTxt(t.p))}</div><div class="donde">${hora(t.p.hora)} · ${esc(t.p.liga)} · Crear Apuesta de 3 patas</div></div><span class="badge c-valor">cuota ${fmtC(t.cuota)}</span></div>
-  <div class="blq"><h3>1. Selecciones (todas con edge)</h3>
-   ${t.patas.map(e => `<div class="pata"><b>${esc(e.j.n)}</b> · ${esc(sel(e.s, e.L))} @${fmtC(e.cuota)}${e.fuente === "tuya" ? " (tuya)" : ""} ${e === t.debil ? '<span class="badge c-floja">más débil</span>' : ""}${e.alineada ? ' <span class="tag">a favor de la lectura</span>' : ""}<br>
+  <div class="blq"><h3><em>1</em>Selecciones (todas con edge)</h3>
+   ${t.patas.map(e => `<div class="pata lente"><b>${esc(e.j.n)}</b> · ${esc(sel(e.s, e.L))} @${fmtC(e.cuota)}${e.fuente === "tuya" ? " (tuya)" : ""} ${e === t.debil ? '<span class="badge c-floja">más débil</span>' : ""}${e.alineada ? ' <span class="tag">a favor de la lectura</span>' : ""}<br>
      <span class="sub">${esc(eqDe(e).n)} · últ. 10 ${e.W[10].h}/${e.W[10].n} · últ. 40 ${e.W[40].h}/${e.W[40].n} (${pct(e.hit)}) contra break-even ${pct(e.be)} · edge ${pts(e.edge)}</span>
      ${e.alertas.filter(a => !/XI no confirmado/.test(a)).map(a => `<div class="al">⚠ ${esc(a)}</div>`).join("")}</div>`).join("")}
    <div class="dato" style="margin-top:6px"><span>Prob. de que salgan las 3 <b>${pct(t.prob)}</b></span><span>Break-even <b>${pct(1 / t.cuota)}</b></span><span>Edge <b class="pos">${pts(t.edge)}</b></span></div>
    <div class="sub">Sin la pata más débil: cuota ${fmtC(t.sin.cuota)}, prob. ${pct(t.sin.prob)}, edge ${pts(t.sin.edge)}. Sacar la más débil siempre sube la probabilidad; sumar una pata justa solo sube la cuota y baja la probabilidad en la misma proporción.</div>
    <div class="acc"><label for="ca-${id}">Cuota del Crear Apuesta en bet365</label><input class="caI" id="ca-${id}" data-k="${esc(kca)}" inputmode="decimal" placeholder="ej. ${fmtC(t.cuota * 0.85)}" value="${caV || ""}"></div>
    ${cmp ? `<div class="sub">${esc(cmp.txt)} · con esa cuota: edge ${pts(cmp.edge)} ${cmp.edge > 0 ? "✅" : "❌"}</div>` : `<div class="sub">Cargá la cuota real para ver cuánto recorta bet365 por correlación.</div>`}</div>
-  <div class="blq"><h3>2. Lectura del partido</h3>${tagsLec(t.lec) || '<div class="sub">Sin sesgo claro de asedio ni de partido abierto.</div>'}
+  <div class="blq"><h3><em>2</em>Lectura del partido</h3>${tagsLec(t.lec) || '<div class="sub">Sin sesgo claro de asedio ni de partido abierto.</div>'}
    <div class="sub">${t.alin}/3 patas van a favor de la lectura. La probabilidad no ajusta correlación: si el partido se abre, las patas de remates suben juntas.</div></div>
-  <div class="blq"><h3>3. Suplente+ y Cashout</h3>
+  <div class="blq"><h3><em>3</em>Suplente+ y Cashout</h3>
    <div class="sub"><b>Stake 0.25u</b> · riesgo alto (cuota ${fmtC(t.cuota)})</div>
    ${t.patas.map(e => `<div class="sub">🔁 ${esc(e.j.n)}: ${esc(e.sup.txt)}</div>`).join("")}
    <div class="sub">💸 Plan: cuando a cada pata le falte uno (entre el 60' y el 77'), cargalo en la calculadora y cerrá si bet365 ofrece más que el valor justo. Cerrá antes si los remates caen a la mitad en el segundo tiempo, hay una expulsión en contra o una pata ya depende del suplente.</div>
@@ -226,35 +352,35 @@ function tarjetaTicket(t) {
 /* ---------- Vistas ---------- */
 function vPicks() {
   const ps = A.picks.filter(e => okP(e.p));
-  return `<p class="sub" style="margin:8px 4px">Una tarjeta por jugador y mercado, en su escalón con más edge. Solo titulares con ✅ valor (edge mayor a +3 pts sobre la cuota de bet365) y al menos 10 partidos con su club; los de muestra más corta quedan en Explorar.</p>` +
-    (ps.length ? ps.slice(0, 25).map(tarjetaSimple).join("") : `<div class="glass vacio">Ninguna pata con edge en los partidos que quedan.</div>`);
+  return `<p class="sub intro">Una tarjeta por jugador y mercado, en su escalón con más edge. Solo titulares con ✅ valor (edge mayor a +3 pts sobre la cuota de bet365) y al menos 10 partidos con su club; los de muestra más corta quedan en Explorar.</p>` +
+    (ps.length ? '<div class="grid">' + ps.slice(0, 25).map(tarjetaSimple).join("") + "</div>" : `<div class="glass vacio">Ninguna pata con edge en los partidos que quedan.</div>`);
 }
 function vTickets() {
   const ts = A.tickets.filter(t => okP(t.p));
-  return `<p class="sub" style="margin:8px 4px">3 patas de remates o atajadas del mismo partido, todas con edge, cuota combinada entre 8 y 30. Las atajadas entran cuando cargás su cuota en Arqueros.</p>` +
-    (ts.length ? ts.map(tarjetaTicket).join("") : `<div class="glass vacio">Ningún partido junta 3 patas con edge que den cuota 8–30. Cargá cuotas de atajadas en Arqueros para sumar patas.</div>`);
+  return `<p class="sub intro">3 patas de remates o atajadas del mismo partido, todas con edge, cuota combinada entre 8 y 30. Las atajadas entran cuando cargás su cuota en Arqueros.</p>` +
+    (ts.length ? '<div class="grid">' + ts.map(tarjetaTicket).join("") + "</div>" : `<div class="glass vacio">Ningún partido junta 3 patas con edge que den cuota 8–30. Cargá cuotas de atajadas en Arqueros para sumar patas.</div>`);
 }
 function vArqueros() {
   const gs = A.arq.filter(g => okP(g.p));
   if (!gs.length) return `<div class="glass vacio">Sin arqueros titulares en los partidos que quedan.</div>`;
-  return `<p class="sub" style="margin:8px 4px">LudoProps no publica cuotas de atajadas: cargá la de bet365 en la línea que te interese. "Valor desde" es la cuota mínima para tener +3 pts de edge. Un gol no cuenta como atajada: el partido ideal es el que el rival ataca mucho y no la mete.</p>` + gs.map(g => {
+  return `<p class="sub intro">LudoProps no publica cuotas de atajadas: cargá la de bet365 en la línea que te interese. "Valor desde" es la cuota mínima para tener +3 pts de edge. Un gol no cuenta como atajada: el partido ideal es el que el rival ataca mucho y no la mete.</p><div class="grid">` + gs.map(g => {
     const T = g.p.eq[g.j.eq], R = g.p.eq[1 - g.j.eq], e0 = g.evs[0];
-    const filas = g.evs.map(x => { const k = FB.clave(x.p, x.j, x.s, x.L); return `<tr><td><b>${x.L + 0.5}+</b>${x.mejorEscalon ? " ★" : ""}</td><td class="n">${x.W[10].h}/${x.W[10].n}</td><td class="n">${x.W[40].h}/${x.W[40].n} <span class="sub">${pct(x.hit)}</span></td><td class="n">${x.sede.h}/${x.sede.n}</td><td class="n">${x.desde ? fmtC(x.desde) : "–"}</td><td class="n"><input class="miC" data-k="${esc(k)}" inputmode="decimal" placeholder="cuota" value="${x.fuente === "tuya" ? x.cuota : ""}" aria-label="Cuota ${x.L + 0.5}+ atajadas"></td><td class="n">${x.cuota ? edgeTxt(x) : ""}</td></tr>` }).join("");
+    const filas = g.evs.map(x => { const k = FB.clave(x.p, x.j, x.s, x.L); return `<tr><td><b>${x.L + 0.5}+</b>${x.mejorEscalon ? " ★" : ""}</td><td class="n hm">${x.W[10].h}/${x.W[10].n}</td><td class="n">${x.W[40].h}/${x.W[40].n} <span class="sub">${pct(x.hit)}</span></td><td class="n hm">${x.sede.h}/${x.sede.n}</td><td class="n">${x.desde ? fmtC(x.desde) : "–"}</td><td class="n"><input class="miC" data-k="${esc(k)}" inputmode="decimal" placeholder="cuota" value="${x.fuente === "tuya" ? x.cuota : ""}" aria-label="Cuota ${x.L + 0.5}+ atajadas"></td><td class="n">${x.cuota ? edgeTxt(x) : ""}</td></tr>` }).join("");
     return `<article class="glass card"><div class="cab"><div><div class="quien">🧤 ${esc(g.j.n)}</div><div class="donde">${esc(T.n)} vs ${esc(R.n)} · ${hora(g.p.hora)} · ${esc(g.p.liga)}</div></div>${g.mejor ? claseB(g.mejor.clase) : '<span class="badge c-sin">Cargá cuotas</span>'}</div>
     ${serieHtml(e0)}
     <div class="dato"><span>Promedio últ. 40 <b>${r1(e0.avg)}</b></span><span>Últ. 20 <b>${r1(e0.avg20)}</b></span><span>${e0.n} partidos</span></div>
     <div class="sub">Cruce (${esc(g.cr.lado)}): ${esc(g.cr.txt)}.</div>${tagsLec(A.lecturas[g.p.id], e0)}
     ${e0.alertas.filter(a => !/racha|bajón|cambia/.test(a)).map(a => `<div class="al">⚠ ${esc(a)}</div>`).join("")}
-    <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Línea</th><th class="n">Últ. 10</th><th class="n">Últ. 40</th><th class="n">${e0.sedeTxt === "de local" ? "Local" : "Visit."}</th><th class="n">Valor desde</th><th class="n">Cuota</th><th class="n">Edge</th></tr></thead><tbody>${filas}</tbody></table></div>
+    <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Línea</th><th class="n hm">Últ. 10</th><th class="n">Últ. 40</th><th class="n hm">${e0.sedeTxt === "de local" ? "Local" : "Visit."}</th><th class="n">Valor ≥</th><th class="n">Cuota</th><th class="n">Edge</th></tr></thead><tbody>${filas}</tbody></table></div>
     ${g.mejor ? `<div class="sub" style="margin-top:6px">Mejor escalón con tus cuotas: <b>${g.mejor.L + 0.5}+ atajadas</b> @${fmtC(g.mejor.cuota)} · edge ${pts(g.mejor.edge)} · ${CLASE[g.mejor.clase]}</div>` : ""}
     <div class="sub">🔁 ${esc(g.sup.txt)}</div></article>`;
-  }).join("");
+  }).join("") + "</div>";
 }
 function vPartidos() {
   const ps = A.equipos.filter(q => okP(q.p));
   if (!ps.length) return `<div class="glass vacio">No quedan partidos con datos.</div>`;
   const N = { remates: "Remates", al_arco: "Al arco", corners: "Córners", faltas: "Faltas", tarjetas: "Tarjetas" };
-  return ps.map(q => {
+  return '<div class="grid">' + ps.map(q => {
     const p = q.p, top = A.picks.filter(e => e.p.id === p.id).slice(0, 4);
     const bajas = p.eq.flatMap(e => (e.bajas || []).map(b => e.n + ": " + b.n + (b.v ? " (" + b.v + ")" : "")));
     return `<article class="glass card"><div class="cab"><div><div class="quien">${esc(q.A.n)} vs ${esc(q.B.n)}</div><div class="donde">${hora(p.hora)} · ${esc(p.liga)} · XI ${p.xi === "confirmed" ? "confirmado" : "probable"}${p.arb ? " · Árbitro " + esc(p.arb.n) + " (" + r1(p.arb.am) + " amarillas por partido)" : ""}<br>Forma (más reciente primero): ${esc(q.A.n)} ${esc(q.A.forma.join(""))} · ${esc(q.B.n)} ${esc(q.B.forma.join(""))}</div></div></div>
@@ -262,9 +388,9 @@ function vPartidos() {
     <table style="margin-top:8px"><thead><tr><th>Proyección</th><th class="n">${esc(q.A.n)}</th><th class="n">${esc(q.B.n)}</th><th class="n">Total</th></tr></thead><tbody>${q.filas.map(f => `<tr><td>${N[f.s]}</td><td class="n">${f.pa}</td><td class="n">${f.pb}</td><td class="n"><b>${f.tot}</b></td></tr>`).join("")}</tbody></table>
     <div class="sub" style="margin-top:6px">Proyección = promedio de lo que genera cada equipo y lo que concede el rival (últimos 10 mezclados con su condición de local o visitante).</div>
     ${bajas.length ? `<div class="al">Bajas: ${esc(bajas.join(" · "))}</div>` : ""}
-    ${top.length ? `<div class="blq"><h3>Patas con edge del partido</h3>${top.map(e => `<div class="pata"><b>${esc(e.j.n)}</b> · ${esc(sel(e.s, e.L))} @${fmtC(e.cuota)} · ${pct(e.hit)} · edge ${pts(e.edge)}</div>`).join("")}</div>` : ""}
+    ${top.length ? `<div class="blq"><h3>Patas con edge del partido</h3>${top.map(e => `<div class="pata lente"><b>${esc(e.j.n)}</b> · ${esc(sel(e.s, e.L))} @${fmtC(e.cuota)} · ${pct(e.hit)} · edge ${pts(e.edge)}</div>`).join("")}</div>` : ""}
     <div class="sub" style="margin-top:6px">${linkCasa(p)}${Object.keys(p.q || {}).length ? "" : " · sin cuotas de jugador en LudoProps para este partido"}</div></article>`;
-  }).join("");
+  }).join("") + "</div>";
 }
 function vExplorar() {
   const stats = Object.keys(LINEAS), lineas = LINEAS[EX.s] || [0.5];
@@ -285,8 +411,9 @@ function vExplorar() {
 function calcR() { return FB.cashoutVivo(CALC.patas.map(x => ({ necesita: num(x.necesita), lleva: num(x.lleva) || 0, ritmo: num(x.ritmo), factor: num(x.factor) || 1 })), num(CALC.minuto) || 0, num(CALC.adicion) || 0, num(CALC.potencial), num(CALC.oferta)) }
 const pataTxt = d => d.falta <= 0 ? "✅ Ya está" : `Le falta${d.falta > 1 ? "n" : ""} ${d.falta} · esperado en lo que queda ${r1(d.lam)} · <b>${pct(d.pr)}</b>`;
 function calcOut(r) {
-  return `<div class="dato"><span>Quedan <b>~${r.resta}'</b></span><span>Prob. de que salgan todas <span class="big">${CALC.patas.length ? pct(r.prob) : "–"}</span></span><span>Valor justo <span class="big">${plata(r.justo)}</span></span></div>
-   ${r.veredicto ? `<div class="${r.cerrar ? "ok" : "sub"}" style="margin-top:6px;font-weight:650">${esc(r.veredicto)}</div>` : '<div class="sub">Cargá la ganancia potencial y la oferta para comparar.</div>'}`;
+  if (!CALC.patas.length) return `<div class="vacio lente" style="border-radius:18px">Mandá una simple o un ticket con 🧮 <b>A la calculadora</b>, o agregá las patas a mano.</div>`;
+  return `<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi lente"><b>~${r.resta}'</b><span>quedan</span></div><div class="kpi lente"><b>${pct(r.prob)}</b><span>salen todas</span></div><div class="kpi lente"><b style="font-size:clamp(17px,4.6vw,24px)">${plata(r.justo)}</b><span>valor justo</span></div></div>
+   ${r.veredicto ? `<div class="veredicto ${r.cerrar ? "cerrar" : "aguantar"}">${r.cerrar ? "💸 " : "⏳ "}${esc(r.veredicto)}</div>` : '<div class="sub" style="margin-top:8px">Cargá la ganancia potencial y la oferta de bet365 para comparar.</div>'}`;
 }
 function actualizarCalc() { const r = calcR(); const o = $("calcOut"); if (o) o.innerHTML = calcOut(r); r.det.forEach((d, i) => { const x = $("cl-" + i); if (x) x.innerHTML = pataTxt(d) }) }
 function vCashout() {
@@ -296,7 +423,7 @@ function vCashout() {
    <div class="sub">Cargá el minuto y cuánto lleva cada pata. Calcula la probabilidad de que salgan todas con el ritmo de cada jugador (últimos 20, con Suplente+) en el tiempo que queda, y la compara con lo que ofrece bet365.</div>
    <div class="fil" style="padding:8px 0"><div><label for="cMin">Minuto</label><input id="cMin" data-c="minuto" inputmode="numeric" value="${esc(CALC.minuto)}"></div><div><label for="cAd">Adición</label><input id="cAd" data-c="adicion" inputmode="numeric" value="${esc(CALC.adicion)}"></div>
     <div><label for="cPot">Ganancia potencial $</label><input id="cPot" data-c="potencial" inputmode="decimal" value="${esc(CALC.potencial)}" style="width:130px"></div><div><label for="cOf">Oferta de cashout $</label><input id="cOf" data-c="oferta" inputmode="decimal" value="${esc(CALC.oferta)}" style="width:130px"></div></div>
-   ${CALC.patas.map((x, i) => { const d = r.det[i]; return `<div class="pata"><div class="fil" style="padding:0;margin:0">
+   ${CALC.patas.map((x, i) => { const d = r.det[i]; return `<div class="pata lente"><div class="fil" style="padding:0;margin:0">
      <div style="flex:1 1 180px"><label>Pata</label><input class="nom" data-p="${i}" data-f="nombre" value="${esc(x.nombre)}" placeholder="Jugador y mercado"></div>
      <div><label>Necesita</label><input data-p="${i}" data-f="necesita" inputmode="numeric" value="${esc(x.necesita)}"></div>
      <div><label>Lleva</label><input data-p="${i}" data-f="lleva" inputmode="numeric" value="${esc(x.lleva)}"></div>
@@ -325,7 +452,7 @@ function vRegistro() {
    (REG.length ? REG.slice().reverse().map(r => `<article class="glass card"><div class="cab"><div><div class="quien">${esc(r.tipo)} @${fmtC(r.cuota)}</div><div class="donde">${esc(r.fecha)} · ${esc(r.partido || "")} · stake ${plata(r.stake)}</div></div>
      <select data-r="${r.id}" data-f="estado" aria-label="Estado">${[["pendiente", "Pendiente"], ["ganada", "Ganada"], ["perdida", "Perdida"], ["cashout", "Cashout"]].map(([v, n]) => `<option value="${v}" ${r.estado === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
      ${r.estado === "cashout" ? `<div class="acc"><label>Cobrado $</label><input data-r="${r.id}" data-f="cobro" inputmode="decimal" value="${esc(r.cobro || "")}"></div>` : ""}
-     ${r.patas.map((p, i) => `<div class="pata">${esc(p.jug)} · ${esc(p.sel)} @${fmtC(p.cuota)} <span class="sub">edge ${pts(p.edge)} · últ. 10 ${p.l10} · últ. 40 ${pct(p.p40)} · vs ${esc(p.rival)}</span>
+     ${r.patas.map((p, i) => `<div class="pata lente">${esc(p.jug)} · ${esc(p.sel)} @${fmtC(p.cuota)} <span class="sub">edge ${pts(p.edge)} · últ. 10 ${p.l10} · últ. 40 ${pct(p.p40)} · vs ${esc(p.rival)}</span>
        <div class="acc" style="margin-top:4px"><button class="btn s ${p.res === 1 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${i}" data-v="1">${p.res === 1 ? "✅ Salió" : "Salió"}</button><button class="btn s" data-act="res" data-r="${r.id}" data-i="${i}" data-v="0">${p.res === 0 ? "❌ No salió" : "No salió"}</button></div></div>`).join("")}
      <button class="btn s" data-act="borrar" data-r="${r.id}">Borrar</button></article>`).join("") : `<div class="glass vacio">Todavía no registraste apuestas. Usá 📝 Registrar en una simple o un ticket.</div>`);
 }
@@ -337,7 +464,8 @@ function render() {
   const t = D.fecha ? new Date(D.fecha + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" }) : "";
   $("dia").textContent = t.charAt(0).toUpperCase() + t.slice(1);
   const ps = D.partidos.filter(okP);
-  $("kpis").innerHTML = [[ps.length, "partidos"], [A.picks.filter(e => okP(e.p)).length, "simples con edge"], [A.tickets.filter(x => okP(x.p)).length, "tickets"], [A.arq.filter(g => okP(g.p)).length, "arqueros"]].map(([n, l]) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join("");
+  $("kpis").innerHTML = [[ps.length, "partidos"], [A.picks.filter(e => okP(e.p)).length, "simples con edge"], [A.tickets.filter(x => okP(x.p)).length, "tickets"], [A.arq.filter(g => okP(g.p)).length, "arqueros"]].map(([n, l]) => `<div class="kpi lente"><b>${n}</b><span>${l}</span></div>`).join("");
+  $("dot").classList.toggle("viejo", Date.now() - D.ts > 3 * 3600000);
   $("est").textContent = `Robot: ${hace(D.ts)} · ${D.partidos.length} partidos leídos${D.saltados ? ` (${D.saltados} de ligas menores quedaron afuera)` : ""} · series de hasta ${D.ultimos} partidos · próxima lectura automática ${proxRobot()}`;
   const ligas = {}; D.partidos.forEach(p => { if (pend(p)) ligas[p.ligaId] = p.liga });
   if (liga && !ligas[liga]) liga = "";
@@ -363,7 +491,7 @@ function aCalc(o) {
 }
 
 /* ---------- Eventos ---------- */
-$("tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; vista = b.dataset.v; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }) };
+$("tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; vista = b.dataset.v; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0, behavior: "smooth" }) };
 $("ligas").onclick = e => { const b = e.target.closest("button"); if (!b) return; liga = b.dataset.l; lsw("fb_liga", liga); render() };
 $("main").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
