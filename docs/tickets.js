@@ -85,9 +85,13 @@
     const tx = norm(texto);
     const casa = /betano|bet builder|creador de apuestas/.test(tx) ? "Betano" : /stake/.test(tx) ? "Stake" : /bet ?365|crear apuesta|apuesta realizada|reutilizar/.test(tx) ? "bet365" : "Otra";
     let monto = null, gan = null;
-    L.forEach((x, i) => { const t = norm(x);
-      if (monto == null && /^apuesta\b|importe|monto/.test(t)) monto = dinero(x) ?? dinero(L[i + 1] || "");
-      if (gan == null && /ganancia|pago potencial|retorno|cobro/.test(t)) gan = dinero(x) ?? dinero(L[i + 1] || ""); });
+    const todos = x => [...String(x).matchAll(/\$\s?(\d[\d. ]*(?:,\d{1,2})?)/g)].map(r => +r[1].replace(/[. ]/g, "").replace(",", "."));
+    L.forEach((x, i) => { const t = norm(x), aqui = todos(x), sig = todos(L[i + 1] || "");
+      const ambos = /apuesta|importe|monto/.test(t) && /ganancia|pago potencial|retorno|cobro/.test(t);
+      if (ambos) { const v = aqui.length >= 2 ? aqui : sig; if (v.length >= 2) { monto = monto ?? v[0]; gan = gan ?? v[1]; } return; }
+      if (monto == null && /^apuesta\b|importe|monto/.test(t)) monto = (aqui.length ? aqui : sig)[0] ?? null;
+      if (gan == null && /ganancia|pago potencial|retorno|cobro/.test(t)) { const v = aqui.length ? aqui : sig; gan = v.length ? v[v.length - 1] : null; } });
+    if (monto && gan && gan <= monto) gan = null;
     let cuota = monto && gan ? +(gan / monto).toFixed(2) : null;
     if (!cuota) { const sub = [];
       for (const x of L) { const t = norm(x), r = x.match(/(\d{1,4}[.,]\d{2})\s*$/); if (!r) continue; const v = +r[1].replace(",", ".");
@@ -122,20 +126,19 @@
   }
 
   /* ---------- Estado en vivo de una pata ---------- */
+  function liveDe(st) { return st.LIVE && Date.now() - st.LIVE.ts < 6 * 3600000 ? st.LIVE : null; }
   function estadoPata(p) {
-    const st = A().st();
-    if (p.res) return { e: p.res == "g" ? "✅" : "❌", t: p.res == "g" ? "cumplida" + (p.fin != null ? " (" + p.fin + ")" : "") : "no llegó" + (p.fin != null ? " (" + p.fin + ")" : "") };
-    if (/^1q_/.test(p.pk)) return { e: "⚪", t: "1º cuarto: miralo en la casa (el box es del partido entero)" };
-    const live = st.LIVE && Date.now() - st.LIVE.ts < 6 * 3600000 ? st.LIVE : null;
-    const row = (st.data || []).find(x => x.n == p.n);
+    const st = A().st(), n = p.pk == "dd" ? 1 : Math.floor(p.l) + 1;
+    if (p.res) return { e: p.res == "g" ? "✅" : "❌", t: p.res == "g" ? "Cumplida" : "No llegó", v: p.fin, n, fin: 1 };
+    if (/^1q_/.test(p.pk)) return { e: "⚪", t: "1º cuarto: miralo en la casa", n };
+    const live = liveDe(st), row = (st.data || []).find(x => x.n == p.n);
     const q = { n: p.n, pk: p.pk, l: p.l, mn: row && row.mn };
     const s = live && window.LP.liveFind(q, live);
-    if (!s) return { e: "⏳", t: "todavía no empezó o no hay datos en vivo" };
+    if (!s) return { e: "⏳", t: "", n };
     const le = window.LP.liveEstado(q, s), fin = /final/i.test(s.gm.cabeza || "");
-    if (le.e == "✅" || (fin && le.e == "❌")) { p.res = le.e == "✅" ? "g" : "p"; p.fin = s.v; guardar(); return { e: le.e, t: (le.e == "✅" ? "cumplida (" : "no llegó (") + s.v + ")" }; }
-    const n = Math.floor(p.l) + 1; let t = "Lleva " + s.v + " · le faltan " + Math.max(0, n - s.v) + (s.min ? " · " + Math.round(s.min) + " min" : "") + (le.proj != null ? " · proyecta " + coma(le.proj.toFixed(1)) : "") + (s.pf >= 4 ? " · ⚠ " + s.pf + " faltas" : "");
-    if (p.pk == "dd") t = (s.v ? "ya tiene el doble-doble" : "todavía no tiene doble-doble") + (s.min ? " · " + Math.round(s.min) + " min" : "");
-    return { e: (s.min || 0) < 12 && le.e != "✅" ? "⏳" : le.e, t };
+    if (le.e == "✅" || (fin && le.e == "❌")) { p.res = le.e == "✅" ? "g" : "p"; p.fin = s.v; guardar(); return { e: le.e, t: le.e == "✅" ? "Cumplida" : "No llegó", v: s.v, n, fin: 1 }; }
+    let t = (s.min ? Math.round(s.min) + " min" : "") + (le.proj != null ? " · proyecta " + coma(le.proj.toFixed(1)) : "") + (s.pf >= 4 ? " · ⚠ " + s.pf + " faltas" : "");
+    return { e: (s.min || 0) < 12 ? "⏳" : le.e, t, v: s.v, n, proj: le.proj };
   }
   function estadoTicket(t) {
     const E = t.patas.map(estadoPata), g = E.filter(e => e.e == "✅").length, p = E.filter(e => e.e == "❌").length;
@@ -166,6 +169,33 @@
     document.querySelectorAll("[data-tk]").forEach(el => { const p = b.patas[+el.dataset.i], k = el.dataset.tk; if (!p) return;
       if (k == "n") p.n = el.value.trim(); else if (k == "pk") p.pk = el.value; else { const v = parseInt(el.value); p.l = isNaN(v) ? 0.5 : v - 0.5; } });
   }
+  function juegoDe(n) {
+    const st = A().st(), live = liveDe(st), G = ((st.REM && st.REM.g) || []).map(g => ({ k: g[3] || g[0] + g[1], a: g[0], b: g[1], hora: g[2], id: g[3] }));
+    const row = (st.data || []).find(x => x.n == n); let g = row && G.find(x => x.a == row.eq || x.b == row.eq);
+    if (!g && live) for (const lg of live.games) if ((lg.tablas || []).some(tb => (tb.rows || []).some(r => window.LP.sameName(r[0], n)))) { g = G.find(x => x.id == lg.id) || { k: lg.id, a: lg.a, b: lg.b, id: lg.id }; break; }
+    return g || null;
+  }
+  function cajaJuego(g) {
+    if (!g) return "";
+    const live = liveDe(A().st()), lg = live && live.games.find(x => x.id == g.id || (x.a == g.a && x.b == g.b));
+    const T = window.LP.TEAM || {}, nom = x => esc(x) + ' <span class="sub">' + esc(window.LP.corto ? window.LP.corto(x) : "") + '</span>';
+    if (lg) { const m = A().marcador(lg), fin = /final/i.test(m.est || lg.cabeza || ""), det = String(m.det || "").replace(/º cuarto · /, "º C ").replace(/cuarto/, "C");
+      return '<div class="gbox"><span class="gd">' + (fin ? "Final" : '<i class="rd"></i>' + esc(det)) + '</span><span class="gt">' + nom(m.a || g.a) + '</span><b>' + esc(m.pa) + '</b><span class="gt">' + nom(m.b || g.b) + '</span><b>' + esc(m.pb) + '</b></div>'; }
+    return '<div class="gbox"><span class="gd">' + esc(g.hora || "") + '</span><span class="gt">' + nom(g.a) + '</span><b></b><span class="gt">' + nom(g.b) + '</span><b></b></div>';
+  }
+  function slider(n, v, est, lineaTxt) {
+    const has = v != null, max = Math.max(n / 0.88, (has ? v : 0) * 1.04, 1), pc = has ? Math.min(100, v / max * 100) : 0, lp = Math.min(96, n / max * 100);
+    const c = est == "✅" ? "#30d158" : est == "❌" ? "#ff453a" : "#f2f2f7";
+    return '<div class="sl"><div class="trk"><i style="width:' + pc + '%;background:' + c + '"></i><span class="tick" style="left:' + lp + '%"><em>' + esc(lineaTxt) + '</em></span>' +
+      (has ? '<b class="bub" style="left:' + Math.max(6, Math.min(94, pc)) + '%;' + (est == "✅" ? "background:#30d158;color:#fff" : est == "❌" ? "background:#ff453a;color:#fff" : "") + '">' + v + '</b>' : "") + '</div></div>';
+  }
+  function pataHtml(p, E) {
+    const dot = E.e == "✅" ? "ok" : E.e == "❌" ? "ko" : E.v != null ? "on" : "";
+    const tit = p.pk == "dd" ? "Doble-doble" : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase());
+    const est = { "🟢": '<span style="color:#30d158">Va bien</span>', "🟡": '<span style="color:#ffd60a">Justo</span>', "🔴": '<span style="color:#ff453a">Viene atrás</span>', "✅": '<span style="color:#30d158">✓ Cumplida</span>', "❌": '<span style="color:#ff453a">✕ No llegó</span>' }[E.e] || "";
+    return '<div class="pt ' + dot + '"><div class="ptn"><b>' + esc(p.n) + ' - ' + tit + '</b>' + (est ? '<span class="pe">' + est + '</span>' : "") + '</div><div class="sub">' + esc((MN[p.pk] || "").replace(/^1º cuarto: /, "1º C ")) + (E.t && !E.fin ? " · " + esc(E.t) : "") + '</div>' +
+      (E.e == "⚪" ? "" : slider(E.n, E.v, E.e, p.pk == "dd" ? "Sí" : coma(E.n - .5))) + '</div>';
+  }
   function ticketsCard() {
     const e = $("tickets"); if (!e) return;
     const vis = TK.filter(t => t.fecha >= hoy() || !t.patas.every(p => p.res) ).concat(TK.filter(t => t.fecha < hoy() && t.patas.every(p => p.res)).slice(-5));
@@ -174,10 +204,15 @@
       '<label class="btn" style="display:inline-block">📸 Subir ticket<input type="file" id="tkFile" accept="image/*" multiple hidden></label><button class="btn s" id="tkManual">✍️ Cargar a mano</button><div class="sub" id="tkMsg"></div>';
     if (BORR) h += editor();
     h += vis.slice().reverse().map(t => {
-      const s = estadoTicket(t), pago = t.monto && t.cuota ? " → $" + Math.round(t.monto * t.cuota).toLocaleString("es-AR") : "";
-      return '<details class="tk" style="margin-top:10px;border-top:1px solid var(--edge);padding-top:8px"' + (t.fecha == hoy() ? " open" : "") + '><summary><b>' + esc(t.casa || "Ticket") + (t.cuota ? " @" + coma(t.cuota) : "") + '</b> <span class="sub">' + (t.monto ? "$" + t.monto.toLocaleString("es-AR") + pago : "") + ' · ' + t.fecha.slice(8) + "/" + t.fecha.slice(5, 7) + '</span><br><span class="st">' + s.txt + '</span></summary>' +
-        t.patas.map((p, i) => '<div class="lv"><span>' + s.E[i].e + '</span><span style="flex:1"><b>' + esc(p.n) + '</b> · ' + (p.pk == "dd" ? "Doble-doble" : (Math.floor(p.l) + 1) + "+ " + esc((MN[p.pk] || p.pk).toLowerCase())) + '<br><span class="sub">' + esc(s.E[i].t) + '</span></span></div>').join("") +
-        '<button class="btn s" data-tkx="' + t.id + '">🗑 Borrar</button></details>';
+      const s = estadoTicket(t), pago = t.monto && t.cuota ? "$" + Math.round(t.monto * t.cuota).toLocaleString("es-AR") : "";
+      const col = /Perdido/.test(s.txt) ? "#ff453a" : /Ganado/.test(s.txt) ? "#30d158" : "var(--mu)";
+      const grupos = [], idx = {};
+      t.patas.forEach((p, i) => { const g = juegoDe(p.n), k = g ? g.k : "?"; if (idx[k] == null) { idx[k] = grupos.length; grupos.push({ g, patas: [] }); } grupos[idx[k]].patas.push([p, s.E[i]]); });
+      return '<details class="tkt"' + (t.fecha == hoy() ? " open" : "") + '><summary><div class="tkh"><b>' + esc(t.casa || "Ticket") + '</b><span class="q">' + (t.cuota ? coma(t.cuota) : "—") + '</span></div>' +
+        '<div class="tks"><span style="color:' + col + ';font-weight:700">' + s.txt + '</span><span class="sub">' + t.fecha.slice(8) + "/" + t.fecha.slice(5, 7) + '</span></div></summary>' +
+        grupos.map(G => '<div class="blk">' + G.patas.map(([p, E]) => pataHtml(p, E)).join("") + cajaJuego(G.g) + '</div>').join("") +
+        (t.monto ? '<div class="tkm"><span><span class="sub">Apuesta</span><br><b>$' + t.monto.toLocaleString("es-AR") + '</b></span><span style="text-align:right"><span class="sub">Ganancias potenciales</span><br><b>' + (pago || "—") + '</b></span></div>' : "") +
+        '<button class="btn s" data-tke="' + t.id + '">✏️ Editar</button><button class="btn s" data-tkx="' + t.id + '">🗑 Borrar</button></details>';
     }).join("");
     e.innerHTML = h + '</div>';
     const msg = t => { const m = $("tkMsg"); if (m) m.textContent = t; };
@@ -189,9 +224,10 @@
       $("tkAdd").onclick = () => { leerEditor(); BORR.patas.push({ n: "", pk: "pts", l: 9.5 }); ticketsCard(); };
       $("tkCancel").onclick = () => { BORR = null; ticketsCard(); };
       $("tkSave").onclick = () => { leerEditor(); BORR.patas = BORR.patas.filter(p => p.n).map(p => ({ n: p.n, pk: p.pk, l: p.l })); if (!BORR.patas.length) { msg("Falta al menos una pata."); return; }
-        BORR.id = Date.now().toString(36); TK.push(BORR); BORR = null; guardar(); ticketsCard(); msg("✅ Ticket guardado. Lo sigo en vivo cuando empiece."); };
+        BORR.id = BORR.id || Date.now().toString(36); TK.push(BORR); BORR = null; guardar(); ticketsCard(); msg("✅ Ticket guardado. Lo sigo en vivo cuando empiece."); };
       document.querySelectorAll("[data-tkdel]").forEach(b => b.onclick = () => { leerEditor(); BORR.patas.splice(+b.dataset.tkdel, 1); ticketsCard(); });
     }
+    document.querySelectorAll("[data-tke]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.tke); if (!t) return; BORR = JSON.parse(JSON.stringify(t)); BORR.patas.forEach(p => { delete p.res; delete p.fin; }); TK = TK.filter(x => x.id != t.id); guardar(); ticketsCard(); $("tickets").scrollIntoView({ behavior: "smooth" }); });
     document.querySelectorAll("[data-tkx]").forEach(b => b.onclick = () => { if (!confirm("¿Borrar este ticket?")) return; TK = TK.filter(t => t.id != b.dataset.tkx); guardar(); ticketsCard(); });
   }
 
@@ -242,5 +278,5 @@
     if ($("ideaSave")) $("ideaSave").onclick = () => { BORR = { fecha: hoy(), casa: "En vivo", cuota: null, monto: null, patas: Object.values(SELI).map(x => { const [n, pk, N] = x.id.split("|"); return { n, pk, l: +N - .5 }; }) }; SELI = {}; ideasCard(); ticketsCard(); $("tickets").scrollIntoView({ behavior: "smooth" }); };
   }
 
-  window.TK = { render() { try { if (!BORR) ticketsCard(); } catch (x) { console.error(x); } try { ideasCard(); } catch (x) { console.error(x); } }, leerTicket };
+  window.TK = { slider, render() { try { if (!BORR) ticketsCard(); } catch (x) { console.error(x); } try { ideasCard(); } catch (x) { console.error(x); } }, leerTicket };
 })();

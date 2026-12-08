@@ -79,6 +79,22 @@ body[data-tab=jug] #live,body[data-tab=jug] #ideas,body[data-tab=jug] #tickets{d
 body[data-tab=vivo] #fl,body[data-tab=vivo] #lst,body[data-tab=vivo] #imd,body[data-tab=vivo] #leer,body[data-tab=vivo] #tickets{display:none}
 body[data-tab=tk] #fl,body[data-tab=tk] #lst,body[data-tab=tk] #imd,body[data-tab=tk] #leer,body[data-tab=tk] #live,body[data-tab=tk] #ideas{display:none}
 .kpi.go{cursor:pointer}
+.tkt{margin-top:12px;border-radius:18px;background:rgba(0,0,0,.18);border:1px solid var(--edge);padding:12px 12px 8px}
+.tkt>summary{list-style:none;cursor:pointer}.tkt>summary::-webkit-details-marker{display:none}.tkt>summary::marker{content:""}
+.tkh{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;text-transform:uppercase;letter-spacing:.02em}.tkh b{font-style:italic;font-weight:900}.tkh .q{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.tks{display:flex;justify-content:space-between;font-size:13px;margin-top:2px}
+.blk{border-top:1px solid var(--edge);margin-top:10px;padding-top:6px}
+.pt{position:relative;padding:8px 0 4px 20px}.pt:before{content:"";position:absolute;left:4px;top:0;bottom:0;width:2px;background:rgba(127,127,127,.35)}.pt:first-child:before{top:14px}
+.pt:after{content:"";position:absolute;left:0;top:12px;width:10px;height:10px;border-radius:50%;border:2px solid rgba(200,200,200,.8);background:var(--bg1,#111);box-sizing:border-box}
+.pt.on:after{background:#f2f2f7;border-color:#f2f2f7}.pt.ok:after{background:#30d158;border-color:#30d158}.pt.ko:after{background:#ff453a;border-color:#ff453a}
+.ptn{display:flex;justify-content:space-between;gap:8px;font-size:14px}.pe{font-size:12px;font-weight:700;white-space:nowrap}
+.sl{padding:20px 6px 6px 0}.trk{position:relative;height:4px;border-radius:4px;background:rgba(127,127,127,.35)}.trk i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.trk .tick{position:absolute;top:-5px;width:2px;height:14px;background:#f2f2f7;transform:translateX(-1px)}.trk .tick em{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font:700 11px inherit;font-style:normal;opacity:.85;white-space:nowrap}
+.trk .bub{position:absolute;top:50%;transform:translate(-50%,-50%);min-width:30px;padding:2px 8px;border-radius:7px;background:#fff;color:#111;font:800 13px inherit;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.gbox{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;row-gap:2px;align-items:center;margin:8px 0 4px;padding:9px 12px;border-radius:12px;background:rgba(127,127,127,.14);font-size:13px}
+.gbox .gd{grid-row:1/3;font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:5px;padding-right:6px;border-right:1px solid var(--edge)}.gbox .gt{font-weight:700}.gbox b{font-size:15px;font-variant-numeric:tabular-nums;text-align:right}
+.gbox .rd{width:7px;height:7px;border-radius:50%;background:#e5383b;display:inline-block;animation:lat 1.6s ease-in-out infinite}
+.tkm{display:flex;justify-content:space-between;border-top:1px solid var(--edge);margin-top:8px;padding-top:8px;font-size:14px}
 </style>
 <div id="games" class="games"></div>
 <div class="tabs" id="tabs"><button data-tab="jug">📋 Jugadas</button><button data-tab="vivo">En vivo</button><button data-tab="tk">🎟️ Tickets</button></div>
@@ -142,9 +158,9 @@ body[data-tab=tk] #fl,body[data-tab=tk] #lst,body[data-tab=tk] #imd,body[data-ta
 <p class="sub">💎 Top: jugable que además acierta 70%+ en los últimos y tiene modelo 55%+. ✅ Jugable: 65%+ en los últimos, 60%+ en la temporada (10+ partidos), consistencia 72+, modelo 50%+, cruce A a C, titular con 24+ min, sin lesión y, si hay cuota, que pague lo que vale. Una por jugador. 🟡 Dudosa: Consist. 55+ y hasta 2 alertas. 🔥 Riesgosa: Techo 45+. ❌ Evitar: el resto. En vivo: ✅ cumplida · 🟢 va bien · 🟡 justa · 🔴 complicada. Es un filtro, no una garantía.</p></details>
 <div class="glass sum" id="sum"></div>
 </div>
-<script src="config.js?v=20261207e"></script>
-<script src="logic.js?v=20261207e"></script>
-<script src="tickets.js?v=20261207e"></script>
+<script src="config.js?v=20261207f"></script>
+<script src="logic.js?v=20261207f"></script>
+<script src="tickets.js?v=20261207f"></script>
 <script>
 {
 const {TM,COL,GRP,CASA_N,b365,expandir,pkOf,mName,mGrp,casaSet,isCasa,clasificar,startOf,liveFind,liveEstado}=window.LP;
@@ -250,7 +266,7 @@ let txt=le.e=="✅"?"Ya hizo "+v+" (necesitaba "+n+")":le.e=="❌"?"Terminó con
 if(le.proj!=null&&le.e!="✅"&&le.e!="❌")txt+="<br>A este ritmo terminaría con ~"+le.proj.toFixed(1).replace(".",",");
 if(s.pf>=4)txt+=" · ⚠ "+s.pf+" faltas";
 return'<div class="leg"><div class="top"><span><b>'+esc(p.n)+'</b> · '+n+'+ '+esc(mName(p).toLowerCase())+'</span><span class="st" style="color:'+col+'">'+st+'</span></div>'+
-'<div class="bar"><i style="width:'+pp+'%;background:'+col+';opacity:.25"></i><i style="width:'+pc+'%;background:'+col+'"></i><u style="left:'+lp+'%"></u></div><div class="sub">'+txt+'</div></div>'}
+(window.TK&&TK.slider?TK.slider(n,v,le.e,String(n-.5).replace(".",",")):'')+'<div class="sub">'+txt+'</div></div>'}
 function liveCard(){const e=$("live");if(!liveActivo()){e.innerHTML='<div class="glass card"><b>⏱ Sin partidos en vivo</b><div class="sub">Cuando empiece uno, acá vas a ver el marcador, cómo van las jugadas y las ideas para apostar en vivo.</div></div>';return}
 const mine=selRows().length>0,S=mine?selRows():data.filter((p,i)=>AN[i].k=="ok");
 e.innerHTML='<div class="glass card"><div class="estado"><b><span class="pill live">● EN VIVO</span> '+(mine?'Tu combinada':'Jugables ✅ de la app')+'</b><span class="sub">actualizado '+hace(LIVE.ts)+'</span></div>'+
@@ -258,7 +274,7 @@ e.innerHTML='<div class="glass card"><div class="estado"><b><span class="pill li
 LIVE.games.map(g=>{const m=marcador(g),mias=S.map(p=>({p,s:liveFind(p,{games:[g]})})).filter(x=>x.s);
 const sb='<div class="sb"><span class="tm">'+logo(m.a||g.a,"s")+esc(m.a||g.a)+'</span><span class="pts">'+m.pa+'</span><span class="mid">'+(/vivo/i.test(m.est)?'<b>● EN VIVO</b>':esc(m.est||""))+'<br>'+esc(m.det||"")+'</span><span class="pts">'+m.pb+'</span><span class="tm">'+esc(m.b||g.b)+logo(m.b||g.b,"s")+'</span></div>';
 return sb+(mias.length?mias.map(x=>legHtml(x.p,x.s)).join(""):(g.tablas&&g.tablas.length?'<div class="sub">'+(mine?'Ninguna pata de tu combinada en este partido.':'Ninguna ✅ en este partido.')+'</div>':'<details><summary class="sub">No pude leer el box score: ver texto</summary><div class="box">'+esc((g.texto||"").slice(0,4000))+'</div></details>'))}).join("")+
-'<div class="sub" style="margin-top:8px">La barra muestra lo que lleva (color fuerte), lo que proyecta (claro) y la raya blanca es lo que necesita. "Muy temprano" = menos de 12 minutos jugados, todavía no se puede sacar conclusión.</div></div>'}
+'<div class="sub" style="margin-top:8px">El número blanco es lo que lleva y la rayita marca la línea. "Muy temprano" = menos de 12 minutos jugados, todavía no se puede sacar conclusión.</div></div>'}
 /* ---- Claude ---- */
 function linea(p,i){const f=p.f||{};return"#"+i+" | "+p.n+" ("+p.eq+" vs "+p.rv+") | Más de "+p.l+" "+mName(p)+(p.c?" @"+p.c:p.cb?" Betano @"+p.cb:"")+" | Últ."+(p.un||10)+" "+p.u+"%, Temp "+p.t+"% ("+p.tn+"), vs rival "+p.h2+"% ("+p.h2n+"), DvP "+p.dvp+"º, Cruce "+p.cr+", Modelo "+(p.mod||"-")+"% | "+(p.mn||"")+(p.b2b?" | B2B":"")+(p.les?" | Lesión: "+p.les+" "+(p.lt||""):"")+(p.dt?"\nDeclaración: "+p.dt:"")+(f.decl?"\nDeclaraciones (ficha): "+f.decl.slice(0,1200):"")+(f.reco?"\nProyección: "+f.reco.slice(0,600):"")+(f.lect?"\nLectura: "+f.lect.slice(0,400):"")+(f.les?"\nLesiones del equipo: "+f.les.slice(0,300):"")+(f.desc?"\nDescanso: "+f.desc:"")+(f.ritmo?"\nRitmo: "+f.ritmo:"")}
 const P_UNA="Sos un analista de props de NBA. Para cada jugada (apuesta al MÁS de la línea), leé las declaraciones, lesiones y el contexto y decidí si favorecen, perjudican o no cambian las chances de superar la línea. Usá solo los datos dados, no inventes. Pensá en minutos, rol, quién falta o vuelve, plan de juego y ritmo.\nRespondé SOLO un JSON: [{\"i\":número,\"impacto\":\"favorable\"|\"neutral\"|\"desfavorable\",\"ajuste\":entero entre -15 y 15,\"resumen\":\"máximo 220 caracteres en español rioplatense\"}]\n\n";
