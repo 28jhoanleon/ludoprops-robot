@@ -17,7 +17,7 @@ jobs:
             const d=await r.json();
             const ro=d.rosters[0]; const p=ro.roster.find(x=>x.starter);
             console.log("ROSTERKEYS", Object.keys(p).join(","));
-            console.log("PLAYER", p.athlete.displayName, JSON.stringify(p.stats).slice(0,1500));
+            console.log("PLAYER", p.athlete.displayName, p.stats.map(x=>x.name+"="+x.value).join(" ")); const ar=ro.roster.find(x=>x.position&&/G/.test(x.position.abbreviation)); console.log("GK", ar&&ar.athlete.displayName, ar&&ar.stats.map(x=>x.name+"="+x.value).join(" ")); console.log("TEAM", JSON.stringify(ro.team.displayName), d.header.competitions[0].status.displayClock, JSON.stringify(d.header.competitions[0].competitors.map(c=>c.team.displayName+" "+c.score)));
             console.log("SUBS", JSON.stringify(ro.roster.filter(x=>x.subbedIn||x.subbedOut).map(x=>[x.athlete.displayName,x.subbedIn,x.subbedOut,x.subbedInFor&&x.subbedInFor.athlete&&x.subbedInFor.athlete.displayName])).slice(0,400));
             console.log("BOX", JSON.stringify(d.boxscore&&d.boxscore.teams&&d.boxscore.teams[0].statistics.map(s=>s.name)).slice(0,600));
             try{ const so=await fetch("https://api.sofascore.com/api/v1/sport/football/events/live",{headers:{...H,"User-Agent":"Mozilla/5.0"}}); console.log("SOFA", so.status, so.headers.get("access-control-allow-origin")); }catch(e){console.log("SOFA err",e.message)}
