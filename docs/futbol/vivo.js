@@ -44,14 +44,16 @@
 
   /* ----- Sofascore (barridas en vivo, y respaldo si ESPN no tiene el partido) ----- */
   const SOFA_HOSTS = ["https://api.sofascore.com/api/v1/", "https://www.sofascore.com/api/v1/"];
-  const SF = {}; let sfLive = null, sfHost = null;
+  const SF = {}; let sfLive = null, sfHost = null, sfMuerto = null;
   const SSTAT = { remates: ["onTargetScoringAttempt", "shotOffTarget", "blockedScoringAttempt"], al_arco: ["onTargetScoringAttempt"], recibidas: ["wasFouled"], faltas: ["fouls"], entradas: ["totalTackle"], atajadas: ["saves"], tarjetas: null };
   async function sfJson(ruta) {
+    if (sfMuerto) throw new Error(sfMuerto);
     let err = null;
     for (const h of sfHost ? [sfHost] : SOFA_HOSTS) {
       try { const r = await fetch(h + ruta, { cache: "no-store" }); if (r.ok) { sfHost = h; return r.json(); } err = new Error("HTTP " + r.status); }
       catch (e) { err = new Error(e.message && /fetch|load|network/i.test(e.message) ? "bloqueado por el navegador" : e.message); }
     }
+    if (err && /403|bloqueado/.test(err.message)) sfMuerto = "Sofascore no deja consultar desde la app";
     throw err;
   }
   async function sfEvento(p) {
@@ -119,20 +121,21 @@
     if (!x) return { sin: "sin datos" };
     const usaSofa = !STAT[pt.s] || x.soloSofa || x.sin;
     let fuente = x, MAP = STAT, src = "ESPN";
+    const nec = pt.s === "tarjetas" ? 1 : pt.L + 0.5;
+    const manual = why => pt.man != null ? { val: pt.man, nec, ok: pt.man >= nec, src: "manual", man: 1, why } : { sin: why, man: 1, nec };
     if (usaSofa) {
-      if (!x.sf) return { sin: "falta Sofascore" };
-      if (x.sf.err) return { sin: "Sofascore: " + x.sf.err };
+      if (!x.sf) return manual("sin dato en vivo");
+      if (x.sf.err) return manual("sin dato en vivo de barridas");
       if (!SSTAT[pt.s]) return { sin: "Sofascore no da tarjetas por jugador" };
       fuente = x.sf; MAP = SSTAT; src = "Sofascore";
     }
     const val0 = j => MAP[pt.s].reduce((a, k) => a + (+j.v[k] || 0), 0);
-    const j = buscarJug(fuente, pt.jug); if (!j) return { sin: "no lo encuentro en la planilla de " + src };
+    const j = buscarJug(fuente, pt.jug); if (!j) return manual("no lo encuentro en la planilla de " + src);
     let val = val0(j), rep = null;
     if (j.sale) { // Suplente+: cuenta lo que haga el que entró por él
       const c = fuente.cambios.find(c => c.sale === j.id), r = c && fuente.jug.find(z => z.id === c.entra);
       if (r) { rep = r.n; val += val0(r); }
     }
-    const nec = pt.s === "tarjetas" ? 1 : pt.L + 0.5;
     return { val, nec, ok: val >= nec, sale: j.sale, rep, noJuega: !j.tit && !j.entra && x.est !== "pre", src };
   }
 

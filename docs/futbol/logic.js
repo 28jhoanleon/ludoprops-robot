@@ -479,7 +479,7 @@
       const n = normT(lineas[i]);
       if (/^(simple|doble|triple|cuadruple|multiple|combinada|\d+ selecciones|crear apuesta|creador de apuestas)/.test(n)) { const a = (lineas[i] + " " + (lineas[i + 1] || "")).replace(/\$\s*[\d.,]+/g, "").match(/\b(\d{1,4}[.,]\d{2})\b/); if (a) cuota = +a[1].replace(",", "."); }
     }
-    const casa = /betano|creador de apuestas/.test(T) ? "Betano" : /bet365|crear apuesta/.test(T) ? "bet365" : "Otra";
+    const casa = /betano|creador|ganancias potenciales|volver a apostar|tackles totales|faltas ganadas|remates totales|mantener/.test(T) ? "Betano" : /bet365|crear apuesta|retorno|ganancias? posible/.test(T) ? "bet365" : "Otra";
     const conE = patas.filter(q => q.e);
     const prob = conE.length ? conE.reduce((a, q) => a * q.e.hit, 1) : null;
     return { casa, stake: plata(/^(simple|doble|triple|cuadruple|multiple|combinada|total|apuesta|importe|stake)/), pot: plata(/ganancias? potencial|retorno potencial|pago potencial|ganancia posible/), cuota, patas, prob, edge: prob != null && cuota ? prob - 1 / cuota : null };

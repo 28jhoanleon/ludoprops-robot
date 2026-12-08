@@ -202,6 +202,7 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .vp{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:9px;font-size:13.5px}.vp .n{font-weight:620}.vp .c{font-weight:760;font-variant-numeric:tabular-nums;text-align:right}
 .vp .bar{grid-column:1/-1;height:5px;border-radius:9px;background:rgba(127,127,127,.22);overflow:hidden}.vp .bar i{display:block;height:100%;background:var(--o);border-radius:9px}.vp.ok .bar i{background:var(--g)}
 .vp .sub{grid-column:1/-1;font-size:12px}
+.paso{display:inline-flex;gap:6px;margin-left:6px;vertical-align:middle}.paso .btn{min-width:38px;padding:4px 10px}
 .reg-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.reg-cab .q{font-size:17px;font-weight:760}
 .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--borde)}
 .acciones .btn{text-decoration:none}
@@ -271,9 +272,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612081508"></script>
-<script src="vivo.js?v=202612081508"></script>
-<script src="logic.js?v=202612081508"></script>
+<script src="../config.js?v=202612081512"></script>
+<script src="vivo.js?v=202612081512"></script>
+<script src="logic.js?v=202612081512"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -298,7 +299,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612081508";
+const VER = "202612081512";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -374,9 +375,11 @@ function vivoHtml(r) {
   return Object.values(grupos).map(({ i, ps }) => { const x = VIV[i.mid];
     const cab = x.sin ? `<span>${esc(i.eq.join(" vs "))}</span><span class="sub">sin datos en vivo</span>` : x.est === "pre" ? `<span>${esc(i.eq.join(" vs "))}</span><span class="sub">por empezar</span>` : `<span>${x.est === "in" ? "🔴 " : ""}${esc(i.eq[0])} ${esc(x.gl)}-${esc(x.gv)} ${esc(i.eq[1])}</span><span class="rel">${esc(x.est === "post" ? "Final" : x.reloj)}</span>`;
     return `<div class="vivo"><div class="vivo-cab">${cab}</div>${x.sin || x.est === "pre" ? "" : ps.map(pt => { const v = VIVO.pata(x, pt);
-      if (v.sin) return `<div class="vp"><span class="n">${esc(pt.jug)} · ${esc(pt.sel)}</span><span class="c sub">–</span><span class="sub">${esc(v.sin)}</span></div>`;
+      const k = r.patas.indexOf(pt), paso = `<span class="paso"><button class="btn s" data-act="man" data-r="${r.id}" data-i="${k}" data-d="-1" aria-label="Restar">−</button><button class="btn s" data-act="man" data-r="${r.id}" data-i="${k}" data-d="1" aria-label="Sumar">+</button></span>`;
+      if (v.sin) return `<div class="vp"><span class="n">${esc(pt.jug)} · ${esc(pt.sel)}</span><span class="c sub">–/${v.nec}</span><span class="sub">${esc(v.sin)}: cargalo vos mirando Betano ${paso}</span></div>`;
+      if (v.man) return `<div class="vp ${v.ok ? "ok" : ""}"><span class="n">${v.ok ? "✅ " : ""}${esc(pt.jug)} · ${esc(pt.sel)}</span><span class="c">${v.val}/${v.nec}</span><span class="bar"><i style="width:${Math.min(100, Math.round(v.val / v.nec * 100))}%"></i></span><span class="sub">✍️ Cargado a mano ${paso}</span></div>`;
       return `<div class="vp ${v.ok ? "ok" : ""}" title="${v.src}"><span class="n">${v.ok ? "✅ " : ""}${esc(pt.jug)} · ${esc(pt.sel)}</span><span class="c">${v.val}/${v.nec}</span><span class="bar"><i style="width:${Math.min(100, Math.round(v.val / v.nec * 100))}%"></i></span>${v.sale ? `<span class="sub">🔁 Salió${v.rep ? `: suma lo de ${esc(v.rep)} (Suplente+)` : ""}</span>` : v.noJuega ? '<span class="sub">No está jugando</span>' : ""}</div>` }).join("")}
-     ${x.est === "in" ? `<div class="acc" style="margin-top:8px"><button class="btn s" data-act="calcReg" data-r="${r.id}" data-m="${i.mid}">🧮 Cashout con esto</button><span class="sub">${x.soloSofa ? "Sofascore" : "ESPN"}${x.sf ? (x.sf.ok ? " + Sofascore ✅" : " · Sofascore ✗ (" + esc(x.sf.err) + ")") : ""} · ${hora(new Date(x.ts).toISOString())}</span></div>` : ""}</div>` }).join("");
+     ${x.est === "in" ? `<div class="acc" style="margin-top:8px"><button class="btn s" data-act="calcReg" data-r="${r.id}" data-m="${i.mid}">🧮 Cashout con esto</button><span class="sub">${x.soloSofa ? "Sofascore" : "ESPN"}${x.sf && x.sf.ok ? " + Sofascore" : ""} · ${hora(new Date(x.ts).toISOString())}</span></div>` : ""}</div>` }).join("");
 }
 // Marca solas las patas registradas cuando su partido terminó (salvo las que marcaste a mano)
 function liquidar() {
@@ -802,6 +805,7 @@ $("main").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act;
   if (act === "reg") { const id = b.dataset.id, o = OBJ[id]; if (!o) return; aRegistro(o, num($("st-" + id).value), numC($("cu-" + id).value), $("cs-" + id).value); b.textContent = "✅ Registrada"; b.disabled = true; const pt = $("pot-" + id); if (pt) pt.innerHTML = 'Guardada en <b>Registro</b>: ahí podés cambiar monto, cuota y casa, y cargar el resultado.'; return }
+  if (act === "man") { const r = REG.find(x => x.id === b.dataset.r), pt = r && r.patas[+b.dataset.i]; if (!pt) return; pt.man = Math.max(0, (pt.man || 0) + +b.dataset.d); lsw("fb2_reg", REG); rerender(); return }
   if (act === "calcReg") {
     const r = REG.find(x => x.id === b.dataset.r), x = VIV[b.dataset.m]; if (!r || !x) return;
     const minuto = parseInt(x.reloj) || 45;
