@@ -144,6 +144,10 @@
     let t = (s.min ? Math.round(s.min) + " min" : "") + (le.proj != null ? " · proyecta " + coma(le.proj.toFixed(1)) : "") + (s.pf >= 4 ? " · ⚠ " + s.pf + " faltas" : "");
     return { e: (s.min || 0) < 12 ? "⏳" : le.e, t, v: s.v, n, proj: le.proj, enc: fin ? null : s.enc };
   }
+  function chance(s) {
+    if (s.fin == "perdido") return 0; if (s.fin == "ganado") return 1;
+    return s.E.reduce((a, e) => a * (e.anul || e.e == "✅" ? 1 : e.e == "❌" ? 0 : e.e == "🟢" ? .8 : e.e == "🟡" ? .5 : e.e == "🔴" ? .2 : e.v != null ? .55 : .6), 1);
+  }
   function estadoTicket(t) {
     const E = t.patas.map(estadoPata), tot = E.filter(e => !e.anul).length, g = E.filter(e => e.e == "✅").length, p = E.filter(e => e.e == "❌").length;
     const base = p ? "❌ Perdido" : tot && g == tot ? "✅ Ganado" : g ? "⏳ " + g + "/" + tot + " cumplidas" : "⏳ En juego";
@@ -213,21 +217,25 @@
       const c = s.fin == "cash" ? t.cash : s.fin == "ganado" ? t.monto * (t.cuota || 0) : 0; co += c; res += c - t.monto; });
     const bal = ap ? '<div class="bal"><span><span class="sub">Apostado hoy</span><b>$' + Math.round(ap).toLocaleString("es-AR") + '</b></span><span><span class="sub">Cobrado</span><b>$' + Math.round(co).toLocaleString("es-AR") + '</b></span><span><span class="sub">Resultado' + (n ? "" : " (cerrados)") + '</span><b style="color:' + (res > 0 ? "#30d158" : res < 0 ? "#ff453a" : "inherit") + '">' + (res > 0 ? "+" : res < 0 ? "−" : "") + '$' + Math.abs(Math.round(res)).toLocaleString("es-AR") + '</b></span></div>' : "";
     let h = '<div class="glass card"><div class="estado"><b>🎟️ Mis tickets</b><span class="sub">' + (TK.length ? TK.length + " guardados" : "") + '</span></div>' +
-      '<div class="sub">Subí la captura de tu apuesta (Betano, bet365, Stake…) y la sigo en vivo.</div>' +
+      '<div class="sub">Subí la captura de tu apuesta (Betano, bet365, Stake…) y la sigo en vivo. Arriba van los que tienen más chance de salir.</div>' +
       '<label class="btn" style="display:inline-block">📸 Subir ticket<input type="file" id="tkFile" accept="image/*" multiple hidden></label><button class="btn s" id="tkManual">✍️ Cargar a mano</button><div class="sub" id="tkMsg"></div>' + bal +
       (() => { const L = A().st().LIVE, rt = L && L.rt && Date.now() - L.ts < 90000, hay = L && L.games && L.games.length && Date.now() - L.ts < 6 * 3600000;
         return '<div class="tkbar">' + (hay ? '<span class="sub">' + (rt ? '<b style="color:#30d158">⚡ Tiempo real</b> · ESPN · cada 20 s' : 'Datos en vivo del robot (' + A().hace(L.ts) + ')') + '</span>' : '<span></span>') +
           (vis.length ? '<button class="btn s" id="tkAll">' + (vis.some(t => OPN[t.id]) ? "Contraer todo" : "Expandir todo") + '</button>' : "") + '</div>'; })();
     if (BORR) h += editor();
-    h += vis.slice().reverse().map(t => {
-      const s = estadoTicket(t), pago = t.monto && t.cuota ? "$" + Math.round(t.monto * t.cuota).toLocaleString("es-AR") : "";
+    const ST = {}; vis.forEach(t => { const s = estadoTicket(t); s.ch = chance(s); ST[t.id] = s; });
+    const grupo = t => { const s = ST[t.id]; return t.cash != null ? 2 : s.fin == "ganado" ? 1 : s.fin == "perdido" ? 3 : 0; };
+    const orden = vis.slice().sort((a, b) => grupo(a) - grupo(b) || (ST[b.id].ch - ST[a.id].ch) || (ST[a.id].tot - ST[a.id].g) - (ST[b.id].tot - ST[b.id].g) || (b.id > a.id ? 1 : -1));
+    h += orden.map(t => {
+      const s = ST[t.id], pago = t.monto && t.cuota ? "$" + Math.round(t.monto * t.cuota).toLocaleString("es-AR") : "";
       const col = s.fin == "cash" ? "#30d158" : s.fin == "perdido" ? "#ff453a" : s.fin == "ganado" ? "#30d158" : "var(--mu)";
       const grupos = [], idx = {};
       t.patas.forEach((p, i) => { const g = juegoDe(p.n), k = g ? g.k : "?"; if (idx[k] == null) { idx[k] = grupos.length; grupos.push({ g, patas: [] }); } grupos[idx[k]].patas.push([p, s.E[i]]); });
       const dots = s.E.map(e => '<i class="dt ' + (e.anul ? "an" : e.e == "✅" ? "ok" : e.e == "❌" ? "ko" : e.v != null ? "on" : "") + '"></i>').join("");
       const pend = t.cash == null && !s.fin ? t.patas.map((p, i) => [p, s.E[i]]).filter(([p, e]) => e.v != null && e.e != "✅" && e.e != "❌" && !e.anul).map(([p, e]) => esc(p.n.split(" ").slice(-1)[0].replace(/^(Jr\.?|III|II)$/, p.n.split(" ").slice(-2)[0])) + " " + e.v + "/" + e.n).slice(0, 4).join(" · ") : "";
+      const chTxt = !s.fin && t.cash == null ? '<span class="chp" style="color:' + (s.ch >= .5 ? "#30d158" : s.ch >= .2 ? "#ffd60a" : "#ff453a") + '">≈' + Math.round(s.ch * 100) + '% de salir</span>' : "";
       return '<details class="tkt" data-tid="' + t.id + '"' + (OPN[t.id] ? " open" : "") + '><summary><div class="tkh"><span><span class="chev">›</span><b>' + esc(t.casa || "Ticket") + '</b></span><span class="q">' + (t.cuota ? coma(t.cuota) : "—") + '</span></div>' +
-        '<div class="dts">' + dots + (pago && t.cash == null ? '<span class="sub">cobrás ' + pago + '</span>' : '') + '</div>' + (pend ? '<div class="sub pend">' + pend + '</div>' : '') +
+        '<div class="dts">' + dots + chTxt + (pago && t.cash == null ? '<span class="sub">cobrás ' + pago + '</span>' : '') + '</div>' + (pend ? '<div class="sub pend">' + pend + '</div>' : '') +
         '<div class="tks"><span style="color:' + col + ';font-weight:700">' + s.txt + (s.fin == "cash" ? ' <span class="sub" style="font-weight:500">· si seguía: ' + s.base.replace(/^\S+ /, "") + '</span>' : "") + '</span><span class="sub">' + t.fecha.slice(8) + "/" + t.fecha.slice(5, 7) + '</span></div></summary>' +
         grupos.map(G => '<div class="blk">' + G.patas.map(([p, E]) => pataHtml(p, E)).join("") + cajaJuego(G.g) + '</div>').join("") +
         (t.monto ? '<div class="tkm"><span><span class="sub">Apuesta</span><br><b>$' + t.monto.toLocaleString("es-AR") + '</b></span><span style="text-align:right"><span class="sub">Ganancias potenciales</span><br><b>' + (pago || "—") + '</b></span></div>' : "") +
