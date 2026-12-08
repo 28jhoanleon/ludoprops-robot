@@ -20,7 +20,7 @@ const buscar = n => P.find(x => LP.sameName(x.n, n));
 const valor = (n, pk) => { const x = buscar(n); if (!x) return { v: null, nota: "no encontrado" }; if (x.dnp) return { v: null, nota: "no jugó" }; if (/^1q_/.test(pk)) return { v: null, nota: "1º cuarto (sin dato)" }; return { v: x[pk], min: x.min }; };
 // App
 const id = await gistId(); const data = await leer(id, "data.json"); const state = (await leer(id, "state.json")) || {};
-console.log("DATA fecha", data.fecha, "ts", new Date(data.ts).toISOString(), "lineas", data.r.length);
+console.log("DATA titulo", data.titulo, "juegos", JSON.stringify(data.g), "fecha", data.fecha, "ts", new Date(data.ts).toISOString(), "lineas", data.r.length);
 const R = LP.expandir(data.r), cs = LP.casaSet(R), AN = LP.clasificar(R, "todas");
 const ok = R.map((p, i) => ({ p, a: AN[i] })).filter(x => LP.isCasa(x.p, cs, "todas") && x.a.k == "ok");
 let g = 0, t = 0, gt = 0, tt = 0; const porM = {};
