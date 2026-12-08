@@ -467,9 +467,18 @@
         let x = buscar(nom);
         if (!x && i > 0) x = buscar(normT(lineas[i - 1]).replace(/\d+\s*\+/g, ""));
         if (!x) { if (nom.length > 3) patas.push({ txt: l, s, N, e: null }); break; }
-        const L = N != null ? N - 0.5 : null;
-        const e = L != null ? A.todos.find(y => y.p.id === x.p.id && y.j.id === x.j.id && y.s === s && y.L === L) : null;
-        const cq = l.match(/\b(\d{1,2}[.,]\d{2})\s*$/); if (!patas.some(q => q.e && e && q.e === e)) patas.push({ txt: l, s, N, x, e, cuota: cq ? +cq[1].replace(",", ".") : null });
+        // Cuota de la pata: al final de la línea o de las 2 de arriba (Betano la pone junto al "2+")
+        let cq = null;
+        for (const t of [l, lineas[i - 1], lineas[i - 2]]) { const m = t && t.match(/\b(\d{1,2}[.,]\d{2})\s*\W{0,2}$/); if (m) { cq = +m[1].replace(",", "."); break; } }
+        const evs = A.todos.filter(y => y.p.id === x.p.id && y.j.id === x.j.id && y.s === s);
+        let e = N != null ? evs.find(y => y.L === N - 0.5) : null;
+        // Si el OCR no leyó bien el "3+" (suele pegarse con el ícono), deduzco la línea por la cuota de esa pata
+        if (cq) {
+          const dif = y => Math.min(...[y.betano, y.b365].filter(Boolean).map(c => Math.abs(Math.log(c / cq))), 9);
+          const mej = evs.filter(y => dif(y) < 0.12).sort((a, b) => dif(a) - dif(b))[0];
+          if (mej && !e) { e = mej; N = s === "tarjetas" ? 1 : mej.L + 0.5; }
+        }
+        if (!patas.some(q => q.e && e && q.e === e)) patas.push({ txt: l, s, N, x, e, cuota: cq, porCuota: e && N !== null && !(l + (lineas[i - 1] || "")).includes(N + "+") });
         break;
       }
     });
@@ -479,7 +488,7 @@
     let cuota = null;
     for (let i = 0; i < lineas.length && cuota == null; i++) {
       const n = normT(lineas[i]);
-      if (n.length < 45 && /^\W{0,3}\w?\W{0,2}(simple|doble|triple|cuadruple|multiple|combinada|\d+ selecciones|crear apuesta|creador de apuestas)/.test(n)) { const a = (lineas[i] + " " + (lineas[i + 1] || "")).replace(/\$\s*[\d.,]+/g, "").match(/\b(\d{1,4}[.,]\d{2})\b/); if (a) cuota = +a[1].replace(",", "."); }
+      if (n.length < 45 && /^.{0,10}?\b(simple|doble|triple|cuadruple|multiple|combinada|\d+ selecciones|crear apuesta|creador de apuestas)/.test(n)) { const sin$ = x => String(x || "").replace(/\$\s*[\d.,]+/g, ""), t = sin$(lineas[i]), t2 = sin$(lineas[i + 1]); const a = t.match(/\b(\d{1,4}[.,]\d{2})\b/) || t.match(/\b(\d{3,5})\b(?!\s*selecciones)/) || t2.match(/^\W*(\d{1,4}[.,]\d{2})\W*$/); if (a) cuota = a[1].includes(".") || a[1].includes(",") ? +a[1].replace(",", ".") : +a[1] / 100; }
     }
     const casa = /bet365|suplente\+|reutilizar selecciones|cerrar apuesta|apuesta asegurada|jugador\s*[-–]\s*remates|crear apuesta/.test(T) && !/creador de apuestas/.test(T) ? "bet365" : /betano|creador|ganancias potenciales|volver a apostar|tackles totales|faltas ganadas|remates totales|mantener/.test(T) ? "Betano" : "Otra";
     const conE = patas.filter(q => q.e);

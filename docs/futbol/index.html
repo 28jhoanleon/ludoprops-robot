@@ -204,6 +204,24 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .vp .sub{grid-column:1/-1;font-size:12px}
 .paso{display:inline-flex;gap:6px;margin-left:6px;vertical-align:middle}.paso .btn{min-width:38px;padding:4px 10px}
 .mi{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:4px;flex:none;opacity:.85}.mk{white-space:nowrap}.mi.sup{color:#b8860b;margin-left:4px}
+.vx{padding:0;overflow:hidden}
+.vm{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--borde)}
+.vm-eq{flex:1;display:grid;gap:6px;font-size:14.5px;font-weight:560;min-width:0}.vm-eq span{display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vm-min{font-size:14px;font-variant-numeric:tabular-nums;color:var(--tx)}.vm-min .rayo{color:#ff5a1f;margin-right:3px}
+.vm-gol{display:grid;gap:6px;text-align:right}.vm-gol b{color:#e5484d;font-size:15px;font-variant-numeric:tabular-nums;line-height:1.15}
+.vl{list-style:none;margin:0;padding:10px 14px 4px 34px;position:relative}
+.vl::before{content:"";position:absolute;left:20px;top:22px;bottom:30px;width:2px;background:rgba(255,90,31,.35);border-radius:2px}
+.vl li{position:relative;padding:4px 0 12px}
+.vl li::before{content:"";position:absolute;left:-19px;top:8px;width:10px;height:10px;border-radius:50%;border:2.5px solid #ff5a1f;background:var(--bg,#fff)}
+.vl li.ok::before{border-color:var(--g);background:var(--g)}
+.vl-t{display:flex;align-items:center;gap:6px;font-size:15px}.vl-t .mi.sup{margin:0}
+.tilde{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--g);color:#fff;font-size:12px;font-weight:800}
+.vl-f{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:3px}
+.vl-n{color:var(--mu);font-size:14px;line-height:1.35}
+.vl-c{display:grid;justify-items:end;gap:4px;flex:none}.vl-c span{display:flex;align-items:center;font-size:15px}.vl-c b{font-variant-numeric:tabular-nums}
+.vl-b{display:block;width:56px;height:4px;border-radius:4px;background:rgba(127,127,127,.25);overflow:hidden}.vl-b i{display:block;height:100%;background:var(--tx);border-radius:4px}.vl li.ok .vl-b i{background:var(--g)}
+.vl-x{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:12.5px}
+.vm-pie{display:flex;align-items:center;gap:8px;padding:8px 14px 12px;border-top:1px solid var(--borde)}.vm-pie .btn{padding:6px 12px}
 .reg-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.reg-cab .q{font-size:17px;font-weight:760}
 .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--borde)}
 .acciones .btn{text-decoration:none}
@@ -273,9 +291,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612081603"></script>
-<script src="vivo.js?v=202612081603"></script>
-<script src="logic.js?v=202612081603"></script>
+<script src="../config.js?v=202612081613"></script>
+<script src="vivo.js?v=202612081613"></script>
+<script src="logic.js?v=202612081613"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -300,7 +318,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612081603";
+const VER = "202612081613";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -359,7 +377,7 @@ async function cargarRES(redibujar) {
 }
 /* ---------- En vivo (ESPN) ---------- */
 let VIV = {}, vivoCorriendo = 0;
-const infoP = pt => { const p = D && D.partidos && D.partidos.find(q => q.id === pt.mid); return p ? { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n) } : pt.hora ? { mid: pt.mid, liga: pt.liga, hora: pt.hora, eq: pt.eqn || [] } : null };
+const infoP = pt => { const p = D && D.partidos && D.partidos.find(q => q.id === pt.mid); return p ? { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n), ids: p.eq.map(q => q.id) } : pt.hora ? { mid: pt.mid, liga: pt.liga, hora: pt.hora, eq: pt.eqn || [] } : null };
 const enJuego = i => { if (!i) return false; const t = new Date(i.hora).getTime(), n = Date.now(); return n >= t - 5 * 60000 && n <= t + 150 * 60000 && !(RES[i.mid] && RES[i.mid].e) };
 function midsVivos() { const m = {}; REG.filter(r => r.estado === "pendiente").forEach(r => r.patas.forEach(pt => { const i = infoP(pt); if (enJuego(i)) { m[i.mid] = m[i.mid] || i; if (pt.s === "entradas") m[i.mid].sofa = true } })); return m }
 async function actualizarVivo() {
@@ -376,15 +394,21 @@ function vivoHtml(r) {
   r.patas.forEach(pt => { const i = infoP(pt); if (enJuego(i) && VIV[i.mid]) (grupos[i.mid] = grupos[i.mid] || { i, ps: [] }).ps.push(pt) });
   const abierto = ABIERTO.has("r" + r.id);
   return Object.values(grupos).map(({ i, ps }) => { const x = VIV[i.mid];
-    if (!abierto && !x.sin && x.est !== "pre") { const vs = ps.map(pt => VIVO.pata(x, pt)), ok = vs.filter(v => v.ok).length;
-      return `<div class="vivo"><div class="vivo-cab"><span>🔴 ${esc(i.eq[0])} ${esc(x.gl)}-${esc(x.gv)} ${esc(i.eq[1])}</span><span class="rel">${esc(x.est === "post" ? "Final" : x.reloj)}</span></div><div class="sub" style="margin-top:4px">${vs.map((v, k) => `${v.ok ? "✅" : "⏳"} ${esc(ps[k].jug.split(" ").slice(-1)[0])} ${v.val != null ? v.val + "/" + v.nec : "–/" + v.nec}`).join(" · ")} · <b>${ok}/${ps.length}</b></div></div>` }
-    const cab = x.sin ? `<span>${esc(i.eq.join(" vs "))}</span><span class="sub">sin datos en vivo</span>` : x.est === "pre" ? `<span>${esc(i.eq.join(" vs "))}</span><span class="sub">por empezar</span>` : `<span>${x.est === "in" ? "🔴 " : ""}${esc(i.eq[0])} ${esc(x.gl)}-${esc(x.gv)} ${esc(i.eq[1])}</span><span class="rel">${esc(x.est === "post" ? "Final" : x.reloj)}</span>`;
-    return `<div class="vivo"><div class="vivo-cab">${cab}</div>${x.sin || x.est === "pre" ? "" : ps.map(pt => { const v = VIVO.pata(x, pt);
-      const k = r.patas.indexOf(pt), paso = `<span class="paso"><button class="btn s" data-act="man" data-r="${r.id}" data-i="${k}" data-d="-1" aria-label="Restar">−</button><button class="btn s" data-act="man" data-r="${r.id}" data-i="${k}" data-d="1" aria-label="Sumar">+</button></span>`;
-      if (v.sin) return `<div class="vp"><span class="n">${esc(pt.jug)} · <span class="mk">${ico(pt.s)}${esc(pt.sel)}</span></span><span class="c sub">–/${v.nec}</span><span class="sub">${esc(v.sin)}: cargalo vos mirando Betano ${paso}</span></div>`;
-      if (v.man) return `<div class="vp ${v.ok ? "ok" : ""}"><span class="n">${v.ok ? "✅ " : ""}${esc(pt.jug)} · <span class="mk">${ico(pt.s)}${esc(pt.sel)}</span></span><span class="c">${v.val}/${v.nec}</span><span class="bar"><i style="width:${Math.min(100, Math.round(v.val / v.nec * 100))}%"></i></span><span class="sub">✍️ Cargado a mano ${paso}</span></div>`;
-      return `<div class="vp ${v.ok ? "ok" : ""}" title="${v.src}"><span class="n">${v.ok ? "✅ " : ""}${esc(pt.jug)} · <span class="mk">${ico(pt.s)}${esc(pt.sel)}</span></span><span class="c">${v.val}/${v.nec}</span><span class="bar"><i style="width:${Math.min(100, Math.round(v.val / v.nec * 100))}%"></i></span>${v.sale ? `<span class="sub">🔁 Salió${v.rep ? `: suma lo de ${esc(v.rep)} (Suplente+)` : ""}</span>` : v.noJuega ? '<span class="sub">No está jugando</span>' : ""}</div>` }).join("")}
-     ${x.est === "in" ? `<div class="acc" style="margin-top:8px"><button class="btn s" data-act="calcReg" data-r="${r.id}" data-m="${i.mid}">🧮 Cashout con esto</button><button class="btn s" data-act="vivoYa" aria-label="Actualizar en vivo">↻</button><span class="sub">${x.soloSofa ? "Sofascore" : "ESPN"}${x.sf && x.sf.ok ? " + Sofascore" : ""} · ${Date.now() - x.ts < 90000 ? "recién" : hace(x.ts)}</span></div>` : ""}</div>` }).join("");
+    const enVivo = !x.sin && x.est !== "pre", reloj = x.est === "post" ? "Final" : x.reloj;
+    if (!abierto && enVivo) { const vs = ps.map(pt => VIVO.pata(x, pt)), ok = vs.filter(v => v.ok).length;
+      return `<div class="vivo"><div class="vivo-cab"><span>🔴 ${esc(i.eq[0])} ${esc(x.gl)}-${esc(x.gv)} ${esc(i.eq[1])}</span><span class="rel">${esc(reloj)}</span></div><div class="sub" style="margin-top:4px">${vs.map((v, k) => `${v.ok ? "✅" : "⏳"} ${esc(ps[k].jug.split(" ").slice(-1)[0])} ${v.val != null ? v.val + "/" + v.nec : "–/" + v.nec}`).join(" · ")} · <b>${ok}/${ps.length}</b></div></div>` }
+    // Desplegado: como el ticket de Betano (partido con escudos y marcador; patas en línea de tiempo con su contador)
+    const cab = `<div class="vm"><div class="vm-eq"><span>${escudoId(i.ids && i.ids[0], "m")}${esc(i.eq[0])}</span><span>${escudoId(i.ids && i.ids[1], "m")}${esc(i.eq[1])}</span></div>
+      ${enVivo ? `<div class="vm-min"><span class="rayo" aria-hidden="true">⚡</span>${esc(reloj)}</div><div class="vm-gol"><b>${esc(x.gl)}</b><b>${esc(x.gv)}</b></div>` : `<div class="vm-min sub">${x.sin ? "sin datos en vivo" : "por empezar"}</div>`}</div>`;
+    const patas = !enVivo ? "" : `<ol class="vl">${ps.map(pt => { const v = VIVO.pata(x, pt), k = r.patas.indexOf(pt);
+      const umbral = pt.s === "tarjetas" ? "Tarjeta" : (pt.L + 0.5) + "+", merc = (FB.NOMBRE[pt.s] || pt.sel).replace(/ \(.*\)/, "");
+      const cnt = v.val != null ? `<div class="vl-c"><span>${ico(pt.s)}<b>${v.val}</b></span><i class="vl-b"><i style="width:${Math.min(100, Math.round(v.val / v.nec * 100))}%"></i></i></div>` : `<div class="vl-c"><span>${ico(pt.s)}<b>–</b></span></div>`;
+      const paso = (v.man || v.sin) ? `<span class="paso"><button class="btn s" data-act="man" data-r="${r.id}" data-i="${k}" data-d="-1" aria-label="Restar">−</button><button class="btn s" data-act="man" data-r="${r.id}" data-i="${k}" data-d="1" aria-label="Sumar">+</button></span>` : "";
+      const nota = v.sale ? `🔁 Salió${v.rep ? ": suma lo de " + esc(v.rep) : ""}` : v.noJuega ? "No está jugando" : v.sin ? "Sin dato en vivo: cargalo mirando la casa" : v.man ? "Cargado a mano" : "";
+      return `<li class="${v.ok ? "ok" : ""}"><div class="vl-t"><b>${umbral}</b>${v.ok ? '<span class="tilde" aria-label="Salió">✓</span>' : ""}${ICO_SUP}</div>
+        <div class="vl-f"><div class="vl-n">${esc(pt.jug)} ${esc(merc)}</div>${cnt}</div>${nota || paso ? `<div class="vl-x sub">${nota}${paso}</div>` : ""}</li>` }).join("")}</ol>`;
+    const pie = x.est === "in" ? `<div class="vm-pie"><button class="btn s" data-act="calcReg" data-r="${r.id}" data-m="${i.mid}">🧮 Cashout</button><button class="btn s" data-act="vivoYa" aria-label="Actualizar en vivo">↻</button><span class="sub">${x.soloSofa ? "Sofascore" : "ESPN"} · ${Date.now() - x.ts < 90000 ? "recién" : hace(x.ts)}</span></div>` : "";
+    return `<div class="vivo vx">${cab}${patas}${pie}</div>` }).join("");
 }
 // Marca solas las patas registradas cuando su partido terminó (salvo las que marcaste a mano)
 function liquidar() {
