@@ -1,0 +1,28 @@
+name: Resultados de la jornada
+on:
+  workflow_dispatch:
+    inputs:
+      fecha:
+        description: "AAAAMMDD"
+        required: true
+      tickets:
+        description: "JSON de tickets"
+        required: false
+        default: "[]"
+permissions:
+  contents: read
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: node robot/resultados.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          FECHA: ${{ inputs.fecha }}
+          TICKETS: ${{ inputs.tickets }}
