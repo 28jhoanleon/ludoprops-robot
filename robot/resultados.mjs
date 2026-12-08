@@ -8,8 +8,8 @@ const P = [];
 for (const ev of sb.events || []) {
   const c = ev.competitions[0];
   console.log("PARTIDO", c.competitors.map(x => (TRI[x.team.abbreviation] || x.team.abbreviation) + " " + x.score).join(" - "), c.status.type.name);
-  const su = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${ev.id}`)).json();
-  for (const t of su.boxscore.players) { const s = t.statistics[0], L = s.labels;
+  let su = {}; try { su = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${ev.id}`)).json(); } catch (e) {}
+  for (const t of ((su.boxscore || {}).players || [])) { const s = t.statistics[0], L = s.labels;
     for (const a of s.athletes) { if (a.didNotPlay || !a.stats || !a.stats.length) { P.push({ n: a.athlete.displayName, eq: TRI[t.team.abbreviation] || t.team.abbreviation, dnp: 1 }); continue; }
       const g = k => a.stats[L.indexOf(k)], ma = k => (g(k) || "0-0").split("-").map(Number);
       const [fgm, fga] = ma("FG"), [f3m, f3a] = ma("3PT"), [ftm, fta] = ma("FT");
