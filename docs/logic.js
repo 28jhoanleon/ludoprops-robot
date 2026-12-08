@@ -6,6 +6,7 @@ const TEAM={ATL:"Atlanta Hawks",BOS:"Boston Celtics",BKN:"Brooklyn Nets",CHA:"Ch
 const corto=t=>{const n=TEAM[t];if(!n)return t||"?";return n.replace(/^(Portland )?Trail Blazers$/,"Blazers").split(" ").pop()};
 const MK={pts:["Puntos","Puntos"],reb:["Rebotes","Rebotes"],ast:["Asistencias","Asistencias"],fg3m:["Triples convertidos","Triples"],fg3a:["Triples intentados","Triples"],pa:["Pts + Ast","Combinados"],pra:["Pts + Reb + Ast","Combinados"],pr:["Pts + Reb","Combinados"],ra:["Reb + Ast","Combinados"],"1q_pts":["1º cuarto: puntos","1º cuarto"],"1q_reb":["1º cuarto: rebotes","1º cuarto"],"1q_ast":["1º cuarto: asistencias","1º cuarto"],fgm:["Tiros de campo convertidos","Tiros"],fga:["Tiros de campo intentados","Tiros"],fg2m:["Dobles convertidos","Tiros"],fg2a:["Dobles intentados","Tiros"],ftm:["Tiros libres convertidos","Tiros"],fta:["Tiros libres intentados","Tiros"],stl:["Robos","Defensa y otros"],blk:["Bloqueos","Defensa y otros"],tov:["Pérdidas","Defensa y otros"],pf:["Faltas","Defensa y otros"],oreb:["Rebotes ofensivos","Rebotes"],dreb:["Rebotes defensivos","Rebotes"],ast_prob:["Asist. potenciales","Asistencias"],reb_prob:["Rebotes potenciales","Rebotes"]};
 const RARE={oreb:1,dreb:1,ast_prob:1,reb_prob:1};
+const VOL={pf:1,tov:1,stl:1,blk:1,fg3a:1,fga:1,fgm:1,fg2a:1,fg2m:1,fta:1,ftm:1,"1q_pts":1,"1q_reb":1,"1q_ast":1};const CORE={pts:1,reb:1,ast:1,pra:1,pa:1,pr:1,ra:1,fg3m:1};
 const GRP=["","Puntos","Rebotes","Asistencias","Triples","Combinados","1º cuarto","Tiros","Defensa y otros"];
 const CR={A:10,B:7,C:3,D:1,E:0,F:0};
 const num=t=>{const m=String(t==null?"":t).replace(/\u2212/g,"-").replace(",",".").match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):0};
@@ -57,8 +58,10 @@ if(cons<72)no.push("consistencia "+cons+" (pide 72)");
 if(p.u<65)no.push("últimos "+p.u+"% (pide 65%)");
 if(p.t<60||p.tn<10)no.push("temporada "+p.t+"% en "+p.tn+" (pide 60% en 10+)");
 if(p.mod&&p.mod<50)no.push("modelo "+p.mod+"% (pide 50%)");
+if(!p.mod)no.push("LudoProps no da modelo para esta línea");
+if(VOL[pk]&&(p.u<80||p.t<75))no.push("mercado volátil (números chicos): pide 80% últimos y 75% temporada");
 if(cr<3)no.push("cruce "+p.cr);
-if(!st||mi<24)no.push("minutos o rol inciertos");
+if(!st||mi<28)no.push(mi<99&&mi<28?"juega "+mi+" min (pide 28+)":"minutos o rol inciertos");
 if(p.les)no.push("lesión");
 if(p.l<1&&!q&&(p.u<80||p.t<70))no.push("línea 0,5 sin cuota: pide 80% últimos y 70% temporada");
 if(casa=="bet365"){const b=b365(p);if(!b.exact)no.push("bet365 no ofrece "+b.N+"+ (mirá la alternativa)")}
@@ -69,7 +72,7 @@ if(ev!=null&&ev>=0.05)pro.push("cuota con valor (+"+Math.round(ev*100)+"%)");
 if(!pro.length)pro.push("sin señales fuertes");
 const k=!no.length&&al.length<=1?"ok":cons>=55&&al.length<=2?"dud":up>=45?"up":"no";
 /* 💎 Top: además pasa el criterio súper estricto */
-const top=k=="ok"&&p.u>=70&&(!p.mod||p.mod>=55);
+const top=k=="ok"&&!!CORE[pk]&&p.u>=70&&p.mod>=55;
 return{cons,up,al,pro,no,k,pr,ev,top}}
 /* Clasifica todo el día: una sola ✅ por jugador (la mejor); las demás bajan a 🟡 */
 function clasificar(rows,casa){const A=rows.map(p=>an(p,casa)),best={};
@@ -97,5 +100,5 @@ function liveEstado(p,s){if(!s||s.v==null)return{e:"⚪",t:"sin datos"};const fi
 const w=Math.min(1,(s.min||0)/24),rest=Math.max(0,exp-(s.min||0)),proj=s.min>0?s.v+rest*(w*s.v/s.min+(1-w)*p.l/exp):null;
 if(s.v>p.l)return{e:"✅",t:"cumplida ("+s.v+")",proj};if(fin)return{e:"❌",t:"no llegó ("+s.v+")",proj};
 const mg=Math.max(.5,p.l*.1),e=proj==null?"🟡":proj>=p.l+mg?"🟢":proj>p.l-mg?"🟡":"🔴";return{e,t:s.v+" de "+p.l+"+ · "+(s.min?Math.round(s.min)+" min":"sin minutos")+(s.pf>=4?" · ⚠ "+s.pf+" faltas":"")+(proj!=null?" · proyecta "+proj.toFixed(1):""),proj}}
-G.LP={TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);
