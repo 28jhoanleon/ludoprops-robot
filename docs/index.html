@@ -177,9 +177,9 @@ body[data-tab=tk] #fl,body[data-tab=tk] #lst,body[data-tab=tk] #imd,body[data-ta
 <p class="sub">💎 Top: jugable que además acierta 70%+ en los últimos y tiene modelo 55%+. ✅ Jugable: 65%+ en los últimos, 60%+ en la temporada (10+ partidos), consistencia 72+, modelo 50%+, cruce A a C, titular con 24+ min, sin lesión y, si hay cuota, que pague lo que vale. Una por jugador. 🟡 Dudosa: Consist. 55+ y hasta 2 alertas. 🔥 Riesgosa: Techo 45+. ❌ Evitar: el resto. En vivo: ✅ cumplida · 🟢 va bien · 🟡 justa · 🔴 complicada. Es un filtro, no una garantía.</p></details>
 <div class="glass sum" id="sum"></div>
 </div>
-<script src="config.js?v=20261207j"></script>
-<script src="logic.js?v=20261207j"></script>
-<script src="tickets.js?v=20261207j"></script>
+<script src="config.js?v=20261207k"></script>
+<script src="logic.js?v=20261207k"></script>
+<script src="tickets.js?v=20261207k"></script>
 <script>
 {
 const {TM,COL,GRP,CASA_N,b365,expandir,pkOf,mName,mGrp,casaSet,isCasa,clasificar,startOf,liveFind,liveEstado}=window.LP;
@@ -216,7 +216,7 @@ const raw=n=>"https://gist.githubusercontent.com/"+(CFG.user||"28jhoanleon")+"/"
 const traer=async n=>{try{const r=await fetch(raw(n),{cache:"no-store"});if(r.ok)return await r.json();if(r.status==404)return null}catch(e){}
 const r=await fetch((CFG.api||"https://api.github.com")+"/gists/"+CFG.gist,{cache:"no-store"});if(!r.ok)throw new Error(r.status==403?"límite de GitHub, probá en unos minutos":"error "+r.status);return gistFile((await r.json()).files,n)};
 try{const d=await traer("data.json");let l=null;try{l=await traer("live.json")}catch(e){}
-if(d){REM=d;lsw("remoto",d)}if(l){LIVE=l;lsw("vivo",l)}render()}catch(e){render();$("est").textContent="No pude traer los datos ("+e.message+"). Muestro lo último guardado."}
+if(d){REM=d;lsw("remoto",d)}if(l){LIVE=l;lsw("vivo",l)}aplicarRT();render()}catch(e){render();$("est").textContent="No pude traer los datos ("+e.message+"). Muestro lo último guardado."}
 $("refr").textContent="↻ Actualizar"}
 const liveActivo=()=>!!(LIVE&&LIVE.games&&LIVE.games.length&&Date.now()-LIVE.ts<6*3600000);
 function proximo(){const n=new Date();let best=null;GS.forEach(g=>{const st=startOf(g.k.split("|")[0],TT[g.k]);if(st&&st>n&&(!best||st<best))best=st});if(!best)return"—";const m=Math.round((best-n)/60000);return m>=60?Math.floor(m/60)+"h "+(m%60)+"m":m+"m"}
@@ -286,6 +286,26 @@ if(le.proj!=null&&le.e!="✅"&&le.e!="❌")txt+=" · proyecta "+le.proj.toFixed(
 if(s.pf>=4)txt+=" · ⚠ "+s.pf+" faltas";
 return'<div class="leg"><div class="lt"><span class="lgn">'+logo(p.eq,"s")+'<span class="in"><b>'+esc(p.n)+(fin||le.e=="✅"?'':s.enc==1?' <span class="enc si">● en cancha</span>':s.enc===0?' <span class="enc no">● banco</span>':'')+'</b><span class="sub">'+n+'+ '+esc(mName(p).toLowerCase())+'</span></span></span><span class="st" style="color:'+col+'">'+st+'</span></div>'+
 (window.TK&&TK.slider?TK.slider(n,v,le.e,String(n-.5).replace(".",",")):'')+'<div class="sub">'+txt+'</div></div>'}
+/* ---- Tiempo real: box score oficial de la NBA leído desde el celular ---- */
+let RTG={},RTfail=0,RTok=0;
+const durMin=x=>{const m=String(x||"").match(/PT(\d+)M([\d.]+)S/);return m?m[1]+":"+("0"+Math.floor(+m[2])).slice(-2):""};
+function nbaAGame(id,G){const g=G.game;if(!g)return null;const tm=[g.awayTeam,g.homeTeam];
+const per=g.period||0,clk=durMin(g.gameClock),st=g.gameStatus;
+const est=st==3?"Final":st==2?(/half/i.test(g.gameStatusText||"")?"Entretiempo":"En vivo"):"Previa";
+const det=st==3?"Final":/half/i.test(g.gameStatusText||"")?"Entretiempo":per?(per>4?"Prórroga "+(per-4):per+"º cuarto")+(clk?" · "+clk:""):"";
+const h=["Jugador","MIN","PTS","REB","AST","ROB","TAP","PÉR","TC","3P","TL","FAL"];
+const tablas=tm.map(t=>{const P=(t.players||[]).filter(p=>p.played=="1"||p.status=="ACTIVE");return{h,rows:P.map(p=>{const x=p.statistics||{};return[p.name,durMin(x.minutes)||"0:00",x.points,x.reboundsTotal,x.assists,x.steals,x.blocks,x.turnovers,x.fieldGoalsMade+"-"+x.fieldGoalsAttempted,x.threePointersMade+"-"+x.threePointersAttempted,x.freeThrowsMade+"-"+x.freeThrowsAttempted,x.foulsPersonal].map(v=>String(v==null?"":v))}),enc:P.map(p=>p.oncourt=="1"?1:0)}});
+const a=tm[0].teamTricode,b=tm[1].teamTricode;
+return{id,a,b,rt:1,m:{a,pa:String(tm[0].score),b,pb:String(tm[1].score),est,det},cabeza:a+" "+tm[0].score+" "+est+" "+det+" "+b+" "+tm[1].score,tablas}}
+function aplicarRT(){const ids=Object.keys(RTG).filter(k=>Date.now()-RTG[k].ts<90000);if(!ids.length)return;
+if(!LIVE||!LIVE.games)LIVE={ts:Date.now(),games:[]};LIVE=Object.assign({},LIVE,{games:LIVE.games.slice()});
+ids.forEach(id=>{const g=RTG[id].g,i=LIVE.games.findIndex(x=>x.id==id||(x.a==g.a&&x.b==g.b));if(i>=0)LIVE.games[i]=g;else LIVE.games.push(g)});
+LIVE.ts=Math.max(...ids.map(id=>RTG[id].ts));LIVE.rt=1}
+async function tiempoReal(){if(document.hidden||Date.now()<RTfail||!REM||!REM.g)return;const now=Date.now();
+const ids=(REM.g||[]).filter(g=>{const t=window.LP.startOf(REM.fecha,g[2]);return g[3]&&t&&now>=+t-5*60000&&now<=+t+3.5*3600000}).map(g=>g[3]);if(!ids.length)return;
+let ok=0;await Promise.all(ids.map(async id=>{try{const r=await fetch("https://cdn.nba.com/static/json/liveData/boxscore/boxscore_"+id+".json",{cache:"no-store"});if(!r.ok)return;const g=nbaAGame(id,await r.json());if(g){RTG[id]={g,ts:Date.now()};ok++}}catch(e){}}));
+if(!ok){RTfail=Date.now()+10*60000;RTok=0;return}RTok=1;aplicarRT();try{liveCard();gamesHtml();if(window.TK)window.TK.render();tabsUpd();estado()}catch(e){}}
+setInterval(tiempoReal,20000);setTimeout(tiempoReal,2500);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(tiempoReal,500)});
 let LSEL=ls("lsel","");
 function liveCard(){const e=$("live");if(!liveActivo()){e.innerHTML='<div class="glass card"><b>⏱ Sin partidos en vivo</b><div class="sub">Cuando empiece uno, acá vas a ver el marcador, tus tickets y las ideas para apostar en vivo.</div></div>';return}
 const G=LIVE.games,fin=g=>/final/i.test((marcador(g).est||"")+" "+(g.cabeza||""));
@@ -297,7 +317,7 @@ const sb='<div class="sb">'+'<span class="tm">'+logo(m.a||g.a,"s")+esc(m.a||g.a)
 const tk=window.TK?TK.ticketsEnJuego(g):"";
 const mias=S.map(p=>({p,s:liveFind(p,{games:[g]})})).filter(x=>x.s);
 const sec=(ic,t,n,body,info)=>'<div class="sec"><span>'+ic+' '+t+(n?' <span class="cnt">'+n+'</span>':'')+'</span>'+(info?'<details class="inf"><summary>ℹ️</summary><div class="sub">'+info+'</div></details>':'')+'</div>'+body;
-let h=chips+'<div class="glass card lvc">'+sb+'<div class="sub upd">Datos de '+hace(LIVE.ts)+' · se actualiza cada ~10 min</div>';
+let h=chips+'<div class="glass card lvc">'+sb+'<div class="sub upd">'+(g.rt&&Date.now()-LIVE.ts<90000?'<b style="color:#30d158">⚡ Tiempo real</b> · NBA oficial · se actualiza cada 20 s':'Datos del robot de '+hace(LIVE.ts)+' · cada ~10 min')+'</div>';
 if(!(g.tablas&&g.tablas.length))h+='<div class="sub vacio">No pude leer el box score de este partido todavía.</div>';
 else{
  if(tk)h+=sec("🎟️","Tus tickets",(tk.match(/class="tkj"/g)||[]).length,tk);
