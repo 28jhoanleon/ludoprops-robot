@@ -8,8 +8,7 @@ jobs:
           node -e '
           const B="https://ludoprops.com/futbol/api/";
           (async()=>{
-            const ps=await (await fetch(B+"partidos?fecha=2026-12-08")).json();
-            const L=Array.isArray(ps)?ps:(ps.partidos||ps.data||[]);
+            const dia=await (await fetch(B+"dia")).json(); console.log("LIGA0", JSON.stringify({...dia.ligas[0],partidos:undefined}).slice(0,500)); const L=dia.ligas.flatMap(l=>l.partidos);
             console.log("PARTIDOS keys", JSON.stringify(L[0]).slice(0,900));
             const p=L.find(x=>/Villarreal|Bayern/.test(JSON.stringify(x)))||L[0];
             const d=await (await fetch(B+"partido?id="+p.id+"&stat=remates&linea=0.5&ultimos=5&supersub=1")).json();
