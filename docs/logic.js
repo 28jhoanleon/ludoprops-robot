@@ -94,7 +94,7 @@ return pk in S?{v:S[pk],min:S.min,pf:S.pf}:null}
 function liveFind(p,live){if(!live||!live.games)return null;for(const gm of live.games){for(const tb of gm.tablas||[]){const ci=colIdx(tb.h||[]);if(ci.pts==null&&ci.reb==null&&ci.ast==null)continue;
 for(const r of tb.rows||[]){if(sameName(r[0],p.n)){const s=liveStat(r,ci,pkOf(p));if(s)return Object.assign(s,{gm})}}}}return null}
 function liveEstado(p,s){if(!s||s.v==null)return{e:"⚪",t:"sin datos"};const fin=/final/i.test(s.gm.cabeza||"");const exp=num(p.mn)||32;
-const proj=s.min>0?s.v/s.min*Math.max(exp,s.min):null;
+const w=Math.min(1,(s.min||0)/24),rest=Math.max(0,exp-(s.min||0)),proj=s.min>0?s.v+rest*(w*s.v/s.min+(1-w)*p.l/exp):null;
 if(s.v>p.l)return{e:"✅",t:"cumplida ("+s.v+")",proj};if(fin)return{e:"❌",t:"no llegó ("+s.v+")",proj};
 const mg=Math.max(.5,p.l*.1),e=proj==null?"🟡":proj>=p.l+mg?"🟢":proj>p.l-mg?"🟡":"🔴";return{e,t:s.v+" de "+p.l+"+ · "+(s.min?Math.round(s.min)+" min":"sin minutos")+(s.pf>=4?" · ⚠ "+s.pf+" faltas":"")+(proj!=null?" · proyecta "+proj.toFixed(1):""),proj}}
 G.LP={TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};

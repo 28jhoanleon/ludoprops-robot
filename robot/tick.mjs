@@ -59,15 +59,19 @@ if (vivos.length) {
   const { browser, page } = await navegador();
   const out = [];
   try {
-    await page.goto(URL_LP, { waitUntil: "domcontentloaded", timeout: 90000 });
-    await page.waitForTimeout(3000);
     for (const g of vivos) {
-      await page.evaluate(h => { location.hash = h; }, "#box=" + g.id);
-      await page.waitForFunction(() => { const b = document.getElementById("box-cuerpo"); return b && b.textContent.trim().length > 50; }, null, { timeout: 15000 }).catch(() => {});
-      await page.waitForTimeout(1000);
-      const box = await page.evaluate(leerBox);
+      let box = null;
+      for (let intento = 0; intento < 2; intento++) {
+        await page.goto(URL_LP + "#box=" + g.id, { waitUntil: "domcontentloaded", timeout: 90000 });
+        await page.waitForTimeout(3000);
+        await page.evaluate(h => { if (location.hash !== h) location.hash = h; window.dispatchEvent(new HashChangeEvent("hashchange")); }, "#box=" + g.id);
+        await page.waitForSelector("#box-cuerpo table.tabla-box tbody tr", { timeout: 30000 }).catch(() => {});
+        await page.waitForTimeout(1500);
+        box = await page.evaluate(leerBox);
+        if (box.tablas.length) break;
+        console.log("Reintento box", g.id);
+      }
       out.push({ id: g.id, a: g.a, b: g.b, ...box });
-      await page.waitForTimeout(1000);
     }
   } finally { await browser.close(); }
   const live = { ts: Date.now(), games: out };
