@@ -58,7 +58,7 @@ async function reservarBetano(data, get) {
   const porId = Object.fromEntries(data.partidos.map(p => [p.id, p]));
   const objetivos = [...A.tickets.map(t => t.patas), ...A.picks.slice(0, MAX_RESERVAS).map(e => [e])];
   const bk = {};
-  let ok = 0, sinBetano = 0, errores = 0;
+  let ok = 0, sinBetano = 0, errores = 0; const motivos = [];
   for (const patas of objetivos) {
     const p = porId[patas[0].p.id];
     const ev = p && p.casas && p.casas.betano && p.casas.betano.ev;
@@ -66,14 +66,23 @@ async function reservarBetano(data, get) {
     if (!ev || sels.some(x => !x)) { sinBetano++; continue; }
     const clave = FB.claveBk(patas);
     if (bk[clave]) continue;
-    try {
-      const r = await get(`apuesta?patas=${encodeURIComponent(sels.map(x => ev + ":" + x).join(","))}&region=${REGION}`);
-      if (r && r.url && !(r.errores || []).length) { bk[clave] = { u: r.url, c: r.total ? Math.round(r.total * 100) / 100 : null, ts: Date.now() }; ok++; }
-      else errores++;
-    } catch (e) { errores++; }
-    await dormir(250);
+    const ruta = `apuesta?patas=${encodeURIComponent(sels.map(x => ev + ":" + x).join(","))}&region=${REGION}`;
+    for (let intento = 0; intento < 3; intento++) {
+      try {
+        const r = await get(ruta);
+        if (r && r.url && !(r.errores || []).length) { bk[clave] = { u: r.url, c: r.total ? Math.round(r.total * 100) / 100 : null, ts: Date.now() }; ok++; }
+        else { errores++; motivos.push(JSON.stringify((r && (r.errores || r.error)) || r).slice(0, 140)); }
+        break;
+      } catch (e) {
+        // Betano/LudoProps frena si vamos rápido: espero y reintento
+        if (intento < 2) { await dormir(4000 * (intento + 1)); continue; }
+        errores++; motivos.push(e.message);
+      }
+    }
+    await dormir(900);
   }
   console.log(`Betano ${REGION}: ${ok} tickets armados, ${sinBetano} sin todas las líneas en Betano, ${errores} con error.`);
+  if (motivos.length) console.log("Motivos de error (primeros):", [...new Set(motivos)].slice(0, 4).join(" | "));
   return bk;
 }
 
