@@ -1,307 +1,302 @@
-/* Lógica de análisis de props de fútbol (sin dependencias). Deja todo en globalThis.FB.
-   Entrada: el futbol.json del robot (series de LudoProps con Suplente+ y cuotas bet365/Betano).
-   Cruce = lo que concede el rival en esa estadística contra la media de los equipos del día.
-   Ventaja = probabilidad del modelo menos la probabilidad implícita de la cuota. */
+/* Lógica de props de fútbol (v2, sin dependencias). Deja todo en globalThis.FB.
+   Criterios (ver CRITERIOS.md):
+   - Cada pata se evalúa contra su cuota de bet365: break-even = 1/cuota, edge = acierto de los últimos 40 (con Suplente+) − break-even.
+   - ✅ Valor: edge > +3 pts · ➖ Justa: ±3 · ⚠ Floja: entre −3 y −5 · ❌ Mala: menos de −5.
+   - Siempre se muestran últimos 10, 20, 40 y total, con y sin Suplente+.
+   - Modo ticket: 3 patas de remates o atajadas del mismo partido, todas con edge, cuota combinada 8 a 30. */
 (function () {
   const NOMBRE = { remates: "Remates", al_arco: "Remates al arco", recibidas: "Faltas recibidas", faltas: "Faltas cometidas", entradas: "Barridas (entradas)", atajadas: "Atajadas", tarjetas: "Tarjeta" };
   const CORTO = { remates: "remates", al_arco: "al arco", recibidas: "faltas recibidas", faltas: "faltas cometidas", entradas: "barridas", atajadas: "atajadas", tarjetas: "tarjeta" };
-  const LINEAS = { remates: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5], al_arco: [0.5, 1.5, 2.5], recibidas: [0.5, 1.5, 2.5, 3.5], faltas: [0.5, 1.5, 2.5], entradas: [0.5, 1.5, 2.5, 3.5, 4.5], atajadas: [1.5, 2.5, 3.5, 4.5, 5.5, 6.5], tarjetas: [0.5] };
+  const LINEAS = { remates: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5], al_arco: [0.5, 1.5, 2.5], recibidas: [0.5, 1.5, 2.5, 3.5], faltas: [0.5, 1.5, 2.5], entradas: [0.5, 1.5, 2.5, 3.5, 4.5], atajadas: [1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5], tarjetas: [0.5] };
   const STATS_JUG = ["remates", "al_arco", "recibidas", "faltas", "entradas", "tarjetas"];
+  const STATS_TICKET = ["remates", "atajadas"];
   const EQ_STATS = ["remates", "al_arco", "corners", "faltas", "tarjetas"];
   const POS = { POR: "Arquero", DEF: "Defensor", MED: "Mediocampista", DEL: "Delantero" };
+  const CLASE = { valor: "✅ Valor", justa: "➖ Justa", floja: "⚠ Floja", mala: "❌ Mala", sin: "Sin cuota" };
+  const VENTANAS = [10, 20, 40, 0]; // 0 = total disponible
 
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100;
-  const pct = x => Math.round(x * 100) + "%";
+  const pct = x => x == null ? "–" : Math.round(x * 100) + "%";
+  const pts = x => { if (x == null) return "–"; const v = Math.round(x * 1000) / 10; return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1) + " pts"; };
   const sel = (s, L) => s === "tarjetas" ? "Recibe tarjeta" : (L + 0.5) + "+ " + CORTO[s];
-  function poisMas(l, L) { // P(X > L) con X ~ Poisson(l)
-    const k = Math.floor(L); let p = Math.exp(-l), acc = p;
+  const dec = str => str ? Array.from(str, c => c === "." ? null : parseInt(c, 36)) : null;
+  const decMin = str => { const o = []; for (let i = 0; i + 1 < (str || "").length; i += 2) { const t = str.slice(i, i + 2); o.push(t === ".." ? null : parseInt(t, 36)); } return o; };
+  function poisMas(l, L) { // P(X > L), X ~ Poisson(l)
+    const k = Math.floor(L); if (k < 0) return 1;
+    if (l <= 0) return 0;
+    let p = Math.exp(-l), acc = p;
     for (let i = 1; i <= k; i++) { p *= l / i; acc += p; }
     return clamp(1 - acc, 0, 1);
   }
+  const clase = edge => edge == null ? "sin" : edge > 0.03 ? "valor" : edge >= -0.03 ? "justa" : edge >= -0.05 ? "floja" : "mala";
 
-  /* ---- Contexto del día: medias de los equipos para medir el cruce ---- */
-  function contexto(D) {
-    const eqs = (D.partidos || []).flatMap(p => p.eq || []);
-    const media = {};
-    for (const s of ["remates", "al_arco", "corners", "faltas", "tarjetas", "recibidas", "entradas", "atajadas"]) {
-      const a = eqs.map(e => e.res && e.res[s] && e.res[s][1]).filter(x => x != null);
-      const b = eqs.map(e => e.res && e.res[s] && e.res[s][0]).filter(x => x != null);
-      media[s] = { conc: a.length ? a.reduce((x, y) => x + y, 0) / a.length : null, prop: b.length ? b.reduce((x, y) => x + y, 0) / b.length : null };
+  /* ---------- Jugador decodificado (con caché) ---------- */
+  function prep(D) {
+    for (const p of D.partidos || []) {
+      p.eq.forEach(e => { e._loc = e.loc || ""; });
+      for (const j of p.j || []) {
+        if (j._ok) continue;
+        j._s = {}; j._v = {};
+        for (const k of Object.keys(j.s || {})) j._s[k] = dec(j.s[k]);
+        for (const k of Object.keys(j.v || {})) j._v[k] = dec(j.v[k]);
+        j._min = decMin(j.min); j._ti = Array.from(j.ti || "", c => c === "." ? null : c === "1");
+        j._ok = 1;
+      }
     }
-    return { media };
   }
-  // Promedio del equipo mezclando últimos 10 (60%) con los de la misma condición de hoy (40%)
+  function ventana(serie, idx, L, n) {
+    const usa = n ? idx.slice(0, n) : idx;
+    const h = usa.filter(i => serie[i] > L).length;
+    return { h, n: usa.length, pct: usa.length ? h / usa.length : null };
+  }
+
+  /* ---------- Contexto: medias por liga para el cruce ---------- */
+  function contexto(D) {
+    const porLiga = {}, todas = [];
+    for (const p of D.partidos || []) for (const e of p.eq || []) { (porLiga[p.ligaId] = porLiga[p.ligaId] || []).push(e); todas.push(e); }
+    const media = (eqs, s, lado) => { const xs = eqs.map(e => e.res && e.res[s] && e.res[s][lado]).filter(x => x != null); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; };
+    const cache = {};
+    return {
+      media(ligaId, s, lado) {
+        const k = ligaId + "|" + s + "|" + lado;
+        if (!(k in cache)) { const eqs = (porLiga[ligaId] || []).length >= 6 ? porLiga[ligaId] : todas; cache[k] = media(eqs, s, lado); }
+        return cache[k];
+      }
+    };
+  }
+  // Volumen del equipo: últimos 10 (60%) mezclado con la misma sede de hoy (40%)
   function vol(e, s, lado) {
     const g = e && e.res && e.res[s] ? e.res[s][lado] : null;
     const h = e && e.sede && e.sede[s] && e.nSede >= 3 ? e.sede[s][lado] : null;
     if (g == null) return h; if (h == null) return g;
     return 0.6 * g + 0.4 * h;
   }
+  const lado = f => f >= 1.1 ? "favorece el over" : f <= 0.9 ? "favorece el under" : "neutro";
   function cruce(p, j, s, C) {
     const T = p.eq[j.eq], R = p.eq[1 - j.eq];
-    if (!T || !R) return { f: 1, txt: "sin datos del rival" };
+    if (!T || !R) return { f: 1, lado: "neutro", txt: "sin datos del rival" };
+    const donde = R.local ? "de local" : "de visitante";
     if (s === "tarjetas") {
       const a = p.arb;
-      if (a && a.am && a.aml) { const f = clamp(a.am / a.aml, 0.6, 1.6); return { f, txt: `árbitro ${a.n}: ${r1(a.am)} amarillas por partido (liga ${r1(a.aml)})` }; }
-      return { f: 1, txt: "sin datos del árbitro" };
+      if (a && a.am && a.aml) { const f = a.am / a.aml; return { f, lado: lado(f), txt: `árbitro ${a.n}: ${r1(a.am)} amarillas por partido contra ${r1(a.aml)} de la liga` }; }
+      return { f: 1, lado: "neutro", txt: "sin datos del árbitro" };
     }
-    if (s === "atajadas") {
-      const rv = vol(R, "al_arco", 0), tc = vol(T, "al_arco", 1), m = C.media.al_arco.prop;
-      if (rv == null || tc == null || !m) return { f: 1, txt: "sin volumen de remates al arco" };
-      const f = clamp(((rv + tc) / 2) / m, 0.6, 1.6);
-      return { f, txt: `${R.n} patea ${r1(rv)} al arco por partido y ${T.n} concede ${r1(tc)} (media del día ${r1(m)})` };
-    }
-    const c = vol(R, s, 1), m = C.media[s] && C.media[s].conc;
-    if (c == null || !m) return { f: 1, txt: "sin datos del rival" };
-    const f = clamp(c / m, 0.6, 1.6);
-    const txt = {
-      remates: `${R.n} concede ${r1(c)} remates por partido`,
-      al_arco: `${R.n} concede ${r1(c)} remates al arco por partido`,
-      recibidas: `${R.n} les comete ${r1(c)} faltas por partido a sus rivales`,
-      faltas: `a los rivales de ${R.n} les cobran ${r1(c)} faltas por partido`,
-      entradas: `los rivales de ${R.n} hacen ${r1(c)} barridas por partido`
-    }[s] || `${R.n}: ${r1(c)} por partido`;
-    return { f, txt: `${txt} (media del día ${r1(m)})` };
+    // Qué se mira del rival según el mercado, en la sede de hoy, contra la media de su liga
+    const mapa = { remates: ["remates", 1, "concede", "remates"], al_arco: ["al_arco", 1, "concede", "remates al arco"], recibidas: ["faltas", 0, "comete", "faltas"], faltas: ["recibidas", 0, "recibe", "faltas"], entradas: ["entradas", 1, "", ""], atajadas: ["al_arco", 0, "patea", "remates al arco"] };
+    const [k, ld, verbo, que] = mapa[s];
+    const enSede = R.sede && R.sede[k] && R.nSede >= 3 && R.sede[k][ld] != null ? R.sede[k][ld] : null;
+    const val = enSede != null ? enSede : R.res && R.res[k] ? R.res[k][ld] : null;
+    const m = C.media(p.ligaId, k, ld);
+    if (val == null || !m) return { f: 1, lado: "neutro", txt: "sin datos del rival" };
+    const f = val / m;
+    const txt = s === "entradas"
+      ? `los rivales de ${R.n}${enSede != null ? " (" + donde + ")" : ""} hacen ${r1(val)} barridas por partido (media de la liga ${r1(m)})`
+      : `${R.n}${enSede != null ? " " + donde : ""} ${verbo} ${r1(val)} ${que} por partido (media de la liga ${r1(m)})`;
+    return { f, lado: lado(f), txt };
   }
 
-  /* ---- Evaluación de una línea de un jugador ---- */
-  function evaluar(p, j, s, L, C, mis) {
-    const serie = j.s[s] || [];
-    const idx = serie.map((x, i) => x == null ? -1 : i).filter(i => i >= 0);
-    const xs = idx.map(i => serie[i]);
-    const N = xs.length;
-    if (!N) return null;
-    const hits = xs.filter(x => x > L).length;
-    const x5 = xs.slice(0, 5), h5 = x5.filter(x => x > L).length;
-    const avg = xs.reduce((a, b) => a + b, 0) / N;
-    const mins = idx.map(i => (j.min && j.min[i]) || 0).reduce((a, b) => a + b, 0);
-    const p90 = mins ? xs.reduce((a, b) => a + b, 0) / mins * 90 : null;
-    const cr = cruce(p, j, s, C);
-    const lam = avg * (1 + 0.6 * (cr.f - 1));
-    const pPois = s === "tarjetas" ? 1 - Math.exp(-lam) : poisMas(lam, L);
-    let prob;
-    if (s === "tarjetas") {
-      // Tarjetas: pocas muestras y mucho azar; se acerca a la tasa normal de amonestación (~20%)
-      const pEmpT = (hits + 6 * 0.2) / (N + 6);
-      prob = 0.6 * pEmpT + 0.4 * Math.min(pPois, 0.45);
-    } else {
-      const pEmp = (hits + 2 * pPois) / (N + 2);
-      const p5 = x5.length >= 4 ? (h5 + pPois) / (x5.length + 1) : pEmp;
-      prob = 0.55 * pEmp + 0.15 * p5 + 0.30 * pPois;
-    }
-    if (!j.tit) prob *= 0.55;
-    if (j.baja) prob *= 0.3;
-    const modelo = clamp(prob, 0.02, 0.97);
-    // Sin Suplente+ (solo lo que hace él)
-    let pctSinSup = null;
-    if (j.v && j.v[s]) { const v = j.v[s].filter(x => x != null); if (v.length) pctSinSup = v.filter(x => x > L).length / v.length; }
-    // Cuotas: bet365 y Betano del robot; o la que cargaste a mano
+  /* ---------- Evaluación de una línea ---------- */
+  function evaluar(p, j, s, L, C, mis, D) {
+    const t = j._s[s]; if (!t) return null;
+    const idx = t.map((x, i) => x == null ? -1 : i).filter(i => i >= 0);
+    if (!idx.length) return null;
+    const v = j._v[s] || null;
+    const vDisp = !!v || !D.vParcial || s === "remates";
+    const vv = v || t; // sin serie aparte: nunca lo cambiaron con impacto (misma serie)
+    const W = {}, WV = {};
+    for (const n of VENTANAS) { W[n] = ventana(t, idx, L, n); WV[n] = vDisp ? ventana(vv, idx, L, n) : null; }
+    const T = p.eq[j.eq];
+    const sedeIdx = idx.filter(i => (T._loc[i] === "1") === !!T.local).slice(0, 20);
+    const sede = ventana(t, sedeIdx, L, 0);
+    const xs40 = idx.slice(0, 40).map(i => t[i]);
+    const avg = xs40.reduce((a, b) => a + b, 0) / xs40.length;
+    const i20 = idx.slice(0, 20);
+    const avg20 = i20.reduce((a, i) => a + t[i], 0) / i20.length;
+    const ult10 = idx.slice(0, 10).map(i => t[i]);
     const q = p.q && p.q[s + "|" + L] && p.q[s + "|" + L][String(j.id)];
     const manual = mis && mis[clave(p, j, s, L)];
     const b365 = q && q[0] || null, betano = q && q[1] || null;
     const cuota = manual || b365 || null;
-    const fuente = manual ? "tuya" : b365 ? "bet365" : null;
-    // Con cuota: el mercado también sabe algo. Mezclo modelo (60%) con la probabilidad de la cuota sin margen (40%)
-    prob = cuota ? clamp(0.6 * modelo + 0.4 * (0.95 / cuota), 0.02, 0.97) : modelo;
-    const ev = cuota ? prob * cuota - 1 : null;
-    const ventaja = cuota ? prob - 1 / cuota : null;
-    // Diferencia enorme entre datos y cuota: casi siempre es que bet365 cuenta distinto el mercado
-    const sospecha = !!(cuota && modelo - 1 / cuota > 0.25);
+    const be = cuota ? 1 / cuota : null;
+    const hit = W[40].pct;
+    const edge = cuota ? hit - be : null;
     return {
-      p, j, s, L, N, hits, pct: hits / N, n5: x5.length, h5, pct5: x5.length ? h5 / x5.length : 0,
-      avg, p90, piso: Math.min(...xs), techo: Math.max(...xs), serie: xs, cr, lam, pPois, modelo, prob,
-      pctSinSup, b365, betano, cuota, fuente, ev, ventaja, sospecha
+      p, j, s, L, W, WV, vDisp, sede, sedeTxt: T.local ? "de local" : "de visitante", avg, avg20, ult10,
+      piso: Math.min(...ult10), techo: Math.max(...ult10), n: idx.length, hit, cuota, b365, betano,
+      fuente: manual ? "tuya" : b365 ? "bet365" : null, be, edge, clase: clase(edge), cr: cruce(p, j, s, C),
+      justa: hit > 0 ? 1 / hit : null, desde: hit > 0.03 ? 1 / (hit - 0.03) : null
     };
   }
   const clave = (p, j, s, L) => p.id + "|" + j.id + "|" + s + "|" + L;
 
   function alertas(e) {
-    const a = [], j = e.j;
-    if (!j.tit) a.push("no figura en el XI probable");
+    const a = [], j = e.j, w10 = e.W[10], w40 = e.W[40];
+    if (!j.tit) a.push("no está en el XI previsto");
     if (j.baja) a.push("figura con baja: " + (j.baja.t || "") + (j.baja.v ? " (" + j.baja.v + ")" : ""));
-    if (e.N < 6) a.push("muestra chica (" + e.N + " partidos)");
-    const ti = (j.ti || []).filter(x => x != null).slice(0, 3);
-    if (ti.length && ti.includes(0) && j.tit) a.push("arrancó en el banco en alguno de sus últimos 3");
-    if (e.cr.f < 0.9) a.push("cruce en contra (" + e.cr.txt + ")");
-    if (e.s !== "tarjetas" && e.avg < e.L + 0.5 && e.prob >= 0.5) a.push("línea por encima de su promedio (" + r1(e.avg) + ")");
-    if (e.s !== "atajadas" && j.minp && j.minp < 65) a.push("juega ~" + Math.round(j.minp) + "' por partido: depende de Suplente+");
-    if (e.p.xi && e.p.xi !== "confirmed" && e.p.xi !== "confirmado") a.push("alineación todavía no confirmada");
-    if (e.sospecha) a.push(`la cuota (${e.cuota}) paga mucho más de lo que dicen los datos (${pct(e.modelo)}): revisá en bet365 cómo cuenta este mercado antes de entrar`);
+    if (w10.n >= 8 && w40.n >= 15 && Math.abs(w10.pct - w40.pct) >= 0.25)
+      a.push(w10.pct > w40.pct ? `racha reciente (${w10.h}/${w10.n}) contra ${pct(w40.pct)} en los últimos ${w40.n}: no necesariamente estable` : `bajón reciente (${w10.h}/${w10.n}) contra ${pct(w40.pct)} en los últimos ${w40.n}`);
+    if (e.n < 15) a.push(`muestra corta: ${e.n} partidos con el club actual`);
+    if (e.sede.n >= 5 && Math.abs(e.sede.pct - w40.pct) >= 0.15) a.push(`${e.sedeTxt} cambia: ${e.sede.h}/${e.sede.n} (${pct(e.sede.pct)})`);
+    if (e.cr.lado === "favorece el under") a.push("cruce en contra: " + e.cr.txt);
+    if (e.p.xi && e.p.xi !== "confirmed") a.push("XI no confirmado: revisá alineaciones antes del partido");
     return a;
   }
 
-  function nivel(e) {
-    if (e.sospecha) return "revisar";
-    const t = e.j.tit && !e.j.baja && e.N >= 6;
-    const valor = t && e.pct >= 0.7 && e.pct5 >= 0.6 && e.prob >= 0.66 && e.cr.f >= 0.9 && (e.cuota ? e.cuota >= 1.3 && e.ev >= 0 : true);
-    if (valor) return "valor";
-    // Techo solo con cuota: sin precio no hay forma de saber si paga el riesgo
-    const techo = t && e.cuota && e.prob >= 0.33 && e.prob < 0.7 && e.pct5 >= 0.4 && e.techo > e.L && e.cr.f >= 1 && e.cuota >= 2 && e.ev >= 0.05;
-    if (techo) return "techo";
-    return null;
+  /* ---------- Suplente+ ---------- */
+  function perfilSuplente(j, s, D) {
+    if (j.pos === "POR") return { txt: "Arquero: casi nunca lo cambian, así que Suplente+ prácticamente no juega." };
+    const ini = [];
+    for (let i = 0; i < j._ti.length && ini.length < 20; i++) if (j._ti[i] === true && j._min[i] != null) ini.push(i);
+    if (ini.length < 5) return { txt: "Pocas titularidades recientes para medir cuándo lo cambian." };
+    const sale = ini.filter(i => j._min[i] < 85);
+    const pctSale = sale.length / ini.length;
+    const minSale = sale.length ? sale.reduce((a, i) => a + j._min[i], 0) / sale.length : null;
+    const t = j._s[s], v = j._v[s];
+    const hayV = !!v || !D.vParcial || s === "remates";
+    const repl = hayV && sale.length ? sale.reduce((a, i) => a + ((t[i] || 0) - ((v || t)[i] || 0)), 0) / sale.length : null;
+    const ideal = pctSale >= 0.4 && minSale >= 58 && minSale <= 78;
+    let txt;
+    if (ideal) {
+      txt = `Perfil ideal para Suplente+: sale en ${pct(pctSale)} de sus titularidades, en promedio al ${Math.round(minSale)}'.`;
+      if (repl != null) txt += repl >= 0.5 ? ` El reemplazo suma ${r1(repl)} ${CORTO[s]} por partido: el banco aporta.` : repl < 0.3 ? ` Ojo: el reemplazo casi no suma (${r1(repl)}): Suplente+ protege poco.` : ` El reemplazo suma ${r1(repl)} por partido.`;
+      else txt += " (Sin el detalle del reemplazo para este mercado.)";
+    } else if (pctSale < 0.2) txt = `Juega casi siempre completo (lo sacan en ${pct(pctSale)} de sus titularidades): Suplente+ casi no entra en juego.`;
+    else txt = `Lo sacan en ${pct(pctSale)} de sus titularidades${minSale ? ", en promedio al " + Math.round(minSale) + "'" : ""}.` + (repl != null ? ` El reemplazo suma ${r1(repl)} por partido.` : "");
+    return { txt, pctSale, minSale, repl, ideal };
   }
 
-  function stake(e, tipo) {
-    if (tipo === "valor") {
-      if (!e.cuota) return { u: 0.75, r: "Medio (falta la cuota)" };
-      if (e.ev >= 0.08 && e.pct >= 0.8) return { u: 1.5, r: "Bajo" };
-      return { u: 1, r: "Bajo-medio" };
+  /* ---------- Lectura del partido ---------- */
+  function lectura(p, C) {
+    const [A, B] = p.eq; if (!A || !B) return { tags: [] };
+    const a0 = vol(A, "remates", 0), a1 = vol(A, "remates", 1), b0 = vol(B, "remates", 0), b1 = vol(B, "remates", 1);
+    if ([a0, a1, b0, b1].some(x => x == null)) return { tags: [] };
+    const ra = (a0 + b1) / 2, rb = (b0 + a1) / 2;
+    const m = C.media(p.ligaId, "remates", 0) || 12;
+    const tags = [];
+    let asedio = null;
+    if (ra >= 1.6 * rb && ra >= 1.05 * m) asedio = 0; else if (rb >= 1.6 * ra && rb >= 1.05 * m) asedio = 1;
+    if (asedio != null) { const F = p.eq[asedio], E = p.eq[1 - asedio]; tags.push({ k: "asedio", txt: `Asedio de ${F.n}: proyecta ${r1(asedio ? rb : ra)} remates contra ${r1(asedio ? ra : rb)} de ${E.n}. Suben los remates de ${F.n} y las atajadas del arquero de ${E.n}.` }); }
+    const abierto = ra >= 0.95 * m && rb >= 0.95 * m && ra + rb >= 2.2 * m;
+    if (abierto) tags.push({ k: "abierto", txt: `Partido abierto: los dos proyectan muchos remates (${r1(ra)} y ${r1(rb)}, media de la liga ${r1(m)}). Las patas de remates suben juntas.` });
+    if (ra + rb <= 1.7 * m) tags.push({ k: "cerrado", txt: `Partido cerrado: proyectan ${r1(ra + rb)} remates entre los dos (media ${r1(2 * m)}). Cuidado con los overs.` });
+    return { tags, ra, rb, asedio, abierto, m };
+  }
+  function alineada(e, lec) {
+    if (!lec) return false;
+    if (lec.asedio != null) {
+      if (e.s === "remates" && e.j.eq === lec.asedio) return true;
+      if (e.s === "atajadas" && e.j.eq !== lec.asedio) return true;
     }
-    if (tipo === "techo") return e.cuota && e.cuota >= 3.5 ? { u: 0.25, r: "Alto (escalón)" } : { u: 0.5, r: "Alto" };
-    if (tipo === "revisar") return { u: 0.25, r: "Alto: solo si confirmás cómo cuenta bet365 el mercado" };
-    return { u: 0.5, r: "Medio" };
+    return !!(lec.abierto && e.s === "remates");
   }
 
-  function suplente(e) {
-    const j = e.j, s = e.s;
-    if (!j.tit) return "Suplente+ no cubre a los que arrancan en el banco: si no es titular, la jugada depende de que entre. Mejor evitar.";
-    if (s === "atajadas") return "Arquero: casi nunca lo cambian, así que Suplente+ prácticamente no juega (si sale lesionado, sigue el suplente).";
-    const m = Math.round(j.minp || 0);
-    if (e.pctSinSup != null && e.pct - e.pctSinSup >= 0.1)
-      return `Suplente+ le suma: con lo que hizo su reemplazo, el acierto pasa de ${pct(e.pctSinSup)} a ${pct(e.pct)}. Lo sacan cerca del ${m}', y el que entra sigue sumando.`;
-    if (m && m < 78) return `Lo cambian seguido (~${m}'): Suplente+ protege la jugada porque el reemplazo continúa la apuesta.`;
-    if (m >= 85) return `Juega casi siempre los 90' (~${m}'): Suplente+ queda como seguro extra.`;
-    return `Juega ~${m}': Suplente+ cubre el tramo final si lo cambian.`;
+  /* ---------- Stake y cashout ---------- */
+  function stake(e) {
+    if (e.clase !== "valor") return { u: 0, r: "No apostar" };
+    if (e.edge >= 0.10 && e.n >= 15) return { u: 1, r: "Medio" };
+    return { u: 0.5, r: "Medio-alto" };
+  }
+  function cashoutSimple(e) {
+    if (e.s === "tarjetas") return "Un solo evento: no hay cashout parcial útil. Cerrá solo si la oferta supera el valor justo (calculadora).";
+    return `Si a los 60' lleva ${e.L - 0.5 >= 0 ? e.L - 0.5 : 0} o más, cargalo en la calculadora con el minuto y lo que lleva, y cerrá solo si bet365 ofrece más que el valor justo. Señales para cerrar antes: remates que caen a la mitad en el segundo tiempo, expulsión en su equipo, o que la pata ya dependa del suplente.`;
   }
 
-  function cashout(e, tipo) {
-    const s = e.s, k = e.L + 0.5, mitad = r1(e.lam / 2);
-    if (s === "tarjetas") return "Es un solo evento: no hay cashout parcial que valga la pena. Cerrá solo si al 70' el partido está liquidado (3+ goles de diferencia) y te ofrecen al menos el 30% del stake; si no, dejá correr.";
-    const correr = k === 1 ? "Si suma 1 antes del 70', ya está en verde." : `Si a los 60' ya tiene ${k - 1}, dejá correr hasta el final.`;
-    const ritmo = `Ritmo esperado: ~${mitad} al descanso.`;
-    const regla = tipo === "techo"
-      ? `Si al 70' le falta 1, asegurá con cualquier oferta igual o mayor al 50% del retorno; si le faltan 2 o más, cerrá para recuperar el stake.`
-      : `Si al 75' ${k >= 3 ? "le faltan 2 o más" : "le falta 1"} y el partido se planchó, cerrá cuando la oferta llegue al 60% del retorno o más.`;
-    const ctx = {
-      atajadas: "Ojo: los goles no son atajadas. Si su equipo pierde por 3+ antes del 70', el rival afloja: cerrá. Si va empatando o ganando, el rival empuja: dejá correr.",
-      remates: "Si su equipo va perdiendo, suele patear más: aguantá. Si gana por 2+ temprano, baja el ritmo y lo pueden sacar antes.",
-      al_arco: "Mercado más volátil que remates: si llega a la línea con margen, no esperes el último remate para cerrar.",
-      recibidas: "Suben con partido trabado y rivales amonestados. Si al descanso hubo pocas faltas (menos de 8 entre los dos), pensá en cerrar temprano.",
-      faltas: "Suben cuando su equipo defiende: si gana por 1, dejá correr (el rival ataca); si gana por 3+, cerrá.",
-      entradas: "Suben cuando su equipo no tiene la pelota: si va ganando y el rival domina, dejá correr; si su equipo maneja la pelota, cerrá antes."
-    }[s] || "";
-    return [correr, ritmo, regla, ctx].filter(Boolean).join(" ");
-  }
-
-  /* ---- Análisis completo del día ---- */
+  /* ---------- Análisis del día ---------- */
   function analizar(D, mis) {
+    if (!D || D.v !== 2) return null;
+    prep(D);
     const C = contexto(D);
-    const todos = [], valor = [], techo = [], arq = [], revisar = [], sinCuota = [];
-    const porJugStat = {};
-    for (const p of D.partidos || []) for (const j of p.j || []) {
-      const stats = j.pos === "POR" ? ["atajadas"] : STATS_JUG;
-      for (const s of stats) {
-        if (!j.s || !j.s[s]) continue;
-        const evs = [];
-        for (const L of LINEAS[s]) { const e = evaluar(p, j, s, L, C, mis); if (!e) continue; e.nivel = nivel(e); e.alertas = alertas(e); evs.push(e); todos.push(e); }
-        porJugStat[p.id + "|" + j.id + "|" + s] = evs;
-        if (s === "atajadas") {
-          if (j.tit && evs.length) {
-            const mejor = evs.filter(e => e.prob >= 0.62).pop() || evs[0];
-            arq.push({ ...mejor, escalera: evs, tipo: mejor.nivel || "arquero" });
-          }
+    const todos = [], picks = [], arq = [], lecturas = {};
+    for (const p of D.partidos || []) {
+      lecturas[p.id] = lectura(p, C);
+      for (const j of p.j || []) {
+        const stats = j.pos === "POR" ? ["atajadas"] : STATS_JUG;
+        for (const s of stats) {
+          if (!j._s[s]) continue;
+          const evs = LINEAS[s].map(L => evaluar(p, j, s, L, C, mis, D)).filter(Boolean);
+          if (!evs.length) continue;
+          const sup = perfilSuplente(j, s, D);
+          const conC = evs.filter(e => e.cuota);
+          const mejor = conC.length ? conC.reduce((a, b) => b.edge > a.edge ? b : a) : null;
+          evs.forEach(e => { e.escalera = evs; e.mejorEscalon = mejor === e; e.alertas = alertas(e); e.sup = sup; e.st = stake(e); e.co = cashoutSimple(e); e.alineada = alineada(e, lecturas[p.id]); todos.push(e); });
+          if (s === "atajadas") { if (j.tit) arq.push({ j, p, evs, mejor, cr: evs[0].cr, sup }); continue; }
+          if (mejor && mejor.clase === "valor" && j.tit) picks.push(mejor);
         }
-        if (s === "atajadas") continue;
-        // Valor: la línea más alta que cumple (paga más); techo: la de mejor EV o la más alta si no hay cuota
-        const v = evs.filter(e => e.nivel === "valor");
-        if (v.length) {
-          const conC = v.filter(e => e.cuota);
-          if (conC.length) valor.push({ ...conC[conC.length - 1], escalera: evs, tipo: "valor" });
-          else {
-            // Sin cuota: solo los muy firmes y en líneas que algo paguen (no la de 1+ con 90%)
-            const f = v.filter(e => e.pct >= 0.8 && e.pct5 >= 0.8 && e.prob <= 0.88);
-            if (f.length) sinCuota.push({ ...f[f.length - 1], escalera: evs, tipo: "valor" });
-          }
-        }
-        const t = evs.filter(e => e.nivel === "techo").sort((a, b) => (b.ev ?? -1) - (a.ev ?? -1) || b.L - a.L);
-        if (t.length) techo.push({ ...t[0], escalera: evs, tipo: "techo" });
-        const r = evs.filter(e => e.nivel === "revisar" && e.j.tit && e.N >= 6 && e.modelo >= 0.35);
-        if (r.length) revisar.push({ ...r[0], escalera: evs, tipo: "revisar" });
       }
     }
-    const orden = (a, b) => (b.ev != null) - (a.ev != null) || (b.ev ?? 0) - (a.ev ?? 0) || b.prob - a.prob;
-    valor.sort(orden); techo.sort(orden); sinCuota.sort((a, b) => b.cr.f * b.prob - a.cr.f * a.prob);
-    arq.sort((a, b) => b.cr.f * b.avg - a.cr.f * a.avg);
-    [...valor, ...techo, ...arq, ...revisar, ...sinCuota].forEach(e => { e.st = stake(e, e.tipo); e.sup = suplente(e); e.co = cashout(e, e.tipo); });
-    revisar.sort((a, b) => (b.modelo - 1 / b.cuota) - (a.modelo - 1 / a.cuota));
-    return { C, todos, valor, techo, arq, revisar, sinCuota, crear: crearApuesta(D, [...valor, ...sinCuota], arq), combos: combinadas(valor), equipos: equipos(D, C), porJugStat };
+    picks.sort((a, b) => b.edge - a.edge);
+    arq.sort((a, b) => ((b.mejor && b.mejor.clase === "valor") ? 1 : 0) - ((a.mejor && a.mejor.clase === "valor") ? 1 : 0) || b.cr.f * b.evs[0].avg - a.cr.f * a.evs[0].avg);
+    return { C, todos, picks, arq, tickets: armarTickets(D, todos, lecturas), lecturas, equipos: equipos(D, lecturas) };
   }
 
-  /* Crear Apuesta: 2 a 4 patas sólidas del mismo partido, con nota de correlación */
-  function crearApuesta(D, valor, arq) {
+  /* ---------- Modo ticket ---------- */
+  function armarTickets(D, todos, lecturas) {
     const out = [];
     for (const p of D.partidos || []) {
-      const pool = [...valor.filter(e => e.p.id === p.id), ...arq.filter(e => e.p.id === p.id && e.prob >= 0.68)]
-        .sort((a, b) => b.prob - a.prob);
-      const patas = [], porJug = {};
-      for (const e of pool) {
-        if (patas.length >= 3) break;
-        const k = e.j.id;
-        if ((porJug[k] || 0) >= 2) continue;
-        if (patas.some(x => x.j.id === k && x.s === e.s)) continue;
-        if (patas.length >= 2 && patas.reduce((a, x) => a * x.prob, 1) * e.prob < 0.42) continue;
-        patas.push(e); porJug[k] = (porJug[k] || 0) + 1;
+      // Una pata por jugador y mercado: su mejor escalón con valor (remates o atajadas), titular y sin baja
+      const porJug = {};
+      for (const e of todos) {
+        if (e.p.id !== p.id || !STATS_TICKET.includes(e.s) || e.clase !== "valor" || !e.j.tit || e.j.baja) continue;
+        const k = e.j.id + "|" + e.s;
+        if (!porJug[k] || e.edge > porJug[k].edge) porJug[k] = e;
       }
-      if (patas.length < 2) continue;
-      const prob = patas.reduce((a, x) => a * x.prob, 1);
-      if (prob < 0.4) continue;
-      const conCuota = patas.every(x => x.cuota);
-      const cuota = conCuota ? patas.reduce((a, x) => a * x.cuota, 1) : null;
-      // Un ticket que paga menos de 1.60 no compensa el riesgo de que falle una pata
-      if ((cuota || 1 / prob) < 1.6) continue;
-      const notas = [];
-      const mismos = patas.filter((x, i) => patas.findIndex(y => y.j.id === x.j.id) !== i);
-      if (mismos.length) notas.push("Dos mercados del mismo jugador: están correlacionados a favor (si juega bien, salen juntos) y bet365 lo descuenta en la cuota.");
-      const gk = patas.find(x => x.s === "atajadas");
-      if (gk && patas.some(x => x.s !== "atajadas" && x.j.eq !== gk.j.eq && (x.s === "remates" || x.s === "al_arco")))
-        notas.push("Atajadas del arquero + remates del rival: correlación positiva, si el rival ataca mucho suben las dos.");
-      if (!conCuota) notas.push("Falta la cuota de alguna pata: armalo en bet365 y mirá el precio final.");
-      else notas.push(`Multiplicando las cuotas sueltas daría ${r2(cuota)}; bet365 ajusta el Crear Apuesta y suele pagar algo menos.`);
-      out.push({ p, patas, prob, cuota, ev: cuota ? prob * cuota - 1 : null, notas, st: { u: 0.5, r: "Medio" },
-        co: cashoutCombo(patas, true) });
+      const cand = Object.values(porJug).sort((a, b) => b.edge - a.edge).slice(0, 12);
+      const arm = [];
+      for (let a = 0; a < cand.length; a++) for (let b = a + 1; b < cand.length; b++) for (let c = b + 1; c < cand.length; c++) {
+        const patas = [cand[a], cand[b], cand[c]];
+        if (new Set(patas.map(x => x.j.id)).size < 3) continue;
+        const cuota = patas.reduce((x, y) => x * y.cuota, 1);
+        if (cuota < 8 || cuota > 30) continue;
+        const prob = patas.reduce((x, y) => x * y.hit, 1);
+        if (prob - 1 / cuota <= 0) continue;
+        arm.push(ticket(p, patas, lecturas[p.id]));
+      }
+      arm.sort((x, y) => y.ev - x.ev);
+      out.push(...arm.slice(0, 2));
     }
-    return out.sort((a, b) => (b.cuota != null) - (a.cuota != null) || (b.ev ?? 0) - (a.ev ?? 0) || b.prob - a.prob).slice(0, 8);
+    return out.sort((x, y) => y.ev - x.ev).slice(0, 12);
+  }
+  function ticket(p, patas, lec) {
+    patas = patas.slice().sort((a, b) => a.edge - b.edge);
+    const cuota = patas.reduce((x, y) => x * y.cuota, 1), prob = patas.reduce((x, y) => x * y.hit, 1);
+    const resto = patas.slice(1);
+    const c2 = resto.reduce((x, y) => x * y.cuota, 1), p2 = resto.reduce((x, y) => x * y.hit, 1);
+    return { p, patas, cuota, prob, edge: prob - 1 / cuota, ev: prob * cuota - 1, debil: patas[0], sin: { cuota: c2, prob: p2, edge: p2 - 1 / c2 }, alin: patas.filter(e => e.alineada).length, lec };
+  }
+  // Compara la cuota real del Crear Apuesta con el producto de las cuotas sueltas
+  function compararCA(t, ca) {
+    if (!ca || ca <= 1) return null;
+    const dif = ca / t.cuota - 1;
+    return { dif, edge: t.prob - 1 / ca, ev: t.prob * ca - 1, txt: dif < -0.01 ? `bet365 recorta ${Math.round(-dif * 100)}% por correlación` : dif > 0.01 ? `bet365 paga ${Math.round(dif * 100)}% más que las patas sueltas` : "bet365 paga lo mismo que las patas sueltas" };
   }
 
-  /* Combinadas entre partidos: dobles y una triple con las patas más firmes, una por partido */
-  function combinadas(valor) {
-    const pool = []; const visto = new Set();
-    for (const e of valor.filter(e => e.cuota && e.prob >= 0.7).sort((a, b) => b.ev - a.ev)) {
-      if (visto.has(e.p.id)) continue; visto.add(e.p.id); pool.push(e);
-      if (pool.length >= 10) break;
+  /* ---------- Cashout en vivo ---------- */
+  // patas: [{ necesita, lleva, ritmo (por partido), factor }]
+  function cashoutVivo(patas, minuto, adicion, potencial, oferta) {
+    const resta = Math.max(0, 90 + (adicion || 0) - (minuto || 0));
+    const det = patas.map(x => {
+      const falta = Math.max(0, (x.necesita || 0) - (x.lleva || 0));
+      const lam = Math.max(0, (x.ritmo || 0) * resta / 90 * (x.factor || 1));
+      const pr = falta <= 0 ? 1 : poisMas(lam, falta - 1);
+      return { ...x, falta, lam, pr };
+    });
+    const prob = det.reduce((a, x) => a * x.pr, 1);
+    const justo = potencial ? prob * potencial : null;
+    let veredicto = null, cerrar = null;
+    if (justo != null && oferta) {
+      cerrar = oferta >= justo;
+      veredicto = cerrar
+        ? `La oferta (${Math.round(oferta / Math.max(justo, 1) * 100)}% del valor justo) vale más que seguir: cerrar tiene más valor.`
+        : `El ticket vale más que la oferta (la oferta es ${Math.round(oferta / justo * 100)}% del valor justo): conviene aguantar. Cerrá igual si necesitás asegurar.`;
     }
-    const dobles = [];
-    for (let i = 0; i < pool.length; i++) for (let k = i + 1; k < pool.length; k++) {
-      const patas = [pool[i], pool[k]].sort((a, b) => a.p.hora.localeCompare(b.p.hora));
-      const prob = patas[0].prob * patas[1].prob, cuota = patas[0].cuota * patas[1].cuota;
-      if (prob < 0.5) continue;
-      dobles.push({ patas, prob, cuota, ev: prob * cuota - 1 });
-    }
-    dobles.sort((a, b) => b.ev - a.ev);
-    const elegidas = [], usadas = new Set();
-    for (const d of dobles) { if (d.patas.some(x => usadas.has(x.p.id))) continue; elegidas.push(d); d.patas.forEach(x => usadas.add(x.p.id)); if (elegidas.length >= 3) break; }
-    const out = elegidas.map(d => ({ ...d, st: { u: 0.5, r: "Medio" }, co: cashoutCombo(d.patas, false) }));
-    const tri = pool.slice().sort((a, b) => b.prob - a.prob).slice(0, 3).sort((a, b) => a.p.hora.localeCompare(b.p.hora));
-    if (tri.length === 3) {
-      const prob = tri.reduce((a, x) => a * x.prob, 1), cuota = tri.reduce((a, x) => a * x.cuota, 1);
-      if (prob >= 0.4) out.push({ patas: tri, prob, cuota, ev: prob * cuota - 1, st: { u: 0.25, r: "Alto" }, co: cashoutCombo(tri, false) });
-    }
-    return out;
+    return { resta, det, prob, justo, veredicto, cerrar };
   }
 
-  function cashoutCombo(patas, mismoPartido) {
-    if (mismoPartido) return "Todas las patas corren en el mismo partido. Si al 70' ya salieron todas menos una y a esa le falta 1, cerrá cuando la oferta llegue al 65% del retorno o más. Si a dos patas les falta algo pasado el 75', cerrá para recuperar el stake.";
-    const horas = [...new Set(patas.map(x => x.p.hora))];
-    if (horas.length > 1) return `Escalonada (${horas.map(h => hora(h)).join(" → ")}): si la primera sale, antes de que arranque la última mirá el cashout; aceptalo si ofrece 1.5 veces el stake o más y la última es la más dudosa. Si no, dejá correr.`;
-    return "Se juegan a la misma hora: si una ya está en verde y a la otra le falta 1 con más de 20' por jugar, cerrá cuando la oferta llegue al 65% del retorno o más.";
-  }
-
-  /* Equipos: proyección de remates, al arco, córners, faltas y tarjetas */
-  function equipos(D, C) {
+  /* ---------- Equipos ---------- */
+  function equipos(D, lecturas) {
     return (D.partidos || []).map(p => {
-      const [A, B] = p.eq || [];
-      if (!A || !B) return null;
+      const [A, B] = p.eq || []; if (!A || !B) return null;
       const filas = EQ_STATS.map(s => {
         const a = vol(A, s, 0), ac = vol(A, s, 1), b = vol(B, s, 0), bc = vol(B, s, 1);
         if (a == null || b == null || ac == null || bc == null) return null;
@@ -310,30 +305,31 @@
         if (s === "tarjetas" && p.arb && p.arb.am) tot = (tot + p.arb.am) / 2;
         return { s, pa: r1(pa), pb: r1(pb), tot: r1(tot) };
       }).filter(Boolean);
-      return { p, A, B, filas };
+      return { p, A, B, filas, lec: lecturas[p.id] };
     }).filter(Boolean);
   }
 
   function hora(iso) { try { return new Date(iso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Argentina/Buenos_Aires" }); } catch (e) { return ""; } }
   function partidoTxt(p) { return (p.eq[0] ? p.eq[0].n : "?") + " vs " + (p.eq[1] ? p.eq[1].n : "?"); }
 
-  /* Texto para pegarle a Claude (que además tiene StatsHub) */
+  /* ---------- Texto para Claude ---------- */
   function textoClaude(D, A, prompt) {
     const L = [];
-    L.push(prompt.trim(), "", "=== DATOS DEL DÍA (robot LudoProps, " + D.fecha + ", leídos " + new Date(D.ts).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" }) + ") ===");
-    L.push("Series con Suplente+ (la del jugador más su reemplazo si lo cambiaron), últimos 10, del más nuevo al más viejo. Cruce = lo que concede el rival / media del día. Prob = modelo (serie + Poisson con cruce). Ventaja = prob − 1/cuota.");
-    const fila = e => `- ${e.j.n} (${e.p.eq[e.j.eq].n} vs ${e.p.eq[1 - e.j.eq].n}, ${hora(e.p.hora)}, ${e.p.liga}) · ${sel(e.s, e.L)} · ${e.hits}/${e.N} (últ.5 ${e.h5}/${e.n5}) · prom ${r1(e.avg)} · serie [${e.serie.join(",")}] · min ~${Math.round(e.j.minp || 0)}' · cruce ${r2(e.cr.f)} · prob ${pct(e.prob)} (datos ${pct(e.modelo)})${e.cuota ? ` · cuota ${e.cuota} (${e.fuente})${e.betano ? " / Betano " + e.betano : ""} · ventaja ${(e.ventaja * 100).toFixed(1)}pp` : " · sin cuota"}${e.alertas.length ? " · ⚠ " + e.alertas.join("; ") : ""}`;
-    L.push("", "VALOR (consistencia):"); A.valor.slice(0, 20).forEach(e => L.push(fila(e)));
-    if (A.sinCuota.length) { L.push("", "VALOR SIN CUOTA EN LUDOPROPS (buscar el precio en bet365):"); A.sinCuota.slice(0, 10).forEach(e => L.push(fila(e))); }
-    L.push("", "TECHO / CUOTA ALTA:"); A.techo.slice(0, 12).forEach(e => L.push(fila(e)));
-    if (A.revisar.length) { L.push("", "REVISAR (la cuota paga mucho más que los datos: posible diferencia en cómo cuenta bet365):"); A.revisar.slice(0, 8).forEach(e => L.push(fila(e))); }
-    L.push("", "ARQUEROS (atajadas, sin cuota en LudoProps):"); A.arq.slice(0, 10).forEach(e => L.push(fila(e) + " · escalera " + e.escalera.map(x => `${x.L + 0.5}+ ${pct(x.prob)}`).join(", ")));
-    L.push("", "EQUIPOS (proyección por partido, local / visitante / total):");
-    A.equipos.forEach(q => L.push(`- ${partidoTxt(q.p)} (${hora(q.p.hora)}, ${q.p.liga}${q.p.arb ? ", árbitro " + q.p.arb.n + " " + q.p.arb.am + " amarillas/pj" : ""}): ` + q.filas.map(f => `${f.s} ${f.pa}/${f.pb}/${f.tot}`).join(" · ")));
-    L.push("", "Usá también StatsHub para confirmar alineaciones, cuotas actualizadas y lo que falte. Marcá como supuesto lo que no esté confirmado.");
+    L.push(prompt.trim(), "", `=== DATOS DEL DÍA (robot LudoProps, ${D.fecha}, leídos ${new Date(D.ts).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}) ===`);
+    L.push("Acierto con Suplente+ (como liquida bet365) en los últimos 10/20/40 partidos del jugador con su club actual. Edge = acierto de los últimos 40 − 1/cuota bet365. Valor > +3 pts, justa ±3, mala < −5. Cruce = lo que concede el rival en la sede de hoy contra la media de su liga.");
+    const w = x => `${x.h}/${x.n}`;
+    const fila = e => `- ${e.j.n} (${e.p.eq[e.j.eq].n} vs ${e.p.eq[1 - e.j.eq].n}, ${hora(e.p.hora)}, ${e.p.liga}) · ${sel(e.s, e.L)} · L10 ${w(e.W[10])} · L20 ${w(e.W[20])} · L40 ${w(e.W[40])} (${pct(e.hit)})${e.WV[40] ? " · sin Suplente+ " + pct(e.WV[40].pct) : ""} · ${e.sedeTxt} ${w(e.sede)} · cuota ${e.cuota || "–"}${e.fuente === "tuya" ? " (cargada a mano)" : ""} · edge ${pts(e.edge)} · cruce: ${e.cr.lado}${e.alertas.length ? " · ⚠ " + e.alertas.join("; ") : ""}`;
+    L.push("", "SIMPLES CON EDGE (mejor escalón de cada jugador):"); A.picks.slice(0, 20).forEach(e => L.push(fila(e)));
+    L.push("", "TICKETS (3 patas, mismo partido, cuota 8-30, probabilidad sin ajustar correlación):");
+    A.tickets.slice(0, 8).forEach(t => L.push(`- ${partidoTxt(t.p)} · cuota ${r2(t.cuota)} · prob ${pct(t.prob)} · edge ${pts(t.edge)}: ` + t.patas.map(e => `${e.j.n} ${sel(e.s, e.L)} @${e.cuota} (${pct(e.hit)})`).join(" + ")));
+    L.push("", "ARQUEROS (LudoProps no publica cuotas de atajadas; 'valor desde' = cuota mínima para +3 pts):");
+    A.arq.slice(0, 12).forEach(g => L.push(`- ${g.j.n} (${g.p.eq[g.j.eq].n} vs ${g.p.eq[1 - g.j.eq].n}, ${hora(g.p.hora)}) · cruce: ${g.cr.txt} · ` + g.evs.map(e => `${e.L + 0.5}+ ${pct(e.hit)} (valor desde ${e.desde ? r2(e.desde) : "–"}${e.cuota ? ", cuota " + e.cuota + " edge " + pts(e.edge) : ""})`).join(", ")));
+    L.push("", "LECTURA DE PARTIDOS Y PROYECCIONES (local / visitante / total):");
+    A.equipos.forEach(q => L.push(`- ${partidoTxt(q.p)} (${hora(q.p.hora)}, ${q.p.liga}): ${q.lec.tags.map(t => t.k).join(", ") || "sin sesgo claro"} · ` + q.filas.map(f => `${f.s} ${f.pa}/${f.pb}/${f.tot}`).join(" · ")));
+    L.push("", "Usá StatsHub para confirmar alineaciones y cuotas actualizadas. Marcá como supuesto lo que no esté confirmado.");
     return L.join("\n");
   }
 
-  const FB = { NOMBRE, CORTO, LINEAS, POS, sel, pct, r1, r2, hora, partidoTxt, contexto, evaluar, analizar, clave, textoClaude, poisMas };
+  const FB = { NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();

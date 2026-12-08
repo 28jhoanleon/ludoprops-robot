@@ -7,6 +7,7 @@ import { recolectar } from "./futbol-core.mjs";
 const URL_FUTBOL = process.env.LP_FUTBOL_URL || "https://ludoprops.com/futbol/";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
 const MAX = +(process.env.MAX_PARTIDOS || 45);
+const ULTIMOS = +(process.env.ULTIMOS || 60);
 const LIMITE = 950000; // bytes: el gist se lee mejor por debajo de ~1 MB
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 
@@ -41,11 +42,17 @@ async function conNavegador() {
 function achicar(data) {
   let txt = JSON.stringify(data);
   const pasos = [
-    // 1) Sin la serie "sin Suplente+" (se puede vivir sin ella)
-    d => d.partidos.forEach(p => p.j.forEach(j => { j.v = {}; })),
-    // 2) Sin los habituales que no figuran en el XI
+    // 1) Series a 40 partidos (el "total" pasa a ser los últimos 40)
+    d => { d.ultimos = 40; d.partidos.forEach(p => { p.eq.forEach(e => { e.loc = e.loc.slice(0, 40); }); p.j.forEach(j => {
+      for (const k of Object.keys(j.s)) j.s[k] = j.s[k].slice(0, 40);
+      for (const k of Object.keys(j.v)) j.v[k] = j.v[k].slice(0, 40);
+      j.min = j.min.slice(0, 80); j.ti = j.ti.slice(0, 40);
+    }); }); },
+    // 2) Sin la serie "sin Suplente+" fuera de remates y atajadas
+    d => { d.vParcial = 1; d.partidos.forEach(p => p.j.forEach(j => { for (const k of Object.keys(j.v)) if (k !== "remates") delete j.v[k]; })); },
+    // 3) Sin los habituales que no figuran en el XI
     d => d.partidos.forEach(p => { const ids = new Set(p.j.filter(j => j.tit).map(j => String(j.id))); p.j = p.j.filter(j => j.tit); for (const k of Object.keys(p.q)) for (const pid of Object.keys(p.q[k])) if (!ids.has(pid)) delete p.q[k][pid]; }),
-    // 3) Menos partidos (los de ligas menores quedan al final de la lista)
+    // 4) Menos partidos (los de ligas menores quedan al final de la lista)
     d => { while (JSON.stringify(d).length > LIMITE && d.partidos.length > 10) { d.partidos.pop(); d.saltados++; } }
   ];
   for (const paso of pasos) {
@@ -67,7 +74,7 @@ try {
   const contar = async r => { pedidos++; return get(r); };
   let data;
   try {
-    data = await recolectar(contar, { maxPartidos: MAX, pausa: modoNavegador ? 80 : 150, log: (...a) => console.log(...a) });
+    data = await recolectar(contar, { maxPartidos: MAX, ultimos: ULTIMOS, pausa: modoNavegador ? 80 : 150, log: (...a) => console.log(...a) });
   } catch (e) {
     if (e.bloqueado && !modoNavegador) { console.log(e.message, "→ pruebo con el navegador"); process.exit(42); }
     throw e;
@@ -77,11 +84,12 @@ try {
     if (data.pendientes) throw new Error(`Había ${data.pendientes} partidos y no pude leer ninguno: dejo el gist como estaba.`);
     console.log("No hay partidos pendientes para leer ahora.");
   }
+  const crudo = JSON.stringify(data).length;
   const txt = achicar(data);
   const id = await gistId();
   await escribir(id, { "futbol.json": data });
   const conCuotas = data.partidos.filter(p => Object.keys(p.q).length).length;
-  console.log(`Listo ${data.fecha}: ${data.partidos.length} partidos (${conCuotas} con cuotas), ${pedidos} pedidos en ${Math.round((Date.now() - t0) / 1000)} s, ${Math.round(txt.length / 1024)} KB.`);
+  console.log(`Listo ${data.fecha}: ${data.partidos.length} partidos (${conCuotas} con cuotas), ${pedidos} pedidos en ${Math.round((Date.now() - t0) / 1000)} s, ${Math.round(crudo / 1024)} KB leídos → ${Math.round(txt.length / 1024)} KB guardados (series de ${data.ultimos}).`);
 } finally {
   await cerrar();
 }

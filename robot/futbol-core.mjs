@@ -1,6 +1,12 @@
 // Recolector de LudoProps Fútbol: lee la API JSON de la página (la misma que usa la web)
 // y arma un archivo compacto con lo necesario para analizar props de jugador, arquero y equipo.
 // No depende de Node: recibe una función get(ruta) que devuelve el JSON de /futbol/api/<ruta>.
+//
+// Formato v2 (compacto):
+// - Series por jugador y estadística como texto, un carácter por partido del equipo (más nuevo primero):
+//   "0"-"9", "a"-"z" = 10-35, "." = no jugó. Alineadas con eq.loc (1 = local, 0 = visitante).
+// - s = con Suplente+ (él más su reemplazo si lo cambiaron), v = solo él (cuando difiere).
+// - min = minutos en base 36 (2 caracteres por partido, ".." = no jugó); ti = "1" titular, "0" suplente.
 
 export const STATS = ["remates", "al_arco", "recibidas", "faltas", "entradas", "atajadas", "tarjetas"];
 export const STATS_CUOTA = ["remates", "al_arco", "recibidas", "faltas", "entradas", "tarjetas"];
@@ -14,8 +20,11 @@ export const LINEAS = {
 };
 const RES_EQUIPO = ["goles", "remates", "al_arco", "corners", "faltas", "tarjetas", "recibidas", "entradas", "atajadas", "pases", "xg", "offsides"];
 
+export const enc = a => a.map(x => x == null ? "." : Math.max(0, Math.min(35, Math.round(x))).toString(36)).join("");
+export const encMin = a => a.map(m => m == null ? ".." : Math.max(0, Math.min(1295, Math.round(m))).toString(36).padStart(2, "0")).join("");
+
 export async function recolectar(get, opciones = {}) {
-  const { log = console.log, maxPartidos = 70, pausa = 120, ahora = Date.now(), soloLigas = null } = opciones;
+  const { log = console.log, maxPartidos = 70, pausa = 120, ahora = Date.now(), soloLigas = null, ultimos = 60 } = opciones;
   const dormir = ms => new Promise(r => setTimeout(r, ms));
   const pedir = async ruta => { const d = await get(ruta); if (pausa) await dormir(pausa); return d; };
 
@@ -42,13 +51,13 @@ export async function recolectar(get, opciones = {}) {
     }
   }
   partidos.sort((a, b) => a.hora.localeCompare(b.hora));
-  return { v: 1, ts: Date.now(), fecha: dia.fecha, pendientes: lista.length, saltados, partidos };
+  return { v: 2, ts: Date.now(), fecha: dia.fecha, ultimos, pendientes: lista.length, saltados, partidos };
 
   async function leerPartido(p) {
-    const jug = {}, eqs = [];
+    const jug = {}, crudo = {}, eqs = [];
     let meta = null;
     for (const s of STATS) {
-      const d = await pedir(`partido?id=${p.id}&stat=${s}&linea=0.5&ultimos=10&supersub=1`);
+      const d = await pedir(`partido?id=${p.id}&stat=${s}&linea=0.5&ultimos=${ultimos}&supersub=1`);
       if (!meta) {
         meta = d.partido || {};
         for (const e of d.equipos || []) eqs.push(resumenEquipo(e, e.id === (meta.local && meta.local.id)));
@@ -58,43 +67,44 @@ export async function recolectar(get, opciones = {}) {
           const esArq = j.posicion === "POR";
           if ((s === "atajadas") !== esArq) continue;
           const celdas = j.celdas || [];
-          const arranco = celdas.filter(c => c && c.tit).length;
-          // Titulares del XI (probable o confirmado) y habituales (5+ titularidades en los últimos 10)
+          const arranco = celdas.slice(0, 10).filter(c => c && c.tit).length;
+          // Titulares del XI (probable o confirmado) y habituales (5+ titularidades en los últimos 10 del equipo)
           if (!j.titular && (esArq || arranco < 5)) continue;
           if (j.baja && !j.titular) continue;
           const k = String(j.id);
-          if (!jug[k]) jug[k] = {
-            id: j.id, n: j.nombre, pos: j.posicion, eq: ie, tit: j.titular ? 1 : 0,
-            baja: j.baja ? { t: j.baja.tipo, v: j.baja.vuelta } : null,
-            minp: j.min_prom || 0,
-            min: celdas.map(c => c ? c.min : null),
-            ti: celdas.map(c => c ? (c.tit ? 1 : 0) : null),
-            s: {}, v: {}
-          };
-          jug[k].s[s] = celdas.map(c => c ? c.t : null);
-          if (celdas.some(c => c && c.t !== c.v)) jug[k].v[s] = celdas.map(c => c ? c.v : null);
+          if (!jug[k]) {
+            jug[k] = {
+              id: j.id, n: j.nombre, pos: j.posicion, eq: ie, tit: j.titular ? 1 : 0,
+              baja: j.baja ? { t: j.baja.tipo, v: j.baja.vuelta } : null,
+              minp: j.min_prom || 0,
+              min: encMin(celdas.map(c => c ? c.min : null)),
+              ti: celdas.map(c => c ? (c.tit ? "1" : "0") : ".").join(""),
+              s: {}, v: {}
+            };
+            crudo[k] = {};
+          }
+          const t = celdas.map(c => c ? c.t : null), v = celdas.map(c => c ? c.v : null);
+          jug[k].s[s] = enc(t);
+          crudo[k][s] = t;
+          if (celdas.some(c => c && c.t !== c.v)) jug[k].v[s] = enc(v);
         }
       });
     }
     if (!meta) return null;
 
-    // Cuotas de bet365 y Betano: primero una prueba; si ninguna casa tiene el partido, no insisto
+    // Cuotas de bet365 y Betano por línea (LudoProps no publica atajadas). Primero una prueba.
     const q = {}, casas = {};
     const prueba = await pedir(`cuotas?id=${p.id}&stat=remates&linea=1.5`).catch(() => null);
     const casaOk = c => c && c.casas && Object.values(c.casas).some(x => x && x.estado === "ok");
+    if (prueba && prueba.casas) for (const [k, c] of Object.entries(prueba.casas)) casas[k] = { e: c.estado, u: c.url || null };
     if (prueba && prueba.soporta && casaOk(prueba)) {
-      for (const [k, c] of Object.entries(prueba.casas)) casas[k] = { e: c.estado, u: c.url || null };
       guardarCuotas(q, "remates", 1.5, prueba.jugadores);
-      for (const s of STATS_CUOTA) for (const L of lineasUtiles(jug, s)) {
+      for (const s of STATS_CUOTA) for (const L of lineasUtiles(s)) {
         if (s === "remates" && L === 1.5) continue;
         const c = await pedir(`cuotas?id=${p.id}&stat=${s}&linea=${L}`).catch(() => null);
         if (c && c.jugadores) guardarCuotas(q, s, L, c.jugadores);
       }
-    } else if (prueba && prueba.casas) {
-      for (const [k, c] of Object.entries(prueba.casas)) casas[k] = { e: c.estado, u: c.url || null };
     }
-
-    // Solo guardo cuotas de los jugadores que quedaron en la lista
     for (const k of Object.keys(q)) {
       for (const pid of Object.keys(q[k])) if (!jug[pid]) delete q[k][pid];
       if (!Object.keys(q[k]).length) delete q[k];
@@ -106,21 +116,22 @@ export async function recolectar(get, opciones = {}) {
       arb: a ? { n: a.nombre, pj: a.partidos, am: a.amarillas_pj, aml: a.amarillas_liga, f: a.faltas_pj } : null,
       eq: eqs, j: Object.values(jug), q, casas
     };
-  }
 
-  function lineasUtiles(jug, s) {
-    // Solo pido cuotas de las líneas donde algún titular tiene chances reales (ahorra pedidos)
-    const out = [];
-    for (const L of LINEAS[s]) {
-      const sirve = Object.values(jug).some(j => {
-        const serie = (j.s[s] || []).filter(x => x != null);
-        if (!j.tit || serie.length < 4) return false;
-        const pct = serie.filter(x => x > L).length / serie.length;
-        return pct >= 0.4 && pct < 1.01;
-      });
-      if (sirve) out.push(L);
+    function lineasUtiles(s) {
+      // Pido cuotas de las líneas donde algún titular tiene entre 15% y 97% en sus últimos 40 (con Suplente+)
+      const out = [];
+      for (const L of LINEAS[s]) {
+        const sirve = Object.keys(jug).some(k => {
+          if (!jug[k].tit || !crudo[k][s]) return false;
+          const xs = crudo[k][s].filter(x => x != null).slice(0, 40);
+          if (xs.length < 6) return false;
+          const pct = xs.filter(x => x > L).length / xs.length;
+          return pct >= 0.15 && pct <= 0.97;
+        });
+        if (sirve) out.push(L);
+      }
+      return out.slice(0, 5);
     }
-    return out.slice(0, 4);
   }
 
   function guardarCuotas(q, s, L, jugadores) {
@@ -133,23 +144,27 @@ export async function recolectar(get, opciones = {}) {
   }
 
   function resumenEquipo(e, esLocal) {
-    const st = (e.resumen && e.resumen.stats) || {};
+    const cols = e.columnas || [];
+    const validas = cols.filter(c => !c.este && c.stats);
+    const prom = (lista, k, lado) => {
+      const xs = lista.map(c => lado ? c.stats_rival && c.stats_rival[k] : c.stats[k]).filter(x => x != null);
+      return xs.length ? r1(xs.reduce((a, b) => a + b, 0) / xs.length) : null;
+    };
+    const ult10 = validas.slice(0, 10);
     const res = {};
-    for (const k of RES_EQUIPO) if (st[k]) res[k] = [st[k].propio, st[k].rival];
-    // Mismo análisis pero solo en la condición de hoy (local o visitante)
-    const cols = (e.columnas || []).filter(c => !c.este && c.stats && c.local === (esLocal ? 1 : 0));
+    for (const k of RES_EQUIPO) { const a = prom(ult10, k, 0); if (a != null) res[k] = [a, prom(ult10, k, 1)]; }
+    // En la misma condición de hoy (local o visitante), últimos 20 del equipo
+    const enSede = validas.slice(0, 20).filter(c => c.local === (esLocal ? 1 : 0));
     const sede = {};
-    if (cols.length >= 3) for (const k of RES_EQUIPO) {
-      const a = cols.map(c => c.stats[k]).filter(x => x != null), b = cols.map(c => c.stats_rival && c.stats_rival[k]).filter(x => x != null);
-      if (a.length) sede[k] = [r1(a.reduce((x, y) => x + y, 0) / a.length), b.length ? r1(b.reduce((x, y) => x + y, 0) / b.length) : null];
-    }
-    const ult = (e.columnas || []).filter(c => !c.este && c.stats).slice(0, 5).map(c => ({
+    if (enSede.length >= 3) for (const k of RES_EQUIPO) { const a = prom(enSede, k, 0); if (a != null) sede[k] = [a, prom(enSede, k, 1)]; }
+    const ult = validas.slice(0, 5).map(c => ({
       r: c.rival && c.rival.nombre, l: c.local, gf: c.gf, gc: c.gc,
       rem: [c.stats.remates, c.stats_rival && c.stats_rival.remates], arco: [c.stats.al_arco, c.stats_rival && c.stats_rival.al_arco]
     }));
     return {
-      id: e.id, n: e.nombre, local: esLocal ? 1 : 0, forma: e.forma || [], pj: (e.resumen && e.resumen.n) || 0,
-      res, sede, nSede: cols.length, ult,
+      id: e.id, n: e.nombre, local: esLocal ? 1 : 0, forma: e.forma || [], pj: ult10.length,
+      loc: cols.map(c => c.local ? "1" : "0").join(""),
+      res, sede, nSede: enSede.length, ult,
       bajas: (e.bajas_sin_datos || []).map(b => ({ n: b.nombre, t: b.tipo, v: b.vuelta }))
     };
   }
