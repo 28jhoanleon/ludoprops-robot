@@ -28,6 +28,9 @@ for (const { p, a } of ok) { const pk = LP.pkOf(p), r = valor(p.n, pk); const re
   if (r.v != null) { t++; if (r.v > p.l) g++; if (a.top) { tt++; if (r.v > p.l) gt++; } const m = porM[pk] = porM[pk] || [0, 0]; m[1]++; if (r.v > p.l) m[0]++; }
   console.log("APP", a.top ? "💎" : "✅", res, p.n, p.eq, Math.floor(p.l) + 1 + "+", LP.mName(p), "| hizo", r.v ?? r.nota, r.min != null ? "(" + r.min + " min)" : "", "| u", p.u, "t", p.t, "mod", p.mod, "cons", a.cons, "cuota", p.cb || p.c3 || "-"); }
 console.log("APP_TOTAL", g + "/" + t, "TOP", gt + "/" + tt, "POR_MERCADO", JSON.stringify(porM));
+const fm = x => `${x.p.n} (${x.p.eq}) ${Math.floor(x.p.l) + 1}+ ${LP.mName(x.p)} | u${x.p.u} t${x.p.t}/${x.p.tn} mod${x.p.mod} cr${x.p.cr} | ${x.p.mn} | Betano ${x.p.cb || "-"} b365 ${x.p.c3 || "-"} | últ10 ${(x.p.v || []).slice(0, 10).join(",")}`;
+R.map((p, i) => ({ p, a: AN[i] })).filter(x => LP.isCasa(x.p, cs, "todas") && x.a.k != "ok" && LP.CORE[LP.pkOf(x.p)] && x.a.no.length <= 1 && x.a.cons >= 70).sort((a, b) => b.a.cons - a.a.cons).slice(0, 15).forEach(x => console.log("CERCA", fm(x), "| falta:", x.a.no.join("; ")));
+{ const vis = {}; data.r.forEach(p => { if (vis[p.n]) return; vis[p.n] = 1; if (p.les || p.dt) console.log("LES", p.n, p.eq, "|", p.les, "|", (p.lt || "").slice(0, 120), "|", (p.dt || "").slice(0, 140)); }); }
 console.log("OKPREV", JSON.stringify(state.okPrev || []).slice(0, 2000));
 // Tickets
 for (const tk of TICKETS) { let w = 0, l = 0, nd = 0; const L = [];
