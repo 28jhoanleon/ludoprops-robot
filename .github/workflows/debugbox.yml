@@ -1,0 +1,29 @@
+name: Debug box score
+on:
+  workflow_dispatch:
+    inputs:
+      gid:
+        description: "ID del partido"
+        required: false
+        default: "0022601212"
+permissions:
+  contents: read
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: node robot/debugbox.mjs
+        env:
+          GID: ${{ inputs.gid }}
