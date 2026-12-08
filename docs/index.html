@@ -70,8 +70,18 @@ h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}.marca .sub{ma
 .chips{display:flex;gap:6px;overflow-x:auto;padding:3px 0}
 .chip{flex:none;border:1px solid var(--edge);background:var(--glass2);color:var(--tx);border-radius:99px;padding:7px 12px;font:600 13px inherit;display:flex;align-items:center;gap:4px;box-shadow:var(--hl)}
 .chip.on{background:var(--tx);color:var(--bg1);border-color:transparent}
+.tabs{display:flex;gap:4px;padding:4px;margin:2px 0 6px;border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid var(--line);box-shadow:var(--hl);position:sticky;top:calc(env(safe-area-inset-top) + 92px);z-index:4}
+.tabs button{flex:1;padding:9px 6px;border-radius:12px;background:none;color:var(--mu);font:650 13.5px inherit;display:flex;align-items:center;justify-content:center;gap:5px}
+.tabs button.on{background:var(--acc);color:#fff;box-shadow:0 4px 10px rgba(255,122,26,.3)}
+.tabs .n{font-size:11px;font-weight:800;background:rgba(127,127,127,.25);border-radius:99px;padding:1px 6px}.tabs button.on .n{background:rgba(255,255,255,.25)}
+.tabs .rd{width:8px;height:8px;border-radius:50%;background:#e5383b;animation:lat 1.6s ease-in-out infinite}
+body[data-tab=jug] #live,body[data-tab=jug] #ideas,body[data-tab=jug] #tickets{display:none}
+body[data-tab=vivo] #fl,body[data-tab=vivo] #lst,body[data-tab=vivo] #imd,body[data-tab=vivo] #leer,body[data-tab=vivo] #tickets{display:none}
+body[data-tab=tk] #fl,body[data-tab=tk] #lst,body[data-tab=tk] #imd,body[data-tab=tk] #leer,body[data-tab=tk] #live,body[data-tab=tk] #ideas{display:none}
+.kpi.go{cursor:pointer}
 </style>
 <div id="games" class="games"></div>
+<div class="tabs" id="tabs"><button data-tab="jug">📋 Jugadas</button><button data-tab="vivo">En vivo</button><button data-tab="tk">🎟️ Tickets</button></div>
 <div id="avisos"></div>
 <div id="live"></div>
 <div id="tickets"></div>
@@ -125,16 +135,16 @@ h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}.marca .sub{ma
 <label>Pegá lo que copió el atajo (se importa solo)</label><textarea id="imp" rows="2" placeholder="Pegar acá"></textarea>
 <button class="btn s" id="impb">Importar texto</button><button class="btn s" id="impc">Vaciar lo importado</button>
 <div class="sub" id="impmsg"></div></details>
-<details class="glass card"><summary>Cómo leer</summary>
+<details class="glass card" id="leer"><summary>Cómo leer</summary>
 <p class="sub"><b>Consistencia</b> (0 a 100, la barra): firmeza de la jugada con Últimos %, Temp. %, Modelo, Cruce, minutos y vs rival; resta B2B, rotación y lesión. <b>Techo</b>: potencial de pico. <b>DvP</b>: puesto de la defensa rival (1º = la que más permite).</p>
 <p class="sub"><b>3+</b> es lo mismo que "más de 2,5": cada casa lo escribe a su manera. Las <b>alternativas</b> son la línea redonda de abajo que calcula LudoProps (más fácil, paga menos). Si ves cuota de Betano o bet365, es la que publicó esa casa.</p>
 <p class="sub">Ocultos (ninguna casa los ofrece): rebotes ofensivos y defensivos, asistencias y rebotes potenciales.</p>
 <p class="sub">💎 Top: jugable que además acierta 70%+ en los últimos y tiene modelo 55%+. ✅ Jugable: 65%+ en los últimos, 60%+ en la temporada (10+ partidos), consistencia 72+, modelo 50%+, cruce A a C, titular con 24+ min, sin lesión y, si hay cuota, que pague lo que vale. Una por jugador. 🟡 Dudosa: Consist. 55+ y hasta 2 alertas. 🔥 Riesgosa: Techo 45+. ❌ Evitar: el resto. En vivo: ✅ cumplida · 🟢 va bien · 🟡 justa · 🔴 complicada. Es un filtro, no una garantía.</p></details>
 <div class="glass sum" id="sum"></div>
 </div>
-<script src="config.js?v=20261207d"></script>
-<script src="logic.js?v=20261207d"></script>
-<script src="tickets.js?v=20261207d"></script>
+<script src="config.js?v=20261207e"></script>
+<script src="logic.js?v=20261207e"></script>
+<script src="tickets.js?v=20261207e"></script>
 <script>
 {
 const {TM,COL,GRP,CASA_N,b365,expandir,pkOf,mName,mGrp,casaSet,isCasa,clasificar,startOf,liveFind,liveEstado}=window.LP;
@@ -178,7 +188,7 @@ function proximo(){const n=new Date();let best=null;GS.forEach(g=>{const st=star
 function estado(){{const t=REM&&REM.titulo?REM.titulo:REM&&REM.fecha?fmt(REM.fecha):"Sin datos todavía";$("dia").textContent=t.charAt(0).toUpperCase()+t.slice(1)}
 if(REM&&REM.ts)$("est").textContent="Robot: líneas "+hace(REM.ts)+" · "+(REM.r||[]).length+" líneas · "+Object.keys(REM.f||{}).length+" fichas"+(LIVE&&LIVE.ts?" · en vivo "+hace(LIVE.ts):"");
 const A=AN.filter((a,i)=>isCasa(data[i],CS,CASA)),n=k=>A.filter(a=>a.k==k).length,vivos=liveActivo()?LIVE.games.length:0;
-$("kpis").innerHTML=[["💎",A.filter(a=>a.top).length,"top"],["✅",n("ok"),"jugables"],["🏀",GS.length,"partidos"],[vivos?"🔴":"⏱",vivos||proximo(),vivos?"en vivo":"próximo"]].map(x=>'<div class="kpi"><span>'+x[0]+' '+x[2]+'</span><b>'+esc(x[1])+'</b></div>').join("")}
+$("kpis").innerHTML=[["💎",A.filter(a=>a.top).length,"top"],["✅",n("ok"),"jugables"],["🏀",GS.length,"partidos"],[vivos?"🔴":"⏱",vivos||proximo(),vivos?"en vivo":"próximo"]].map(x=>'<div class="kpi'+(x[2]=="en vivo"?' go" data-goto="vivo':'')+'"><span>'+x[0]+' '+x[2]+'</span><b>'+esc(x[1])+'</b></div>').join("");tabsUpd()}
 /* ---- Pantalla ---- */
 const chip=(a,v,on,h)=>'<button class="chip'+(on?' on':'')+'" data-'+a+'="'+esc(v)+'">'+h+'</button>';
 function cdTxt(k){const st=startOf(k.split("|")[0],TT[k]);if(!st)return"";const n=new Date(),cf=new Date(st-1800000),t=m=>{m=Math.abs(m);return(m>=60?Math.floor(m/60)+" h ":"")+(m%60)+" min"};
@@ -186,7 +196,7 @@ return n>=st?"en juego o terminado":n>=cf?"🟢 mirá la alineación oficial":"t
 function gamesHtml(){if(!GS.length){$("games").innerHTML="";return}
 const lv=liveActivo()?LIVE.games:[];
 $("games").innerHTML='<button class="gm todos'+(!flt?' on':'')+'" data-f=""><b>Todos</b><span class="sub">'+GS.length+' partidos</span></button>'+GS.map(g=>{const L=lv.find(x=>x.id&&x.id==g.id);
-return'<button class="gm'+(flt==g.k?' on':'')+'" data-f="'+esc(g.k)+'"><span class="eqs">'+logo(g.a)+'<span class="vs">vs</span>'+logo(g.b)+'</span><span class="nms">'+esc(window.LP.corto(g.a))+' <i>vs</i> '+esc(window.LP.corto(g.b))+'</span>'+(L?'<span class="pill live">● EN VIVO</span><span class="cd">'+esc((L.cabeza||"").slice(0,42))+'</span>':'<span class="hr">'+esc(TT[g.k]||g.hora||"")+'</span><span class="cd cdg" data-g="'+esc(g.k)+'">'+esc(cdTxt(g.k))+'</span>')+'</button>'}).join("")}
+return'<button class="gm'+(flt==g.k?' on':'')+'" data-f="'+esc(g.k)+'"><span class="eqs">'+logo(g.a)+'<span class="vs">vs</span>'+logo(g.b)+'</span><span class="nms">'+esc(window.LP.corto(g.a))+' <i>vs</i> '+esc(window.LP.corto(g.b))+'</span>'+(L?(()=>{const m=marcador(L),fin=/final/i.test(m.est||L.cabeza||"");return'<span class="hr">'+esc(m.pa)+' - '+esc(m.pb)+'</span>'+(fin?'<span class="pill">Final</span>':'<span class="pill live">● '+esc(m.det||"EN VIVO")+'</span>')})():'<span class="hr">'+esc(TT[g.k]||g.hora||"")+'</span><span class="cd cdg" data-g="'+esc(g.k)+'">'+esc(cdTxt(g.k))+'</span>')+'</button>'}).join("")}
 function escHtml(p){const E=window.LP.escalones(p);if(!E.length)return"";const T=window.LP.techo(p);
 return'<div class="box"><b>📊 Últimos '+p.v.length+' (del más viejo al último)</b>'+p.v.join(" · ")+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+E.map(e=>'<span class="tag" style="'+(e.N==Math.round(p.l+.5)?'border-color:var(--acc)':'')+'">'+e.N+'+ · '+e.u10+'% / '+e.u20+'%</span>').join("")+'</div><div class="sub">% en los últimos 10 / 20. Usalo para el escalón que tenga tu casa.'+(T!=null?' Techo realista: <b>'+T+'+</b> (lo alcanzó en 3 de cada 10).':'')+'</div></div>'}
 function fichaHtml(f){if(!f)return"";return[["📰 Declaraciones",f.decl],["📈 Proyección de LudoProps",f.reco],["⚔️ Lectura del cruce",f.lect],["⏩ Ritmo",f.ritmo],["🛌 Descanso",f.desc],["🚑 Lesiones del equipo",f.les],["💰 Cuotas de las casas",f.cuotas]].filter(x=>x[1]).map(x=>'<div class="box"><b>'+x[0]+'</b>'+esc(x[1])+'</div>').join("")+(f.minp?'<div class="sub">Minutos proyectados: '+esc(f.minp)+'</div>':"")}
@@ -212,7 +222,7 @@ if(!AI&&data.length)h+='<button class="btn s" id="cpData">📋 Copiar datos para
 h+='<div class="sub" id="iamsg"></div>';$("fl").innerHTML=h;
 const V=L.slice(0,lim),G={},O=[];V.forEach(x=>{const g=gr=="g"?key(x.p):mGrp(x.p);if(!G[g]){G[g]=[];O.push({g,p:x.p})}G[g].push(x)});
 $("lst").innerHTML=L.length?O.map(o=>'<div class="gh">'+(gr=="g"?logo(o.p.eq,"s")+'<span>'+esc(window.LP.corto(o.p.eq))+' vs '+esc(window.LP.corto(o.p.rv))+'</span>'+logo(o.p.rv,"s")+'<span class="sub cdg" data-g="'+esc(o.g)+'">'+esc(TT[o.g]?TT[o.g]+" · "+cdTxt(o.g):"")+'</span>':esc(o.g))+'</div><div class="rows">'+G[o.g].map(row).join("")+'</div>').join("")+(L.length>lim?'<button class="btn s mas" id="mas">Mostrar más ('+(L.length-lim)+' restantes)</button>':''):'<div class="glass card sub">'+(data.length?"Nada con estos filtros.":"Todavía no hay líneas.")+'</div>';
-sum();liveCard();if(window.TK)window.TK.render()}
+sum();liveCard();if(window.TK)window.TK.render();tabsUpd()}
 const selRows=()=>data.filter(p=>sel[rk(p)]);
 function sum(){const S=selRows(),e=$("sum");
 if(!S.length){e.innerHTML='<div class="sub">Tocá una jugada y después ➕ para armar tu combinada.</div>';return}
@@ -220,6 +230,11 @@ let c=1,m=0;const by={};S.forEach(p=>{if(p.c)c*=p.c;else m++;by[key(p)]=(by[key(
 const sm=Object.keys(by).filter(g=>by[g]>1).length;
 e.innerHTML='<div class="t"><b>Combinada · '+S.length+(S.length==1?' selección':' selecciones')+'</b><span class="q">'+(m<S.length?"@"+c.toFixed(2):"—")+'</span></div><div class="sub">'+(m?m+' sin cuota · ':'')+'Si cada una sale 80%, acertás todas el '+(Math.pow(.8,S.length)*100).toFixed(0)+'%'+(S.length>4?' · ⚠ son muchas':'')+(sm?' · '+sm+' partido(s) con varias patas':'')+'</div><details id="sd"'+(sumOpen?' open':'')+'><summary class="sub">Ver y editar</summary>'+S.map(p=>{const lv=liveActivo()&&liveFind(p,LIVE),le=lv?liveEstado(p,lv):null;return'<div class="lv">'+logo(p.eq,"s")+'<span style="flex:1"><b>'+esc(p.n)+'</b> <span class="sub">('+esc(window.LP.corto(p.eq))+')</span> · '+p.l+'+ '+esc(mName(p))+(le?'<br><span class="sub">'+le.e+' '+esc(le.t)+'</span>':'')+'</span><button class="btn s" data-r="'+esc(rk(p))+'">✕</button></div>'}).join("")+'<button class="btn s" id="cpy">Copiar lista</button>'+(AI?'<button class="btn s ai" id="iaComb">🧠 Revisar combinada</button>':'<button class="btn s" id="cpComb">📋 Copiar para Claude</button>')+'<div class="out" id="combOut"></div></details>'}
 function updCd(){document.querySelectorAll(".cdg").forEach(el=>{const g=el.getAttribute("data-g");el.textContent=(el.closest(".gh")&&TT[g]?TT[g]+" · ":"")+cdTxt(g)});estado()}
+let TAB=ls("tab","jug");
+function tabsUpd(){document.body.dataset.tab=TAB;const nv=liveActivo()?LIVE.games.filter(g=>!/final/i.test(g.cabeza||"")).length:0,nt=(ls("tickets",[])||[]).filter(t=>!t.patas.every(p=>p.res)).length;
+document.querySelectorAll("#tabs button").forEach(b=>{const t=b.dataset.tab;b.classList.toggle("on",t==TAB);if(t=="vivo")b.innerHTML=(nv?'<span class="rd"></span>':'⏱ ')+'En vivo'+(nv?' <span class="n">'+nv+'</span>':'');if(t=="tk")b.innerHTML='🎟️ Tickets'+(nt?' <span class="n">'+nt+'</span>':'')})}
+function irTab(t){TAB=t;lsw("tab",t);tabsUpd();const el=$("tabs");if(el.getBoundingClientRect().top<0||window.scrollY>el.offsetTop)window.scrollTo({top:Math.max(0,el.offsetTop-100),behavior:"smooth"})}
+document.addEventListener("click",e=>{const b=e.target.closest("#tabs button,[data-goto]");if(b)irTab(b.dataset.tab||b.dataset.goto)});
 window.APP={st:()=>({LIVE,data,REM}),marcador:g=>marcador(g),hace:t=>hace(t)};
 function marcador(g){const m=g.m;if(m&&m.a)return m;const t=String(g.cabeza||"").replace(/\s+/g," ").trim();
 const r=t.match(/^([A-Z]{2,3}) .*? (\d+) (En vivo|Final|Finalizado|Entretiempo|Descanso|Previa)\s*(.*?) ([A-Z]{2,3}) .*? (\d+)$/i);
@@ -236,7 +251,7 @@ if(le.proj!=null&&le.e!="✅"&&le.e!="❌")txt+="<br>A este ritmo terminaría co
 if(s.pf>=4)txt+=" · ⚠ "+s.pf+" faltas";
 return'<div class="leg"><div class="top"><span><b>'+esc(p.n)+'</b> · '+n+'+ '+esc(mName(p).toLowerCase())+'</span><span class="st" style="color:'+col+'">'+st+'</span></div>'+
 '<div class="bar"><i style="width:'+pp+'%;background:'+col+';opacity:.25"></i><i style="width:'+pc+'%;background:'+col+'"></i><u style="left:'+lp+'%"></u></div><div class="sub">'+txt+'</div></div>'}
-function liveCard(){const e=$("live");if(!liveActivo()){e.innerHTML="";return}
+function liveCard(){const e=$("live");if(!liveActivo()){e.innerHTML='<div class="glass card"><b>⏱ Sin partidos en vivo</b><div class="sub">Cuando empiece uno, acá vas a ver el marcador, cómo van las jugadas y las ideas para apostar en vivo.</div></div>';return}
 const mine=selRows().length>0,S=mine?selRows():data.filter((p,i)=>AN[i].k=="ok");
 e.innerHTML='<div class="glass card"><div class="estado"><b><span class="pill live">● EN VIVO</span> '+(mine?'Tu combinada':'Jugables ✅ de la app')+'</b><span class="sub">actualizado '+hace(LIVE.ts)+'</span></div>'+
 (mine?'':'<div class="sub">Estas son las ✅ que eligió la app, no tus tickets. Para seguir tus apuestas, tocá cada jugada y ➕ (se arma "Tu combinada").</div>')+
