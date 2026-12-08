@@ -408,7 +408,7 @@
 
 
   /* ---------- Leer un ticket (texto de una captura de Betano/bet365) ---------- */
-  const normT = x => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[øØ]/g, "o").replace(/[æÆ]/g, "ae").replace(/[ßẞ]/g, "ss").replace(/[łŁ]/g, "l").replace(/[đĐ]/g, "d").toLowerCase();
+  const normT = x => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[øØ]/g, "o").replace(/ı/g, "i").replace(/İ/g, "I").replace(/[æÆ]/g, "ae").replace(/[ßẞ]/g, "ss").replace(/[łŁ]/g, "l").replace(/[đĐ]/g, "d").toLowerCase();
   const MERCADOS = [
     [/remates? (al arco|a puerta|a porteria)|tiros? (al arco|a puerta)|disparos? (al arco|a puerta)|shots? on target/, "al_arco"],
     [/remates?|tiros?|disparos?|shots?/, "remates"],
@@ -426,7 +426,7 @@
     for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
     return d[a.length][b.length];
   }
-  const tokIgual = (a, b) => a === b || (a.length >= 5 && b.length >= 5 && dist(a, b) <= 1);
+  const tokIgual = (a, b) => a === b || (a.length >= 5 && b.length >= 5 && dist(a, b) <= (Math.min(a.length, b.length) >= 6 ? 2 : 1));
   function leerTicket(txt, A) {
     const lineas = String(txt || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     const T = normT(txt);
@@ -446,18 +446,19 @@
         const sc = ok / tk.length + ok / x.tk.length * 0.3 + (equipoEnTexto(x.p) ? 0.5 : 0);
         if (!mejor || sc > mejor.sc) mejor = { ...x, sc };
       }
-      return mejor && mejor.sc >= 0.8 ? mejor : null;
+      return mejor && mejor.sc >= 0.6 ? mejor : null;
     };
     const patas = [];
     lineas.forEach((l, i) => {
       const n = normT(l);
+      if (/^\W*jugador\s*[-–—]/.test(n)) return; // subtítulo de bet365 ("Jugador - Remates")
       for (const [re, s] of MERCADOS) {
         const m = n.match(re); if (!m) continue;
         if (/^(remates|faltas|tiros)\s*(totales)?$/.test(n.trim()) && s !== "tarjetas") { /* encabezado de mercado sin jugador */ }
         // Umbral "2+" en la misma línea o en las 2 anteriores; también "más de 1.5"
         let N = null;
-        for (const t of [n, normT(lineas[i - 1]), normT(lineas[i - 2])]) {
-          const a = t && (t.match(/(\d+)\s*\+/) || t.match(/(?:mas de|over)\s*(\d+)[.,]5/));
+        for (const t of [n, normT(lineas[i - 1]), normT(lineas[i - 2]), normT(lineas[i - 3])]) {
+          const a = t && (t.match(/(?:^|\s|:)(\d{1,2})\s*[+*t#]/) || t.match(/(?:mas de|over)\s*(\d+)[.,]5/));
           if (a) { N = /mas de|over/.test(a[0]) ? +a[1] + 1 : +a[1]; break; }
         }
         if (s === "tarjetas") N = 1;
@@ -473,16 +474,17 @@
       }
     });
     // Monto, cuota total y ganancia potencial
-    const plata = re => { for (let i = 0; i < lineas.length; i++) { const n = normT(lineas[i]); if (!re.test(n)) continue; const a = (lineas[i] + " " + (lineas[i + 1] || "")).match(/\$\s*([\d.]+(?:,\d{1,2})?)/); if (a) return a[1]; } return null; };
+    const aNum = x => +String(x).replace(/\./g, "").replace(",", ".");
+    const plata = (re, mayor) => { for (let i = 0; i < lineas.length; i++) { const n = normT(lineas[i]); if (!re.test(n)) continue; const a = [...(lineas[i] + " " + (lineas[i + 1] || "")).matchAll(/\$\s*([\d.]+(?:,\d{1,2})?)/g)].map(m => m[1]); if (a.length) return mayor ? a.reduce((x, y) => aNum(y) > aNum(x) ? y : x) : a[0]; } return null; };
     let cuota = null;
     for (let i = 0; i < lineas.length && cuota == null; i++) {
       const n = normT(lineas[i]);
-      if (/^(simple|doble|triple|cuadruple|multiple|combinada|\d+ selecciones|crear apuesta|creador de apuestas)/.test(n)) { const a = (lineas[i] + " " + (lineas[i + 1] || "")).replace(/\$\s*[\d.,]+/g, "").match(/\b(\d{1,4}[.,]\d{2})\b/); if (a) cuota = +a[1].replace(",", "."); }
+      if (n.length < 45 && /^\W{0,3}\w?\W{0,2}(simple|doble|triple|cuadruple|multiple|combinada|\d+ selecciones|crear apuesta|creador de apuestas)/.test(n)) { const a = (lineas[i] + " " + (lineas[i + 1] || "")).replace(/\$\s*[\d.,]+/g, "").match(/\b(\d{1,4}[.,]\d{2})\b/); if (a) cuota = +a[1].replace(",", "."); }
     }
-    const casa = /betano|creador|ganancias potenciales|volver a apostar|tackles totales|faltas ganadas|remates totales|mantener/.test(T) ? "Betano" : /bet365|crear apuesta|retorno|ganancias? posible/.test(T) ? "bet365" : "Otra";
+    const casa = /bet365|suplente\+|reutilizar selecciones|cerrar apuesta|apuesta asegurada|jugador\s*[-–]\s*remates|crear apuesta/.test(T) && !/creador de apuestas/.test(T) ? "bet365" : /betano|creador|ganancias potenciales|volver a apostar|tackles totales|faltas ganadas|remates totales|mantener/.test(T) ? "Betano" : "Otra";
     const conE = patas.filter(q => q.e);
     const prob = conE.length ? conE.reduce((a, q) => a * q.e.hit, 1) : null;
-    return { casa, stake: plata(/^(simple|doble|triple|cuadruple|multiple|combinada|total|apuesta|importe|stake)/), pot: plata(/ganancias? potencial|retorno potencial|pago potencial|ganancia posible/), cuota, patas, prob, edge: prob != null && cuota ? prob - 1 / cuota : null };
+    return { casa, stake: plata(/^(simple|doble|triple|cuadruple|multiple|combinada|total|apuesta|importe|stake)/), pot: plata(/ganancias? potencial|retorno potencial|pago potencial|ganancia posible/, 1), cuota, patas, prob, edge: prob != null && cuota ? prob - 1 / cuota : null };
   }
 
   const FB = { leerTicket, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };

@@ -17,7 +17,7 @@
     [/afc champions league elite/, "afc.champions"], [/peru/, "per.1"], [/egipto|egypt/, "egy.1"]
   ];
   const STAT = { remates: ["totalShots"], al_arco: ["shotsOnTarget"], recibidas: ["foulsSuffered"], faltas: ["foulsCommitted"], atajadas: ["saves"], tarjetas: ["yellowCards", "redCards"], entradas: null };
-  const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[øØ]/g, "o").replace(/[æÆ]/g, "ae").replace(/[ßẞ]/g, "ss").replace(/[łŁ]/g, "l").replace(/[đĐ]/g, "d").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[øØ]/g, "o").replace(/ı/g, "i").replace(/[æÆ]/g, "ae").replace(/[ßẞ]/g, "ss").replace(/[łŁ]/g, "l").replace(/[đĐ]/g, "d").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
   const RUIDO = new Set(["fc", "cf", "sc", "afc", "ssc", "kv", "club", "de", "ac", "as", "sv", "fk", "sk", "bk", "cd", "ud", "rc", "rcd", "sd", "ca", "the", "1", "1899", "04", "05", "calcio", "sporting"]);
   const tokens = s => norm(s).split(" ").filter(t => t.length > 1 && !RUIDO.has(t));
   const parecido = (a, b) => { const A = tokens(a), B = tokens(b); if (!A.length || !B.length) return 0; const co = A.filter(t => B.some(u => u === t || (t.length > 3 && u.startsWith(t)) || (u.length > 3 && t.startsWith(u)))).length; return co / Math.min(A.length, B.length); };
