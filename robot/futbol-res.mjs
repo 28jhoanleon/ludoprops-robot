@@ -31,6 +31,9 @@ let cambios = 0;
 // 1) Sumo a seguimiento los partidos de futbol.json (así no se pierden cuando el robot pasa al día siguiente)
 if (D && D.partidos) for (const p of D.partidos) if (!R.seg[p.id] && !R.p[p.id]) { R.seg[p.id] = { h: p.hora, ts: ahora }; cambios++; }
 
+// 1b) Partidos dados por terminados sin stats (LudoProps las carga un rato después): vuelven a seguimiento
+for (const [mid, x] of Object.entries(R.p)) if (x.e === "terminado" && Object.keys(x.j || {}).length < 10) { delete R.p[mid]; R.seg[mid] = { h: new Date((x.ts || ahora) - 3 * 3600e3).toISOString(), ts: ahora }; cambios++; }
+
 // 2) Poda: resultados de más de 3 días y partidos que nunca terminaron
 for (const [mid, x] of Object.entries(R.p)) if (ahora - (x.ts || 0) > MAX) { delete R.p[mid]; cambios++; }
 for (const [mid, x] of Object.entries(R.seg)) if (ahora - new Date(x.h).getTime() > MAX) { delete R.seg[mid]; cambios++; }
@@ -62,6 +65,7 @@ for (const [mid] of listos) {
       else console.log(`  ${mid}: todavía ${meta && meta.estado}`);
       continue;
     }
+    if (Object.keys(j).length < 10) { console.log(`  ${meta.local && meta.local.nombre} ${meta.goles_local}-${meta.goles_visita} ${meta.visita && meta.visita.nombre}: terminado, pero LudoProps todavía no cargó las estadísticas`); continue; }
     R.p[mid] = { ts: ahora, e: "terminado", g: [meta.goles_local, meta.goles_visita], j };
     delete R.seg[mid]; cambios++;
     console.log(`  ${meta.local && meta.local.nombre} ${meta.goles_local}-${meta.goles_visita} ${meta.visita && meta.visita.nombre}: ${Object.keys(j).length} jugadores guardados`);

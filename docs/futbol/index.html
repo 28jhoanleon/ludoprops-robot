@@ -301,9 +301,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612081712"></script>
-<script src="vivo.js?v=202612081712"></script>
-<script src="logic.js?v=202612081712"></script>
+<script src="../config.js?v=202612082015"></script>
+<script src="vivo.js?v=202612082015"></script>
+<script src="logic.js?v=202612082015"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -328,7 +328,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612081712";
+const VER = "202612082015";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -455,7 +455,9 @@ function liquidar() {
   for (const r of REG) {
     for (const p of r.patas) {
       if (p.res != null && !p.auto) continue;
-      const x = p.mid && RES[p.mid]; if (!x) continue;
+      const x = p.mid && RES[p.mid];
+      // Sin resultado (o sin estadísticas todavía): si la marqué yo antes, vuelve a pendiente
+      if (!x || (x.e === "terminado" && Object.keys(x.j || {}).length < 10)) { if (p.auto) { Object.assign(p, { res: null, nulo: 0, val: null, sin: null, auto: 0 }); cambio++ } continue; }
       let res = null, nulo = 0, val = null, sin = null;
       if (x.e === "cancelado") nulo = 1;
       else { const jj = x.j && x.j[p.pid]; if (!jj) nulo = 1; else { const v = jj.s && jj.s[p.s]; val = v ? v[0] : 0; sin = v ? v[1] : 0; res = val > p.L ? 1 : 0 } }
