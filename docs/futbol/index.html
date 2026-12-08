@@ -291,9 +291,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612081613"></script>
-<script src="vivo.js?v=202612081613"></script>
-<script src="logic.js?v=202612081613"></script>
+<script src="../config.js?v=202612081618"></script>
+<script src="vivo.js?v=202612081618"></script>
+<script src="logic.js?v=202612081618"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -318,7 +318,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612081613";
+const VER = "202612081618";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -613,14 +613,24 @@ function tarjetaTicket(t) {
 }
 
 /* ---------- Vistas ---------- */
+// Qué cambió con los XI oficiales: partidos confirmados, jugadores con valor que quedaron afuera y los que entraron
+function xiAviso() {
+  const ps = D.partidos.filter(p => okP(p) && p.xi === "confirmed"); if (!ps.length) return "";
+  const conValor = new Set(A.todos.filter(e => e.clase === "valor").map(e => e.p.id + "|" + e.j.id));
+  const sale = [], entra = [];
+  ps.forEach(p => p.j.forEach(j => { const k = p.id + "|" + j.id; if (!conValor.has(k)) return; if (j.xiCambio === "sale") sale.push(j.n); if (j.xiCambio === "entra") entra.push(j.n) }));
+  return `<div class="glass card" style="padding:12px 14px"><b>✅ XI oficial en ${ps.length} partido${ps.length > 1 ? "s" : ""}</b> <span class="sub">— las simples y los tickets ya se recalcularon con esas alineaciones.</span>
+   ${sale.length ? `<div class="sub" style="margin-top:6px">❌ Quedaron afuera (salieron de la lista): <b>${esc(sale.join(", "))}</b></div>` : ""}
+   ${entra.length ? `<div class="sub" style="margin-top:4px">⬆ Pasaron a titulares: <b>${esc(entra.join(", "))}</b></div>` : ""}</div>`;
+}
 function vPicks() {
   const ps = ordenar(A.picks.filter(e => okP(e.p)), "picks");
-  return ayuda("Una tarjeta por jugador y mercado, en su escalón con más edge.", "Entran titulares con ✅ valor (edge mayor a +3 pts: acierto de los últimos 40 con Suplente+ menos 1/cuota de bet365) y al menos 10 partidos con su club; el resto queda en Explorar.<br><br><b>Puntaje (0–100)</b>: cuánto vale apostar según el criterio de Kelly (edge ponderado por la cuota, usando un piso prudente del acierto para no creerle a muestras chicas) por la confianza del dato (racha, cruce, sede, XI y lectura del partido).<br><br><b>Escalera</b>: ★ marca el escalón con más edge. Bajar la línea no arregla una pata mala: la cuota cae casi en la misma proporción que sube el acierto.<br><br><b>Barras</b>: verdes si el acierto supera el break-even de la cuota, ámbar si no.") +
+  return xiAviso() + ayuda("Una tarjeta por jugador y mercado, en su escalón con más edge.", "Entran titulares con ✅ valor (edge mayor a +3 pts: acierto de los últimos 40 con Suplente+ menos 1/cuota de bet365) y al menos 10 partidos con su club; el resto queda en Explorar.<br><br><b>Puntaje (0–100)</b>: cuánto vale apostar según el criterio de Kelly (edge ponderado por la cuota, usando un piso prudente del acierto para no creerle a muestras chicas) por la confianza del dato (racha, cruce, sede, XI y lectura del partido).<br><br><b>Escalera</b>: ★ marca el escalón con más edge. Bajar la línea no arregla una pata mala: la cuota cae casi en la misma proporción que sube el acierto.<br><br><b>Barras</b>: verdes si el acierto supera el break-even de la cuota, ámbar si no.") +
     (ps.length ? barra("picks", "Simples con edge", Math.min(LIM.picks, ps.length), ps.length) + '<div class="grid">' + ps.slice(0, LIM.picks).map(tarjetaSimple).join("") + "</div>" + (ps.length > LIM.picks ? `<button class="btn s mas-btn" data-act="mas" data-v="picks">Ver ${Math.min(20, ps.length - LIM.picks)} más</button>` : "") : `<div class="glass vacio">Ninguna pata con edge en los partidos que quedan.</div>`);
 }
 function vTickets() {
   const ts = ordenar(A.tickets.filter(t => okP(t.p)), "tickets");
-  return ayuda("3 patas de remates o atajadas del mismo partido, todas con edge, cuota entre 8 y 30.", "La probabilidad multiplica el acierto de las 3 patas y no ajusta la correlación (si el partido se abre, las patas de remates suben juntas). Sacar la pata más débil siempre sube la probabilidad; sumar una pata justa solo sube la cuota y baja la probabilidad en la misma proporción.<br><br><b>Abrir en Betano</b> trae el ticket ya armado en Betano PBA con la cuota real de su Crear Apuesta. En bet365 no se puede armar desde afuera: usá 📋 Copiar patas y cargalas en el partido.<br><br>Las atajadas entran cuando cargás su cuota en Arqueros.") +
+  return xiAviso() + ayuda("3 patas de remates o atajadas del mismo partido, todas con edge, cuota entre 8 y 30.", "La probabilidad multiplica el acierto de las 3 patas y no ajusta la correlación (si el partido se abre, las patas de remates suben juntas). Sacar la pata más débil siempre sube la probabilidad; sumar una pata justa solo sube la cuota y baja la probabilidad en la misma proporción.<br><br><b>Abrir en Betano</b> trae el ticket ya armado en Betano PBA con la cuota real de su Crear Apuesta. En bet365 no se puede armar desde afuera: usá 📋 Copiar patas y cargalas en el partido.<br><br>Las atajadas entran cuando cargás su cuota en Arqueros.") +
     (ts.length ? barra("tickets", "Tickets", ts.length, ts.length) + '<div class="grid">' + ts.map(tarjetaTicket).join("") + "</div>" : `<div class="glass vacio">Ningún partido junta 3 patas con edge que den cuota 8–30. Cargá cuotas de atajadas en Arqueros para sumar patas.</div>`);
 }
 function vArqueros() {
@@ -774,10 +784,17 @@ function vRegistro() {
      ${ab ? `
      <div class="reg-ed"><div><label>Monto $</label><input data-r="${r.id}" data-f="stake" inputmode="decimal" value="${r.stake || ""}"></div><div><label>Cuota</label><input data-r="${r.id}" data-f="cuota" inputmode="decimal" value="${r.cuota || ""}"></div>
       <div><label>Casa</label><select data-r="${r.id}" data-f="casa">${CASAS.map(c => `<option ${c === (r.casa || "bet365") ? "selected" : ""}>${c}</option>`).join("")}</select></div><div><label>Potencial</label><b>${r.stake && r.cuota ? plata(r.stake * r.cuota) : "–"}</b></div></div>
-     ${r.patas.map((p, i) => { const ub = ubicar(p), x = ub ? FB.xiEstado(ub.p, ub.j) : null; return `<div class="pata lente">${escudoId(p.eqId, "m")}<b>${esc(p.jug)}</b> <span class="sub">(${esc(p.eq || "")})</span> · <span class="mk">${ico(p.s)}${esc(p.sel)}</span> @${fmtC(p.cuota)} <span class="sub">edge ${pts(p.edge)} · últ. 10 ${p.l10} · últ. 40 ${pct(p.p40)} · vs ${esc(p.rival)}</span>
-       ${x ? `<br><span class="xi xi-${x.k}">${esc(x.txt)}</span>${x.k === "banco" && ub.p.xi === "confirmed" ? '<div class="sub">Según las reglas de bet365: si no juega, la pata se anula; si entra desde el banco cuenta lo que haga, pero sin Suplente+.</div>' : ""}` : ""}
-       ${p.auto ? `<div class="sub" style="margin-top:4px">🤖 ${p.nulo ? "No jugó o se suspendió: la pata se anula" : `Hizo <b>${p.val}</b> con Suplente+${p.sin !== p.val ? ` (${p.sin} sin Suplente+)` : ""} → ${p.res ? "salió" : "no salió"}`}. Si no coincide con tu casa, tocá el botón correcto.</div>` : ""}
-       <div class="acc" style="margin-top:4px"><button class="btn s ${p.res === 1 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${i}" data-v="1">${p.res === 1 ? "✅ Salió" : "Salió"}</button><button class="btn s" data-act="res" data-r="${r.id}" data-i="${i}" data-v="0">${p.res === 0 ? "❌ No salió" : "No salió"}</button></div></div>` }).join("")}
+     ${(() => {
+       // Mientras el partido se juega, el recuadro en vivo ya muestra todo: acá solo explico qué va a pasar.
+       const jugando = r.patas.some(pt => { const i = infoP(pt); return i && new Date(i.hora).getTime() <= Date.now() && enJuego(i) });
+       const empezo = r.patas.some(pt => { const i = infoP(pt); return i && new Date(i.hora).getTime() <= Date.now() });
+       if (jugando) return `<div class="sub" style="margin:10px 2px 0">Cuando termine el partido cada pata se marca sola (✅ / ❌). Si tu casa la liquida distinto, la corregís acá.</div>`;
+       if (!empezo) return `<div class="blq"><h3>Patas</h3>` + r.patas.map((p, i) => { const ub = ubicar(p), x = ub ? FB.xiEstado(ub.p, ub.j) : null;
+         return `<div class="pata lente">${escudoId(p.eqId, "m")}<b>${esc(p.jug)}</b> · <span class="mk">${ico(p.s)}${esc(p.sel)}</span>${p.cuota ? " @" + fmtC(p.cuota) : ""}<div class="sub">${p.edge != null ? "edge " + pts(p.edge) + " · " : ""}${p.l10 ? "últ. 10 " + p.l10 + " · " : ""}${p.p40 != null ? "últ. 40 " + pct(p.p40) : ""}</div>${x ? `<span class="xi xi-${x.k}">${esc(x.txt)}</span>` : ""}</div>` }).join("") + `</div>`;
+       return `<div class="blq"><h3>Resultado de cada pata</h3>` + r.patas.map((p, i) => `<div class="pata lente"><div class="pata-cab"><b>${p.res === 1 ? "✅ " : p.res === 0 ? "❌ " : p.nulo ? "⚪ " : "⏳ "}${esc(p.jug)}</b><span class="mk">${ico(p.s)}${esc(p.sel)}</span></div>
+         <div class="sub">${p.auto ? (p.nulo ? "No jugó: la pata se anula" : `Hizo <b>${p.val}</b> con Suplente+${p.sin !== p.val ? ` (${p.sin} sin)` : ""}`) : p.res != null ? "Marcada a mano" : "Esperando el resultado del robot"}</div>
+         <div class="acc" style="margin-top:6px"><span class="sub">¿Tu casa dice otra cosa?</span><button class="btn s ${p.res === 1 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${i}" data-v="1">Salió</button><button class="btn s ${p.res === 0 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${i}" data-v="0">No salió</button></div></div>`).join("") + `</div>`;
+     })()}
      <button class="btn s" data-act="borrar" data-r="${r.id}">Borrar</button>` : ""}${tog("r" + r.id, "Ver patas y editar")}</article>` }).join("") : `<div class="glass vacio">Todavía no registraste apuestas. Usá 📝 Registrar en una simple o un ticket.</div>`);
 }
 
