@@ -1,0 +1,16 @@
+name: debug-fm
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          node -e '
+          (async()=>{
+            const H={Origin:"https://28jhoanleon.github.io","User-Agent":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"};
+            for (const u of ["https://www.fotmob.com/api/data/matchDetails?matchId=6106329","https://www.fotmob.com/api/matchDetails?matchId=6106329","https://www.fotmob.com/api/data/matchDetails?matchId=6106330"]) {
+              try { const r=await fetch(u,{headers:H}); const t=await r.text(); console.log("FM",u.split("api/")[1],r.status,"acao="+r.headers.get("access-control-allow-origin"),t.length,t.slice(0,150).replace(/\n/g," ")); 
+                if(r.ok){ const d=JSON.parse(t); const ps=d.content&&d.content.playerStats; console.log("PS", ps?Object.keys(ps).length:"none", d.header&&JSON.stringify(d.header.status).slice(0,200)); if(ps){const p=Object.values(ps)[0]; console.log("P1", p.name, JSON.stringify(p.stats).slice(0,1500));} }
+              } catch(e){console.log("FMERR",e.message)}
+            }
+          })()'
