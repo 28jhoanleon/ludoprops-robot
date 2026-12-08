@@ -7,6 +7,11 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const coma = x => String(x).replace(".", ",");
+  /* "1.999,97" "1999,97" "1999.97" "20.000" "20000" "$ 7.500,00" → número */
+  const plata = v => { let x = String(v == null ? "" : v).replace(/[$\s]/g, ""); if (!x) return null;
+    if (x.includes(",")) x = x.replace(/\./g, "").replace(",", ".");
+    else if (/^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, "");
+    const n = parseFloat(x); return isNaN(n) ? null : n; };
 
   const MERC = [["pts", "Puntos"], ["reb", "Rebotes"], ["ast", "Asistencias"], ["pra", "Pts + Reb + Ast"], ["pa", "Pts + Ast"], ["pr", "Pts + Reb"], ["ra", "Reb + Ast"],
     ["fg3m", "Triples convertidos"], ["fg3a", "Triples intentados"], ["ftm", "Tiros libres convertidos"], ["fta", "Tiros libres intentados"], ["fgm", "Tiros de campo convertidos"],
@@ -165,7 +170,7 @@
   function editor() {
     const b = BORR, N = nombres();
     return '<div class="glass card" style="margin-top:10px;border:1px solid var(--acc)"><b>Revisá lo que leí</b><div class="sub">Corregí lo que haga falta. Las marcadas con ⚠ no las pude leer bien.</div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px"><span><label class="sub">Casa</label><input id="tkCasa" value="' + esc(b.casa || "") + '"></span><span><label class="sub">Cuota</label><input id="tkCuota" inputmode="decimal" value="' + esc(b.cuota || "") + '"></span><span><label class="sub">Monto $</label><input id="tkMonto" inputmode="decimal" value="' + esc(b.monto || "") + '"></span></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px"><span><label class="sub">Casa</label><input id="tkCasa" value="' + esc(b.casa || "") + '"></span><span><label class="sub">Cuota</label><input id="tkCuota" inputmode="decimal" value="' + esc(b.cuota || "") + '"></span><span><label class="sub">Monto $</label><input id="tkMonto" inputmode="decimal" value="' + esc(b.monto ? b.monto.toLocaleString("es-AR", { maximumFractionDigits: 2 }) : "") + '"></span></div>' +
       '<label class="sub" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="tkBono"' + (b.bono ? " checked" : "") + ' style="width:auto"> Apostado con bono (no es plata tuya: solo cuenta la ganancia)</label>' +
       '<datalist id="tkNombres">' + N.map(n => '<option value="' + esc(n) + '">').join("") + '</datalist>' +
       b.patas.map((p, i) => '<div style="display:grid;grid-template-columns:1.6fr 1.4fr .7fr auto;gap:6px;margin-top:8px;align-items:center">' +
@@ -178,7 +183,7 @@
       '<button class="btn s" id="tkAdd">➕ Agregar pata</button><button class="btn" id="tkSave">Guardar ticket</button><button class="btn s" id="tkCancel">Cancelar</button></div>';
   }
   function leerEditor() {
-    const b = BORR; b.casa = $("tkCasa").value.trim(); b.cuota = parseFloat(String($("tkCuota").value).replace(",", ".")) || null; b.monto = parseFloat(String($("tkMonto").value).replace(/\./g, "").replace(",", ".")) || null; if ($("tkBono").checked) b.bono = 1; else delete b.bono;
+    const b = BORR; b.casa = $("tkCasa").value.trim(); b.cuota = parseFloat(String($("tkCuota").value).replace(",", ".")) || null; if (b.cuota && b.cuota > 1000) b.cuota = null; b.monto = plata($("tkMonto").value); if ($("tkBono").checked) b.bono = 1; else delete b.bono;
     document.querySelectorAll("[data-tk]").forEach(el => { const p = b.patas[+el.dataset.i], k = el.dataset.tk; if (!p) return;
       if (k == "n") p.n = el.value.trim(); else if (k == "pk") p.pk = el.value; else { const v = parseInt(el.value); p.l = isNaN(v) ? 0.5 : v - 0.5; } });
     document.querySelectorAll("[data-tkan]").forEach(el => { const p = b.patas[+el.dataset.tkan]; if (p) { if (el.checked) p.anul = 1; else delete p.anul; } });
@@ -281,7 +286,7 @@
     if ($("tkAll")) $("tkAll").onclick = () => { const abrir = !act.some(t => OPN[t.id]); act.forEach(t => OPN[t.id] = abrir); ticketsCard(); };
     document.querySelectorAll("[data-cash]").forEach(b => b.onclick = () => { CASHED = b.dataset.cash; ticketsCard(); setTimeout(() => $("cashIn") && $("cashIn").focus(), 50); });
     document.querySelectorAll("[data-cashx]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.cashx); if (t) { delete t.cash; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); } });
-    if ($("cashOk")) { $("cashOk").onclick = () => { const raw = String($("cashIn").value).trim().replace(/\$/g, ""), v = parseFloat(/,\d{1,2}$/.test(raw) ? raw.replace(/\./g, "").replace(",", ".") : raw.replace(/[.,](?=\d{3}(\D|$))/g, ""));
+    if ($("cashOk")) { $("cashOk").onclick = () => { const v = plata($("cashIn").value);
         if (!(v >= 0)) { $("cashIn").placeholder = "Poné un número"; $("cashIn").value = ""; return; } const t = TK.find(x => x.id == CASHED); if (t) t.cash = v; CASHED = null; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); };
       $("cashNo").onclick = () => { CASHED = null; ticketsCard(); }; }
     document.querySelectorAll("[data-tke]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.tke); if (!t) return; BORR = JSON.parse(JSON.stringify(t)); BORR.patas.forEach(p => { delete p.res; delete p.fin; }); CASHED = null; TK = TK.filter(x => x.id != t.id); guardar(); ticketsCard(); $("tickets").scrollIntoView({ behavior: "smooth" }); });
