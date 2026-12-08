@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Props Fútbol">
 <meta name="theme-color" content="#0b0e14"><meta name="robots" content="noindex">
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <title>Props Fútbol</title>
 <script>try{const t=JSON.parse(localStorage.getItem("tema")||'"auto"');if(t!="auto")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
@@ -71,7 +71,7 @@ a{color:var(--b);text-decoration:none}a:hover{text-decoration:underline}
 /* ===== Encabezado ===== */
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 10px 14px;position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:20;border-radius:999px}
 .marca{display:flex;align-items:center;gap:10px;min-width:0}
-.logo{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font-size:24px;background:var(--glass2);border:1px solid var(--borde);box-shadow:inset 0 1px 0 var(--hl1);flex:none}
+.logo{display:block;width:38px;height:38px;border-radius:11px;border:1px solid var(--borde);box-shadow:0 2px 8px -2px rgba(0,0,0,.35);flex:none;object-fit:cover}
 .marca .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
 h1{font-size:19px;line-height:1.1;margin:0;letter-spacing:-.02em;font-weight:750}
 .acciones-top{display:flex;gap:6px;align-items:center;flex:none}
@@ -229,7 +229,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 <div class="wrap">
 
 <header class="glass top">
- <div class="marca"><span class="logo" aria-hidden="true">⚽</span><div><h1>Props Fútbol</h1><div class="sub" id="dia">—</div></div></div>
+ <div class="marca"><img class="logo" src="icon-180.png" alt="" aria-hidden="true"><div><h1>Props Fútbol</h1><div class="sub" id="dia">—</div></div></div>
  <div class="acciones-top"><a class="ibtn" href="../" aria-label="Ir a Props NBA" title="Props NBA">🏀</a>
  <div class="seg" id="tema" role="group" aria-label="Tema"><button data-t="auto" aria-label="Automático" title="Automático">A</button><button data-t="light" aria-label="Día" title="Día">☀︎</button><button data-t="dark" aria-label="Noche" title="Noche">☾</button></div></div>
 </header>
@@ -256,8 +256,8 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=20261208o"></script>
-<script src="logic.js?v=20261208o"></script>
+<script src="../config.js?v=20261208p"></script>
+<script src="logic.js?v=20261208p"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
