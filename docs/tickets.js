@@ -158,6 +158,7 @@
   /* ---------- Guardado ---------- */
   let TK = ls("tickets", []), BORR = null, CASHED = null, OPN = {};
   const guardar = () => lsw("tickets", TK);
+  (function migrar() { let c = 0; TK.forEach(t => { const ts = parseInt(t.id, 36); if (!(ts > 1.7e12 && ts < 2.2e12)) return; const d = new Date(ts - 6 * 3600000), f = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); if (t.fecha != f) { t.fecha = f; c++; } }); if (c) guardar(); })();
   const hoy = () => { const d = new Date(Date.now() - 6 * 3600000); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
 
   /* ---------- Pantalla: Mis tickets ---------- */
