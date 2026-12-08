@@ -266,8 +266,8 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=20261208u"></script>
-<script src="logic.js?v=20261208u"></script>
+<script src="../config.js?v=202612081457"></script>
+<script src="logic.js?v=202612081457"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -290,6 +290,20 @@ Si faltan datos, alineaciones o cuotas exactas, decilo o trabajá con supuestos 
 const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El rival tiene 10"], [0.75, "Su equipo tiene 10"], [0.6, "Remates a la mitad en el 2º tiempo"], [0.8, "Ya juega el suplente"]];
 
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
+// Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
+// (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
+const VER = "202612081457";
+let revisando = 0;
+async function revisarVersion() {
+  if (revisando || !navigator.onLine) return; revisando = 1;
+  try {
+    const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+    if (r.ok) { const v = (await r.json()).v; if (v && v !== VER && sessionStorage.getItem("fb_recarga") !== v) { sessionStorage.setItem("fb_recarga", v); location.replace("./?v=" + v + location.hash); return } }
+  } catch (e) { }
+  revisando = 0;
+}
+revisarVersion();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") revisarVersion() });
 let D = ls("fb_datos", null), A = null, MIS = ls("fb_mis", {}), CA = ls("fb_ca", {}), vista = ls("fb2_vista", "picks"), liga = ls("fb_liga", ""), soloPend = 1;
 let EX = ls("fb2_ex", { s: "remates", L: 1.5, cl: "", q: "" });
 let CALC = ls("fb2_calc", { patas: [], minuto: 60, adicion: 4, potencial: "", oferta: "" });
