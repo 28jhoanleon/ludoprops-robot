@@ -22,7 +22,9 @@
   const tokens = s => norm(s).split(" ").filter(t => t.length > 1 && !RUIDO.has(t));
   const parecido = (a, b) => { const A = tokens(a), B = tokens(b); if (!A.length || !B.length) return 0; const co = A.filter(t => B.some(u => u === t || (t.length > 3 && u.startsWith(t)) || (u.length > 3 && t.startsWith(u)))).length; return co / Math.min(A.length, B.length); };
   const liga = n => { const x = norm(n); for (const [re, s] of LIGAS) if (re.test(x)) return s; return null; };
-  const json = async u => { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error("ESPN " + r.status); return r.json(); };
+  // fetch con tiempo límite (en iPhone un pedido colgado frenaba todo el seguimiento)
+  const traer = (u, ms = 9000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(u, { cache: "no-store", signal: c.signal }).finally(() => clearTimeout(t)); };
+  const json = async u => { const r = await traer(u + (u.includes("?") ? "&" : "?") + "_=" + Date.now()); if (!r.ok) throw new Error("ESPN " + r.status); return r.json(); };
 
   const EV = {}; // mid → { slug, id } (o null si ESPN no lo tiene)
   async function buscarEvento(p) {
@@ -50,7 +52,7 @@
     if (sfMuerto) throw new Error(sfMuerto);
     let err = null;
     for (const h of sfHost ? [sfHost] : SOFA_HOSTS) {
-      try { const r = await fetch(h + ruta, { cache: "no-store" }); if (r.ok) { sfHost = h; return r.json(); } err = new Error("HTTP " + r.status); }
+      try { const r = await traer(h + ruta, 6000); if (r.ok) { sfHost = h; return r.json(); } err = new Error("HTTP " + r.status); }
       catch (e) { err = new Error(e.message && /fetch|load|network/i.test(e.message) ? "bloqueado por el navegador" : e.message); }
     }
     if (err && /403|bloqueado/.test(err.message)) sfMuerto = "Sofascore no deja consultar desde la app";
