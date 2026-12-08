@@ -271,9 +271,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612081506"></script>
-<script src="vivo.js?v=202612081506"></script>
-<script src="logic.js?v=202612081506"></script>
+<script src="../config.js?v=202612081508"></script>
+<script src="vivo.js?v=202612081508"></script>
+<script src="logic.js?v=202612081508"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -298,7 +298,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612081506";
+const VER = "202612081508";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -359,7 +359,7 @@ async function cargarRES(redibujar) {
 let VIV = {}, vivoCorriendo = 0;
 const infoP = pt => { const p = D && D.partidos && D.partidos.find(q => q.id === pt.mid); return p ? { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n) } : pt.hora ? { mid: pt.mid, liga: pt.liga, hora: pt.hora, eq: pt.eqn || [] } : null };
 const enJuego = i => { if (!i) return false; const t = new Date(i.hora).getTime(), n = Date.now(); return n >= t - 5 * 60000 && n <= t + 150 * 60000 && !(RES[i.mid] && RES[i.mid].e) };
-function midsVivos() { const m = {}; REG.filter(r => r.estado === "pendiente").forEach(r => r.patas.forEach(pt => { const i = infoP(pt); if (enJuego(i)) m[i.mid] = i })); return m }
+function midsVivos() { const m = {}; REG.filter(r => r.estado === "pendiente").forEach(r => r.patas.forEach(pt => { const i = infoP(pt); if (enJuego(i)) { m[i.mid] = m[i.mid] || i; if (pt.s === "entradas") m[i.mid].sofa = true } })); return m }
 async function actualizarVivo() {
   const M = midsVivos(); if (vivoCorriendo || !Object.keys(M).length || !window.VIVO) return;
   vivoCorriendo = 1;
@@ -375,8 +375,8 @@ function vivoHtml(r) {
     const cab = x.sin ? `<span>${esc(i.eq.join(" vs "))}</span><span class="sub">sin datos en vivo</span>` : x.est === "pre" ? `<span>${esc(i.eq.join(" vs "))}</span><span class="sub">por empezar</span>` : `<span>${x.est === "in" ? "🔴 " : ""}${esc(i.eq[0])} ${esc(x.gl)}-${esc(x.gv)} ${esc(i.eq[1])}</span><span class="rel">${esc(x.est === "post" ? "Final" : x.reloj)}</span>`;
     return `<div class="vivo"><div class="vivo-cab">${cab}</div>${x.sin || x.est === "pre" ? "" : ps.map(pt => { const v = VIVO.pata(x, pt);
       if (v.sin) return `<div class="vp"><span class="n">${esc(pt.jug)} · ${esc(pt.sel)}</span><span class="c sub">–</span><span class="sub">${esc(v.sin)}</span></div>`;
-      return `<div class="vp ${v.ok ? "ok" : ""}"><span class="n">${v.ok ? "✅ " : ""}${esc(pt.jug)} · ${esc(pt.sel)}</span><span class="c">${v.val}/${v.nec}</span><span class="bar"><i style="width:${Math.min(100, Math.round(v.val / v.nec * 100))}%"></i></span>${v.sale ? `<span class="sub">🔁 Salió${v.rep ? `: suma lo de ${esc(v.rep)} (Suplente+)` : ""}</span>` : v.noJuega ? '<span class="sub">No está jugando</span>' : ""}</div>` }).join("")}
-     ${x.est === "in" ? `<div class="acc" style="margin-top:8px"><button class="btn s" data-act="calcReg" data-r="${r.id}" data-m="${i.mid}">🧮 Cashout con esto</button><span class="sub">ESPN · ${hora(new Date(x.ts).toISOString())}</span></div>` : ""}</div>` }).join("");
+      return `<div class="vp ${v.ok ? "ok" : ""}" title="${v.src}"><span class="n">${v.ok ? "✅ " : ""}${esc(pt.jug)} · ${esc(pt.sel)}</span><span class="c">${v.val}/${v.nec}</span><span class="bar"><i style="width:${Math.min(100, Math.round(v.val / v.nec * 100))}%"></i></span>${v.sale ? `<span class="sub">🔁 Salió${v.rep ? `: suma lo de ${esc(v.rep)} (Suplente+)` : ""}</span>` : v.noJuega ? '<span class="sub">No está jugando</span>' : ""}</div>` }).join("")}
+     ${x.est === "in" ? `<div class="acc" style="margin-top:8px"><button class="btn s" data-act="calcReg" data-r="${r.id}" data-m="${i.mid}">🧮 Cashout con esto</button><span class="sub">${x.soloSofa ? "Sofascore" : "ESPN"}${x.sf ? (x.sf.ok ? " + Sofascore ✅" : " · Sofascore ✗ (" + esc(x.sf.err) + ")") : ""} · ${hora(new Date(x.ts).toISOString())}</span></div>` : ""}</div>` }).join("");
 }
 // Marca solas las patas registradas cuando su partido terminó (salvo las que marcaste a mano)
 function liquidar() {

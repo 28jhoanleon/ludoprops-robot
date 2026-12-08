@@ -42,9 +42,51 @@
     return (EV[p.mid] = mejor && mp >= 0.5 ? { slug, id: mejor.id } : null);
   }
 
-  // p = { mid, liga, hora, eq: [local, visita] } → estado del partido y stats por jugador
+  /* ----- Sofascore (barridas en vivo, y respaldo si ESPN no tiene el partido) ----- */
+  const SOFA_HOSTS = ["https://api.sofascore.com/api/v1/", "https://www.sofascore.com/api/v1/"];
+  const SF = {}; let sfLive = null, sfHost = null;
+  const SSTAT = { remates: ["onTargetScoringAttempt", "shotOffTarget", "blockedScoringAttempt"], al_arco: ["onTargetScoringAttempt"], recibidas: ["wasFouled"], faltas: ["fouls"], entradas: ["totalTackle"], atajadas: ["saves"], tarjetas: null };
+  async function sfJson(ruta) {
+    let err = null;
+    for (const h of sfHost ? [sfHost] : SOFA_HOSTS) {
+      try { const r = await fetch(h + ruta, { cache: "no-store" }); if (r.ok) { sfHost = h; return r.json(); } err = new Error("HTTP " + r.status); }
+      catch (e) { err = new Error(e.message && /fetch|load|network/i.test(e.message) ? "bloqueado por el navegador" : e.message); }
+    }
+    throw err;
+  }
+  async function sfEvento(p) {
+    if (SF[p.mid]) return SF[p.mid];
+    if (!sfLive || Date.now() - sfLive.t > 60000) sfLive = { t: Date.now(), l: sfJson("sport/football/events/live").then(j => j.events || []) };
+    const evs = await sfLive.l, t = new Date(p.hora).getTime() / 1000;
+    let mejor = null, mp = 0;
+    for (const e of evs) {
+      if (Math.abs((e.startTimestamp || 0) - t) > 3 * 3600) continue;
+      const pt = Math.min(parecido(p.eq[0], (e.homeTeam.name || "") + " " + (e.homeTeam.shortName || "")), parecido(p.eq[1], (e.awayTeam.name || "") + " " + (e.awayTeam.shortName || "")));
+      if (pt > mp) { mp = pt; mejor = e; }
+    }
+    if (!mejor || mp < 0.5) throw new Error("no encuentro el partido en Sofascore");
+    return (SF[p.mid] = mejor.id);
+  }
+  async function sofa(p) {
+    try {
+      const id = await sfEvento(p);
+      const [lu, inc] = await Promise.all([sfJson(`event/${id}/lineups`), sfJson(`event/${id}/incidents`).catch(() => ({}))]);
+      const jug = [];
+      for (const lado of ["home", "away"]) for (const x of (lu[lado] && lu[lado].players) || []) {
+        const st = x.statistics || {}, n = x.player && (x.player.name || x.player.shortName);
+        jug.push({ n, t: norm(n).split(" "), id: x.player && x.player.id, tit: !x.substitute, entra: !!(x.substitute && st.minutesPlayed), sale: false, v: st });
+      }
+      const cambios = [];
+      for (const k of inc.incidents || []) if (k.incidentType === "substitution" && k.playerIn && k.playerOut) { cambios.push({ entra: k.playerIn.id, sale: k.playerOut.id }); const o = jug.find(j => j.id === k.playerOut.id); if (o) o.sale = true; }
+      return { ok: 1, jug, cambios };
+    } catch (e) { return { err: e.message || String(e) }; }
+  }
+
+  // p = { mid, liga, hora, eq: [local, visita], sofa } → estado del partido y stats por jugador
   async function partido(p) {
-    const ev = await buscarEvento(p); if (!ev) return { sin: 1 };
+    const ev = await buscarEvento(p).catch(() => null);
+    const sf = p.sofa || !ev ? sofa(p) : null;
+    if (!ev) { const x = await sf; return x.ok ? { est: "in", reloj: "", gl: "", gv: "", jug: [], cambios: [], ts: Date.now(), sf: x, soloSofa: 1 } : { sin: 1, sf: x }; }
     const s = await json(`${BASE}${ev.slug}/summary?event=${ev.id}`);
     const comp = s.header && s.header.competitions && s.header.competitions[0] || {}, st = comp.status || {};
     const cs = comp.competitors || [], h = cs.find(c => c.homeAway === "home") || cs[0] || {}, a = cs.find(c => c.homeAway === "away") || cs[1] || {};
@@ -60,7 +102,7 @@
       const ps = (k.participants || []).map(z => z.athlete && z.athlete.id);
       if (ps.length >= 2) cambios.push({ entra: ps[0], sale: ps[1], min: k.clock && k.clock.displayValue });
     }
-    return { est: st.type && st.type.state, fin: st.type && st.type.completed, reloj: st.displayClock || (st.type && st.type.shortDetail) || "", det: st.type && st.type.shortDetail, gl: h.score, gv: a.score, jug, cambios, ts: Date.now() };
+    return { est: st.type && st.type.state, fin: st.type && st.type.completed, reloj: st.displayClock || (st.type && st.type.shortDetail) || "", det: st.type && st.type.shortDetail, gl: h.score, gv: a.score, jug, cambios, ts: Date.now(), sf: sf ? await sf : null };
   }
 
   function buscarJug(x, nombre) {
@@ -71,20 +113,27 @@
     if (!c.length) c = x.jug.filter(j => t.filter(z => z.length > 3 && j.t.includes(z)).length >= 1);
     return c.length === 1 ? c[0] : null;
   }
-  const valor = (j, s) => STAT[s].reduce((a, k) => a + (j.v[k] || 0), 0);
-
+  
   // Una pata registrada { jug, s, L } contra el partido en vivo
   function pata(x, pt) {
-    if (!x || x.sin) return { sin: "ESPN no tiene este partido" };
-    if (!STAT[pt.s]) return { sin: "ESPN no da barridas por jugador en vivo" };
-    const j = buscarJug(x, pt.jug); if (!j) return { sin: "no lo encuentro en la planilla de ESPN" };
-    let val = valor(j, pt.s), rep = null;
+    if (!x) return { sin: "sin datos" };
+    const usaSofa = !STAT[pt.s] || x.soloSofa || x.sin;
+    let fuente = x, MAP = STAT, src = "ESPN";
+    if (usaSofa) {
+      if (!x.sf) return { sin: "falta Sofascore" };
+      if (x.sf.err) return { sin: "Sofascore: " + x.sf.err };
+      if (!SSTAT[pt.s]) return { sin: "Sofascore no da tarjetas por jugador" };
+      fuente = x.sf; MAP = SSTAT; src = "Sofascore";
+    }
+    const val0 = j => MAP[pt.s].reduce((a, k) => a + (+j.v[k] || 0), 0);
+    const j = buscarJug(fuente, pt.jug); if (!j) return { sin: "no lo encuentro en la planilla de " + src };
+    let val = val0(j), rep = null;
     if (j.sale) { // Suplente+: cuenta lo que haga el que entró por él
-      const c = x.cambios.find(c => c.sale === j.id), r = c && x.jug.find(z => z.id === c.entra);
-      if (r) { rep = r.n; val += valor(r, pt.s); }
+      const c = fuente.cambios.find(c => c.sale === j.id), r = c && fuente.jug.find(z => z.id === c.entra);
+      if (r) { rep = r.n; val += val0(r); }
     }
     const nec = pt.s === "tarjetas" ? 1 : pt.L + 0.5;
-    return { val, nec, ok: val >= nec, sale: j.sale, rep, noJuega: !j.tit && !j.entra && x.est !== "pre" };
+    return { val, nec, ok: val >= nec, sale: j.sale, rep, noJuega: !j.tit && !j.entra && x.est !== "pre", src };
   }
 
   window.VIVO = { partido, pata, liga };
