@@ -1,5 +1,5 @@
 // Corre cada 10 minutos: avisos (resumen, 30 min antes, lesiones) y en vivo.
-import { LP, gistId, leer, escribir, guardarConfig, avisar, navegador, URL_LP } from "./lib.mjs";
+import { LP, gistId, leer, escribir, guardarConfig, avisar, navegador, URL_LP, finalesESPN, TOKEN_VENCE } from "./lib.mjs";
 import { leerBox } from "./extract.mjs";
 import { execSync } from "node:child_process";
 
@@ -52,6 +52,24 @@ if (JSON.stringify(okIds) !== JSON.stringify(antes) || JSON.stringify(lesPrev) !
   state.okPrev = okIds; state.lesPrev = lesPrev; cambio = true;
 }
 
+// 0) Rendimiento: cuando terminaron todos los partidos de la jornada, anoto cómo salieron las ✅/💎 (rend.json)
+if (data.fecha && state.rendOk !== data.fecha && ok.length && (data.fecha < fecha || h >= 23 || h < 10)) {
+  try {
+    const F = await finalesESPN(data.fecha);
+    if (F.listo) {
+      const rend = (await leer(id, "rend.json")) || { dias: {} };
+      const picks = ok.filter(x => !/^1q_/.test(LP.pkOf(x.p))).map(x => { const pk = LP.pkOf(x.p), j = F.P.find(y => LP.sameName(y.n, x.p.n));
+        const v = j && !j.dnp ? j[pk] : null; return { n: x.p.n, eq: x.p.eq, pk, l: x.p.l, top: x.a.top ? 1 : 0, c: x.p.cb || x.p.c3 || 0, u: x.p.u, mod: x.p.mod, v, g: v == null ? null : v > x.p.l ? 1 : 0, min: j ? j.min : null }; });
+      rend.dias[data.fecha] = { p: picks, ts: Date.now() };
+      const dias = Object.keys(rend.dias).sort(); while (dias.length > 120) delete rend.dias[dias.shift()];
+      await escribir(id, { "rend.json": rend });
+      const val = picks.filter(x => x.g != null), gan = val.filter(x => x.g).length;
+      console.log(`Rendimiento ${data.fecha}: ${gan}/${val.length}`);
+      state.rendOk = data.fecha; cambio = true;
+    } else console.log("Rendimiento: la jornada todavía no terminó.");
+  } catch (e) { console.log("Rendimiento: no pude leer ESPN", e.message); }
+}
+
 // 4) En vivo: solo si hay partidos en juego
 const vivos = games.filter(g => g.st && g.id && now >= g.st - 5 * 60000 && now <= +g.st + 3.5 * 3600000);
 if (vivos.length) {
@@ -93,7 +111,45 @@ if (vivos.length) {
   }
   state.cumplidas = Object.fromEntries(Object.entries(state.cumplidas).filter(([k]) => k.startsWith(data.fecha)));
   if (hechas.length) { await avisar(`✅ Cumplidas: ${hechas.length}`, hechas.join(" · "), "cumplidas"); cambio = true; }
+
+  // Avisos de TUS tickets (tk.json, sincronizados desde la web)
+  try {
+    const TKS = Object.values(((await leer(id, "tk.json")) || {}).t || {}).filter(t => t.fecha === data.fecha && t.cash == null);
+    state.tkAv = Object.fromEntries(Object.entries(state.tkAv || {}).filter(([k]) => k.startsWith(data.fecha)));
+    state.tkMin = state.tkMin || {};
+    const eqDe = n => { const r = data.r.find(p => p.n === n); return r ? LP.corto(r.eq) : ""; };
+    const nombre = t => `${t.casa || "Ticket"}${t.cuota ? " @" + String(t.cuota).replace(".", ",") : ""}`;
+    const msgs = [];
+    for (const t of TKS) {
+      const patas = t.patas.filter(p => !p.anul && !/^1q_/.test(p.pk));
+      let ok2 = 0, mal = null;
+      for (const p of patas) {
+        const s = p.res ? null : LP.liveFind({ n: p.n, pk: p.pk, l: p.l }, live), k = `${data.fecha}|${t.id}|${p.n}|${p.pk}`;
+        const hecho = p.res === "g" || (s && s.v > p.l), fin = s && /final/i.test(s.gm.cabeza || "");
+        if (hecho) { ok2++; if (!p.res && !state.tkAv[k + "|ok"]) { state.tkAv[k + "|ok"] = 1; msgs.push(`✅ ${p.n} (${eqDe(p.n)}) ${Math.floor(p.l) + 1}+ ${LP.mName({ pk: p.pk }).toLowerCase()} · ${nombre(t)}`); } continue; }
+        if (p.res === "p" || (fin && s && s.v <= p.l)) { mal = mal || `${p.n} ${s ? s.v : ""}/${Math.floor(p.l) + 1}`; continue; }
+        if (s && !fin && s.min != null) { // ¿dejó de jugar?
+          const gm = LP.minJ(s.gm.m || {}), o = state.tkMin[p.n];
+          if (!o || s.min > o.min + .3) state.tkMin[p.n] = { min: s.min, gm, f: data.fecha };
+          else { const r = data.r.find(x => x.n === p.n), esp = LP.num(r && r.mn) || 28;
+            if (s.enc === 0 && gm - o.gm >= 8 && s.min < esp - 6 && gm < 46 && !state.tkAv[k + "|banco"]) { state.tkAv[k + "|banco"] = 1;
+              msgs.push(`⚠️ ${p.n} (${eqDe(p.n)}) no juega hace ${Math.round(gm - o.gm)} min de partido (${Math.round(s.min)} min jugados). ¿Lesión? Mirá el cash out de ${nombre(t)}`); } }
+        }
+      }
+      const kt = `${data.fecha}|${t.id}`;
+      if (mal && !state.tkAv[kt + "|p"]) { state.tkAv[kt + "|p"] = 1; msgs.push(`❌ Se cayó ${nombre(t)}: ${mal}`); }
+      else if (!mal && patas.length && ok2 === patas.length && !state.tkAv[kt + "|g"]) { state.tkAv[kt + "|g"] = 1; msgs.push(`🎉 ¡Ganado! ${nombre(t)}${t.monto && t.cuota ? " → $" + Math.round(t.monto * t.cuota).toLocaleString("es-AR") : ""}`); }
+    }
+    state.tkMin = Object.fromEntries(Object.entries(state.tkMin).filter(([, v]) => v.f === data.fecha));
+    if (msgs.length) { await avisar(msgs.length === 1 ? "🎟️ Tus tickets" : `🎟️ Tus tickets (${msgs.length})`, msgs.join("\n"), "tickets"); }
+    cambio = true;
+  } catch (e) { console.log("Avisos de tickets:", e.message); }
 }
+
+// 5) El GIST_TOKEN vence: aviso una vez por día en los últimos 10 días
+if (TOKEN_VENCE) { const dias = Math.floor((new Date(TOKEN_VENCE) - now) / 86400e3);
+  if (dias <= 10 && state.tokAv !== fecha) { await avisar("🔑 El token del robot vence en " + Math.max(0, dias) + " días", "Renová GIST_TOKEN en GitHub (Settings → Developer settings → Tokens) y actualizá el secreto del repo, o el robot deja de guardar datos.", "token"); state.tokAv = fecha; cambio = true; }
+  console.log("GIST_TOKEN vence:", TOKEN_VENCE); }
 
 if (cambio) await escribir(id, { "state.json": state });
 console.log(`Tick ${fecha} ${h}h: ${ok.length} jugables, ${vivos.length} en vivo.`);

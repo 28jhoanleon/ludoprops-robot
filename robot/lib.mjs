@@ -11,6 +11,9 @@ export const LP = globalThis.LP;
 const TOKEN = process.env.GIST_TOKEN;
 const DESCRIPCION = "ludoprops-robot-datos";
 const API = process.env.GH_API || "https://api.github.com";
+// Fecha de vencimiento del GIST_TOKEN (GitHub la manda en cada respuesta) para avisar antes de que el robot deje de andar
+export let TOKEN_VENCE = null;
+const anotar = r => { try { const v = r.headers.get("github-authentication-token-expiration"); if (v) TOKEN_VENCE = v; } catch (e) { } return r; };
 const H = () => ({ Authorization: "Bearer " + TOKEN, Accept: "application/vnd.github+json", "User-Agent": "ludoprops-robot" });
 
 export async function gistId() {
@@ -30,7 +33,7 @@ export async function gistId() {
 }
 
 export async function leer(id, nombre) {
-  const r = await fetch(`${API}/gists/${id}`, { headers: H() });
+  const r = anotar(await fetch(`${API}/gists/${id}`, { headers: H() }));
   if (!r.ok) throw new Error("No pude leer el gist: " + r.status);
   const f = (await r.json()).files[nombre];
   if (!f) return null;
@@ -92,3 +95,23 @@ export async function navegador() {
 
 export const VAPID_PUB = process.env.VAPID_PUBLIC || "BOU1l0fiMHo-FQeHf91_WCodcTzI_9xONhpfiPsy7Jh-F_JcA-DLw4YmWvw-wsvrs0ApHKP2muq8TulIdhzThhE";
 export const URL_LP = process.env.LP_URL || "https://ludoprops.com/";
+
+// Box scores finales de una fecha (AAAA-MM-DD) desde ESPN. listo = todos los partidos terminados.
+const TRI_ESPN = { GS: "GSW", NO: "NOP", NY: "NYK", SA: "SAS", UTAH: "UTA", WSH: "WAS" };
+export async function finalesESPN(fecha) {
+  const sb = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${fecha.replace(/-/g, "")}`)).json();
+  const ev = sb.events || [], P = [];
+  const listo = ev.length > 0 && ev.every(e => ((((e.competitions || [])[0] || {}).status || {}).type || {}).state === "post");
+  if (!listo) return { listo, P, n: ev.length };
+  for (const e of ev) {
+    let su = {}; try { su = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${e.id}`)).json(); } catch (x) { }
+    for (const t of ((su.boxscore || {}).players || [])) { const st = (t.statistics || [])[0] || {}, L = st.labels || [], eq = TRI_ESPN[t.team.abbreviation] || t.team.abbreviation;
+      for (const a of st.athletes || []) {
+        if (a.didNotPlay || !a.stats || !a.stats.length) { P.push({ n: a.athlete.displayName, eq, dnp: 1 }); continue; }
+        const g = k => a.stats[L.indexOf(k)], ma = k => (g(k) || "0-0").split("-").map(Number);
+        const [fgm, fga] = ma("FG"), [f3m, f3a] = ma("3PT"), [ftm, fta] = ma("FT");
+        const x = { n: a.athlete.displayName, eq, min: +g("MIN"), pts: +g("PTS"), reb: +g("REB"), ast: +g("AST"), stl: +g("STL"), blk: +g("BLK"), tov: +g("TO"), pf: +g("PF"), oreb: +g("OREB"), dreb: +g("DREB"), fgm, fga, fg3m: f3m, fg3a: f3a, ftm, fta };
+        x.pa = x.pts + x.ast; x.pr = x.pts + x.reb; x.ra = x.reb + x.ast; x.pra = x.pts + x.reb + x.ast; x.fg2m = fgm - f3m; x.fg2a = fga - f3a;
+        x.dd = [x.pts, x.reb, x.ast, x.stl, x.blk].filter(v => v >= 10).length >= 2 ? 1 : 0; P.push(x); } } }
+  return { listo, P, n: ev.length };
+}

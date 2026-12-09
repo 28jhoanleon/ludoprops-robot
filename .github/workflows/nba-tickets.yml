@@ -1,0 +1,22 @@
+name: nba-tickets
+run-name: "Tickets NBA: sincronizar"
+on:
+  workflow_dispatch:
+    inputs:
+      cambios:
+        description: "Cambios de los tickets (JSON)"
+        required: true
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/tickets-sync.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          CAMBIOS: ${{ inputs.cambios }}

@@ -135,6 +135,16 @@
 
   /* ---------- Estado en vivo de una pata ---------- */
   function liveDe(st) { return st.LIVE && Date.now() - st.LIVE.ts < 6 * 3600000 ? st.LIVE : null; }
+  /* Detecta a un jugador que dejó de sumar minutos (¿lesión?): mismo minutaje mientras el partido avanzó 8+ minutos */
+  const BANCO = {};
+  function enBanco(n, s, row) {
+    if (!s || s.min == null || /final/i.test(s.gm.cabeza || "")) return "";
+    const gm = window.LP.minJ(A().marcador(s.gm)), k = n, o = BANCO[k];
+    if (!o || s.min > o.min + .3) { BANCO[k] = { min: s.min, gm }; return ""; }
+    const sin = gm - o.gm, esperado = window.LP.num(row && row.mn) || 28;
+    if (s.enc === 0 && sin >= 8 && s.min < esperado - 6 && gm < 46) return "sin jugar hace " + Math.round(sin) + " min de partido (¿lesión?)";
+    return "";
+  }
   function estadoPata(p) {
     const st = A().st(), n = p.pk == "dd" ? 1 : Math.floor(p.l) + 1;
     if (p.anul) return { e: "⊘", t: "Anulada", n, anul: 1 };
@@ -146,7 +156,8 @@
     if (!s) return { e: "⏳", t: "", n };
     const le = window.LP.liveEstado(q, s), fin = /final/i.test(s.gm.cabeza || "");
     if (le.e == "✅" || (fin && le.e == "❌")) { p.res = le.e == "✅" ? "g" : "p"; p.fin = s.v; guardar(); return { e: le.e, t: le.e == "✅" ? "Cumplida" : "No llegó", v: s.v, n, fin: 1 }; }
-    let t = (s.min ? Math.round(s.min) + " min" : "") + (le.proj != null ? " · proyecta " + coma(le.proj.toFixed(1)) : "") + (s.pf >= 4 ? " · ⚠ " + s.pf + " faltas" : "");
+    const banco = enBanco(p.n, s, row);
+    let t = (banco ? "⚠️ " + banco + " · " : "") + (s.min ? Math.round(s.min) + " min" : "") + (le.proj != null ? " · proyecta " + coma(le.proj.toFixed(1)) : "") + (s.pf >= 4 ? " · ⚠ " + s.pf + " faltas" : "");
     return { e: (s.min || 0) < 12 ? "⏳" : le.e, t, v: s.v, n, proj: le.proj, enc: fin ? null : s.enc };
   }
   function chance(s) {
@@ -162,7 +173,61 @@
 
   /* ---------- Guardado ---------- */
   let TK = ls("tickets", []), BORR = null, CASHED = null, OPN = {}, vis = [];
-  const guardar = () => lsw("tickets", TK);
+  /* ---------- Sincronización entre dispositivos (tk.json del gist, vía el robot nba-tickets) ---------- */
+  let SH = ls("tkSyncH", null), SP = ls("tkSyncP", { pend: {}, del: [] }), syncT = 0, SYNC = ls("tkSyncE", { est: "", ts: 0 });
+  const hashT = t => { const c = Object.assign({}, t); delete c.mod; return JSON.stringify(c); };
+  if (!SH) { SH = {}; TK.forEach(t => { t.mod = t.mod || Date.now(); SH[t.id] = hashT(t); SP.pend[t.id] = 1; }); lsw("tickets", TK); lsw("tkSyncH", SH); lsw("tkSyncP", SP); }
+  function guardar() {
+    const now = Date.now(), ids = new Set(TK.map(t => t.id));
+    TK.forEach(t => { const h = hashT(t); if (SH[t.id] !== h) { SH[t.id] = h; t.mod = now; SP.pend[t.id] = 1; } });
+    Object.keys(SH).forEach(i => { if (!ids.has(i)) { delete SH[i]; delete SP.pend[i]; if (!SP.del.includes(i)) SP.del.push(i); } });
+    lsw("tickets", TK); lsw("tkSyncH", SH); lsw("tkSyncP", SP); clearTimeout(syncT); syncT = setTimeout(subir, 4000);
+  }
+  const estSync = (est) => { SYNC = { est, ts: Date.now() }; lsw("tkSyncE", SYNC); };
+  async function subir() {
+    const tok = ls("ghTok", ""); if (!tok) { estSync("sin token"); return; }
+    const up = Object.keys(SP.pend).map(i => TK.find(x => x.id === i)).filter(Boolean), del = SP.del.slice();
+    if (!up.length && !del.length) return;
+    const tandas = []; let t = { up: [], del }; for (const x of up) { t.up.push(x); if (JSON.stringify(t).length > 55000) { t.up.pop(); tandas.push(t); t = { up: [x], del: [] }; } } tandas.push(t);
+    try {
+      const CFG = window.LP_CONFIG || {};
+      for (const c of tandas) {
+        const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/nba-tickets.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { cambios: JSON.stringify(c) } }) });
+        if (r.status == 401 || r.status == 403 || r.status == 404) { estSync("token rechazado"); return; }
+        if (!r.ok) throw new Error("GitHub " + r.status);
+      }
+      up.forEach(x => delete SP.pend[x.id]); SP.del = SP.del.filter(i => !del.includes(i)); lsw("tkSyncP", SP); estSync("ok");
+    } catch (e) { estSync("error"); }
+    pintarSync();
+  }
+  async function bajar() {
+    const CFG = window.LP_CONFIG || {}; if (!CFG.gist) return;
+    try {
+      const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/tk.json?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) { if (Object.keys(SP.pend).length || SP.del.length) subir(); return; }
+      const X = await r.json(); let cambio = 0;
+      for (const d of Object.keys(X.del || {})) { const i = TK.findIndex(x => x.id === d); if (i >= 0 && (TK[i].mod || 0) <= X.del[d]) { TK.splice(i, 1); delete SH[d]; delete SP.pend[d]; cambio++; } }
+      for (const x of Object.values(X.t || {})) { if (SP.del.includes(x.id)) continue; const i = TK.findIndex(y => y.id === x.id);
+        if (i < 0) { TK.push(x); SH[x.id] = hashT(x); cambio++; } else if ((x.mod || 0) > (TK[i].mod || 0)) { TK[i] = x; SH[x.id] = hashT(x); delete SP.pend[x.id]; cambio++; } }
+      for (const x of TK) { const y = X.t && X.t[x.id]; if (!y || (x.mod || 0) > (y.mod || 0)) SP.pend[x.id] = 1; }
+      lsw("tkSyncH", SH); lsw("tkSyncP", SP);
+      if (cambio) { lsw("tickets", TK); if (!BORR && !CASHED) ticketsCard(); A().tabsUpd && A().tabsUpd(); }
+      if (Object.keys(SP.pend).length || SP.del.length) subir();
+    } catch (e) { }
+  }
+  function syncHtml() {
+    const tok = ls("ghTok", ""), pend = Object.keys(SP.pend).length + SP.del.length;
+    if (!tok) return '<div class="sync"><span class="sub">🔄 Para ver tus tickets también en la PC (y recibir avisos de ellos), conectá el robot:</span><input type="password" id="tkTok" placeholder="github_pat_… (el token de cron-job.org)"><button class="btn s" id="tkTokOk">Conectar</button></div>';
+    if (SYNC.est == "token rechazado") return '<div class="sync al">🔄 GitHub rechazó el token (venció o le falta el permiso Actions). <button class="btn s" id="tkTokX">Cambiar token</button></div>';
+    return '<div class="sync"><span class="sub">🔄 ' + (pend ? "Sincronizando " + pend + " cambio(s)…" : SYNC.est == "error" ? "No pude sincronizar: reintento solo." : "Sincronizado entre tus dispositivos") + '</span></div>';
+  }
+  function pintarSync() { const e = document.querySelector("#tickets .sync"); if (e) e.outerHTML = syncHtml(); bindSync(); }
+  function bindSync() {
+    if ($("tkTokOk")) $("tkTokOk").onclick = () => { const v = $("tkTok").value.trim(); if (!/^(github_pat_|ghp_)/.test(v)) { $("tkTok").value = ""; $("tkTok").placeholder = "Tiene que empezar con github_pat_"; return; } lsw("ghTok", v); estSync(""); subir(); bajar(); pintarSync(); };
+    if ($("tkTokX")) $("tkTokX").onclick = () => { lsw("ghTok", ""); estSync(""); pintarSync(); };
+  }
+  setTimeout(bajar, 2000); setInterval(bajar, 3 * 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(bajar, 500); });
   (function migrar() { let c = 0; TK.forEach(t => { const ts = parseInt(t.id, 36); if (!(ts > 1.7e12 && ts < 2.2e12)) return; const d = new Date(ts - 6 * 3600000), f = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); if (t.fecha != f) { t.fecha = f; c++; } }); if (c) guardar(); })();
   const hoy = () => { const d = new Date(Date.now() - 6 * 3600000); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
 
@@ -216,6 +281,13 @@
     return '<div class="pt ' + dot + '"><div class="ptn"><b>' + esc(p.n) + ' - ' + tit + (E.enc == 1 ? ' <span class="enc si">● en cancha</span>' : E.enc === 0 ? ' <span class="enc no">● banco</span>' : '') + '</b>' + (est ? '<span class="pe">' + est + '</span>' : "") + '</div><div class="sub">' + esc((MN[p.pk] || "").replace(/^1º cuarto: /, "1º C ")) + (E.t && !E.fin ? " · " + esc(E.t) : "") + '</div>' +
       (E.e == "⚪" ? "" : slider(E.n, E.v, E.e, p.pk == "dd" ? "Sí" : coma(E.n - .5))) + '</div>';
   }
+  const abierto = t => t.cash == null && !t.patas.every(p => p.res || p.anul) && !t.patas.some(p => p.res == "p" && !p.anul);
+  function jugRepetidos(nuevo) { const N = new Set(nuevo.patas.map(p => p.n)), r = new Set();
+    TK.filter(t => t.id != nuevo.id && abierto(t)).forEach(t => t.patas.forEach(p => { if (!p.res && !p.anul && N.has(p.n)) r.add(p.n); })); return [...r]; }
+  function exposicion() { const c = {}; TK.filter(abierto).forEach(t => { new Set(t.patas.filter(p => !p.res && !p.anul).map(p => p.n)).forEach(n => { c[n] = (c[n] || 0) + 1; }); });
+    const r = Object.entries(c).filter(([, k]) => k >= 2).sort((a, b) => b[1] - a[1]);
+    if (!r.length) return ""; const eq = n => { const x = (A().st().data || []).find(p => p.n == n); return x ? " (" + esc(window.LP.corto ? window.LP.corto(x.eq) : x.eq) + ")" : ""; };
+    return '<div class="al expo">👥 ' + r.map(([n, k]) => '<b>' + esc(n) + '</b>' + eq(n) + ' está en ' + k + ' tickets').join(" · ") + '. Si falla, se caen todos juntos.</div>'; }
   function ticketsCard() {
     const e = $("tickets"); if (!e) return;
     const cerrado = t => t.cash != null || t.patas.every(p => p.res || p.anul) || estadoTicket(t).fin == "perdido";
@@ -236,7 +308,7 @@
       (act.length ? '<span class="sub balo">⏳ En juego: ' + $m(apO) + ' en ' + act.length + (act.length == 1 ? ' ticket' : ' tickets') + (potO ? ' · si salen cobrás ' + $m(potO) : '') + '</span>' : '') + '</div>' : "";
     let h = '<div class="glass card"><div class="estado"><b>🎟️ Mis tickets</b><span class="sub">' + (TK.length ? TK.length + " guardados" : "") + '</span></div>' +
       '<div class="sub">Subí la captura de tu apuesta (Betano, bet365, Stake…) y la sigo en vivo. Arriba van los que tienen más chance de salir; los terminados pasan al historial.</div>' +
-      '<label class="btn" style="display:inline-block">📸 Subir ticket<input type="file" id="tkFile" accept="image/*" multiple hidden></label><button class="btn s" id="tkManual">✍️ Cargar a mano</button><div class="sub" id="tkMsg"></div>' + bal +
+      syncHtml() + '<label class="btn" style="display:inline-block">📸 Subir ticket<input type="file" id="tkFile" accept="image/*" multiple hidden></label><button class="btn s" id="tkManual">✍️ Cargar a mano</button><div class="sub" id="tkMsg"></div>' + bal + exposicion() +
       (() => { const L = A().st().LIVE, rt = L && L.rt && Date.now() - L.ts < 90000, hay = L && L.games && L.games.length && Date.now() - L.ts < 6 * 3600000;
         return '<div class="tkbar">' + (hay ? '<span class="sub">' + (rt ? '<b style="color:#30d158">⚡ Tiempo real</b> · ESPN · cada 20 s' : 'Datos en vivo del robot (' + A().hace(L.ts) + ')') + '</span>' : '<span></span>') +
           (act.length ? '<button class="btn s" id="tkAll">' + (act.some(t => OPN[t.id]) ? "Contraer todo" : "Expandir todo") + '</button>' : "") + '</div>'; })();
@@ -269,7 +341,7 @@
           return '<details class="hday" data-tid="__d' + f + '"' + (OPN["__d" + f] ? " open" : "") + '><summary><span><b>' + DN[d.getDay()] + ' ' + f.slice(8) + '/' + f.slice(5, 7) + '</b> <span class="sub">· ' + L.length + (L.length == 1 ? ' ticket' : ' tickets') + '</span></span>' + resTxt(C.res) + '</summary>' +
             L.slice().sort((a, b) => (b.id > a.id ? 1 : -1)).map(tkHtml).join("") + '</details>'; }).join("") + '</details>';
     }
-    e.innerHTML = h + '</div>';
+    e.innerHTML = h + '</div>'; bindSync();
     const msg = t => { const m = $("tkMsg"); if (m) m.textContent = t; };
     $("tkFile").onchange = async ev => { const f = [...ev.target.files]; if (!f.length) return;
       try { const tx = await ocr(f, msg); const r = leerTicket(tx); BORR = Object.assign({ fecha: hoy() }, r); if (!r.patas.length) { BORR.patas = [{ n: "", pk: "pts", l: 9.5, dudosa: true }]; msg("No reconocí jugadores: cargalos a mano abajo."); } else msg("Leí " + r.patas.length + " patas."); ticketsCard(); }
@@ -279,7 +351,7 @@
       $("tkAdd").onclick = () => { leerEditor(); BORR.patas.push({ n: "", pk: "pts", l: 9.5 }); ticketsCard(); };
       $("tkCancel").onclick = () => { BORR = null; ticketsCard(); };
       $("tkSave").onclick = () => { leerEditor(); BORR.patas = BORR.patas.filter(p => p.n).map(p => Object.assign({ n: p.n, pk: p.pk, l: p.l }, p.anul ? { anul: 1 } : {})); if (!BORR.patas.length) { msg("Falta al menos una pata."); return; }
-        BORR.id = BORR.id || Date.now().toString(36); TK.push(BORR); BORR = null; guardar(); ticketsCard(); msg("✅ Ticket guardado. Lo sigo en vivo cuando empiece."); };
+        BORR.id = BORR.id || Date.now().toString(36); const otros = jugRepetidos(BORR); TK = TK.filter(x => x.id != BORR.id); TK.push(BORR); BORR = null; guardar(); ticketsCard(); msg("✅ Ticket guardado. Lo sigo en vivo cuando empiece." + (otros.length ? " Ojo: " + otros.join(", ") + (otros.length > 1 ? " ya están" : " ya está") + " en otro ticket tuyo." : "")); };
       document.querySelectorAll("[data-tkdel]").forEach(b => b.onclick = () => { leerEditor(); BORR.patas.splice(+b.dataset.tkdel, 1); ticketsCard(); });
     }
     document.querySelectorAll("details.tkt,details.hist,details.hday").forEach(d => d.addEventListener("toggle", () => { OPN[d.dataset.tid] = d.open; if (d.classList.contains("hist")) { const x = d.querySelector(":scope>summary .sub"); if (x) x.textContent = d.open ? "ocultar" : "ver"; } const b = $("tkAll"); if (b) b.textContent = act.some(t => OPN[t.id]) ? "Contraer todo" : "Expandir todo"; }));
@@ -289,7 +361,7 @@
     if ($("cashOk")) { $("cashOk").onclick = () => { const v = plata($("cashIn").value);
         if (!(v >= 0)) { $("cashIn").placeholder = "Poné un número"; $("cashIn").value = ""; return; } const t = TK.find(x => x.id == CASHED); if (t) t.cash = v; CASHED = null; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); };
       $("cashNo").onclick = () => { CASHED = null; ticketsCard(); }; }
-    document.querySelectorAll("[data-tke]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.tke); if (!t) return; BORR = JSON.parse(JSON.stringify(t)); BORR.patas.forEach(p => { delete p.res; delete p.fin; }); CASHED = null; TK = TK.filter(x => x.id != t.id); guardar(); ticketsCard(); $("tickets").scrollIntoView({ behavior: "smooth" }); });
+    document.querySelectorAll("[data-tke]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.tke); if (!t) return; BORR = JSON.parse(JSON.stringify(t)); BORR.patas.forEach(p => { delete p.res; delete p.fin; }); CASHED = null; ticketsCard(); $("tickets").scrollIntoView({ behavior: "smooth" }); });
     document.querySelectorAll("[data-tkx]").forEach(b => b.onclick = () => { if (!confirm("¿Borrar este ticket?")) return; TK = TK.filter(t => t.id != b.dataset.tkx); guardar(); ticketsCard(); });
   }
 
