@@ -237,7 +237,7 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .vl.tk{padding-top:6px}.vl.tk::before{bottom:24px}
 body.en-reg .hero,body.en-reg #ligas{display:none}
 .resumen{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 14px;border-radius:18px;margin-bottom:10px}.resumen div{display:grid;gap:2px}.resumen .sub{font-size:11.5px}.resumen b{font-size:16px;font-variant-numeric:tabular-nums}
-.seg-fila{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}.seg-fila .seg{flex:1;margin:0}.seg .cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:rgba(127,127,127,.16);font-size:12px;margin-left:4px}.cam{font-size:18px;padding:0 14px;border-radius:14px}
+.seg-fila{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}.seg-fila .seg button{white-space:nowrap;font-size:13.5px;padding:9px 4px}.seg-fila .seg{flex:1;margin:0}.seg .cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:rgba(127,127,127,.16);font-size:12px;margin-left:4px}.cam{font-size:18px;padding:0 14px;border-radius:14px}
 .rc{padding:0;overflow:hidden}.rc-cab{display:grid;grid-template-columns:1fr auto;gap:4px 10px;width:100%;padding:12px 14px;border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .rc-t{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden}.rc-t b{flex:none}.rc-t .sub{font-size:12.5px;min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis}
 .rc-q{font-size:17px;font-weight:780;font-variant-numeric:tabular-nums;text-align:right}.rc-q i{font-style:normal;color:var(--mu);font-size:13px;margin-left:8px}
@@ -248,7 +248,7 @@ body.en-reg .hero,body.en-reg #ligas{display:none}
 .pl{list-style:none;margin:4px 14px 0;padding:0}.pl li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--borde);font-size:13.5px}.pl-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl-r{margin-right:6px}.pl-a{display:flex;align-items:center;gap:6px;flex:none}
 .mini-b{width:30px;height:30px;border-radius:50%;border:1px solid var(--borde);background:transparent;color:var(--mu);font:inherit;font-weight:800;cursor:pointer}.mini-b.on{background:var(--tx);color:var(--bg,#fff);border-color:var(--tx)}
 .pie-reg{padding:12px 14px}
-table.aud td,table.aud th{padding:6px 6px;font-size:13px}.aud-t{padding:8px 0;border-top:1px solid var(--borde)}.aud-t .sub{font-size:12.5px;margin-top:2px}
+table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}table.aud td:first-child{max-width:96px}.aud-t{padding:8px 0;border-top:1px solid var(--borde)}.aud-t .sub{font-size:12.5px;margin-top:2px}
 .reg-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.reg-cab .q{font-size:17px;font-weight:760}
 .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--borde)}
 .acciones .btn{text-decoration:none}
@@ -318,9 +318,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612090644"></script>
-<script src="vivo.js?v=202612090644"></script>
-<script src="logic.js?v=202612090644"></script>
+<script src="../config.js?v=202612090646"></script>
+<script src="vivo.js?v=202612090646"></script>
+<script src="logic.js?v=202612090646"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -345,7 +345,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612090644";
+const VER = "202612090646";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -421,7 +421,7 @@ function filaG(nom, g) {
   const real = g.h / g.n, esp = g.esp / g.n, be = g.be / g.n;
   return `<tr><td>${nom}</td><td class="n">${g.n}</td><td class="n"><b class="${real >= be ? "pos" : "neg"}">${pct(real)}</b></td><td class="n hm">${pct(esp)}</td><td class="n">${pct(be)}</td><td class="n">${uTxt(g.u)}</td></tr>`;
 }
-const tablaG = filas => `<div class="scroll"><table class="aud"><thead><tr><th></th><th class="n">Jugadas</th><th class="n">Salieron</th><th class="n hm">Prometía</th><th class="n">Necesitaba</th><th class="n">1u c/u</th></tr></thead><tbody>${filas.join("")}</tbody></table></div>`;
+const tablaG = filas => `<div class="scroll"><table class="aud"><thead><tr><th></th><th class="n">Jug.</th><th class="n">Salió</th><th class="n hm">Prometía</th><th class="n">Necesit.</th><th class="n">Result.</th></tr></thead><tbody>${filas.join("")}</tbody></table></div>`;
 function vApp() {
   const dias = AUD && AUD.dias ? Object.keys(AUD.dias).sort().reverse() : [];
   if (!dias.length) return `<div class="glass vacio">Todavía no hay auditorías. Cada mañana el robot compara lo que la app recomendó el día anterior con lo que pasó, y lo muestra acá.</div>`;
@@ -441,7 +441,7 @@ function vApp() {
    <div class="blq"><h3>Tickets</h3>${X.tickets.det.map(t => `<div class="aud-t"><div><b>${t.ok ? "✅" : "❌"} ${esc(t.pa)}</b> <span class="sub">@${fmtC(t.c)}${!t.ok && t.falta === 1 ? " · a una pata" : ""}</span></div><div class="sub">${t.patas.map(p => `${p.ok === true ? "✓" : p.ok === false ? "✗" : "–"} ${esc(p.n.split(" ").slice(-1)[0])} ${esc(p.sel)} (${p.v === "nj" ? "no jugó" : p.v})`).join(" · ")}</div></div>`).join("") || '<div class="sub">Sin tickets ese día.</div>'}</div>
    ${X.techo && X.techo.det.length ? `<div class="blq"><h3>Techo</h3>${X.techo.det.map(t => `<div class="aud-t"><div><b>${t.ok ? "✅" : "❌"} ${esc(t.t || "")}</b> <span class="sub">${esc(t.pa)} @${Math.round(t.c)}${!t.ok ? ` · salieron ${t.patas.filter(p => p.ok === true).length}/${t.patas.length}` : ""}</span></div></div>`).join("")}</div>` : ""}` : ""}
    ${tog("aud-p", "Ver simples y tickets del día")}</article>
-  <article class="glass card"><div class="quien">📈 Últimos ${S.d} día${S.d > 1 ? "s" : ""}</div>
+  <article class="glass card"><div class="quien">📈 ${S.d > 1 ? `Últimos ${S.d} días` : "Acumulado (1 día)"}</div>
    <div class="sub" style="margin-top:6px">${S.simples.n ? `La app prometió ${pct(S.simples.esp / S.simples.n)} y salió <b>${pct(S.simples.h / S.simples.n)}</b>: ${Math.abs(opt) < 0.02 ? "está bien calibrada." : opt > 0 ? `es optimista por ${Math.round(opt * 100)} puntos.` : `es pesimista por ${Math.round(-opt * 100)} puntos.`}` : ""} Tickets ${S.tk[0]}/${S.tk[1]} · Techo ${S.te[0]}/${S.te[1]}.</div>
    ${tablaG([filaG("<b>Todas</b>", S.simples), filaG("Top 10", S.top10), ...Object.keys(MERC).map(k => filaG(MERC[k], S.st[k]))])}
    ${S.d < 7 ? `<div class="sub">Con ${S.d} día${S.d > 1 ? "s" : ""} todavía es poca muestra: a partir de 1–2 semanas los números por mercado empiezan a ser firmes.</div>` : ""}</article>`;
