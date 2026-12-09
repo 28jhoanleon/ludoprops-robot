@@ -7,13 +7,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: npm ci --ignore-scripts
-        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
-      - run: |
-          mkdir -p /tmp/out
-          node -e 'import("./robot/lib.mjs").then(async L=>{const fs=await import("node:fs");const id=await L.gistId();for(const f of ["futbol.json","xi.json","auditoria.json","res.json"]){const d=await L.leer(id,f);fs.writeFileSync("/tmp/out/"+f,JSON.stringify(d||{}))}})'
-          git config user.name robot; git config user.email robot@users.noreply.github.com
-          git checkout --orphan datos-tmp; git rm -rq --cached . ; cp /tmp/out/*.json . ; git add *.json; git commit -qm datos; git push -f origin datos-tmp
-        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}" }
+      - run: git push origin --delete datos-tmp || true

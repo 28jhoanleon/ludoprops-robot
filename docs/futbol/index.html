@@ -81,7 +81,7 @@ h1{font-size:19px;line-height:1.1;margin:0;letter-spacing:-.02em;font-weight:750
 .seg button.on{background:var(--glass);color:var(--tx);box-shadow:0 2px 8px -2px rgba(0,0,0,.25),inset 0 1px 0 var(--hl1)}
 h2{font-size:18px;margin:22px 6px 10px;letter-spacing:-.015em}
 /* ===== Resumen ===== */
-.hero{margin:14px 0 12px;padding:14px;display:grid;gap:12px}
+.hero{margin:14px 0 12px;padding:10px 12px;display:grid;gap:8px}.hero-f{display:flex;align-items:center;justify-content:space-between;gap:10px}.hero .estado{min-width:0}#est{font-size:13.5px;line-height:1.35;color:var(--tx)}#est .sub{font-size:12px}#kpis{display:none!important}.hero .botones{flex:none;gap:6px;flex-wrap:nowrap;display:flex}.hero .ibtn{width:38px;height:38px;font-size:17px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .kpi{padding:10px 12px;border-radius:18px}
 .kpi b{display:block;font-size:26px;line-height:1.05;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
@@ -92,7 +92,7 @@ h2{font-size:18px;margin:22px 6px 10px;letter-spacing:-.015em}
 .botones{display:flex;flex-wrap:wrap;gap:8px}
 /* ===== Pestañas: barra flotante abajo en el celular, arriba en la PC ===== */
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;width:min(calc(100% - 20px),560px);
- display:grid;grid-template-columns:repeat(7,1fr);padding:6px;border-radius:30px}
+ display:grid;grid-template-columns:repeat(6,1fr);padding:6px;border-radius:30px}
 .tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;border-radius:22px;background:none;color:var(--mu);font-size:10px;font-weight:600;letter-spacing:-.01em}
 .tabbar button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar button.on{color:var(--acc2);background:var(--glass2);box-shadow:inset 0 1px 0 var(--hl1),0 4px 14px -6px rgba(16,185,129,.55)}
@@ -176,7 +176,8 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .aro span{font:780 18px/1 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .anillo small{font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;font-weight:650}
 .anillo.vacio-a span{color:var(--mu)}
-.barra{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 6px 10px}
+.barra{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 4px 10px}.b-t{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.b-a{display:flex;align-items:center;gap:6px;flex:none}.b-a select{font-size:13.5px;padding:6px 28px 6px 12px;border-radius:999px}.lnk{border:0;background:none;color:var(--b);font:inherit;font-size:13px;font-weight:600;padding:6px 4px;cursor:pointer}
+.aviso-xi{padding:9px 14px;border-radius:16px;margin-bottom:8px;font-size:13.5px}.aviso-xi summary{cursor:pointer;list-style:none}.aviso-xi summary::-webkit-details-marker{display:none}.aviso-xi .sub{margin-top:6px;font-size:12.5px}
 .barra b{font-size:17px;letter-spacing:-.015em}
 .ord{display:flex;align-items:center;gap:8px}.ord select{font-size:14px;padding:7px 30px 7px 12px;border-radius:999px}
 .intro{margin:10px 6px 4px;max-width:760px}
@@ -236,7 +237,8 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .q-techo{text-align:right}.q-techo b{display:block;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}.q-techo span{font-size:12px;color:var(--mu)}
 .vl.tk{padding-top:6px}.vl.tk::before{bottom:24px}
 body.en-reg .hero,body.en-reg #ligas{display:none}
-.resumen{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 14px;border-radius:18px;margin-bottom:10px}.resumen div{display:grid;gap:2px}.resumen .sub{font-size:11.5px}.resumen b{font-size:16px;font-variant-numeric:tabular-nums}
+.resumen .res-b{display:flex;gap:6px}.res-b .ibtn{width:36px;height:36px;font-size:16px}
+.resumen{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr) auto;align-items:center;gap:8px;padding:12px 14px;border-radius:18px;margin-bottom:10px}.resumen div{display:grid;gap:2px}.resumen .sub{font-size:11.5px}.resumen b{font-size:16px;font-variant-numeric:tabular-nums}
 .seg-fila{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}.seg-fila .seg button{white-space:nowrap;font-size:13.5px;padding:9px 4px}.seg-fila .seg{flex:1;margin:0}.seg .cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:rgba(127,127,127,.16);font-size:12px;margin-left:4px}.cam{font-size:18px;padding:0 14px;border-radius:14px}
 .rc{padding:0;overflow:hidden}.rc-cab{display:grid;grid-template-columns:1fr auto;gap:4px 10px;width:100%;padding:12px 14px;border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .rc-t{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden}.rc-t b{flex:none}.rc-t .sub{font-size:12.5px;min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis}
@@ -279,9 +281,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
  .tabbar button{flex:1;flex-direction:row;justify-content:center;gap:7px;font-size:13.5px;padding:9px 10px;border-radius:999px}
  .tabbar button svg{width:18px;height:18px}
  .top{padding:12px 14px 12px 16px}
- .hero{grid-template-columns:1.6fr 1fr;align-items:center}
- .hero .kpis{grid-row:span 2}
- .hero #robotBox,.hero #claudeBox,.hero #misXI{grid-column:1/-1}
+ .hero{grid-template-columns:1fr}
 }
 @media(min-width:1000px){
  .grid{columns:2;column-gap:16px}
@@ -299,9 +299,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </header>
 
 <section class="glass hero">
- <div class="kpis" id="kpis"></div>
- <div class="estado"><span class="dot" id="dot" aria-hidden="true"></span><span class="sub" id="est">Cargando datos del robot…</span></div>
- <div class="botones"><button class="btn s" id="refr">↻ Actualizar</button><button class="btn s" id="robotBtn">🤖 Datos nuevos</button><button class="btn ai" id="claudeBtn">📋 Copiar para Claude</button></div>
+ <div class="kpis" id="kpis" hidden></div>
+ <div class="hero-f"><div class="estado"><span class="dot" id="dot" aria-hidden="true"></span><span class="sub" id="est">Cargando datos del robot…</span></div>
+ <div class="botones"><button class="ibtn" id="refr" aria-label="Actualizar" title="Actualizar">↻</button><button class="ibtn" id="robotBtn" aria-label="Pedir datos nuevos al robot" title="Datos nuevos">🤖</button><button class="ibtn" id="claudeBtn" aria-label="Copiar para Claude" title="Copiar para Claude">📋</button></div></div>
  <div id="misXI"></div><div id="robotBox"></div><div id="claudeBox"></div>
 </section>
 
@@ -311,7 +311,6 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
  <button data-v="arqueros" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.4 8.6-7 10-3.6-1.4-7-5-7-10V6z"/></svg><span>Arqueros</span></button>
  <button data-v="partidos" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.6"/></svg><span>Partidos</span></button>
  <button data-v="explorar" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Explorar</span></button>
- <button data-v="cashout" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 12h.01M17.5 12h.01"/></svg><span>Cashout</span></button>
  <button data-v="registro" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9.5 11h6M9.5 14.5h6M9.5 18h3.5"/></svg><span>Registro</span></button>
 </nav>
 <div class="chips" id="ligas" aria-label="Ligas"></div>
@@ -320,9 +319,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612090758"></script>
-<script src="vivo.js?v=202612090758"></script>
-<script src="logic.js?v=202612090758"></script>
+<script src="../config.js?v=202612090834"></script>
+<script src="vivo.js?v=202612090834"></script>
+<script src="logic.js?v=202612090834"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -347,7 +346,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612090758";
+const VER = "202612090834";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -410,7 +409,7 @@ tema(ls("tema", "auto")); $("tema").onclick = e => { const b = e.target.closest(
 const hace = ts => { const m = Math.round((Date.now() - ts) / 60000); return m < 1 ? "recién" : m < 60 ? "hace " + m + " min" : "hace " + Math.floor(m / 60) + " h " + (m % 60) + " min" };
 async function cargar() {
   if (!CFG.gist) { $("est").textContent = "Falta la configuración del robot (config.js)."; render(); return }
-  $("refr").textContent = "↻ …";
+  $("refr").textContent = "…";
   const raw = "https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/futbol.json?t=" + Date.now();
   try {
     let d = null;
@@ -425,7 +424,7 @@ async function cargar() {
     if (d) { D = d; lsw("fb_datos", d) }
     render();
   } catch (e) { render(); $("est").textContent = "No pude traer los datos (" + e.message + "). Muestro lo último guardado." }
-  $("refr").textContent = "↻ Actualizar";
+  $("refr").textContent = "↻";
 }
 // Alineaciones: archivo chico que el robot de alineaciones actualiza cada 10 minutos
 // Resultados: el robot guarda lo que hizo cada jugador cuando termina el partido (res.json)
@@ -676,17 +675,17 @@ function ventanas(e) {
 }
 // Puntaje como anillo (0–100)
 function anillo(v, titulo) {
-  if (v == null) return `<div class="anillo vacio-a" title="Sin cuota: no hay puntaje"><div class="aro"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" class="pista"/></svg><span>–</span></div><small>puntaje</small></div>`;
+  if (v == null) return "";
   const c = 2 * Math.PI * 22, col = v >= 70 ? "var(--g)" : v >= 40 ? "var(--o)" : "var(--mu)";
   return `<div class="anillo" title="${esc(titulo || "")}" aria-label="Puntaje ${v} de 100"><div class="aro"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" class="pista"/><circle cx="26" cy="26" r="22" stroke="${col}" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 26 26)"/></svg><span>${v}</span></div><small>puntaje</small></div>`;
 }
 const porQue = e => e.pj ? `Puntaje ${e.pj.v}: Kelly con piso de acierto ${pct(e.pj.pl)} a cuota ${fmtC(e.cuota)} = ${r2(e.pj.k)} · confianza ×${r2(e.pj.conf)}${e.pj.f.length > 1 ? " (" + e.pj.f.slice(1).map(x => x[1]).join(", ") + ")" : ""}` : "";
 const ayuda = (resumen, detalle) => `<div class="intro"><span class="sub">${resumen}</span>${detalle ? ` <details class="ayuda"><summary>ⓘ Cómo se lee</summary><div class="sub">${detalle}</div></details>` : ""}</div>`;
-const ORDEN = { picks: [["mejor", "Mejor puntaje"], ["edge", "Más edge"], ["prob", "Más probable"], ["cuota", "Cuota más alta"], ["hora", "Horario"]], tickets: [["mejor", "Mejor puntaje"], ["prob", "Más probable"], ["cuota", "Cuota más alta"], ["hora", "Horario"]] };
+const ORDEN = { picks: [["mejor", "Mejores"], ["edge", "Más edge"], ["prob", "Más probables"], ["cuota", "Más cuota"], ["hora", "Por horario"]], tickets: [["mejor", "Mejores"], ["prob", "Más probables"], ["cuota", "Más cuota"], ["hora", "Por horario"]] };
 let ORD = ls("fb2_orden", { picks: "mejor", tickets: "mejor" }), LIM = { picks: 20, tickets: 12 };
 function barra(v, titulo, n, total) {
-  return `<div class="barra"><div><b>${titulo}</b> <span class="sub">${n === total ? total : n + " de " + total}</span> <button class="btn s" data-act="todas" data-v="${v}" style="padding:4px 10px;font-size:12.5px">${ABIERTO.size ? "Contraer todas" : "Expandir todas"}</button></div>
-   ${ORDEN[v] ? `<label class="ord"><span class="sub">Ordenar</span><select data-orden="${v}">${ORDEN[v].map(([k, t]) => `<option value="${k}" ${ORD[v] === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>` : ""}</div>`;
+  return `<div class="barra"><div class="b-t"><b>${titulo}</b> <span class="sub">${n === total ? total : n + " de " + total}</span></div>
+   <div class="b-a"><button class="lnk" data-act="todas" data-v="${v}">${ABIERTO.size ? "Contraer" : "Expandir"}</button>${ORDEN[v] ? `<select data-orden="${v}" aria-label="Ordenar">${ORDEN[v].map(([k, t]) => `<option value="${k}" ${ORD[v] === k ? "selected" : ""}>${t}</option>`).join("")}</select>` : ""}</div></div>`;
 }
 function ordenar(lista, v) {
   const o = ORD[v] || "mejor", L = lista.slice(), h = x => new Date(x.p.hora).getTime();
@@ -809,14 +808,13 @@ function xiAviso() {
   const conValor = new Set(A.todos.filter(e => e.clase === "valor").map(e => e.p.id + "|" + e.j.id));
   const sale = [], entra = [];
   ps.forEach(p => p.j.forEach(j => { const k = p.id + "|" + j.id; if (!conValor.has(k)) return; if (j.xiCambio === "sale") sale.push(j.n); if (j.xiCambio === "entra") entra.push(j.n) }));
-  return `<div class="glass card" style="padding:12px 14px"><b>✅ XI oficial en ${ps.length} partido${ps.length > 1 ? "s" : ""}</b> <span class="sub">— las simples y los tickets ya se recalcularon con esas alineaciones.</span>
-   ${sale.length ? `<div class="sub" style="margin-top:6px">❌ Quedaron afuera (salieron de la lista): <b>${esc(sale.join(", "))}</b></div>` : ""}
-   ${entra.length ? `<div class="sub" style="margin-top:4px">⬆ Pasaron a titulares: <b>${esc(entra.join(", "))}</b></div>` : ""}</div>`;
+  return `<details class="glass aviso-xi"><summary>✅ <b>XI oficial en ${ps.length} partido${ps.length > 1 ? "s" : ""}</b>${sale.length ? ` · <span class="neg">${sale.length} con valor afuera</span>` : ""}${entra.length ? ` · ${entra.length} entran` : ""}</summary>
+   <div class="sub">Las listas ya usan esas alineaciones.${sale.length ? `<br>❌ Afuera: <b>${esc(sale.join(", "))}</b>` : ""}${entra.length ? `<br>⬆ Titulares: <b>${esc(entra.join(", "))}</b>` : ""}</div></details>`;
 }
 function vPicks() {
   const ps = ordenar(A.picks.filter(e => okP(e.p)), "picks");
   return xiAviso() + ayuda("Una tarjeta por jugador y mercado, en su escalón con más edge.", "Entran titulares con ✅ valor (edge mayor a +3 pts: acierto de los últimos 40 con Suplente+ menos 1/cuota de bet365) y al menos 10 partidos con su club; el resto queda en Explorar.<br><br><b>Puntaje (0–100)</b>: cuánto vale apostar según el criterio de Kelly (edge ponderado por la cuota, usando un piso prudente del acierto para no creerle a muestras chicas) por la confianza del dato (racha, cruce, sede, XI y lectura del partido).<br><br><b>Escalera</b>: ★ marca el escalón con más edge. Bajar la línea no arregla una pata mala: la cuota cae casi en la misma proporción que sube el acierto.<br><br><b>Barras</b>: verdes si el acierto supera el break-even de la cuota, ámbar si no.") +
-    (ps.length ? barra("picks", "Simples con edge", Math.min(LIM.picks, ps.length), ps.length) + '<div class="grid">' + ps.slice(0, LIM.picks).map(tarjetaSimple).join("") + "</div>" + (ps.length > LIM.picks ? `<button class="btn s mas-btn" data-act="mas" data-v="picks">Ver ${Math.min(20, ps.length - LIM.picks)} más</button>` : "") : `<div class="glass vacio">Ninguna pata con edge en los partidos que quedan.</div>`);
+    (ps.length ? barra("picks", "Simples", Math.min(LIM.picks, ps.length), ps.length) + '<div class="grid">' + ps.slice(0, LIM.picks).map(tarjetaSimple).join("") + "</div>" + (ps.length > LIM.picks ? `<button class="btn s mas-btn" data-act="mas" data-v="picks">Ver ${Math.min(20, ps.length - LIM.picks)} más</button>` : "") : `<div class="glass vacio">Ninguna pata con edge en los partidos que quedan.</div>`);
 }
 let MODO_TK = ls("fb2_tk", "valor");
 function tarjetaTecho(t) {
@@ -924,7 +922,7 @@ function calcOut(r) {
 function actualizarCalc() { const r = calcR(); const o = $("calcOut"); if (o) o.innerHTML = calcOut(r); r.det.forEach((d, i) => { const x = $("cl-" + i); if (x) x.innerHTML = pataTxt(d) }) }
 function vCashout() {
   const r = calcR();
-  return `<article class="glass card calc">
+  return `<button class="lnk" data-act="volverReg" style="margin:10px 2px 4px">← Registro</button><article class="glass card calc">
    <div class="quien">🧮 Calculadora de cashout en vivo</div>
    <div class="sub">Cargá el minuto y cuánto lleva cada pata. Calcula la probabilidad de que salgan todas con el ritmo de cada jugador (últimos 20, con Suplente+) en el tiempo que queda, y la compara con lo que ofrece bet365.</div>
    <div class="fil" style="padding:8px 0"><div><label for="cMin">Minuto</label><input id="cMin" data-c="minuto" inputmode="numeric" value="${esc(CALC.minuto)}"></div><div><label for="cAd">Adición</label><input id="cAd" data-c="adicion" inputmode="numeric" value="${esc(CALC.adicion)}"></div>
@@ -1064,8 +1062,9 @@ function vRegistro() {
   const abiertas = REG.filter(r => r.estado === "pendiente"), resueltas = REG.filter(r => r.estado !== "pendiente");
   const inv = resueltas.reduce((a, r) => a + (r.stake || 0), 0), cob = resueltas.reduce((a, r) => a + cobrado(r), 0);
   const enJ = abiertas.reduce((a, r) => a + (r.stake || 0), 0), pot = abiertas.reduce((a, r) => a + (r.stake && r.cuota ? r.stake * r.cuota : 0), 0);
-  const resumen = `<div class="glass resumen"><div><span class="sub">En juego</span><b>${plata(enJ)}</b></div><div><span class="sub">Potencial</span><b>${plata(pot)}</b></div><div><span class="sub">Resultado</span><b class="${cob - inv >= 0 ? "pos" : "neg"}">${cob - inv >= 0 ? "+" : "−"}${plata(Math.abs(cob - inv))}</b></div></div>`;
-  const seg = `<div class="seg-fila"><div class="seg glass" role="tablist"><button class="${REG_TAB === "abiertas" ? "on" : ""}" data-act="regTab" data-v="abiertas">Abiertas <span class="cnt">${abiertas.length}</span></button><button class="${REG_TAB === "resueltas" ? "on" : ""}" data-act="regTab" data-v="resueltas">Resueltas <span class="cnt">${resueltas.length}</span></button><button class="${REG_TAB === "app" ? "on" : ""}" data-act="regTab" data-v="app">🤖 La app</button></div><button class="btn s cam" data-act="impNuevo" aria-label="Cargar ticket desde captura">📷</button></div>`;
+  const resumen = `<div class="glass resumen"><div><span class="sub">En juego</span><b>${plata(enJ)}</b></div><div><span class="sub">Potencial</span><b>${plata(pot)}</b></div><div><span class="sub">Resultado</span><b class="${cob - inv >= 0 ? "pos" : "neg"}">${cob - inv >= 0 ? "+" : "−"}${plata(Math.abs(cob - inv))}</b></div>
+   <div class="res-b"><button class="ibtn" data-act="impNuevo" aria-label="Cargar ticket desde captura" title="Cargar ticket">📷</button><button class="ibtn" data-act="irCalc" aria-label="Calculadora de cashout" title="Calculadora de cashout">🧮</button></div></div>`;
+  const seg = `<div class="seg-fila"><div class="seg glass" role="tablist"><button class="${REG_TAB === "abiertas" ? "on" : ""}" data-act="regTab" data-v="abiertas">Abiertas <span class="cnt">${abiertas.length}</span></button><button class="${REG_TAB === "resueltas" ? "on" : ""}" data-act="regTab" data-v="resueltas">Resueltas <span class="cnt">${resueltas.length}</span></button><button class="${REG_TAB === "app" ? "on" : ""}" data-act="regTab" data-v="app">🤖 La app</button></div></div>`;
   const imp = avisosCard() + (IMP ? vImport() : "") + (!ls("ghTok", "") && REG.length ? `<div class="glass card" style="padding:10px 14px"><span class="sub">🔄 Para ver el mismo registro en el iPhone y en la PC, cargá el token de GitHub con el botón 🤖 (en Simples), una vez en cada dispositivo.</span></div>` : "");
   if (REG_TAB === "app") return resumen + seg + imp + vApp();
   if (REG_TAB === "resueltas") {
@@ -1094,7 +1093,8 @@ function render() {
   const ps = D.partidos.filter(okP);
   $("kpis").innerHTML = [[ps.length, "partidos"], [A.picks.filter(e => okP(e.p)).length, "simples con edge"], [A.tickets.filter(x => okP(x.p)).length, "tickets"], [A.arq.filter(g => okP(g.p)).length, "arqueros"]].map(([n, l]) => `<div class="kpi lente"><b>${n}</b><span>${l}</span></div>`).join("");
   $("dot").classList.toggle("viejo", Date.now() - D.ts > 3 * 3600000);
-  $("est").textContent = `Robot: ${hace(D.ts)} · ${D.partidos.length} partidos leídos${D.saltados ? ` (${D.saltados} de ligas menores quedaron afuera)` : ""} · series de hasta ${D.ultimos} partidos · próxima lectura automática ${proxRobot()}`;
+  $("est").innerHTML = `<b>${ps.length}</b> partidos · <b>${A.picks.filter(e => okP(e.p)).length}</b> simples · <b>${A.tickets.filter(x => okP(x.p)).length + (A.comb || []).filter(t => t.ps.every(okP)).length}</b> tickets<br><span class="sub">Robot ${hace(D.ts)} · próxima ${proxRobot()}</span>`;
+  $("est").title = `${D.partidos.length} partidos leídos${D.saltados ? ` (${D.saltados} de ligas menores quedaron afuera)` : ""} · series de hasta ${D.ultimos} partidos`;
   const ligas = {}; D.partidos.forEach(p => { if (pend(p)) ligas[p.ligaId] = p.liga });
   if (liga && !ligas[liga]) liga = "";
   $("ligas").innerHTML = ["cashout", "registro"].includes(vista) ? "" : `<button class="chip ${!liga ? "on" : ""}" data-l="">Todas</button>` + Object.entries(ligas).map(([id, n]) => `<button class="chip ${liga === id ? "on" : ""}" data-l="${id}">${esc(n)}</button>`).join("");
@@ -1129,7 +1129,7 @@ function misJugadas() {
    ${c.prob + c.ult ? `<span class="xi xi-prob" style="margin:0">⏳ ${c.prob + c.ult} esperando el XI</span>` : ""}
    ${c.banco ? `<span class="xi xi-banco" style="margin:0">❌ Al banco: ${esc(banco.join(", "))}</span>` : ""}</button>`;
 }
-function marcarTabs() { document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === vista)); document.body.classList.toggle("en-reg", vista === "registro" || vista === "cashout") }
+function marcarTabs() { document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === vista || (vista === "cashout" && b.dataset.v === "registro"))); document.body.classList.toggle("en-reg", vista === "registro" || vista === "cashout") }
 let rr = 0;
 function rerender() { if (rr) return; rr = 1; setTimeout(() => { rr = 0; const y = window.scrollY; render(); window.scrollTo({ top: y }) }, 0) }
 
@@ -1172,6 +1172,8 @@ $("main").addEventListener("click", e => {
   }
   if (act === "subFut") { activarAvisos(); return }
   if (act === "armarBk") { armarBetano(b.dataset.id, b); return }
+  if (act === "irCalc") { vista = "cashout"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
+  if (act === "volverReg") { vista = "registro"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
   if (act === "regTab") { REG_TAB = b.dataset.v; lsw("fb2_regtab", REG_TAB); if (REG_TAB === "app") cargarAUD(); render(); return }
   if (act === "audDia") { AUD_DIA = b.dataset.v; render(); return }
   if (act === "modoTk") { MODO_TK = b.dataset.v; lsw("fb2_tk", MODO_TK); render(); return }
