@@ -249,6 +249,7 @@ body.en-reg .hero,body.en-reg #ligas{display:none}
 .mini-b{width:30px;height:30px;border-radius:50%;border:1px solid var(--borde);background:transparent;color:var(--mu);font:inherit;font-weight:800;cursor:pointer}.mini-b.on{background:var(--tx);color:var(--bg,#fff);border-color:var(--tx)}
 .pie-reg{padding:12px 14px}
 table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}table.aud td:first-child{max-width:96px}.aud-t{padding:8px 0;border-top:1px solid var(--borde)}.aud-t .sub{font-size:12.5px;margin-top:2px}
+.casas{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px;font-size:13px}.ca{padding:4px 10px;border-radius:10px;background:rgba(127,127,127,.1);border:1px solid transparent;font-variant-numeric:tabular-nums}.ca.on{border-color:var(--g);background:rgba(48,164,108,.1)}.ca.on b{color:var(--g)}.casas>.sub{font-size:12px}
 .reg-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.reg-cab .q{font-size:17px;font-weight:760}
 .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--borde)}
 .acciones .btn{text-decoration:none}
@@ -318,9 +319,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612090653"></script>
-<script src="vivo.js?v=202612090653"></script>
-<script src="logic.js?v=202612090653"></script>
+<script src="../config.js?v=202612090701"></script>
+<script src="vivo.js?v=202612090701"></script>
+<script src="logic.js?v=202612090701"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -345,7 +346,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612090653";
+const VER = "202612090701";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -577,9 +578,25 @@ const escudoId = (id, c) => id ? escudo({ id }, c) : "";
 const vsHtml = p => `<span class="vsx"><span>${escudo(p.eq[0], "g")}${esc(p.eq[0].n)}</span><span class="sub">vs</span><span>${escudo(p.eq[1], "g")}${esc(p.eq[1].n)}</span></span>`;
 const ABIERTO = new Set(); // tarjetas desplegadas (como en Betano: cerradas por defecto)
 const tog = (k, txt) => `<button class="tog ${ABIERTO.has(k) ? "on" : ""}" data-act="tog" data-k="${esc(k)}" aria-expanded="${ABIERTO.has(k)}">${ABIERTO.has(k) ? "Ocultar" : (txt || "Ver análisis")} <i aria-hidden="true">⌄</i></button>`;
-function miniAcc(id, patas) {
+// Botón de Betano: el ticket armado si el robot lo reservó; si no, el partido (cuando todas las patas son del mismo)
+function btnBetano(patas) {
   const bk = bkDe(patas);
-  return `<div class="mini">${bk ? `<a class="btn betano" href="${esc(bk.u)}" target="_blank" rel="noopener">Abrir en Betano${bk.c ? " · " + fmtC(bk.c) : ""}</a>` : ""}<button class="btn s" data-act="copiar" data-id="${id}">📋 Copiar patas</button></div>`;
+  if (bk) return `<a class="btn betano" href="${esc(bk.u)}" target="_blank" rel="noopener">Abrir en Betano${bk.c ? " · " + fmtC(bk.c) : ""}</a>`;
+  const ps = [...new Set(patas.map(e => e.p))], u = ps.length === 1 && ps[0].casas && ps[0].casas.betano && ps[0].casas.betano.u;
+  return u ? `<a class="btn s" href="${esc(u)}" target="_blank" rel="noopener">Betano ↗ <span class="sub">partido</span></a>` : "";
+}
+// Comparación de precios: bet365 contra Betano (su Crear Apuesta si está armado, o las patas multiplicadas)
+function casasHtml(patas) {
+  const bk = bkDe(patas), todas = k => patas.every(e => e[k]) ? patas.reduce((a, e) => a * e[k], 1) : null;
+  const b = todas("b365"), bt = bk && bk.c ? bk.c : todas("betano"), sinBt = patas.filter(e => !e.betano);
+  if (!b && !bt) return "";
+  const mejor = b && bt ? (bt > b * 1.005 ? "bt" : b > bt * 1.005 ? "b" : "=") : null;
+  const dif = b && bt ? Math.round(Math.abs(bt / b - 1) * 100) : 0;
+  return `<div class="casas"><span class="ca ${mejor === "b" ? "on" : ""}">bet365 <b>${b ? fmtC(b) : "–"}</b></span><span class="ca bt ${mejor === "bt" ? "on" : ""}">Betano <b>${bt ? fmtC(bt) : "–"}</b>${bk && bk.c && patas.length > 1 ? ' <span class="sub">armado</span>' : ""}</span>
+   <span class="sub">${mejor === "bt" ? `Betano paga ${dif}% más` : mejor === "b" ? `bet365 paga ${dif}% más` : mejor === "=" ? "pagan lo mismo" : sinBt.length && !bk ? `Betano no ofrece ${sinBt.length === patas.length ? "esta línea" : sinBt.map(e => e.j.n.split(" ").slice(-1)[0]).join(", ")}` : ""}</span></div>`;
+}
+function miniAcc(id, patas) {
+  return `${casasHtml(patas)}<div class="mini">${btnBetano(patas)}<button class="btn s" data-act="copiar" data-id="${id}">📋 Copiar patas</button></div>`;
 }
 
 // Íconos propios por mercado (dibujos simples, en el color del texto)
@@ -652,8 +669,8 @@ function cuotaCasa(id, casa) {
 // Pie de cada tarjeta: abrir en Betano (ticket armado), bet365, copiar patas, calculadora y registrar
 function acciones(id, patas) {
   const p = patas[0].p, bk = bkDe(patas), b365 = p.casas && p.casas.b365 && p.casas.b365.e === "ok" && p.casas.b365.u;
-  return `<div class="acciones">
-   ${bk ? `<a class="btn betano" href="${esc(bk.u)}" target="_blank" rel="noopener">Abrir en Betano${bk.c ? " · " + fmtC(bk.c) : ""}</a>` : ""}
+  return `${casasHtml(patas)}<div class="acciones">
+   ${btnBetano(patas)}
    ${b365 ? `<a class="btn s" href="${esc(b365)}" target="_blank" rel="noopener">bet365 ↗</a>` : ""}
    <button class="btn s" data-act="copiar" data-id="${id}">📋 Copiar patas</button>
    <button class="btn s" data-act="calc" data-id="${id}" aria-label="Mandar a la calculadora de cashout">🧮</button></div>
