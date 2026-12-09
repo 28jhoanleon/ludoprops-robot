@@ -54,7 +54,7 @@ for (const r of abiertas) {
   for (const pt of r.patas) {
     const x = xi[pt.mid], i = info(pt);
     if (!x || x.xi !== "confirmed" || !x.tit || !x.tit.length || !i || new Date(i.hora) < ahora - 10 * 60000) continue;
-    if (!x.tit.map(String).includes(String(pt.pid))) await una(`banco|${r.id}|${pt.pid}`, `⚠️ ${pt.jug} arranca en el banco`, `${i.eq.join(" vs ")} · empieza ${new Date(i.hora).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" })}\nTu pata: ${pt.sel} — ${desc(r)}\nSi entra desde el banco cuenta igual (Suplente+). Si no entra, la pata queda en 0.`);
+    if (!x.tit.map(String).includes(String(pt.pid))) await una(`banco|${r.id}|${pt.pid}`, `⚠️ ${pt.jug} arranca en el banco`, `${i.eq.join(" vs ")} · empieza ${new Date(i.hora).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" })}\nTu pata: ${pt.sel} — ${desc(r)}\nAl no ser titular, la pata se anula (aunque entre después) y la cuota del ticket baja.`);
   }
 
   // 3) En vivo: le falta una sola pata

@@ -138,7 +138,7 @@
       const c = fuente.cambios.find(c => c.sale === j.id), r = c && fuente.jug.find(z => z.id === c.entra);
       if (r) { rep = r.n; val += val0(r); }
     }
-    return { val, nec, ok: val >= nec, sale: j.sale, rep, noJuega: !j.tit && !j.entra && x.est !== "pre", src };
+    return { val, nec, ok: val >= nec, sale: j.sale, rep, noJuega: !j.tit && x.est !== "pre", src };
   }
 
   window.VIVO = { partido, pata, liga };

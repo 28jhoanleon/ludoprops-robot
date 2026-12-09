@@ -54,7 +54,7 @@ for (const [mid] of listos) {
         for (const jg of e.jugadores || []) {
           const c = (jg.celdas || [])[iEste];
           if (!c) continue; // no jugó
-          const x = j[jg.id] || (j[jg.id] = { m: c.min || 0, s: {} });
+          const x = j[jg.id] || (j[jg.id] = { m: c.min || 0, t: c.tit ? 1 : 0, s: {} });
           x.s[s] = [c.t ?? c.v ?? 0, c.v ?? 0];
         }
       }
