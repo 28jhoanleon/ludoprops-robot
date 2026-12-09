@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { gistId, escribir, navegador } from "./lib.mjs";
+import { gistId, escribir, leer, borrar, navegador } from "./lib.mjs";
 import { recolectar } from "./futbol-core.mjs";
 
 // La misma lógica que usa la web (para elegir qué tickets reservar en Betano)
@@ -137,6 +137,20 @@ try {
   const txt = achicar(data);
   const id = await gistId();
   await escribir(id, { "futbol.json": data });
+  // Foto del día para la auditoría: guardo la lectura con más partidos con cuotas (las de la tarde
+  // ya no traen los partidos que empezaron). Se conservan 3 días.
+  try {
+    const conQ = data.partidos.filter(p => Object.keys(p.q || {}).length).length, nota = conQ * 1000 + data.partidos.length;
+    const F = (await leer(id, "fotos.json")) || {};
+    if (data.fecha && data.partidos.length && (!F[data.fecha] || nota > F[data.fecha])) {
+      F[data.fecha] = nota;
+      const viejas = Object.keys(F).sort().slice(0, -3);
+      viejas.forEach(f => delete F[f]);
+      await escribir(id, { ["foto-" + data.fecha + ".json"]: data, "fotos.json": F });
+      await borrar(id, viejas.map(f => "foto-" + f + ".json")).catch(() => {});
+      console.log(`Foto del ${data.fecha} actualizada (${conQ} partidos con cuotas).`);
+    }
+  } catch (e) { console.log("No pude guardar la foto del día:", e.message); }
   const conCuotas = data.partidos.filter(p => Object.keys(p.q).length).length;
   console.log(`Listo ${data.fecha}: ${data.partidos.length} partidos (${conCuotas} con cuotas), ${pedidos} pedidos en ${Math.round((Date.now() - t0) / 1000)} s, ${Math.round(crudo / 1024)} KB leídos → ${Math.round(txt.length / 1024)} KB guardados (series de ${data.ultimos}).`);
 } finally {

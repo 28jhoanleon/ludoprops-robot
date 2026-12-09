@@ -46,6 +46,14 @@ export async function escribir(id, archivos) {
   if (!r.ok) throw new Error("No pude guardar en el gist: " + r.status + " " + (await r.text()).slice(0, 200));
 }
 
+// Borra archivos del gist (PATCH con el archivo en null)
+export async function borrar(id, nombres) {
+  if (!nombres.length) return;
+  const files = Object.fromEntries(nombres.map(n => [n, null]));
+  const r = await fetch(`${API}/gists/${id}`, { method: "PATCH", headers: H(), body: JSON.stringify({ files }) });
+  if (!r.ok) throw new Error("No pude borrar del gist: " + r.status);
+}
+
 // Escribe docs/config.js con el código del gist y la clave pública de avisos (la web lo lee solo)
 export function guardarConfig(id) {
   const archivo = path.join(RAIZ, "docs", "config.js");

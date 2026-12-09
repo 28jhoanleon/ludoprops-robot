@@ -1,0 +1,102 @@
+// Robot de auditoría: cada mañana compara lo que la app recomendó ayer con lo que pasó.
+// Usa la foto del día (foto-AAAA-MM-DD.json, la lectura con más partidos con cuotas), las alineaciones
+// (xi.json) y los resultados reales (res.json). Guarda el resumen en auditoria.json (últimos 90 días).
+//
+// AUDITAR_FECHA=AAAA-MM-DD fuerza un día; si no hay foto, la busca en el historial del gist.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { gistId, leer, escribir } from "./lib.mjs";
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+new Function(fs.readFileSync(path.join(RAIZ, "docs/futbol/logic.js"), "utf8"))();
+const FB = globalThis.FB;
+const API = process.env.GH_API || "https://api.github.com";
+const H = { Authorization: "Bearer " + process.env.GIST_TOKEN, Accept: "application/vnd.github+json", "User-Agent": "ludoprops-robot" };
+const hoyAR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+
+const id = await gistId();
+const AU = (await leer(id, "auditoria.json")) || { dias: {} };
+const F = (await leer(id, "fotos.json")) || {};
+const RES = ((await leer(id, "res.json")) || {}).p || {};
+const SEG = ((await leer(id, "res.json")) || {}).seg || {};
+const XI = (await leer(id, "xi.json")) || {};
+
+const forzada = process.env.AUDITAR_FECHA || "";
+const fechas = forzada ? [forzada] : Object.keys(F).filter(f => f < hoyAR() && !AU.dias[f]).sort();
+if (!fechas.length) { console.log("Auditoría: nada pendiente."); process.exit(0); }
+
+// Busca en el historial del gist la mejor versión de futbol.json de un día (solo para días sin foto)
+async function desdeHistorial(fecha) {
+  let mejor = null;
+  for (let page = 1; page <= 4; page++) {
+    const cs = await (await fetch(`${API}/gists/${id}/commits?per_page=100&page=${page}`, { headers: H })).json();
+    if (!Array.isArray(cs) || !cs.length) break;
+    for (const c of cs) {
+      const t = c.committed_at.slice(0, 10), sig = new Date(Date.parse(fecha + "T00:00:00Z") + 86400e3).toISOString().slice(0, 10);
+      if (t < fecha || t > sig) continue;
+      const g = await (await fetch(`${API}/gists/${id}/${c.version}`, { headers: H })).json();
+      const f = g.files && g.files["futbol.json"]; if (!f) continue;
+      let d; try { d = JSON.parse(f.truncated ? await (await fetch(f.raw_url)).text() : f.content); } catch { continue; }
+      if (d.fecha !== fecha || d.v !== 2) continue;
+      const nota = d.partidos.filter(p => Object.keys(p.q || {}).length).length * 1000 + d.partidos.length;
+      if (!mejor || nota > mejor.nota) mejor = { d, nota };
+    }
+  }
+  return mejor && mejor.d;
+}
+
+function auditar(D) {
+  FB.aplicarXI(D, XI);
+  const A = FB.analizar(D, {});
+  const val = e => { const r = RES[e.p.id]; if (!r || r.e !== "terminado") return null; const j = r.j && r.j[e.j.id]; if (!j) return "nj"; const v = j.s && j.s[e.s]; return v ? v[0] : 0; };
+  const salio = e => { const v = val(e); return v == null ? null : v === "nj" ? "nj" : v > e.L; };
+  const cuota = e => e.cuota || e.betano;
+  // Grupo de simples a 1u cada una: cerradas, salieron, esperado por la app, break-even, resultado
+  const grupo = lista => {
+    const g = { n: 0, h: 0, esp: 0, be: 0, u: 0, nj: 0 };
+    for (const e of lista) { const s = salio(e), c = cuota(e); if (s == null || !c) continue; if (s === "nj") { g.nj++; continue; } g.n++; g.esp += e.hit; g.be += 1 / c; if (s) { g.h++; g.u += c - 1; } else g.u -= 1; }
+    g.esp = Math.round(g.esp * 1000) / 1000; g.be = Math.round(g.be * 1000) / 1000; g.u = Math.round(g.u * 100) / 100;
+    return g;
+  };
+  const corto = e => ({ n: e.j.n, eq: e.p.eq[e.j.eq].n, sel: FB.sel(e.s, e.L), s: e.s, c: cuota(e) ? Math.round(cuota(e) * 100) / 100 : null, hit: Math.round(e.hit * 100) / 100, v: val(e), ok: salio(e) });
+  const top = A.picks.slice().sort((a, b) => b.pj.v - a.pj.v);
+  const st = {};
+  for (const k of ["remates", "al_arco", "recibidas", "faltas", "entradas", "atajadas", "tarjetas"]) { const g = grupo(A.picks.filter(e => e.s === k)); if (g.n) st[k] = g; }
+  const tks = (lista, cu) => {
+    const out = { n: 0, h: 0, u: 0, det: [] };
+    for (const t of lista) {
+      const ss = t.patas.map(salio); if (ss.some(x => x == null)) continue;
+      const ok = ss.every(x => x === true || x === "nj"); out.n++; if (ok) { out.h++; out.u += cu(t) - 1; } else out.u -= 1;
+      out.det.push({ t: t.titulo || null, pa: t.p.eq.map(q => q.n).join(" vs "), c: Math.round(cu(t) * 10) / 10, ok, patas: t.patas.map(corto), falta: ss.filter(x => x === false).length });
+    }
+    out.u = Math.round(out.u * 10) / 10; return out;
+  };
+  return {
+    ts: Date.now(), partidos: D.partidos.length, conRes: D.partidos.filter(p => RES[p.id] && RES[p.id].e === "terminado").length,
+    simples: grupo(A.picks), top10: grupo(top.slice(0, 10)), top20: grupo(top.slice(0, 20)), st,
+    valor: grupo(A.todos.filter(e => e.clase === "valor")), mala: grupo(A.todos.filter(e => e.clase === "mala")),
+    tickets: tks(A.tickets, t => t.cuota), techo: tks(A.techo || [], t => t.cuota),
+    picks: top.slice(0, 20).map(e => ({ ...corto(e), pj: e.pj.v }))
+  };
+}
+
+let cambios = 0;
+for (const fecha of fechas) {
+  let D = await leer(id, "foto-" + fecha + ".json");
+  if (!D && forzada) { console.log(`Sin foto del ${fecha}: busco en el historial del gist…`); D = await desdeHistorial(fecha); }
+  if (!D) { console.log(`Sin datos del ${fecha}.`); continue; }
+  // Espero a que terminen (y tengan estadísticas) los partidos del día, salvo que haya pasado mucho
+  const pend = D.partidos.filter(p => !(RES[p.id] && RES[p.id].e) && SEG[p.id]).length;
+  const horas = (Date.now() - new Date(fecha + "T23:59:00-03:00")) / 3600e3;
+  if (pend && horas < 14 && !forzada) { console.log(`${fecha}: faltan ${pend} resultados, espero.`); continue; }
+  const r = auditar(D);
+  AU.dias[fecha] = r; cambios++;
+  console.log(`${fecha}: simples ${r.simples.h}/${r.simples.n} (esperado ${r.simples.n ? Math.round(r.simples.esp / r.simples.n * 100) : 0}%) ${r.simples.u >= 0 ? "+" : ""}${r.simples.u}u · tickets ${r.tickets.h}/${r.tickets.n} · techo ${r.techo.h}/${r.techo.n}`);
+}
+if (cambios) {
+  const dias = Object.keys(AU.dias).sort(); dias.slice(0, -90).forEach(d => delete AU.dias[d]);
+  AU.ts = Date.now();
+  await escribir(id, { "auditoria.json": AU });
+  console.log("auditoria.json actualizado.");
+}
