@@ -68,7 +68,7 @@ function auditar(D) {
     for (const t of lista) {
       const ss = t.patas.map(salio); if (ss.some(x => x == null)) continue;
       const ok = ss.every(x => x === true || x === "nj"); out.n++; if (ok) { out.h++; out.u += cu(t) - 1; } else out.u -= 1;
-      out.det.push({ t: t.titulo || null, pa: t.p.eq.map(q => q.n).join(" vs "), c: Math.round(cu(t) * 10) / 10, ok, patas: t.patas.map(corto), falta: ss.filter(x => x === false).length });
+      out.det.push({ t: t.titulo || null, pa: [...new Set(t.patas.map(e => e.p))].map(p => p.eq.map(q => q.n).join(" vs ")).join(" + "), c: Math.round(cu(t) * 10) / 10, ok, patas: t.patas.map(corto), falta: ss.filter(x => x === false).length });
     }
     out.u = Math.round(out.u * 10) / 10; return out;
   };
