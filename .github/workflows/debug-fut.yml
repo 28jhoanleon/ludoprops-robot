@@ -1,0 +1,19 @@
+name: debug-fut
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          node -e '
+          const B="https://ludoprops.com/futbol/api/";
+          const g=async u=>{const r=await fetch(B+u,{headers:{"User-Agent":"Mozilla/5.0",Accept:"application/json"}});return r.ok?r.json():{err:r.status}};
+          (async()=>{
+            for (const f of ["2026-12-09","2026-12-10","2026-12-11","2026-12-12","2026-12-13"]) {
+              for (const u of ["dia?fecha="+f,"partidos?fecha="+f]) {
+                const d=await g(u); const L=d.ligas?d.ligas.flatMap(l=>l.partidos||[]):Array.isArray(d)?d:(d.partidos||[]);
+                console.log("F",u,"fecha="+(d.fecha||"-"),"err="+(d.err||""),"n="+L.length, L.slice(0,2).map(p=>p.id+" "+(p.local&&p.local.nombre)+"-"+(p.visita&&p.visita.nombre)+" "+(p.hora||p.fecha||"")).join(" | "));
+                if (L.length && u.startsWith("dia")) { let conB=0, con365=0, conPl=0; for (const p of L.slice(0,8)) { const c=await g("cuotas?id="+p.id+"&stat=remates&linea=0.5"); if(c.casas&&c.casas.betano&&c.casas.betano.estado==="ok")conB++; if(c.casas&&c.casas.b365&&c.casas.b365.estado==="ok")con365++; if(c.jugadores&&Object.keys(c.jugadores).length)conPl++; } console.log("  CUOTAS primeros 8: betano ok",conB,"b365 ok",con365,"con jugadores",conPl); }
+              }
+            }
+          })()'
