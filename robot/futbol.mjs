@@ -12,7 +12,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 new Function(fs.readFileSync(path.join(RAIZ, "docs", "futbol", "logic.js"), "utf8"))();
 const FB = globalThis.FB;
 const REGION = process.env.BETANO_REGION || "pba";
-const MAX_RESERVAS = +(process.env.MAX_RESERVAS || 80);
+const MAX_RESERVAS = +(process.env.MAX_RESERVAS || 160);
 
 const URL_FUTBOL = process.env.LP_FUTBOL_URL || "https://ludoprops.com/futbol/";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
