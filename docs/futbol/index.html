@@ -263,7 +263,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .bt-pa{color:var(--mu);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .bt-2{grid-column:1/-1;font-size:13px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-2 .rs-ok{color:var(--g)}.bt-2 .rs-mal{color:#e5484d;text-decoration:line-through;text-decoration-thickness:1px}.bt-2 .rs-nula{color:var(--mu);text-decoration:line-through}
-.co-t{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin:2px 14px 10px;padding:9px 12px;border-radius:14px;background:rgba(127,127,127,.09)}.co-v{display:grid;line-height:1.2}.co-v b{font-size:17px}.co-v .sub{font-size:11px}.co-o{display:grid;justify-self:end;text-align:right;font-size:11px}.co-o input{width:110px;padding:6px 10px;border-radius:10px;text-align:right;font-size:15px}.co-r{grid-column:1/-1;font-size:12.5px}
+.co-b{grid-column:1/-1;justify-self:start;margin-top:2px}.co-h{grid-template-columns:1fr}.co-t{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin:2px 14px 10px;padding:9px 12px;border-radius:14px;background:rgba(127,127,127,.09)}.co-v{display:grid;line-height:1.2}.co-v b{font-size:17px}.co-v .sub{font-size:11px}.co-o{display:grid;justify-self:end;text-align:right;font-size:11px}.co-o input{width:110px;padding:6px 10px;border-radius:10px;text-align:right;font-size:15px}.co-r{grid-column:1/-1;font-size:12.5px}
 .bt-3{grid-column:1/-1;font-size:12px;color:var(--mu)}.bt-3 b{color:var(--tx)}
 .pl2{align-self:center;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--borde);color:var(--mu);white-space:nowrap}
 .pl2.ok{color:var(--g);border-color:color-mix(in srgb,var(--g) 45%,transparent);background:color-mix(in srgb,var(--g) 10%,transparent)}
@@ -362,9 +362,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612091727"></script>
-<script src="vivo.js?v=202612091727"></script>
-<script src="logic.js?v=202612091727"></script>
+<script src="../config.js?v=202612091836"></script>
+<script src="vivo.js?v=202612091836"></script>
+<script src="logic.js?v=202612091836"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -389,7 +389,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612091727";
+const VER = "202612091836";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -633,6 +633,7 @@ function liquidar() {
       else { const jj = x.j && x.j[p.pid]; if (!jj || jj.t === 0) nulo = 1; /* si no fue titular, la pata se anula aunque haya entrado */ else { const v = jj.s && jj.s[p.s]; val = v ? v[0] : 0; sin = v ? v[1] : 0; res = val > p.L ? 1 : 0 } }
       if (p.res !== res || !!p.nulo !== !!nulo || p.val !== val || !p.auto) { Object.assign(p, { res, nulo, val, sin, auto: 1 }); cambio++ }
     }
+    if (r.estado === "cashout") { const P = r.patas, h = P.some(p => p.res === 0) ? "perdida" : P.every(p => p.res === 1 || p.nulo) && P.some(p => p.res === 1) ? "ganada" : P.every(p => p.nulo) ? "anulada" : null; if (h !== (r.sinCO || null)) { r.sinCO = h; cambio++ } continue }
     if (r.estado === "pendiente" || r.autoEst) {
       const P = r.patas, est = P.some(p => p.res === 0) ? "perdida" : P.every(p => p.res === 1 || p.nulo) && P.some(p => p.res === 1) ? "ganada" : P.every(p => p.nulo) ? "anulada" : "pendiente";
       if (est !== r.estado) { r.estado = est; r.autoEst = est !== "pendiente" ? 1 : 0; cambio++ }
@@ -1168,22 +1169,30 @@ function pillEst(r) {
 }
 // Cuánto vale el ticket ahora (chance en vivo × lo que paga, sin las patas anuladas) y si conviene el cash out que ofrece la casa
 function cuotaViva(r, sts) {
-  let c = r.cuota; if (!c) return null;
-  for (let k = 0; k < r.patas.length; k++) { if (sts[k].k !== "banco" && sts[k].k !== "nula") continue; const pt = r.patas[k], q = pt.cuota || (pt.p40 ? 1 / pt.p40 : null); if (!q) return null; c /= q }
-  return Math.max(1, c);
+  return r.cuota || null; /* Betano mantiene la cuota del Crear Apuesta aunque se anulen patas (el cash out lo confirma) */
 }
 function veredictoCO(r) {
   const of = r.oferta, j = r._justo; if (!of || !j) return `<span class="sub">Poné lo que te ofrece ${esc(r.casa || "la casa")} y te digo</span>`;
   const d = of / j - 1, viejo = r.ofts && Date.now() - r.ofts > 180000 ? ` <span class="sub">· la oferta es de hace ${Math.round((Date.now() - r.ofts) / 60000)} min, cambiala</span>` : "";
   return ( d >= 0.05 ? `<b class="pos">Cerrá: te pagan ${Math.round(d * 100)}% más de lo que vale</b>` : d > -0.1 ? `<b>Da igual: está cerca de lo que vale</b>` : `<b class="neg">Seguí: te pagan ${Math.round(-d * 100)}% menos de lo que vale</b>`) + viejo;
 }
+function sinCerrar(r, chance) {
+  const pot = (r.stake || 0) * (r.cuota || 0), co = cobrado(r);
+  if (r.sinCO === "ganada") return `<div class="co-t co-h"><div class="co-r"><b class="neg">Si no cerrabas, ganabas ${plata(pot)}</b> <span class="sub">· el cash out te costó ${plata(pot - co)}</span></div></div>`;
+  if (r.sinCO === "perdida") return `<div class="co-t co-h"><div class="co-r"><b class="pos">Bien cerrado: si seguías, perdías</b> <span class="sub">· te salvó ${plata(co)}</span></div></div>`;
+  if (r.sinCO === "anulada") return `<div class="co-t co-h"><div class="co-r"><b>Si no cerrabas, te devolvían ${plata(r.stake || 0)}</b></div></div>`;
+  if (chance == null) return "";
+  return `<div class="co-t co-h"><div class="co-r"><span class="sub">Cerraste en ${plata(co)}${r.coMin ? ` (${esc(r.coMin)})` : ""} · si seguías: chance <b>${pct(chance)}</b> de cobrar ${plata(pot)} · hoy valdría ${plata(chance * pot)}</span></div></div>`;
+}
 function tiraCO(r, chance, sts) {
+  if (r.estado === "cashout") return sinCerrar(r, chance);
   if (chance == null || !r.stake || r.estado !== "pendiente") return "";
   const cv = cuotaViva(r, sts); if (!cv) return "";
   const pot = r.stake * cv; r._justo = chance * pot;
   return `<div class="co-t"><div class="co-v"><span class="sub">Vale ahora</span><b>${plata(r._justo)}</b><span class="sub">${pct(chance)} de ${plata(pot)}</span></div>
     <label class="co-o"><span class="sub">Cash out</span><input inputmode="decimal" placeholder="$" data-ofe="${r.id}" value="${r.oferta ? String(r.oferta).replace(".", ",") : ""}"></label>
-    <div class="co-r" id="cor-${r.id}">${veredictoCO(r)}</div></div>`;
+    <div class="co-r" id="cor-${r.id}">${veredictoCO(r)}</div>
+    <button class="btn s co-b" data-act="hiceCO" data-r="${r.id}">💰 Cerré con este cash out</button></div>`;
 }
 function filaApuesta(r) {
   const ab = ABIERTO.has("r" + r.id), ed = ABIERTO.has("e" + r.id), res = r.estado !== "pendiente";
@@ -1194,18 +1203,19 @@ function filaApuesta(r) {
   return `<li class="bt ${r.estado} ${ab ? "abierta" : ""}"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="${ab}">
      <span class="bt-1"><b class="bt-m">${r.stake ? plata(r.stake) : "—"}</b><span class="bt-tipo">${esc(r.tipo)}</span><span class="bt-pa">${esc(partidos)}</span></span>${pillEst(r)}
      <span class="bt-2">${pts_}</span>
-     <span class="bt-3">${esc(r.casa || "bet365")} · @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? ` · paga ${fuera ? "hasta " : ""}${plata(r.stake * r.cuota)}` : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}${chance != null ? ` · chance <b>${pct(chance)}</b>` : ""}` : ""}</span></button>
-   ${vivo ? tiraCO(r, chance, sts) : ""}
+     <span class="bt-3">${esc(r.casa || "bet365")} · @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? ` · paga ${plata(r.stake * r.cuota)}` : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}${chance != null ? ` · chance <b>${pct(chance)}</b>` : ""}` : ""}</span></button>
+   ${vivo || (r.estado === "cashout" && r.sinCO) ? tiraCO(r, chance, sts) : ""}
    ${ab ? `<div class="bt-d"><ol class="lgs">${r.patas.map((pt, k) => filaPata(r, pt, k)).join("")}</ol>
      <div class="pms">${partidosDe(r)}</div>
      <div class="bt-f"><div><span>Apuesta</span><b>${r.stake ? plata(r.stake) : "—"}</b></div><div><span>${res ? "Ganancias" : "Ganancias potenciales"}</span><b class="${r.estado === "ganada" || r.estado === "cashout" ? "pos" : ""}">${res ? plata(cobrado(r)) : r.stake && r.cuota ? plata(r.stake * r.cuota) : "—"}</b></div></div>
      ${ed ? editar(r) : ""}
-     <div class="bt-acts">${!res ? `<button class="lnk" data-act="calcReg" data-r="${r.id}" data-m="${(r.patas.map(infoP).find(i => i && VIV[i.mid]) || {}).mid || ""}">🧮 Cashout</button>` : ""}<button class="lnk" data-act="tog" data-k="e${r.id}">${ed ? "Listo" : "✏️ Editar"}</button><button class="lnk neg" data-act="borrar" data-r="${r.id}">Borrar</button></div></div>` : ""}</li>`;
+     <div class="bt-acts">${!res ? `<button class="lnk" data-act="hiceCO" data-r="${r.id}">💰 Hice cash out</button><button class="lnk" data-act="calcReg" data-r="${r.id}" data-m="${(r.patas.map(infoP).find(i => i && VIV[i.mid]) || {}).mid || ""}">🧮 Cashout</button>` : ""}<button class="lnk" data-act="tog" data-k="e${r.id}">${ed ? "Listo" : "✏️ Editar"}</button><button class="lnk neg" data-act="borrar" data-r="${r.id}">Borrar</button></div></div>` : ""}</li>`;
 }
 function vRegistro() {
-  const abiertas = REG.filter(r => r.estado === "pendiente"), resueltas = REG.filter(r => r.estado !== "pendiente");
+  const sigue = r => r.estado === "cashout" && !r.sinCO && r.patas.some(p => p.res == null && !p.nulo);
+  const abiertas = REG.filter(r => r.estado === "pendiente" || sigue(r)), resueltas = REG.filter(r => r.estado !== "pendiente");
   const inv = resueltas.reduce((a, r) => a + (r.stake || 0), 0), cob = resueltas.reduce((a, r) => a + cobrado(r), 0);
-  const enJ = abiertas.reduce((a, r) => a + (r.stake || 0), 0), pot = abiertas.reduce((a, r) => a + (r.stake && r.cuota ? r.stake * r.cuota : 0), 0);
+  const enJ = abiertas.filter(r => r.estado === "pendiente").reduce((a, r) => a + (r.stake || 0), 0), pot = abiertas.filter(r => r.estado === "pendiente").reduce((a, r) => a + (r.stake && r.cuota ? r.stake * r.cuota : 0), 0);
   const pc = n => n >= 1e6 ? "$" + (n / 1e6).toLocaleString("es-AR", { maximumFractionDigits: 2 }) + " M" : n >= 1e5 ? "$" + Math.round(n / 1e3) + " k" : plata(n);
   const resumen = `<div class="glass resumen"><div><span class="sub">En juego</span><b>${pc(enJ)}</b></div><div><span class="sub">Potencial</span><b>${pc(pot)}</b></div><div><span class="sub">Resultado</span><b class="${cob - inv >= 0 ? "pos" : "neg"}">${cob - inv >= 0 ? "+" : "−"}${pc(Math.abs(cob - inv))}</b></div>
    <div class="res-b"><button class="ibtn" data-act="impNuevo" aria-label="Cargar ticket desde captura" title="Cargar ticket">📷</button><button class="ibtn" data-act="irCalc" aria-label="Calculadora de cashout" title="Calculadora de cashout">🧮</button></div></div>`;
@@ -1219,6 +1229,8 @@ function vRegistro() {
     const fil = `<div class="fil">${[["todas", "Todas"], ["ganada", "Ganadas"], ["perdida", "Perdidas"], ["cashout", "Cash out"], ["anulada", "Anuladas"]].map(([k, n]) => `<button class="${REG_FIL === k ? "on" : ""}" data-act="regFil" data-v="${k}">${n}</button>`).join("")}</div>`;
     return resumen + seg + imp + fil + (lista.length ? `<ul class="bts glass">${lista.map(filaApuesta).join("")}</ul>` : `<div class="glass vacio">Nada para mostrar acá.</div>`) +
       `<div class="glass card pie-reg"><div class="sub">Apostado <b>${plata(inv)}</b> · cobrado <b>${plata(cob)}</b>${inv ? ` · ROI <b class="${cob - inv >= 0 ? "pos" : "neg"}">${pct((cob - inv) / inv)}</b>` : ""}</div>
+       ${(() => { const cs = resueltas.filter(r => r.estado === "cashout" && r.sinCO); if (!cs.length) return ""; const d = cs.reduce((a, r) => a + cobrado(r) - (r.sinCO === "ganada" ? r.stake * r.cuota : r.sinCO === "anulada" ? r.stake : 0), 0);
+         return `<div class="sub" style="margin-top:4px">Cash outs: ${cs.length} · contra no cerrar <b class="${d >= 0 ? "pos" : "neg"}">${d >= 0 ? "+" : "−"}${plata(Math.abs(d))}</b> (${cs.filter(r => r.sinCO === "perdida").length} te salvaron, ${cs.filter(r => r.sinCO === "ganada").length} te costaron)</div>` })()}
        <div class="sub" style="margin-top:4px">Patas con edge: ${conE.length ? `salieron <b>${pct(hE / conE.length)}</b> de ${conE.length} (break-even ${pct(beE)})` : "todavía ninguna cerrada"}</div>
        <div class="acc"><button class="btn s" data-act="csv">📋 Copiar CSV</button></div></div>`;
   }
@@ -1310,6 +1322,13 @@ $("main").addEventListener("click", e => {
   }
   if (act === "vivoYa") { b.textContent = "…"; vivoCorriendo = 0; actualizarVivo(); return }
   if (act === "man") { const r = REG.find(x => x.id === b.dataset.r), pt = r && r.patas[+b.dataset.i]; if (!pt) return; pt.man = Math.max(0, (pt.man || 0) + +b.dataset.d); guardarReg(r.id); rerender(); return }
+  if (act === "hiceCO") {
+    const r = REG.find(x => x.id === b.dataset.r); if (!r) return;
+    const m = r.patas.map(infoP).find(i => i && VIV[i.mid] && VIV[i.mid].est === "in");
+    r.estado = "cashout"; r.autoEst = 0; r.cobro = r.oferta || r.cobro || null; r.coMin = m ? VIV[m.mid].reloj : null; r.coTs = Date.now();
+    if (!r.cobro) ABIERTO.add("e" + r.id); ABIERTO.add("r" + r.id); /* sin monto: abre Editar para que pongas cuánto cobraste */
+    lsw("fb2_reg", REG); guardarReg(r.id); liquidar(); rerender(); return
+  }
   if (act === "calcReg") {
     const r = REG.find(x => x.id === b.dataset.r), x = VIV[b.dataset.m]; if (!r || !x) return;
     const minuto = parseInt(x.reloj) || 45;
