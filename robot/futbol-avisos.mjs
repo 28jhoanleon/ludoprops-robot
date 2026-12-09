@@ -23,10 +23,11 @@ const RES = (RESx || {}).p || {}, AV = AV0 || {};
 const xi = XI || {}, ahora = Date.now();
 const plata = n => "$" + Math.round(n).toLocaleString("es-AR");
 const ape = n => String(n).split(" ").slice(-1)[0];
-const desc = r => `${r.tipo} @${r.cuota}${r.stake ? " · " + plata(r.stake) + " → " + plata(r.stake * (r.cuota || 0)) : ""}`;
+const desc = r => `${r.tipo} en ${r.casa || "bet365"} @${r.cuota}${r.stake ? ` · ${plata(r.stake)} → ${plata(r.stake * (r.cuota || 0))}` : ""}`;
 const info = pt => { const p = D && D.partidos && D.partidos.find(q => q.id === pt.mid); return p ? { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n) } : pt.hora ? { mid: pt.mid, liga: pt.liga, hora: pt.hora, eq: pt.eqn || [] } : null; };
 let enviados = 0;
-async function una(clave, titulo, cuerpo) { if (AV[clave]) return; if (await avisar(titulo, cuerpo, clave, URL_APP)) enviados++; AV[clave] = ahora; }
+async function una(clave, titulo, cuerpo) { if (AV[clave]) return; if (await avisar(titulo, cuerpo, clave, URL_APP, "futbol")) enviados++; AV[clave] = ahora; }
+const hizo = pt => { const x = RES[pt.mid], j = x && x.j && x.j[pt.pid], v = j && j.s && j.s[pt.s]; return v ? v[0] : 0; };
 
 // Resultado de una pata con res.json (igual que la web): 1 salió, 0 no, "n" nula, null todavía
 function resPata(pt) {
@@ -41,14 +42,19 @@ const vivos = {};
 for (const r of abiertas) {
   // 1) Liquidación
   const rs = r.patas.map(pt => pt.res != null && !pt.auto ? pt.res : resPata(pt));
-  if (rs.some(x => x === 0)) { const malas = r.patas.filter((p, i) => rs[i] === 0).map(p => ape(p.jug)).join(", "); await una("fin|" + r.id, "❌ Ticket perdido", `${desc(r)} — no salió: ${malas}`); continue; }
-  if (rs.every(x => x === 1 || x === "n") && rs.some(x => x === 1)) { await una("fin|" + r.id, "✅ ¡Ticket ganado!", `${desc(r)} — salieron ${r.patas.filter((p, i) => rs[i] === 1).map(p => ape(p.jug)).join(", ")}`); continue; }
+  if (rs.some(x => x === 0)) {
+    const malas = r.patas.filter((p, i) => rs[i] === 0).map(p => `${ape(p.jug)} (${p.sel}: hizo ${hizo(p)})`).join(", ");
+    await una("fin|" + r.id, "❌ Apuesta perdida", `${desc(r)}\nNo salió: ${malas}`); continue;
+  }
+  if (rs.every(x => x === 1 || x === "n") && rs.some(x => x === 1)) {
+    await una("fin|" + r.id, `✅ ¡Ganaste${r.stake ? " " + plata(r.stake * (r.cuota || 0)) : ""}!`, `${desc(r)}\nSalieron: ${r.patas.filter((p, i) => rs[i] === 1).map(p => ape(p.jug)).join(", ")}`); continue;
+  }
 
   // 2) Banco con el XI oficial (antes de que empiece)
   for (const pt of r.patas) {
     const x = xi[pt.mid], i = info(pt);
     if (!x || x.xi !== "confirmed" || !x.tit || !x.tit.length || !i || new Date(i.hora) < ahora - 10 * 60000) continue;
-    if (!x.tit.map(String).includes(String(pt.pid))) await una(`banco|${r.id}|${pt.pid}`, `❌ ${pt.jug} no es titular`, `${pt.sel} en ${i.eq.join(" vs ")} — tu ${desc(r)}. Con Suplente+ cuenta igual si entra; si no, revisá la apuesta.`);
+    if (!x.tit.map(String).includes(String(pt.pid))) await una(`banco|${r.id}|${pt.pid}`, `⚠️ ${pt.jug} arranca en el banco`, `${i.eq.join(" vs ")} · empieza ${new Date(i.hora).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" })}\nTu pata: ${pt.sel} — ${desc(r)}\nSi entra desde el banco cuenta igual (Suplente+). Si no entra, la pata queda en 0.`);
   }
 
   // 3) En vivo: le falta una sola pata
@@ -67,7 +73,7 @@ for (const r of abiertas) {
   const { e, pt } = faltan[0], min = parseInt(e.x && e.x.reloj) || 0;
   if (!e.x || e.x.est !== "in" || min > 88) continue;
   const lleva = e.v && e.v.val != null ? `${e.v.val}/${e.v.nec}` : "sin dato en vivo";
-  await una("falta1|" + r.id, `🔥 Te falta una: ${pt.jug}`, `${pt.sel} (${lleva}) · ${e.x.reloj} — ${desc(r)}. Mirá el cashout en la calculadora.`);
+  await una("falta1|" + r.id, `🔥 ¡Te falta una sola pata!`, `${pt.jug} · ${pt.sel}: lleva ${lleva} · ${e.x.reloj}\n${desc(r)}\nTocá para ver el cashout.`);
 }
 for (const [k, t] of Object.entries(AV)) if (ahora - t > 4 * 86400e3) delete AV[k];
 if (enviados || JSON.stringify(AV) !== JSON.stringify(AV0 || {})) await escribir(id, { "avisos-reg.json": AV });

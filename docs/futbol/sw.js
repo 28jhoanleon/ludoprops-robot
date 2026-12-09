@@ -1,0 +1,17 @@
+// Service worker de Props Fútbol: los avisos salen con el ícono y el nombre de esta app (no los de NBA)
+self.addEventListener("install", e => self.skipWaiting());
+self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { titulo: "Props Fútbol", cuerpo: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.titulo || "Props Fútbol", { body: d.cuerpo || "", tag: d.tag || undefined, icon: "icon-192.png", badge: "icon-192.png", data: { url: "./" } }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = new URL("./", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window" }).then(l => {
+    const ya = l.find(c => c.url.startsWith(url));
+    if (ya) return ya.focus();
+    return self.clients.openWindow(url);
+  }));
+});

@@ -81,13 +81,13 @@ for (const p of enVentana) {
   const titSet = new Set(tit), base = new Set(p.j.filter(j => j.tit).map(j => j.id));
   const fuera = p.j.filter(j => base.has(j.id) && !titSet.has(j.id) && conEdge.has(p.id + "|" + j.id)).map(j => j.n);
   const entran = [...tit.filter(x => !base.has(x)).map(x => nom[x][0]), ...extra];
-  const siguen = p.j.filter(j => base.has(j.id) && titSet.has(j.id) && conEdge.has(p.id + "|" + j.id)).length;
-  const partes = [];
-  if (fuera.length) partes.push("❌ Al banco: " + fuera.join(", "));
-  if (entran.length) partes.push("⬆ Ahora titulares: " + entran.slice(0, 4).join(", "));
-  if (siguen) partes.push(`✅ ${siguen} con edge siguen titulares`);
+  const siguen = p.j.filter(j => base.has(j.id) && titSet.has(j.id) && conEdge.has(p.id + "|" + j.id)).map(j => j.n.split(" ").slice(-1)[0]);
+  const lineas = [];
+  if (fuera.length) lineas.push("❌ Arrancan en el banco: " + fuera.join(", "));
+  if (entran.length) lineas.push("⬆ Pasan a titulares: " + entran.slice(0, 4).join(", "));
+  if (siguen.length) lineas.push("✅ Titulares confirmados: " + siguen.slice(0, 6).join(", ") + (siguen.length > 6 ? ` y ${siguen.length - 6} más` : ""));
   const hora = FB.hora(p.hora);
-  await avisar(`⚽ XI confirmado · ${partido} (${hora})`, partes.join(" · ") || "Sin cambios en los jugadores con edge.", "xi-" + p.id, "./futbol/");
+  await avisar(`Formaciones oficiales · ${partido}`, `Empieza ${hora}.\n` + (lineas.join("\n") || "Sin cambios en los jugadores recomendados."), "xi-" + p.id, "./futbol/", "futbol");
 }
 
 if (cambios) { await escribir(id, { "xi.json": XI }); console.log(`xi.json actualizado (${cambios} partido(s)).`); }

@@ -3,6 +3,8 @@
 import { gistId, leer, escribir } from "./lib.mjs";
 let C; try { C = JSON.parse(process.env.CAMBIOS || "{}"); } catch { console.log("CAMBIOS inválido"); process.exit(0); }
 const id = await gistId();
+// Suscripción de avisos de la app de fútbol (la manda la web al tocar "Activar avisos")
+if (C.sub && C.sub.endpoint) { const S = (await leer(id, "subs.json")) || {}; S.futbol = C.sub; S.ts = Date.now(); await escribir(id, { "subs.json": S }); console.log("Suscripción de avisos de fútbol guardada."); if (!(C.up || []).length && !(C.del || []).length) process.exit(0); }
 const R = (await leer(id, "reg.json")) || { r: {}, del: {} };
 R.r = R.r || {}; R.del = R.del || {};
 let n = 0;

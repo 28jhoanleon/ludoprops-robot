@@ -320,9 +320,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612090738"></script>
-<script src="vivo.js?v=202612090738"></script>
-<script src="logic.js?v=202612090738"></script>
+<script src="../config.js?v=202612090758"></script>
+<script src="vivo.js?v=202612090758"></script>
+<script src="logic.js?v=202612090758"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -347,7 +347,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612090738";
+const VER = "202612090758";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -992,6 +992,27 @@ function vImport() {
      <div><label>Casa</label><select id="impK">${CASAS.map(c => `<option ${c === r.casa ? "selected" : ""}>${c}</option>`).join("")}</select></div></div>
    <div class="acc"><button class="btn" data-act="impReg">📝 Registrar este ticket</button><button class="btn s" data-act="impX">Descartar</button></div>` : `<div class="acc"><button class="btn s" data-act="impX">Probar con otra</button></div>`}</article>`;
 }
+/* ---------- Avisos propios de la app de fútbol (ícono y nombre de Props Fútbol) ---------- */
+function avisosCard() {
+  if (ls("fb_subOk", 0)) return "";
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? `<div class="glass card" style="padding:10px 14px"><span class="sub">🔔 Para recibir avisos de tus apuestas: Compartir → <b>Agregar a inicio</b> y abrí Props Fútbol desde ese ícono.</span></div>` : "";
+  return `<div class="glass card" style="padding:12px 14px"><b>🔔 Avisos de fútbol</b><div class="sub" style="margin:4px 0 8px">Con el ícono de esta app: jugador tuyo al banco, te falta una pata en vivo, apuesta ganada o perdida, y formaciones oficiales.</div><button class="btn" data-act="subFut">Activar avisos</button> <span class="sub" id="subFutOut"></span></div>`;
+}
+function b64u(s) { const p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...b].map(c => c.charCodeAt(0))) }
+async function activarAvisos() {
+  const o = $("subFutOut"), tok = ls("ghTok", "");
+  try {
+    if (!CFG.vapid) throw new Error("falta la clave de avisos (el robot todavía no corrió)");
+    if (!tok) throw new Error("primero cargá el token de GitHub con el botón 🤖 (en Simples)");
+    if ((await Notification.requestPermission()) !== "granted") throw new Error("no diste permiso de notificaciones");
+    const reg = await navigator.serviceWorker.register("sw.js", { scope: "./" }); await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription(); if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(CFG.vapid) });
+    const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/futbol-reg.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { cambios: JSON.stringify({ sub: sub.toJSON() }) } }) });
+    if (!r.ok) throw new Error("GitHub " + r.status);
+    lsw("fb_subOk", 1); o.textContent = "✅ Listo: en un minuto los avisos de fútbol salen con este ícono.";
+    setTimeout(rerender, 4000);
+  } catch (e) { o.textContent = "No se pudo: " + e.message }
+}
 let REG_TAB = ls("fb2_regtab", "abiertas");
 const ESTADOS = [["pendiente", "Pendiente"], ["ganada", "Ganada"], ["perdida", "Perdida"], ["cashout", "Cashout"], ["anulada", "Anulada"]];
 const cobrado = r => r.estado === "ganada" ? (r.stake || 0) * (r.cuota || 0) : r.estado === "cashout" ? (num(r.cobro) || 0) : r.estado === "anulada" ? (r.stake || 0) : 0;
@@ -1045,7 +1066,7 @@ function vRegistro() {
   const enJ = abiertas.reduce((a, r) => a + (r.stake || 0), 0), pot = abiertas.reduce((a, r) => a + (r.stake && r.cuota ? r.stake * r.cuota : 0), 0);
   const resumen = `<div class="glass resumen"><div><span class="sub">En juego</span><b>${plata(enJ)}</b></div><div><span class="sub">Potencial</span><b>${plata(pot)}</b></div><div><span class="sub">Resultado</span><b class="${cob - inv >= 0 ? "pos" : "neg"}">${cob - inv >= 0 ? "+" : "−"}${plata(Math.abs(cob - inv))}</b></div></div>`;
   const seg = `<div class="seg-fila"><div class="seg glass" role="tablist"><button class="${REG_TAB === "abiertas" ? "on" : ""}" data-act="regTab" data-v="abiertas">Abiertas <span class="cnt">${abiertas.length}</span></button><button class="${REG_TAB === "resueltas" ? "on" : ""}" data-act="regTab" data-v="resueltas">Resueltas <span class="cnt">${resueltas.length}</span></button><button class="${REG_TAB === "app" ? "on" : ""}" data-act="regTab" data-v="app">🤖 La app</button></div><button class="btn s cam" data-act="impNuevo" aria-label="Cargar ticket desde captura">📷</button></div>`;
-  const imp = (IMP ? vImport() : "") + (!ls("ghTok", "") && REG.length ? `<div class="glass card" style="padding:10px 14px"><span class="sub">🔄 Para ver el mismo registro en el iPhone y en la PC, cargá el token de GitHub con el botón 🤖 (en Simples), una vez en cada dispositivo.</span></div>` : "");
+  const imp = avisosCard() + (IMP ? vImport() : "") + (!ls("ghTok", "") && REG.length ? `<div class="glass card" style="padding:10px 14px"><span class="sub">🔄 Para ver el mismo registro en el iPhone y en la PC, cargá el token de GitHub con el botón 🤖 (en Simples), una vez en cada dispositivo.</span></div>` : "");
   if (REG_TAB === "app") return resumen + seg + imp + vApp();
   if (REG_TAB === "resueltas") {
     const patas = REG.flatMap(r => r.patas.filter(p => p.res === 1 || p.res === 0)), conE = patas.filter(p => p.edge != null && p.edge > 0.03);
@@ -1149,6 +1170,7 @@ $("main").addEventListener("click", e => {
     CALC.minuto = minuto; CALC.potencial = r.stake && r.cuota ? Math.round(r.stake * r.cuota) : ""; CALC.oferta = "";
     lsw("fb2_calc", CALC); vista = "cashout"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return
   }
+  if (act === "subFut") { activarAvisos(); return }
   if (act === "armarBk") { armarBetano(b.dataset.id, b); return }
   if (act === "regTab") { REG_TAB = b.dataset.v; lsw("fb2_regtab", REG_TAB); if (REG_TAB === "app") cargarAUD(); render(); return }
   if (act === "audDia") { AUD_DIA = b.dataset.v; render(); return }

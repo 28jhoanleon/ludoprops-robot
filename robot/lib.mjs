@@ -64,8 +64,13 @@ export function guardarConfig(id) {
   return false;
 }
 
-export async function avisar(titulo, cuerpo, tag, url) {
-  const sub = process.env.PUSH_SUB, pub = VAPID_PUB, priv = process.env.VAPID_PRIVATE;
+// canal "futbol": usa la suscripción de la app de fútbol (subs.json del gist, la carga la web) para que el aviso
+// salga con el ícono y el nombre de Props Fútbol; si todavía no está, cae en la de NBA.
+let SUBS = null;
+export async function avisar(titulo, cuerpo, tag, url, canal) {
+  let sub = process.env.PUSH_SUB;
+  if (canal === "futbol") { try { if (!SUBS) SUBS = (await leer(await gistId(), "subs.json")) || {}; if (SUBS.futbol) sub = JSON.stringify(SUBS.futbol); } catch (e) { } }
+  const pub = VAPID_PUB, priv = process.env.VAPID_PRIVATE;
   if (!sub || !pub || !priv) { console.log("(sin avisos configurados)", titulo, "|", cuerpo); return false; }
   webpush.setVapidDetails("https://28jhoanleon.github.io/ludoprops-robot/", pub, priv.trim());
   try {
