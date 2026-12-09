@@ -209,7 +209,7 @@
       (has ? '<b class="bub" style="left:' + Math.max(6, Math.min(94, pc)) + '%;' + (est == "✅" ? "background:#30d158;color:#fff" : est == "❌" ? "background:#ff453a;color:#fff" : "") + '">' + v + '</b>' : "") + '</div></div>';
   }
   function pataHtml(p, E) {
-    if (E.anul) return '<div class="pt an"><div class="ptn"><b>' + esc(p.n) + ' - ' + (p.pk == "dd" ? "Doble-doble" : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase())) + '</b><span class="pe anl">Anulada</span></div></div>';
+    if (E.anul) return '<div class="pt an"><div class="ptn"><b>' + esc(p.n) + ' - ' + (p.pk == "dd" ? "Doble-doble" : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase())) + '</b><span class="pe anl">' + (p.dnp ? "No jugó" : "Anulada") + '</span></div></div>';
     const dot = E.e == "✅" ? "ok" : E.e == "❌" ? "ko" : E.v != null ? "on" : "";
     const tit = p.pk == "dd" ? "Doble-doble" : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase());
     const est = { "🟢": '<span style="color:#30d158">Va bien</span>', "🟡": '<span style="color:#ffd60a">Justo</span>', "🔴": '<span style="color:#ff453a">Viene atrás</span>', "✅": '<span style="color:#30d158">✓ Cumplida</span>', "❌": '<span style="color:#ff453a">✕ No llegó</span>' }[E.e] || "";
@@ -344,5 +344,33 @@
     if ($("ideaClr")) $("ideaClr").onclick = () => { SELI = {}; rerender(); };
     if ($("ideaSave")) $("ideaSave").onclick = () => { BORR = { fecha: hoy(), casa: "En vivo", cuota: null, monto: null, patas: Object.values(SELI).map(x => { const [n, pk, N] = x.id.split("|"); return { n, pk, l: +N - .5 }; }) }; SELI = {}; rerender(); ticketsCard(); A().irTab("tk"); };
   }
+  /* ---------- Cierre con box scores finales (ESPN) ---------- */
+  let LIQ = 0;
+  async function liquidar() {
+    if (Date.now() - LIQ < 5 * 60000) return; LIQ = Date.now();
+    const pend = TK.filter(t => t.cash == null && t.patas.some(p => !p.res && !p.anul && !/^1q_/.test(p.pk)));
+    const fechas = [...new Set(pend.map(t => t.fecha))].filter(f => f <= hoy()); if (!fechas.length) return;
+    let cambio = 0;
+    for (const f of fechas) {
+      try {
+        const sb = await (await fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=" + f.replace(/-/g, ""), { cache: "no-store" })).json();
+        const evs = sb.events || [], fin = evs.filter(e => ((((e.competitions || [])[0] || {}).status || {}).type || {}).state == "post"), todos = evs.length && fin.length == evs.length;
+        const G = [];
+        for (const ev of fin) { try { const S = await (await fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=" + ev.id, { cache: "no-store" })).json(); G.push(A().espn(ev.id, ev, S)); } catch (e) {} }
+        if (!G.length) continue;
+        pend.filter(t => t.fecha == f).forEach(t => t.patas.forEach(p => {
+          if (p.res || p.anul || /^1q_/.test(p.pk)) return;
+          const s = window.LP.liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: G });
+          if (s && s.v != null) { p.res = s.v > p.l ? "g" : "p"; p.fin = s.v; cambio++; }
+          else if (todos && G.some(g => (g.tablas || []).length)) { const dnp = !G.some(g => (g.tablas || []).some(tb => (tb.rows || []).some(r => window.LP.sameName(r[0], p.n))));
+            if (dnp && f < hoy()) { p.anul = 1; p.dnp = 1; cambio++; } }
+        }));
+      } catch (e) {}
+    }
+    if (cambio) { guardar(); if (!BORR && !CASHED) ticketsCard(); A().tabsUpd && A().tabsUpd(); }
+  }
+  setTimeout(liquidar, 1500); setInterval(liquidar, 5 * 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { LIQ = 0; setTimeout(liquidar, 800); } });
+
   window.TK = { estadoPata, slider, ideasHtml, ticketsEnJuego, selHtml, bindLive, render() { try { if (!BORR && !CASHED) ticketsCard(); } catch (x) { console.error(x); } try { ideasCard(); } catch (x) { console.error(x); } }, leerTicket };
 })();
