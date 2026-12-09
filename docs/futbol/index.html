@@ -317,9 +317,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612090609"></script>
-<script src="vivo.js?v=202612090609"></script>
-<script src="logic.js?v=202612090609"></script>
+<script src="../config.js?v=202612090610"></script>
+<script src="vivo.js?v=202612090610"></script>
+<script src="logic.js?v=202612090610"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -344,7 +344,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612090609";
+const VER = "202612090610";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -821,7 +821,7 @@ function vImport() {
   const cab = `<div class="quien">📷 Cargar un ticket</div><div class="sub">Subí la captura del ticket que hiciste (Betano o bet365): la app reconoce las patas, te dice si las tenía y si valía la pena, y lo registra con un toque.</div>`;
   const botones = `<div class="acc"><button class="btn" data-act="impFoto">📷 Elegir captura</button><input type="file" id="impF" accept="image/*" hidden></div>
    <details class="ayuda" style="margin-top:8px"><summary>o pegá el texto del ticket</summary><textarea id="impT" rows="5" style="width:100%;margin-top:6px" placeholder="Pegá acá el texto"></textarea><button class="btn s" data-act="impTxt" style="margin-top:6px">Analizar texto</button></details>`;
-  if (!IMP) return `<article class="glass card">${cab}${botones}</article>`;
+  if (!IMP || IMP.estado === "nuevo") return `<article class="glass card">${cab}${botones}<div class="acc"><button class="btn s" data-act="impX">Cancelar</button></div></article>`;
   if (IMP.estado === "leyendo") return `<article class="glass card">${cab}<div class="veredicto aguantar">⏳ Leyendo la captura… <b id="impProg">${Math.round((IMP.prog || 0) * 100)}%</b><div class="sub">La primera vez tarda un poco más (baja el lector de texto).</div></div></article>`;
   if (IMP.estado === "error") return `<article class="glass card">${cab}<div class="veredicto cerrar">No pude leerla: ${esc(IMP.msg)}</div>${botones}</article>`;
   const r = IMP.r, ok = r.patas.filter(q => q.e), nok = r.patas.filter(q => !q.e);
@@ -894,7 +894,7 @@ function vRegistro() {
   const inv = resueltas.reduce((a, r) => a + (r.stake || 0), 0), cob = resueltas.reduce((a, r) => a + cobrado(r), 0);
   const enJ = abiertas.reduce((a, r) => a + (r.stake || 0), 0), pot = abiertas.reduce((a, r) => a + (r.stake && r.cuota ? r.stake * r.cuota : 0), 0);
   const resumen = `<div class="glass resumen"><div><span class="sub">En juego</span><b>${plata(enJ)}</b></div><div><span class="sub">Potencial</span><b>${plata(pot)}</b></div><div><span class="sub">Resultado</span><b class="${cob - inv >= 0 ? "pos" : "neg"}">${cob - inv >= 0 ? "+" : "−"}${plata(Math.abs(cob - inv))}</b></div></div>`;
-  const seg = `<div class="seg-fila"><div class="seg glass" role="tablist"><button class="${REG_TAB === "abiertas" ? "on" : ""}" data-act="regTab" data-v="abiertas">Abiertas <span class="cnt">${abiertas.length}</span></button><button class="${REG_TAB === "resueltas" ? "on" : ""}" data-act="regTab" data-v="resueltas">Resueltas <span class="cnt">${resueltas.length}</span></button></div><button class="btn s cam" data-act="impFoto" aria-label="Cargar ticket desde captura">📷</button><input type="file" id="impF" accept="image/*" hidden></div>`;
+  const seg = `<div class="seg-fila"><div class="seg glass" role="tablist"><button class="${REG_TAB === "abiertas" ? "on" : ""}" data-act="regTab" data-v="abiertas">Abiertas <span class="cnt">${abiertas.length}</span></button><button class="${REG_TAB === "resueltas" ? "on" : ""}" data-act="regTab" data-v="resueltas">Resueltas <span class="cnt">${resueltas.length}</span></button></div><button class="btn s cam" data-act="impNuevo" aria-label="Cargar ticket desde captura">📷</button></div>`;
   const imp = IMP ? vImport() : "";
   if (REG_TAB === "resueltas") {
     const patas = REG.flatMap(r => r.patas.filter(p => p.res === 1 || p.res === 0)), conE = patas.filter(p => p.edge != null && p.edge > 0.03);
@@ -1001,6 +1001,7 @@ $("main").addEventListener("click", e => {
   if (act === "regTab") { REG_TAB = b.dataset.v; lsw("fb2_regtab", REG_TAB); render(); return }
   if (act === "modoTk") { MODO_TK = b.dataset.v; lsw("fb2_tk", MODO_TK); render(); return }
   if (act === "tog") { const k = b.dataset.k; ABIERTO.has(k) ? ABIERTO.delete(k) : ABIERTO.add(k); rerender(); return }
+  if (act === "impNuevo") { IMP = IMP ? null : { estado: "nuevo" }; rerender(); return }
   if (act === "impFoto") { $("impF").click(); return }
   if (act === "impTxt") { analizarTexto($("impT").value); return }
   if (act === "impX") { IMP = null; rerender(); return }
