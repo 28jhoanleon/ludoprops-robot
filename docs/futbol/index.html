@@ -275,7 +275,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .lgs::before{content:"";position:absolute;left:9px;top:14px;bottom:22px;width:1.5px;background:var(--borde)}
 .lg{display:grid;grid-template-columns:20px 1fr;gap:10px;padding:7px 0}
 .lg-i{position:relative;z-index:1;width:20px;height:20px;margin-top:1px;background:var(--bg,#fff);border-radius:50%}.lg-i svg{width:20px;height:20px;display:block}
-.lg-t{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.3}.lg-t b{font-weight:650}.lg.ok .lg-t b{color:var(--g)}.lg.mal .lg-t b{color:#e5484d}.lg.nula .lg-t b{color:var(--mu);text-decoration:line-through}
+.lg-t{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.3}.lg-t b{font-weight:650}.lg.ok .lg-t b{color:var(--g)}.lg.mal .lg-t b{color:#e5484d}.lg.banco .lg-t b{color:var(--mu)}.lg.banco .b3{opacity:.4}.lg.nula .lg-t b{color:var(--mu);text-decoration:line-through}
 .supb{flex:none;font-size:9.5px;font-weight:800;letter-spacing:.02em;padding:1px 5px;border:1.5px solid currentColor;border-radius:4px;color:var(--mu)}
 .lg-c{margin-left:auto;font-size:12.5px;font-weight:750;font-variant-numeric:tabular-nums}
 .lg-s{font-size:12px;color:var(--mu);margin-top:1px}
@@ -361,9 +361,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612091537"></script>
-<script src="vivo.js?v=202612091537"></script>
-<script src="logic.js?v=202612091537"></script>
+<script src="../config.js?v=202612091718"></script>
+<script src="vivo.js?v=202612091718"></script>
+<script src="logic.js?v=202612091718"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -388,7 +388,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612091537";
+const VER = "202612091718";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -581,18 +581,18 @@ function chanceViva(pt, x, v) {
 // Vista cerrada en vivo: una fila por pata, ordenadas por chance (como en la app de NBA)
 function vivoCompacto(r) {
   const filas = [];
-  r.patas.forEach(pt => { const i = infoP(pt), x = i && enJuego(i) && VIV[i.mid]; if (!x || x.sin || x.est === "pre") return; const v = VIVO.pata(x, pt); filas.push({ pt, i, x, v, c: chanceViva(pt, x, v) }) });
+  r.patas.forEach(pt => { const i = infoP(pt), x = i && enJuego(i) && VIV[i.mid]; if (!x || x.sin || x.est === "pre") return; const v = VIVO.pata(x, pt); filas.push({ pt, i, x, v, c: v.noJuega ? null : chanceViva(pt, x, v) }) });
   if (!filas.length) return "";
-  filas.sort((a, b) => (b.v.ok - a.v.ok) || ((b.c ?? -1) - (a.c ?? -1)));
-  const cs = filas.map(f => f.c), todas = cs.every(c => c != null) ? cs.reduce((a, c) => a * c, 1) : null, ok = filas.filter(f => f.v.ok).length;
+  filas.sort((a, b) => (!!a.v.noJuega - !!b.v.noJuega) || (b.v.ok - a.v.ok) || ((b.c ?? -1) - (a.c ?? -1)));
+  const cs = filas.filter(f => !f.v.noJuega).map(f => f.c), todas = cs.every(c => c != null) ? cs.reduce((a, c) => a * c, 1) : null, ok = filas.filter(f => f.v.ok).length;
   const corto = n => String(n || "").replace(/^(FC|CF|SSC|SK|AFC|RB)\s+/i, "").slice(0, 3).toUpperCase();
-  return `<div class="lv"><div class="lv-cab"><span><span class="punto"></span>En vivo · <b>${ok}/${filas.length}</b> salieron</span>${todas != null ? `<span>Ticket <b>${pct(todas)}</b></span>` : ""}</div>
+  return `<div class="lv"><div class="lv-cab"><span><span class="punto"></span>En vivo · <b>${ok}/${filas.filter(f => !f.v.noJuega).length}</b> salieron</span>${todas != null ? `<span>Ticket <b>${pct(todas)}</b></span>` : ""}</div>
    ${filas.map(({ pt, i, x, v, c }) => { const k = v.ok ? "ok" : c != null && c < 0.15 ? "mal" : c != null && c >= 0.5 ? "bien" : "";
      return `<div class="lv-f ${k}"><i class="lv-fill" style="width:${v.val != null ? Math.min(100, Math.round(v.val / v.nec * 100)) : 0}%"></i>
       <span class="lv-n"><b>${esc(pt.jug.split(" ").slice(-1)[0])}</b> <span class="sub">${ico(pt.s)}${pt.s === "tarjetas" ? "tarjeta" : pt.L + 0.5 + "+"}</span></span>
       <span class="lv-m sub">${corto(i.eq[0])} ${esc(x.gl)}-${esc(x.gv)} ${corto(i.eq[1])} · ${esc(x.est === "post" ? "Final" : x.reloj)}</span>
       <span class="lv-v">${v.val != null ? v.val : "–"}/${v.nec}</span>
-      <span class="lv-p">${v.ok ? "✓" : c != null ? pct(c) : "–"}</span></div>` }).join("")}</div>`;
+      <span class="lv-p">${v.noJuega ? "banco" : v.ok ? "✓" : c != null ? pct(c) : "–"}</span></div>` }).join("")}</div>`;
 }
 function vivoHtml(r) {
   const grupos = {};
@@ -1121,11 +1121,14 @@ const MERC_C = { remates: "Remates", al_arco: "Remates al arco", recibidas: "Fal
 function estPata(pt) {
   const i = infoP(pt), x = i && VIV[i.mid];
   if (pt.res === 1 || pt.res === 0 || pt.nulo) return { k: pt.nulo ? "nula" : pt.res ? "ok" : "mal", val: pt.val, nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
-  if (i && enJuego(i) && x && !x.sin && x.est !== "pre") { const v = VIVO.pata(x, pt); return { k: v.ok ? "ok" : "vivo", val: v.val, nec: v.nec, nota: v.sin && !v.man ? "sin dato en vivo" : v.sale ? `salió${v.rep ? " · suma " + v.rep.split(" ").slice(-1)[0] : ""}` : v.man ? "cargado a mano" : "", c: chanceViva(pt, x, v), man: v.sin || v.man } }
+  if (i && enJuego(i) && x && !x.sin && x.est !== "pre") { const v = VIVO.pata(x, pt);
+    if (v.noJuega) return x.est === "post" ? { k: "nula", nota: "no jugó", nec: v.nec } : { k: "banco", nota: "no está jugando · si no entra, se anula", nec: v.nec };
+    return { k: v.ok ? "ok" : "vivo", val: v.val, nec: v.nec, nota: v.sin && !v.man ? "sin dato en vivo" : v.sale ? `salió${v.rep ? " · suma " + v.rep.split(" ").slice(-1)[0] : ""}` : v.man ? "cargado a mano" : "", c: chanceViva(pt, x, v), man: v.sin || v.man } }
   return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
 }
 const ICO_EST = { ok: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--g)"/><path d="M6 10.3l2.6 2.6L14 7.6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   mal: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#e5484d"/><path d="M7 7l6 6M13 7l-6 6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  banco: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--mu)" opacity=".35"/><path d="M6 10h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
   nula: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--mu)" opacity=".5"/><path d="M6 10h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
   vivo: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="#ff5a1f" stroke-width="2.5"/></svg>',
   pend: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="var(--mu)" stroke-width="2" opacity=".7"/></svg>' };
@@ -1141,7 +1144,7 @@ function filaPata(r, pt, k) {
   const corr = r.estado !== "pendiente" || st.k === "ok" || st.k === "mal" ? `<span class="corr"><button class="mini-b ${pt.res === 1 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${k}" data-v="1" aria-label="Marcar que salió">✓</button><button class="mini-b ${pt.res === 0 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${k}" data-v="0" aria-label="Marcar que no salió">✕</button></span>` : "";
   return `<li class="lg ${st.k}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b">
     <div class="lg-t"><b>${esc(pt.jug)}: ${esc(pt.sel)}</b><span class="supb">S+</span>${st.c != null && st.k === "vivo" ? `<span class="lg-c">${pct(st.c)}</span>` : ""}</div>
-    <div class="lg-s">${esc(eq)}${eq ? " · " : ""}${MERC_C[pt.s] || ""}${st.nota ? " · " + esc(st.nota) : ""}${st.k === "nula" ? " · anulada (no jugó)" : ""}${st.k === "pend" && pt.p40 != null ? " · acierta " + pct(pt.p40) : ""}</div>
+    <div class="lg-s">${esc(eq)}${eq ? " · " : ""}${MERC_C[pt.s] || ""}${st.nota ? " · " + esc(st.nota) : ""}${st.k === "nula" && !st.nota ? " · anulada (no jugó)" : st.k === "nula" ? " · se anula" : ""}${st.k === "pend" && pt.p40 != null ? " · acierta " + pct(pt.p40) : ""}</div>
     ${barra365(st)}${paso || corr ? `<div class="lg-a">${paso}${ABIERTO.has("e" + r.id) ? corr : ""}</div>` : ""}</div></li>`;
 }
 function partidosDe(r) {
@@ -1163,13 +1166,13 @@ function pillEst(r) {
 function filaApuesta(r) {
   const ab = ABIERTO.has("r" + r.id), ed = ABIERTO.has("e" + r.id), res = r.estado !== "pendiente";
   const sts = r.patas.map(estPata), ok = sts.filter(s => s.k === "ok").length, vivo = sts.some(s => s.k === "vivo");
-  const cs = sts.map(s => s.k === "ok" ? 1 : s.c), chance = vivo && cs.every(c => c != null) ? cs.reduce((a, c) => a * c, 1) : null;
+  const fuera = sts.filter(s => s.k === "banco" || s.k === "nula").length, cs = sts.filter(s => s.k !== "banco" && s.k !== "nula").map(s => s.k === "ok" ? 1 : s.c), chance = vivo && cs.every(c => c != null) ? cs.reduce((a, c) => a * c, 1) : null;
   const pts_ = r.patas.map((p, k) => `<span class="rs-${sts[k].k}">${esc(p.jug.split(" ").slice(-1)[0])} ${esc(p.sel.split(" ")[0])}</span>`).join(", ");
   const partidos = [...new Set(r.patas.map(p => { const i = infoP(p); return i ? i.eq.join(" v ") : "" }))].filter(Boolean).join(", ");
   return `<li class="bt ${r.estado} ${ab ? "abierta" : ""}"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="${ab}">
      <span class="bt-1"><b class="bt-m">${r.stake ? plata(r.stake) : "—"}</b><span class="bt-tipo">${esc(r.tipo)}</span><span class="bt-pa">${esc(partidos)}</span></span>${pillEst(r)}
      <span class="bt-2">${pts_}</span>
-     <span class="bt-3">${esc(r.casa || "bet365")} · @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? ` · paga ${plata(r.stake * r.cuota)}` : ""}${vivo ? ` · <b>${ok}/${r.patas.length}</b> salieron${chance != null ? ` · chance <b>${pct(chance)}</b>` : ""}` : ""}</span></button>
+     <span class="bt-3">${esc(r.casa || "bet365")} · @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? ` · paga ${fuera ? "hasta " : ""}${plata(r.stake * r.cuota)}` : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}${chance != null ? ` · chance <b>${pct(chance)}</b>` : ""}` : ""}</span></button>
    ${ab ? `<div class="bt-d"><ol class="lgs">${r.patas.map((pt, k) => filaPata(r, pt, k)).join("")}</ol>
      <div class="pms">${partidosDe(r)}</div>
      <div class="bt-f"><div><span>Apuesta</span><b>${r.stake ? plata(r.stake) : "—"}</b></div><div><span>${res ? "Ganancias" : "Ganancias potenciales"}</span><b class="${r.estado === "ganada" || r.estado === "cashout" ? "pos" : ""}">${res ? plata(cobrado(r)) : r.stake && r.cuota ? plata(r.stake * r.cuota) : "—"}</b></div></div>
