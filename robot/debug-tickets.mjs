@@ -8,10 +8,11 @@ const PATAS = [
   ["T3", "Leipzig", "Mbeumo", "faltas", 1.5], ["T3", "Leipzig", "Banzuzi", "faltas", 1.5], ["T3", "Leipzig", "Bruno Fernandes", "recibidas", 1.5], ["T3", "Leipzig", "Gruda", "recibidas", 1.5], ["T3", "Leipzig", "Mount", "entradas", 2.5], ["T3", "Leipzig", "Raum", "entradas", 2.5],
   ["T4", "Leipzig", "Baku", "remates", 2.5], ["T4", "Leipzig", "Banzuzi", "remates", 2.5], ["T4", "Leipzig", "Nusa", "remates", 3.5], ["T4", "Leipzig", "Gruda", "remates", 3.5]
 ];
-const ps = await g("partidos?fecha=2026-12-08");
-const lista = Array.isArray(ps) ? ps : (ps.partidos || (ps.ligas || []).flatMap(l => l.partidos) || []);
+let lista = [];
+for (const u of ["dia?fecha=2026-12-08", "dia"]) { try { const d = await g(u); console.log("DIA", u, d.fecha); lista = lista.concat((d.ligas || []).flatMap(l => l.partidos || [])); } catch (e) { console.log("DIAERR", u, e.message); } }
+console.log("N", lista.length, lista.slice(0, 3).map(x => x.local.nombre + "-" + x.visita.nombre).join(" | "));
 for (const [t, eq, n, s, L, c] of PATAS) {
-  const p = lista.find(x => norm(JSON.stringify([x.local, x.visita])).includes(norm(eq)));
+  const p = lista.find(x => norm(x.local.nombre + " " + x.visita.nombre).includes(norm(eq)));
   if (!p) { console.log(`ROW|${t}|${n}|partido no encontrado`); continue; }
   const d = await g(`partido?id=${p.id}&stat=${s}&linea=${L}&ultimos=40&supersub=1`);
   let out = null;
