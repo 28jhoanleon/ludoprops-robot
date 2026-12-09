@@ -579,7 +579,7 @@
         if (!x) { if (nom.length > 3) patas.push({ txt: l, s, N, e: null }); break; }
         // Cuota de la pata: al final de la línea o de las 2 de arriba (Betano la pone junto al "2+")
         let cq = null;
-        for (const t of [l, lineas[i - 1], lineas[i - 2]]) { const m = t && t.match(/\b(\d{1,2}[.,]\d{2})\s*\W{0,2}$/); if (m) { cq = +m[1].replace(",", "."); break; } }
+        for (const t of [l, lineas[i - 1], lineas[i - 2]]) { if (t && /creador|crear apuesta|combinada|simple|doble|triple|apuesta/i.test(normT(t))) continue; const m = t && t.match(/\b(\d{1,2}[.,]\d{2})\s*\W{0,2}$/); if (m) { cq = +m[1].replace(",", "."); break; } }
         const evs = A.todos.filter(y => y.p.id === x.p.id && y.j.id === x.j.id && y.s === s);
         let e = N != null ? evs.find(y => y.L === N - 0.5) : null;
         // Si el OCR no leyó bien el "3+" (suele pegarse con el ícono), deduzco la línea por la cuota de esa pata

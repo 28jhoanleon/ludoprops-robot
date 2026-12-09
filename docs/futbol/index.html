@@ -239,7 +239,7 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .vl.tk{padding-top:6px}.vl.tk::before{bottom:24px}
 body.en-reg .hero,body.en-reg #ligas,body.en-reg .pie{display:none}
 .resumen .res-b{display:flex;gap:6px}.res-b .ibtn{width:36px;height:36px;font-size:16px}
-.resumen{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr) auto;align-items:center;gap:8px;padding:12px 14px;border-radius:18px;margin-bottom:10px}.resumen div{display:grid;gap:2px}.resumen .sub{font-size:11.5px}.resumen b{font-size:16px;font-variant-numeric:tabular-nums}
+.resumen{margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center;gap:8px;padding:12px 14px;border-radius:18px;margin-bottom:10px}.resumen div{display:grid;gap:2px}.resumen .sub{font-size:11.5px}.resumen b{font-size:16px;font-variant-numeric:tabular-nums}
 .seg-fila{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}.seg-fila .seg button{white-space:nowrap;font-size:13.5px;padding:9px 4px}.seg-fila .seg{flex:1;margin:0}.seg .cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:rgba(127,127,127,.16);font-size:12px;margin-left:4px}.cam{font-size:18px;padding:0 14px;border-radius:14px}
 .rc{padding:0;overflow:hidden}.rc-cab{display:grid;grid-template-columns:1fr auto;gap:4px 10px;width:100%;padding:12px 14px;border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .rc-t{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden}.rc-t b{flex:none}.rc-t .sub{font-size:12.5px;min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis}
@@ -292,6 +292,8 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .bt .reg-ed{margin-top:10px}
 .nota-l{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:14px;margin-bottom:8px;font-size:13.5px}.nota-l .sub{font-size:12.5px}.nota-l .btn{flex:none}
 .fil{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:0 0 10px;scrollbar-width:none}.fil::-webkit-scrollbar{display:none}.fil button{flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--borde);background:var(--glass2);font:inherit;font-size:12.5px;font-weight:650;color:var(--mu);cursor:pointer}.fil button.on{background:var(--tx);color:var(--bg,#fff);border-color:var(--tx)}
+.imp{padding:12px 14px;border-radius:18px;margin-bottom:10px}.imp-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.imp .lgs{margin-top:4px}
+.imp-v{display:grid;gap:2px;margin:8px 0 4px;padding:9px 12px;border-radius:12px;background:rgba(127,127,127,.1);font-size:13px}.imp-v span{font-size:12px;color:var(--mu)}.imp-v.ok{background:color-mix(in srgb,var(--g) 12%,transparent)}.imp-v.ok b{color:var(--g)}.imp-v.mal{background:rgba(229,72,77,.1)}.imp-v.mal b{color:#e5484d}
 .reg-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.reg-cab .q{font-size:17px;font-weight:760}
 .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--borde)}
 .acciones .btn{text-decoration:none}
@@ -359,9 +361,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612091515"></script>
-<script src="vivo.js?v=202612091515"></script>
-<script src="logic.js?v=202612091515"></script>
+<script src="../config.js?v=202612091535"></script>
+<script src="vivo.js?v=202612091535"></script>
+<script src="logic.js?v=202612091535"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -386,7 +388,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612091515";
+const VER = "202612091535";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1028,30 +1030,37 @@ function deDonde(e) {
   if (e.clase === "valor") return '<span class="tag">🔎 con valor (en Explorar)</span>';
   return '<span class="tag">no la recomendaba la app</span>';
 }
+// Nombre y línea de una pata que la app no reconoció (sale del texto leído)
+function pataManual(q) {
+  const nom = String(q.txt || "").replace(/^[^A-Za-zÀ-ÿ]+/, "").replace(/[:\-–]?\s*\d+\s*\+.*$/, "").replace(/\s+(remates?|tiros?|disparos?|faltas?|tackles?|entradas?|barridas?|atajadas?|paradas?|tarjetas?|le har[aá]n|jugador).*$/i, "").trim() || "Jugador";
+  return { nom, sel: q.N ? `${q.N}+ ${FB.CORTO[q.s] || q.s}` : (FB.CORTO[q.s] || q.s) };
+}
 function vImport() {
-  const cab = `<div class="quien">📷 Cargar un ticket</div><div class="sub">Subí la captura del ticket que hiciste (Betano o bet365): la app reconoce las patas, te dice si las tenía y si valía la pena, y lo registra con un toque.</div>`;
-  const botones = `<div class="acc"><button class="btn" data-act="impFoto">📷 Elegir captura</button><input type="file" id="impF" accept="image/*" hidden></div>
-   <details class="ayuda" style="margin-top:8px"><summary>o pegá el texto del ticket</summary><textarea id="impT" rows="5" style="width:100%;margin-top:6px" placeholder="Pegá acá el texto"></textarea><button class="btn s" data-act="impTxt" style="margin-top:6px">Analizar texto</button></details>`;
-  if (!IMP || IMP.estado === "nuevo") return `<article class="glass card">${cab}${botones}<div class="acc"><button class="btn s" data-act="impX">Cancelar</button></div></article>`;
-  if (IMP.estado === "leyendo") return `<article class="glass card">${cab}<div class="veredicto aguantar">⏳ Leyendo la captura… <b id="impProg">${Math.round((IMP.prog || 0) * 100)}%</b><div class="sub">La primera vez tarda un poco más (baja el lector de texto).</div></div></article>`;
-  if (IMP.estado === "error") return `<article class="glass card">${cab}<div class="veredicto cerrar">No pude leerla: ${esc(IMP.msg)}</div>${botones}</article>`;
+  const pie = `<input type="file" id="impF" accept="image/*" hidden>`;
+  if (!IMP || IMP.estado === "nuevo") return `<div class="glass imp"><div class="imp-h"><b>📷 Cargar un ticket</b><button class="lnk" data-act="impX">Cancelar</button></div>
+    <div class="sub">Captura de Betano o bet365: reconoce las patas, te dice si valía la pena y lo registra.</div>
+    <div class="acc"><button class="btn" data-act="impFoto">Elegir captura</button></div>${pie}
+    <details class="ayuda" style="margin-top:6px"><summary>o pegá el texto</summary><textarea id="impT" rows="4" style="width:100%;margin-top:6px"></textarea><button class="btn s" data-act="impTxt" style="margin-top:6px">Analizar</button></details></div>`;
+  if (IMP.estado === "leyendo") return `<div class="glass imp"><div class="imp-h"><b>📷 Leyendo la captura…</b><b id="impProg">${Math.round((IMP.prog || 0) * 100)}%</b></div><div class="sub">La primera vez tarda un poco más.</div></div>`;
+  if (IMP.estado === "error") return `<div class="glass imp"><div class="imp-h"><b>📷 No pude leerla</b><button class="lnk" data-act="impX">Cerrar</button></div><div class="sub">${esc(IMP.msg)}</div><div class="acc"><button class="btn s" data-act="impFoto">Probar otra</button></div>${pie}</div>`;
   const r = IMP.r, ok = r.patas.filter(q => q.e), nok = r.patas.filter(q => !q.e);
-  const ver = r.edge == null ? null : r.edge > 0.03 ? ["aguantar", `✅ Valía la pena: salen todas ~${pct(r.prob)} (cuota justa ${fmtC(1 / r.prob)}) y te pagaron ${fmtC(r.cuota)} → edge ${pts(r.edge)}`] : r.edge >= -0.03 ? ["aguantar", `➖ Justa: salen todas ~${pct(r.prob)} (cuota justa ${fmtC(1 / r.prob)}) y te pagaron ${fmtC(r.cuota)} → edge ${pts(r.edge)}`] : ["cerrar", `❌ No valía la pena: salen todas ~${pct(r.prob)} (cuota justa ${fmtC(1 / r.prob)}) y te pagaron ${fmtC(r.cuota)} → edge ${pts(r.edge)}`];
-  const mismo = new Set(ok.map(q => q.e.p.id)).size <= 1;
-  return `<article class="glass card">${cab}
-   <div class="dato" style="margin-top:8px"><span>Casa <b>${esc(r.casa)}</b></span><span>Monto <b>${r.stake ? "$" + esc(r.stake) : "–"}</b></span><span>Cuota <b>${fmtC(r.cuota)}</b></span>${r.pot ? `<span>Potencial <b>$${esc(r.pot)}</b></span>` : ""}</div>
-   <div class="blq"><h3>Patas reconocidas (${ok.length}${nok.length ? " de " + r.patas.length : ""})</h3>
-   ${ok.map(q => { const e = q.e; return `<div class="pata lente"><div class="pata-cab"><b>${escudo(eqDe(e), "m")}${esc(e.j.n)}</b><span>${selI(e.s, e.L)}${q.cuota ? ` <b>@${fmtC(q.cuota)}</b>` : ""}</span></div>
-     <div class="sub">${esc(eqDe(e).n)} vs ${esc(rivDe(e).n)} · últ. 10 ${e.W[10].h}/${e.W[10].n} · últ. 40 ${e.W[40].h}/${e.W[40].n} (<b>${pct(e.hit)}</b>)${e.cuota ? ` · bet365 @${fmtC(e.cuota)} → edge ${pts(e.edge)}` : ""}${q.cuota ? ` · a tu cuota ${pts(e.hit - 1 / q.cuota)}` : ""}</div>
-     <div class="chips-c">${claseB(e.clase)}${deDonde(e)}${xiChip(e.p, e.j)}</div></div>` }).join("")}
-   ${nok.map(q => `<div class="pata lente sub">❓ ${esc(q.txt)}: ${q.x ? (q.N ? `encontré a ${esc(q.x.j.n)} pero no tengo datos de ${q.N}+` : `encontré a ${esc(q.x.j.n)} pero no pude leer la línea.`) : "no lo encontré en los partidos de hoy"}
-     ${q.x && q.s !== "tarjetas" ? `<div class="acc" style="margin-top:6px"><label>¿Qué línea era?</label><select data-impl="${r.patas.indexOf(q)}"><option value="">elegí</option>${FB.LINEAS[q.s].map(L => `<option value="${L}">${L + 0.5}+</option>`).join("")}</select></div>` : ""}</div>`).join("")}
-   <details class="ayuda" style="margin-top:8px"><summary>Texto leído de la captura</summary><pre class="sub" style="white-space:pre-wrap;font-size:11.5px">${esc(IMP.texto || "")}</pre></details>
-   ${!r.patas.length ? '<div class="sub">No reconocí ninguna pata. Probá con una captura más nítida o pegando el texto.</div>' : ""}</div>
-   ${ver ? `<div class="veredicto ${ver[0]}">${esc(ver[1])}</div><div class="sub" style="margin-top:4px">${mismo && ok.length > 1 ? "Patas del mismo partido: la probabilidad no ajusta la correlación (si el partido se abre, suben juntas)." : "La probabilidad multiplica el acierto de los últimos 40 de cada pata."}${nok.length ? " Las patas que no reconocí no entran en la cuenta." : ""}</div>` : ""}
-   ${ok.length ? `<div class="reg-ed"><div><label>Monto $</label><input id="impS" inputmode="decimal" value="${esc(r.stake || "")}"></div><div><label>Cuota</label><input id="impC" inputmode="decimal" value="${r.cuota || ""}"></div>
+  const ev = r.prob != null && r.cuota ? r.prob * r.cuota - 1 : null, ver = ev == null ? null : ev > 0.1 ? ["ok", "Valía la pena"] : ev >= -0.1 ? ["", "Justa"] : ["mal", "No valía la pena"];
+  const filaOk = q => { const e = q.e, cl = e.clase === "valor" ? "ok" : e.clase === "mala" ? "mal" : "pend";
+    return `<li class="lg ${cl === "ok" ? "ok" : ""}"><span class="lg-i">${ICO_EST[cl === "ok" ? "ok" : cl === "mal" ? "mal" : "pend"]}</span><div class="lg-b">
+      <div class="lg-t"><b>${esc(e.j.n)}: ${esc(FB.sel(e.s, e.L))}</b>${q.cuota ? `<span class="lg-c">@${fmtC(q.cuota)}</span>` : ""}</div>
+      <div class="lg-s">${esc(eqDe(e).n)} · acierta ${pct(e.hit)} (últ. 10 ${e.W[10].h}/${e.W[10].n})${e.cuota ? ` · bet365 @${fmtC(e.cuota)}` : ""} · <b class="${cl === "ok" ? "pos" : cl === "mal" ? "neg" : ""}">${{ valor: "valor", justa: "justa", floja: "floja", mala: "mala" }[e.clase] || e.clase}</b>${A.picks.includes(e) || A.tickets.some(t => t.patas.includes(e)) ? " · estaba en la app" : ""}</div></div></li>` };
+  const filaNo = q => { const m = pataManual(q), i = r.patas.indexOf(q);
+    return `<li class="lg"><span class="lg-i">${ICO_EST.pend}</span><div class="lg-b"><div class="lg-t"><b>${esc(q.x ? q.x.j.n : m.nom)}: ${esc(m.sel)}</b></div>
+      <div class="lg-s">${q.x ? (q.N ? `sin datos de ${q.N}+` : "no pude leer la línea") : "no está en la app (no figura como titular ni habitual)"} · se registra igual y la marcás vos</div>
+      ${q.x && q.s !== "tarjetas" && !q.N ? `<div class="lg-a" style="justify-content:flex-start;margin-top:4px"><select data-impl="${i}"><option value="">¿qué línea?</option>${FB.LINEAS[q.s].map(L => `<option value="${L}">${L + 0.5}+</option>`).join("")}</select></div>` : ""}</div></li>` };
+  return `<div class="glass imp">
+   <div class="imp-h"><b>${esc(r.casa)} · ${r.patas.length} pata${r.patas.length !== 1 ? "s" : ""}</b><span class="rc-q">@${fmtC(r.cuota)}</span></div>
+   <ol class="lgs">${ok.map(filaOk).join("")}${nok.map(filaNo).join("")}</ol>
+   ${!r.patas.length ? '<div class="sub">No reconocí ninguna pata. Probá con una captura más nítida o pegando el texto.</div>' : ""}
+   ${ver ? `<div class="imp-v ${ver[0]}"><b>${ver[1]}</b><span>salen todas ~${r.prob < 0.01 ? "1 en " + Math.round(1 / r.prob) : pct(r.prob)} · cuota justa ${1 / r.prob > 100 ? Math.round(1 / r.prob) : fmtC(1 / r.prob)} · te pagan ${fmtC(r.cuota)}${nok.length ? ` · sin contar ${nok.length} pata${nok.length > 1 ? "s" : ""}` : ""}</span></div>` : ""}
+   ${r.patas.length ? `<div class="reg-ed"><div><label>Monto $</label><input id="impS" inputmode="decimal" value="${esc(r.stake || "")}"></div><div><label>Cuota</label><input id="impC" inputmode="decimal" value="${r.cuota || ""}"></div>
      <div><label>Casa</label><select id="impK">${CASAS.map(c => `<option ${c === r.casa ? "selected" : ""}>${c}</option>`).join("")}</select></div></div>
-   <div class="acc"><button class="btn" data-act="impReg">📝 Registrar este ticket</button><button class="btn s" data-act="impX">Descartar</button></div>` : `<div class="acc"><button class="btn s" data-act="impX">Probar con otra</button></div>`}</article>`;
+   <div class="acc"><button class="btn" data-act="impReg">Registrar</button><button class="lnk" data-act="impX">Descartar</button><details class="ayuda" style="margin-left:auto"><summary>texto leído</summary><pre class="sub" style="white-space:pre-wrap;font-size:11px">${esc(IMP.texto || "")}</pre></details></div>` : `<div class="acc"><button class="btn s" data-act="impFoto">Probar con otra</button><button class="lnk" data-act="impX">Cerrar</button></div>`}${pie}</div>`;
 }
 /* ---------- Avisos propios de la app de fútbol (ícono y nombre de Props Fútbol) ---------- */
 function avisosCard() {
@@ -1169,7 +1178,8 @@ function vRegistro() {
   const abiertas = REG.filter(r => r.estado === "pendiente"), resueltas = REG.filter(r => r.estado !== "pendiente");
   const inv = resueltas.reduce((a, r) => a + (r.stake || 0), 0), cob = resueltas.reduce((a, r) => a + cobrado(r), 0);
   const enJ = abiertas.reduce((a, r) => a + (r.stake || 0), 0), pot = abiertas.reduce((a, r) => a + (r.stake && r.cuota ? r.stake * r.cuota : 0), 0);
-  const resumen = `<div class="glass resumen"><div><span class="sub">En juego</span><b>${plata(enJ)}</b></div><div><span class="sub">Potencial</span><b>${plata(pot)}</b></div><div><span class="sub">Resultado</span><b class="${cob - inv >= 0 ? "pos" : "neg"}">${cob - inv >= 0 ? "+" : "−"}${plata(Math.abs(cob - inv))}</b></div>
+  const pc = n => n >= 1e6 ? "$" + (n / 1e6).toLocaleString("es-AR", { maximumFractionDigits: 2 }) + " M" : n >= 1e5 ? "$" + Math.round(n / 1e3) + " k" : plata(n);
+  const resumen = `<div class="glass resumen"><div><span class="sub">En juego</span><b>${pc(enJ)}</b></div><div><span class="sub">Potencial</span><b>${pc(pot)}</b></div><div><span class="sub">Resultado</span><b class="${cob - inv >= 0 ? "pos" : "neg"}">${cob - inv >= 0 ? "+" : "−"}${pc(Math.abs(cob - inv))}</b></div>
    <div class="res-b"><button class="ibtn" data-act="impNuevo" aria-label="Cargar ticket desde captura" title="Cargar ticket">📷</button><button class="ibtn" data-act="irCalc" aria-label="Calculadora de cashout" title="Calculadora de cashout">🧮</button></div></div>`;
   const seg = `<div class="seg-fila"><div class="seg glass" role="tablist"><button class="${REG_TAB === "abiertas" ? "on" : ""}" data-act="regTab" data-v="abiertas">Abiertas <span class="cnt">${abiertas.length}</span></button><button class="${REG_TAB === "resueltas" ? "on" : ""}" data-act="regTab" data-v="resueltas">Resueltas <span class="cnt">${resueltas.length}</span></button><button class="${REG_TAB === "app" ? "on" : ""}" data-act="regTab" data-v="app">🤖 La app</button></div></div>`;
   const imp = avisosCard() + (IMP ? vImport() : "") + (!ls("ghTok", "") && REG.length ? `<div class="glass nota-l"><span class="sub">🔄 Para compartir el registro entre iPhone y PC, cargá el token con 🤖 (en Simples).</span></div>` : "");
@@ -1212,7 +1222,7 @@ function render() {
 }
 // Busca en los datos de hoy la pata registrada (por id; las viejas, por nombre)
 function ubicar(pt) {
-  if (!D || !D.partidos) return null;
+  if (!D || !D.partidos || !pt.pid) return null;
   for (const p of D.partidos) {
     if (pt.mid && p.id !== pt.mid) continue;
     const j = (p.j || []).find(j => pt.pid ? j.id === pt.pid : j.n === pt.jug);
@@ -1293,10 +1303,15 @@ $("main").addEventListener("click", e => {
   if (act === "impTxt") { analizarTexto($("impT").value); return }
   if (act === "impX") { IMP = null; rerender(); return }
   if (act === "impReg") {
-    const ok = IMP.r.patas.filter(q => q.e), ps = [...new Set(ok.map(q => q.e.p))];
-    aRegistro({ tipo: ok.length === 1 ? "Simple" : ps.length === 1 ? "Crear Apuesta" : "Combinada", patas: ok.map(q => q.e), cuota: null }, num($("impS").value), numC($("impC").value), $("impK").value);
+    const todas = IMP.r.patas, ok = todas.filter(q => q.e), nok = todas.filter(q => !q.e), ps = [...new Set(ok.map(q => q.e.p))];
+    const n = todas.length, tipo = n === 1 ? "Simple" : ps.length <= 1 && !nok.length ? "Crear Apuesta" : "Combinada";
+    if (ok.length) aRegistro({ tipo, patas: ok.map(q => q.e), cuota: null }, num($("impS").value), numC($("impC").value), $("impK").value);
+    else REG.push({ id: ID(), ts: Date.now(), fecha: new Date().toLocaleDateString("es-AR"), tipo, partido: "", eqs: [], cuota: numC($("impC").value) || null, casa: $("impK").value, stake: num($("impS").value) || null, estado: "pendiente", cobro: null, patas: [] });
     const r = REG[REG.length - 1]; if (ps.length > 1) { r.partido = ps.map(partidoTxt).join(" + "); r.eqs = ps.flatMap(p => p.eq.map(q => q.id)).slice(0, 4) }
-    ok.forEach((q, i) => { if (q.cuota) r.patas[i].cuota = q.cuota }); guardarReg(r.id);
+    r.tipo = tipo; ok.forEach((q, i) => { if (q.cuota) r.patas[i].cuota = q.cuota });
+    // Las patas que la app no tiene también se guardan: se ven en el ticket y las marcás vos
+    nok.forEach(q => { const m = pataManual(q); r.patas.push({ jug: q.x ? q.x.j.n : m.nom, eq: q.x ? eqDe({ p: q.x.p, j: q.x.j }).n : "", s: q.s, L: q.N ? q.N - 0.5 : 0.5, sel: m.sel, cuota: q.cuota || null, res: null, manual: 1 }) });
+    guardarReg(r.id);
     IMP = null; rerender(); return
   }
   if (act === "copiar") { const o = OBJ[b.dataset.id]; if (!o) return; copiar(textoPatas(o.patas)).then(ok => { b.textContent = ok ? "✅ Copiado" : "No pude copiar"; setTimeout(() => { b.textContent = "📋 Copiar patas" }, 1800) }); return }
