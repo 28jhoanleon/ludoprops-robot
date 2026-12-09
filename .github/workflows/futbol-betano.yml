@@ -1,0 +1,22 @@
+name: futbol-betano
+run-name: "Betano: ${{ inputs.patas }}"
+on:
+  workflow_dispatch:
+    inputs:
+      patas:
+        description: "Patas (mid|pid|stat|linea separadas por coma; tickets separados por ;)"
+        required: true
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/futbol-betano.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          PATAS: ${{ inputs.patas }}

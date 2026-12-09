@@ -250,6 +250,7 @@ body.en-reg .hero,body.en-reg #ligas{display:none}
 .pie-reg{padding:12px 14px}
 table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}table.aud td:first-child{max-width:96px}.aud-t{padding:8px 0;border-top:1px solid var(--borde)}.aud-t .sub{font-size:12.5px;margin-top:2px}
 .casas{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px;font-size:13px}.ca{padding:4px 10px;border-radius:10px;background:rgba(127,127,127,.1);border:1px solid transparent;font-variant-numeric:tabular-nums}.ca.on{border-color:var(--g);background:rgba(48,164,108,.1)}.ca.on b{color:var(--g)}.casas>.sub{font-size:12px}
+.betano-o{border-color:#ff5a1f!important;color:#ff5a1f!important}
 .reg-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.reg-cab .q{font-size:17px;font-weight:760}
 .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--borde)}
 .acciones .btn{text-decoration:none}
@@ -319,9 +320,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612090701"></script>
-<script src="vivo.js?v=202612090701"></script>
-<script src="logic.js?v=202612090701"></script>
+<script src="../config.js?v=202612090713"></script>
+<script src="vivo.js?v=202612090713"></script>
+<script src="logic.js?v=202612090713"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -346,7 +347,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612090701";
+const VER = "202612090713";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -378,7 +379,7 @@ async function cargar() {
   try {
     let d = null;
     try { const r = await fetch(raw, { cache: "no-store" }); if (r.ok) d = await r.json() } catch (e) { }
-    await cargarXI(false); await cargarRES(false); cargarAUD();
+    await cargarXI(false); await cargarRES(false); cargarAUD(); await cargarBK2();
     if (!d) {
       const r = await fetch("https://api.github.com/gists/" + CFG.gist, { cache: "no-store" });
       if (!r.ok) throw new Error(r.status == 403 ? "límite de GitHub, probá en unos minutos" : "error " + r.status);
@@ -579,9 +580,14 @@ const vsHtml = p => `<span class="vsx"><span>${escudo(p.eq[0], "g")}${esc(p.eq[0
 const ABIERTO = new Set(); // tarjetas desplegadas (como en Betano: cerradas por defecto)
 const tog = (k, txt) => `<button class="tog ${ABIERTO.has(k) ? "on" : ""}" data-act="tog" data-k="${esc(k)}" aria-expanded="${ABIERTO.has(k)}">${ABIERTO.has(k) ? "Ocultar" : (txt || "Ver análisis")} <i aria-hidden="true">⌄</i></button>`;
 // Botón de Betano: el ticket armado si el robot lo reservó; si no, el partido (cuando todas las patas son del mismo)
-function btnBetano(patas) {
+function btnBetano(patas, id) {
   const bk = bkDe(patas);
   if (bk) return `<a class="btn betano" href="${esc(bk.u)}" target="_blank" rel="noopener">Abrir en Betano${bk.c ? " · " + fmtC(bk.c) : ""}</a>`;
+  const k = FB.claveBk(patas), x = BK2[k];
+  if (id && patas.every(e => e.betano)) {
+    if (PEND[k]) return `<button class="btn s" disabled>⏳ Armando en Betano…</button>`;
+    return `<button class="btn s betano-o" data-act="armarBk" data-id="${id}">🔗 Armar en Betano</button>${x && x.err ? `<span class="sub">${esc(x.err)}</span>` : ""}`;
+  }
   const ps = [...new Set(patas.map(e => e.p))], u = ps.length === 1 && ps[0].casas && ps[0].casas.betano && ps[0].casas.betano.u;
   return u ? `<a class="btn s" href="${esc(u)}" target="_blank" rel="noopener">Betano ↗ <span class="sub">partido</span></a>` : "";
 }
@@ -596,7 +602,7 @@ function casasHtml(patas) {
    <span class="sub">${mejor === "bt" ? `Betano paga ${dif}% más` : mejor === "b" ? `bet365 paga ${dif}% más` : mejor === "=" ? "pagan lo mismo" : sinBt.length && !bk ? `Betano no ofrece ${sinBt.length === patas.length ? "esta línea" : sinBt.map(e => e.j.n.split(" ").slice(-1)[0]).join(", ")}` : ""}</span></div>`;
 }
 function miniAcc(id, patas) {
-  return `${casasHtml(patas)}<div class="mini">${btnBetano(patas)}<button class="btn s" data-act="copiar" data-id="${id}">📋 Copiar patas</button></div>`;
+  return `${casasHtml(patas)}<div class="mini">${btnBetano(patas, id)}<button class="btn s" data-act="copiar" data-id="${id}">📋 Copiar patas</button></div>`;
 }
 
 // Íconos propios por mercado (dibujos simples, en el color del texto)
@@ -649,7 +655,31 @@ function ordenar(lista, v) {
   const f = { mejor: (a, b) => (b.pj ? b.pj.v : -1) - (a.pj ? a.pj.v : -1) || (b.edge || 0) - (a.edge || 0), edge: (a, b) => (b.edge || 0) - (a.edge || 0), prob: (a, b) => (b.prob || b.hit) - (a.prob || a.hit), cuota: (a, b) => b.cuota - a.cuota, hora: (a, b) => h(a) - h(b) || (b.pj ? b.pj.v : 0) - (a.pj ? a.pj.v : 0) }[o];
   return L.sort(f);
 }
-const bkDe = patas => D && D.bk ? D.bk[FB.claveBk(patas)] : null;
+let BK2 = ls("fb_bk2", {});
+const bkDe = patas => { const k = FB.claveBk(patas), a = D && D.bk && D.bk[k], b = BK2[k]; return a || (b && b.u ? b : null) };
+// Pedido a demanda: el robot arma el ticket en Betano en ~1 minuto (workflow futbol-betano.yml)
+const PEND = {};
+async function cargarBK2() {
+  if (!CFG.gist) return;
+  try { const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/bk.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) { BK2 = await r.json(); lsw("fb_bk2", BK2) } } catch (e) { }
+}
+async function armarBetano(id, b) {
+  const o = OBJ[id]; if (!o) return;
+  const tok = ls("ghTok", "");
+  if (!tok) { b.outerHTML = '<span class="sub">Para armar links a demanda pegá el token de GitHub con el botón 🤖 de arriba (una sola vez).</span>'; return }
+  const k = FB.claveBk(o.patas), patas = o.patas.map(e => [e.p.id, e.j.id, e.s, e.L].join("|")).join(",");
+  b.disabled = true; b.textContent = "⏳ Armando en Betano…";
+  try {
+    const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/futbol-betano.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { patas } }) });
+    if (!r.ok) throw new Error(r.status == 401 || r.status == 403 ? "GitHub rechazó el token" : "error " + r.status);
+    PEND[k] = Date.now();
+    const t = setInterval(async () => {
+      await cargarBK2(); const x = BK2[k];
+      if (x && x.ts > PEND[k] - 5000) { clearInterval(t); delete PEND[k]; rerender(); }
+      else if (Date.now() - PEND[k] > 5 * 60000) { clearInterval(t); delete PEND[k]; BK2[k] = { err: "El robot tardó demasiado: probá de nuevo.", ts: Date.now() }; rerender(); }
+    }, 15000);
+  } catch (e) { b.disabled = false; b.textContent = "🔗 Armar en Betano"; b.insertAdjacentHTML("afterend", `<span class="sub"> No pude: ${esc(e.message)}</span>`) }
+}
 function textoPatas(patas) {
   const p = patas[0].p, N = { remates: "Remates", al_arco: "Remates al arco", recibidas: "Faltas recibidas", faltas: "Faltas cometidas", entradas: "Barridas", tarjetas: "Tarjeta", atajadas: "Atajadas" };
   const multi = new Set(patas.map(e => e.p.id)).size > 1;
@@ -670,7 +700,7 @@ function cuotaCasa(id, casa) {
 function acciones(id, patas) {
   const p = patas[0].p, bk = bkDe(patas), b365 = p.casas && p.casas.b365 && p.casas.b365.e === "ok" && p.casas.b365.u;
   return `${casasHtml(patas)}<div class="acciones">
-   ${btnBetano(patas)}
+   ${btnBetano(patas, id)}
    ${b365 ? `<a class="btn s" href="${esc(b365)}" target="_blank" rel="noopener">bet365 ↗</a>` : ""}
    <button class="btn s" data-act="copiar" data-id="${id}">📋 Copiar patas</button>
    <button class="btn s" data-act="calc" data-id="${id}" aria-label="Mandar a la calculadora de cashout">🧮</button></div>
@@ -1081,6 +1111,7 @@ $("main").addEventListener("click", e => {
     CALC.minuto = minuto; CALC.potencial = r.stake && r.cuota ? Math.round(r.stake * r.cuota) : ""; CALC.oferta = "";
     lsw("fb2_calc", CALC); vista = "cashout"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return
   }
+  if (act === "armarBk") { armarBetano(b.dataset.id, b); return }
   if (act === "regTab") { REG_TAB = b.dataset.v; lsw("fb2_regtab", REG_TAB); if (REG_TAB === "app") cargarAUD(); render(); return }
   if (act === "audDia") { AUD_DIA = b.dataset.v; render(); return }
   if (act === "modoTk") { MODO_TK = b.dataset.v; lsw("fb2_tk", MODO_TK); render(); return }
