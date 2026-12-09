@@ -301,7 +301,7 @@
     }
     picks.sort((a, b) => b.pj.v - a.pj.v || b.edge - a.edge);
     arq.sort((a, b) => ((b.mejor && b.mejor.clase === "valor") ? 1 : 0) - ((a.mejor && a.mejor.clase === "valor") ? 1 : 0) || b.cr.f * b.evs[0].avg - a.cr.f * a.evs[0].avg);
-    return { C, todos, picks, arq, tickets: armarTickets(D, todos, lecturas), lecturas, equipos: equipos(D, lecturas) };
+    return { C, todos, picks, arq, tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), lecturas, equipos: equipos(D, lecturas) };
   }
 
   /* ---------- Modo ticket ---------- */
@@ -331,6 +331,80 @@
     }
     return out.sort((x, y) => y.pj.v - x.pj.v || y.ev - x.ev).slice(0, 12);
   }
+
+  /* ---------- Modo Techo: tickets de cuota alta con un guion de partido ----------
+     No son apuestas de valor: son loterías con lógica. Cada pata viene en alza (últimos 10 ≥ últimos 40),
+     el rival la favorece y todas dependen del mismo guion (un equipo que ataca, un partido abierto, un partido
+     con roce, arqueros que van a trabajar), así que tienden a salir juntas. Stake chico y fijo. */
+  const TECHO_MIN = 40, TECHO_MAX = 600, CORR = 1.12;
+  function probTecho(e) {
+    const w10 = e.W[10].pct, w20 = e.W[20].pct, w40 = e.W[40].pct;
+    if (w10 == null || w40 == null) return null;
+    let pr = 0.45 * w10 + 0.3 * (w20 ?? w40) + 0.25 * w40;
+    const f = e.cr && e.cr.f ? Math.min(1.3, Math.max(0.75, Math.sqrt(e.cr.f))) : 1;
+    pr *= f; if (e.alineada) pr *= 1.08;
+    return Math.min(0.95, pr);
+  }
+  function candTecho(todos, filtro) {
+    const porJug = {};
+    for (const e of todos) {
+      if (!filtro(e) || !e.j.tit || e.j.baja || e.n < MIN_N) continue;
+      const c = e.betano || e.b365; if (!c || c < 1.6 || c > 9) continue;
+      const pr = probTecho(e); if (pr == null || pr < 0.12) continue;
+      if (e.W[10].pct < e.W[40].pct - 0.05) continue;          // en baja: afuera
+      if (e.cr && e.cr.lado === "under") continue;              // el rival lo frena
+      const valor = pr * c;                                     // ≥ 1 = la casa paga más de lo que estimo
+      if (valor < 0.85) continue;
+      const k = e.p.id + "|" + e.j.id;
+      // Por jugador, el escalón más alto que todavía tiene sentido (más cuota con valor parecido)
+      const x = { e, pr, c, valor };
+      if (!porJug[k] || x.c * Math.min(1.2, x.valor) > porJug[k].c * Math.min(1.2, porJug[k].valor)) porJug[k] = x;
+    }
+    return Object.values(porJug).sort((a, b) => b.valor - a.valor || b.pr - a.pr);
+  }
+  function armarUnTecho(titulo, emoji, cand, mismo, lec) {
+    const out = [];
+    const sizes = [4, 5, 6];
+    for (const n of sizes) {
+      if (cand.length < n) break;
+      // Ventana deslizante sobre los mejores candidatos: distintas combinaciones de n patas
+      for (let ini = 0; ini + n <= Math.min(cand.length, n + 3); ini++) {
+        const patas = cand.slice(ini, ini + n);
+        if (new Set(patas.map(x => x.e.j.id)).size < n) continue;
+        const cuota = patas.reduce((a, x) => a * x.c, 1);
+        if (cuota < TECHO_MIN || cuota > TECHO_MAX) continue;
+        const ind = patas.reduce((a, x) => a * x.pr, 1);
+        const prob = Math.min(0.5, mismo ? ind * Math.pow(CORR, n - 1) : ind);
+        out.push({ tipo: "techo", titulo, emoji, p: patas[0].e.p, ps: [...new Set(patas.map(x => x.e.p))], patas: patas.map(x => x.e), pr: patas.map(x => x.pr), cs: patas.map(x => x.c), cuota, ind, prob, ev: prob * cuota - 1, mismo, lec });
+      }
+    }
+    return out.sort((a, b) => b.ev - a.ev).slice(0, 2);
+  }
+  function armarTecho(D, todos, lecturas) {
+    const res = [];
+    for (const p of D.partidos || []) {
+      const lec = lecturas[p.id] || {}, deP = todos.filter(e => e.p.id === p.id);
+      for (const lado of [0, 1]) {
+        const T = p.eq[lado], R = p.eq[1 - lado]; if (!T || !R) continue;
+        // Ataque de un equipo: sus remates (y al arco) + el arquero rival atajando
+        const c = candTecho(deP, e => ((e.s === "remates" || e.s === "al_arco") && e.j.eq === lado) || (e.s === "atajadas" && e.j.eq !== lado));
+        const guion = lec.asedio === lado ? "asedio" : lec.abierto ? "abierto" : null;
+        if (guion || c.length >= 5) res.push(...armarUnTecho(`Ataque de ${T.n}`, "🔥", c, true, lec));
+      }
+      // Partido abierto: remates de los dos lados
+      if (lec.abierto) res.push(...armarUnTecho("Partido abierto", "⚡", candTecho(deP, e => e.s === "remates"), true, lec));
+      // Partido con roce: faltas cometidas, recibidas, barridas y tarjetas de los dos lados
+      res.push(...armarUnTecho("Partido con roce", "🥊", candTecho(deP, e => ["faltas", "recibidas", "entradas", "tarjetas"].includes(e.s)), true, lec));
+    }
+    // Arqueros que van a trabajar (combinada entre partidos)
+    const arqs = candTecho(todos, e => e.s === "atajadas").filter((x, i, a) => a.findIndex(y => y.e.p.id === x.e.p.id) === i);
+    res.push(...armarUnTecho("Arqueros con trabajo", "🧤", arqs, false, null));
+    // Sin repetir el mismo conjunto de patas
+    const vistos = new Set();
+    return res.filter(t => { const k = t.patas.map(e => e.j.id + e.s + e.L).sort().join(); if (vistos.has(k)) return false; vistos.add(k); return true; })
+      .sort((a, b) => b.ev - a.ev || b.prob - a.prob).slice(0, 12);
+  }
+
   function ticket(p, patas, lec) {
     patas = patas.slice().sort((a, b) => a.edge - b.edge);
     const cuota = patas.reduce((x, y) => x * y.cuota, 1), prob = patas.reduce((x, y) => x * y.hit, 1);

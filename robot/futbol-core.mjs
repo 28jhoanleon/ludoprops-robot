@@ -118,7 +118,7 @@ export async function recolectar(get, opciones = {}) {
     };
 
     function lineasUtiles(s) {
-      // Pido cuotas de las líneas donde algún titular tiene entre 15% y 97% en sus últimos 40 (con Suplente+)
+      // Pido cuotas de las líneas donde algún titular tiene entre 8% y 97% (las bajas sirven para el modo Techo) en sus últimos 40 (con Suplente+)
       const out = [];
       for (const L of LINEAS[s]) {
         const sirve = Object.keys(jug).some(k => {
@@ -126,11 +126,11 @@ export async function recolectar(get, opciones = {}) {
           const xs = crudo[k][s].filter(x => x != null).slice(0, 40);
           if (xs.length < 6) return false;
           const pct = xs.filter(x => x > L).length / xs.length;
-          return pct >= 0.15 && pct <= 0.97;
+          return pct >= 0.08 && pct <= 0.97;
         });
         if (sirve) out.push(L);
       }
-      return out.slice(0, 5);
+      return out.slice(0, 6);
     }
   }
 

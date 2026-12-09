@@ -56,17 +56,16 @@ async function reservarBetano(data, get) {
   const A = FB.analizar(limpio, {});
   if (!A) return {};
   const porId = Object.fromEntries(data.partidos.map(p => [p.id, p]));
-  const objetivos = [...A.tickets.map(t => t.patas), ...A.picks.slice(0, MAX_RESERVAS).map(e => [e])];
+  const objetivos = [...A.tickets.map(t => t.patas), ...(A.techo || []).map(t => t.patas), ...A.picks.slice(0, MAX_RESERVAS).map(e => [e])];
   const bk = {};
   let ok = 0, sinBetano = 0, errores = 0; const motivos = [];
   for (const patas of objetivos) {
-    const p = porId[patas[0].p.id];
-    const ev = p && p.casas && p.casas.betano && p.casas.betano.ev;
-    const sels = patas.map(e => p && p._sel && p._sel[e.s + "|" + e.L + "|" + e.j.id]);
-    if (!ev || sels.some(x => !x)) { sinBetano++; continue; }
+    // Cada pata con el evento de Betano de su propio partido (los tickets Techo de arqueros cruzan partidos)
+    const sels = patas.map(e => { const p = porId[e.p.id], ev = p && p.casas && p.casas.betano && p.casas.betano.ev, x = p && p._sel && p._sel[e.s + "|" + e.L + "|" + e.j.id]; return ev && x ? ev + ":" + x : null; });
+    if (sels.some(x => !x)) { sinBetano++; continue; }
     const clave = FB.claveBk(patas);
     if (bk[clave]) continue;
-    const ruta = `apuesta?patas=${encodeURIComponent(sels.map(x => ev + ":" + x).join(","))}&region=${REGION}`;
+    const ruta = `apuesta?patas=${encodeURIComponent(sels.join(","))}&region=${REGION}`;
     for (let intento = 0; intento < 3; intento++) {
       try {
         const r = await get(ruta);

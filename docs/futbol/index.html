@@ -232,6 +232,9 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .lv-v{grid-column:2;grid-row:1/3;align-self:center;font-weight:700;font-variant-numeric:tabular-nums;position:relative}
 .lv-p{grid-column:3;grid-row:1/3;align-self:center;min-width:44px;text-align:right;font-weight:760;font-variant-numeric:tabular-nums;position:relative}
 .lv-f.ok .lv-p{color:var(--g)}.lv-f.mal .lv-p{color:#e5484d}
+.seg{display:flex;gap:4px;padding:4px;border-radius:16px;margin-bottom:12px}.seg button{flex:1;border:0;background:transparent;font:inherit;font-weight:650;padding:9px 6px;border-radius:12px;color:var(--mu);cursor:pointer}.seg button .sub{display:block;font-size:11px;font-weight:500}.seg button.on{background:var(--glass2);color:var(--tx);box-shadow:0 1px 6px rgba(0,0,0,.08)}
+.q-techo{text-align:right}.q-techo b{display:block;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}.q-techo span{font-size:12px;color:var(--mu)}
+.vl.tk{padding-top:6px}.vl.tk::before{bottom:24px}
 .reg-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.reg-cab .q{font-size:17px;font-weight:760}
 .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--borde)}
 .acciones .btn{text-decoration:none}
@@ -301,9 +304,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612082015"></script>
-<script src="vivo.js?v=202612082015"></script>
-<script src="logic.js?v=202612082015"></script>
+<script src="../config.js?v=202612082122"></script>
+<script src="vivo.js?v=202612082122"></script>
+<script src="logic.js?v=202612082122"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -328,7 +331,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612082015";
+const VER = "202612082122";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -562,7 +565,7 @@ const ORDEN = { picks: [["mejor", "Mejor puntaje"], ["edge", "Más edge"], ["pro
 let ORD = ls("fb2_orden", { picks: "mejor", tickets: "mejor" }), LIM = { picks: 20, tickets: 12 };
 function barra(v, titulo, n, total) {
   return `<div class="barra"><div><b>${titulo}</b> <span class="sub">${n === total ? total : n + " de " + total}</span> <button class="btn s" data-act="todas" data-v="${v}" style="padding:4px 10px;font-size:12.5px">${ABIERTO.size ? "Contraer todas" : "Expandir todas"}</button></div>
-   <label class="ord"><span class="sub">Ordenar</span><select data-orden="${v}">${ORDEN[v].map(([k, t]) => `<option value="${k}" ${ORD[v] === k ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>`;
+   ${ORDEN[v] ? `<label class="ord"><span class="sub">Ordenar</span><select data-orden="${v}">${ORDEN[v].map(([k, t]) => `<option value="${k}" ${ORD[v] === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>` : ""}</div>`;
 }
 function ordenar(lista, v) {
   const o = ORD[v] || "mejor", L = lista.slice(), h = x => new Date(x.p.hora).getTime();
@@ -572,8 +575,9 @@ function ordenar(lista, v) {
 const bkDe = patas => D && D.bk ? D.bk[FB.claveBk(patas)] : null;
 function textoPatas(patas) {
   const p = patas[0].p, N = { remates: "Remates", al_arco: "Remates al arco", recibidas: "Faltas recibidas", faltas: "Faltas cometidas", entradas: "Barridas", tarjetas: "Tarjeta", atajadas: "Atajadas" };
-  const L = [`${partidoTxt(p)} · ${hora(p.hora)} (${p.liga})`, patas.length > 1 ? "Crear Apuesta en bet365:" : "Simple en bet365:"];
-  patas.forEach(e => L.push(`• ${e.j.n} (${eqDe(e).n}) — ${N[e.s]}${e.s === "tarjetas" ? "" : ": " + (e.L + 0.5) + " o más"}${e.cuota ? " @" + fmtC(e.cuota) : ""}`));
+  const multi = new Set(patas.map(e => e.p.id)).size > 1;
+  const L = multi ? ["Combinada (patas de distintos partidos):"] : [`${partidoTxt(p)} · ${hora(p.hora)} (${p.liga})`, patas.length > 1 ? "Crear Apuesta en bet365:" : "Simple en bet365:"];
+  patas.forEach(e => L.push(`• ${e.j.n} (${eqDe(e).n}) — ${N[e.s]}${e.s === "tarjetas" ? "" : ": " + (e.L + 0.5) + " o más"}${e.cuota ? " @" + fmtC(e.cuota) : ""}${multi ? " · " + partidoTxt(e.p) + " " + hora(e.p.hora) : ""}`));
   if (patas.length > 1 && patas.every(e => e.cuota)) L.push(`Cuotas sueltas multiplicadas: ${fmtC(patas.reduce((a, e) => a * e.cuota, 1))}`);
   return L.join("\n");
 }
@@ -669,9 +673,33 @@ function vPicks() {
   return xiAviso() + ayuda("Una tarjeta por jugador y mercado, en su escalón con más edge.", "Entran titulares con ✅ valor (edge mayor a +3 pts: acierto de los últimos 40 con Suplente+ menos 1/cuota de bet365) y al menos 10 partidos con su club; el resto queda en Explorar.<br><br><b>Puntaje (0–100)</b>: cuánto vale apostar según el criterio de Kelly (edge ponderado por la cuota, usando un piso prudente del acierto para no creerle a muestras chicas) por la confianza del dato (racha, cruce, sede, XI y lectura del partido).<br><br><b>Escalera</b>: ★ marca el escalón con más edge. Bajar la línea no arregla una pata mala: la cuota cae casi en la misma proporción que sube el acierto.<br><br><b>Barras</b>: verdes si el acierto supera el break-even de la cuota, ámbar si no.") +
     (ps.length ? barra("picks", "Simples con edge", Math.min(LIM.picks, ps.length), ps.length) + '<div class="grid">' + ps.slice(0, LIM.picks).map(tarjetaSimple).join("") + "</div>" + (ps.length > LIM.picks ? `<button class="btn s mas-btn" data-act="mas" data-v="picks">Ver ${Math.min(20, ps.length - LIM.picks)} más</button>` : "") : `<div class="glass vacio">Ninguna pata con edge en los partidos que quedan.</div>`);
 }
+let MODO_TK = ls("fb2_tk", "valor");
+function tarjetaTecho(t) {
+  const id = "h" + Object.keys(OBJ).length; OBJ[id] = { tipo: "Techo", patas: t.patas, cuota: t.cuota };
+  const k = "h|" + t.patas.map(e => e.j.id + e.s + e.L).join(","), bk = bkDe(t.patas), cuota = bk && bk.c ? bk.c : t.cuota, justa = 1 / t.prob;
+  const unoEn = Math.round(1 / t.prob), multi = t.ps.length > 1;
+  return `<article class="glass card">
+  <div class="cab"><div class="tit"><div class="quien">${t.emoji} ${esc(t.titulo)}</div><div class="donde">${multi ? t.ps.map(p => esc(partidoTxt(p))).join(" · ") : `${vsHtml(t.p)}`}</div><div class="donde">${hora(t.p.hora)} · ${t.patas.length} patas · ${multi ? "combinada" : "Crear Apuesta"}</div></div>
+   <div class="q-techo"><b>${fmtC(cuota)}</b><span>${bk && bk.c ? "Betano" : "sueltas"}</span></div></div>
+  <div class="res-l"><span><b>1 en ${unoEn}</b> <span class="sub">· cuota justa ~${Math.round(justa)}</span></span><span class="sub">${cuota > justa ? '<b class="pos">paga más de lo justo</b>' : "paga menos de lo justo"}</span></div>
+  <ol class="vl tk">${t.patas.map((e, i) => `<li><div class="vl-t"><b>${e.s === "tarjetas" ? "Tarjeta" : e.L + 0.5 + "+"}</b> <span class="sub">${ico(e.s)}${esc(FB.CORTO[e.s])}</span></div>
+    <div class="vl-f"><div class="vl-n">${escudo(eqDe(e), "m")}<b style="color:var(--tx)">${esc(e.j.n)}</b> <span class="sub">(${esc(eqDe(e).n)})</span><br><span class="sub">últ. 10 ${e.W[10].h}/${e.W[10].n} · últ. 40 ${pct(e.hit)} · estimo ${pct(t.pr[i])}</span></div><div class="vl-c"><span><b>${fmtC(t.cs[i])}</b></span></div></div></li>`).join("")}</ol>
+  ${ABIERTO.has(k) ? `<div class="blq"><h3>Por qué este ticket</h3>
+   ${fila("🎯", "Guion", t.titulo === "Partido con roce" ? "Faltas, barridas y tarjetas de un mismo partido: si se juega cortado, suben todas juntas." : t.titulo === "Arqueros con trabajo" ? "Arqueros de partidos distintos que van a recibir muchos remates al arco: no hay correlación entre ellos, es pura acumulación." : t.titulo === "Partido abierto" ? "Los dos equipos proyectan muchos remates: si el partido se abre, las patas suben juntas." : "Un equipo que va a atacar: sus jugadores rematan y el arquero rival ataja. Si el guion se da, salen juntas.")}
+   ${fila("📈", "Patas en alza", "Cada pata rinde en sus últimos 10 igual o mejor que en sus últimos 40, y el rival no la frena. La estimación pesa más lo reciente.")}
+   ${fila("🎲", "Probabilidad", `Multiplicadas dan ${pct(t.ind)}${t.mismo ? `; con la correlación del mismo partido estimo ~${pct(t.prob)}` : ""}. Es <b>1 en ${unoEn}</b>: vas a perder la gran mayoría de las veces.`)}
+   ${fila("💰", "Stake", "Fijo y chico: 0.1u (lo que estés dispuesto a perder entero). Nunca subir para recuperar.")}
+   ${fila("💸", "Cashout", "Si a los 70' te faltan 1 o 2 patas y Betano ofrece cashout, mandalo a la calculadora: con cuotas así, cobrar 10–20 veces lo apostado suele ser buena salida.")}</div>${acciones(id, t.patas)}` : miniAcc(id, t.patas)}${tog(k, "Por qué, registrar y más")}</article>`;
+}
 function vTickets() {
+  const seg = `<div class="seg glass" role="tablist"><button class="${MODO_TK === "valor" ? "on" : ""}" data-act="modoTk" data-v="valor">🎯 Valor <span class="sub">cuota 8–30</span></button><button class="${MODO_TK === "techo" ? "on" : ""}" data-act="modoTk" data-v="techo">🚀 Techo <span class="sub">cuota 40–600</span></button></div>`;
+  if (MODO_TK === "techo") {
+    const hs = (A.techo || []).filter(t => t.ps.every(okP));
+    return seg + ayuda("Tickets de cuota alta armados con un guion de partido. Son loterías con lógica: stake chico y fijo.", "Cada ticket junta 4 a 6 patas que <b>vienen en alza</b> (últimos 10 ≥ últimos 40), que el rival <b>no frena</b> y que dependen del <b>mismo guion</b>: un equipo que ataca (sus remates + atajadas del arquero rival), un partido abierto, un partido con roce (faltas, barridas, tarjetas) o arqueros que van a trabajar. Por eso tienden a salir juntas, y las casas a veces pagan más de lo que valen.<br><br><b>1 en N</b> es mi estimación de la probabilidad: no es una promesa. Los tickets ganadores que circulan son los que salieron; por cada uno hay muchos que no.") +
+      (hs.length ? barra("techo", "Techo", hs.length, hs.length) + '<div class="grid">' + hs.map(tarjetaTecho).join("") + "</div>" : `<div class="glass vacio">Hoy ningún guion junta 4 patas en alza con cuotas que den 40–600.</div>`);
+  }
   const ts = ordenar(A.tickets.filter(t => okP(t.p)), "tickets");
-  return xiAviso() + ayuda("3 patas de remates o atajadas del mismo partido, todas con edge, cuota entre 8 y 30.", "La probabilidad multiplica el acierto de las 3 patas y no ajusta la correlación (si el partido se abre, las patas de remates suben juntas). Sacar la pata más débil siempre sube la probabilidad; sumar una pata justa solo sube la cuota y baja la probabilidad en la misma proporción.<br><br><b>Abrir en Betano</b> trae el ticket ya armado en Betano PBA con la cuota real de su Crear Apuesta. En bet365 no se puede armar desde afuera: usá 📋 Copiar patas y cargalas en el partido.<br><br>Las atajadas entran cuando cargás su cuota en Arqueros.") +
+  return seg + xiAviso() + ayuda("3 patas de remates o atajadas del mismo partido, todas con edge, cuota entre 8 y 30.", "La probabilidad multiplica el acierto de las 3 patas y no ajusta la correlación (si el partido se abre, las patas de remates suben juntas). Sacar la pata más débil siempre sube la probabilidad; sumar una pata justa solo sube la cuota y baja la probabilidad en la misma proporción.<br><br><b>Abrir en Betano</b> trae el ticket ya armado en Betano PBA con la cuota real de su Crear Apuesta. En bet365 no se puede armar desde afuera: usá 📋 Copiar patas y cargalas en el partido.<br><br>Las atajadas entran cuando cargás su cuota en Arqueros.") +
     (ts.length ? barra("tickets", "Tickets", ts.length, ts.length) + '<div class="grid">' + ts.map(tarjetaTicket).join("") + "</div>" : `<div class="glass vacio">Ningún partido junta 3 patas con edge que den cuota 8–30. Cargá cuotas de atajadas en Arqueros para sumar patas.</div>`);
 }
 function vArqueros() {
@@ -928,6 +956,7 @@ $("main").addEventListener("click", e => {
     CALC.minuto = minuto; CALC.potencial = r.stake && r.cuota ? Math.round(r.stake * r.cuota) : ""; CALC.oferta = "";
     lsw("fb2_calc", CALC); vista = "cashout"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return
   }
+  if (act === "modoTk") { MODO_TK = b.dataset.v; lsw("fb2_tk", MODO_TK); render(); return }
   if (act === "tog") { const k = b.dataset.k; ABIERTO.has(k) ? ABIERTO.delete(k) : ABIERTO.add(k); rerender(); return }
   if (act === "impFoto") { $("impF").click(); return }
   if (act === "impTxt") { analizarTexto($("impT").value); return }
