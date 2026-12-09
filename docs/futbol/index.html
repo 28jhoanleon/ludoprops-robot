@@ -81,6 +81,7 @@ h1{font-size:19px;line-height:1.1;margin:0;letter-spacing:-.02em;font-weight:750
 .seg button.on{background:var(--glass);color:var(--tx);box-shadow:0 2px 8px -2px rgba(0,0,0,.25),inset 0 1px 0 var(--hl1)}
 h2{font-size:18px;margin:22px 6px 10px;letter-spacing:-.015em}
 /* ===== Resumen ===== */
+.dias{padding:0;margin:0}.dias:empty{display:none}.dias .chip{padding:5px 12px;font-size:12.5px}
 .hero{margin:14px 0 12px;padding:10px 12px;display:grid;gap:8px}.hero-f{display:flex;align-items:center;justify-content:space-between;gap:10px}.hero .estado{min-width:0}#est{font-size:13.5px;line-height:1.35;color:var(--tx)}#est .sub{font-size:12px}#kpis{display:none!important}.hero .botones{flex:none;gap:6px;flex-wrap:nowrap;display:flex}.hero .ibtn{width:38px;height:38px;font-size:17px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .kpi{padding:10px 12px;border-radius:18px}
@@ -302,6 +303,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
  <div class="kpis" id="kpis" hidden></div>
  <div class="hero-f"><div class="estado"><span class="dot" id="dot" aria-hidden="true"></span><span class="sub" id="est">Cargando datos del robot…</span></div>
  <div class="botones"><button class="ibtn" id="refr" aria-label="Actualizar" title="Actualizar">↻</button><button class="ibtn" id="robotBtn" aria-label="Pedir datos nuevos al robot" title="Datos nuevos">🤖</button><button class="ibtn" id="claudeBtn" aria-label="Copiar para Claude" title="Copiar para Claude">📋</button></div></div>
+ <div class="chips dias" id="dias" aria-label="Día"></div>
  <div id="misXI"></div><div id="robotBox"></div><div id="claudeBox"></div>
 </section>
 
@@ -319,9 +321,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612090834"></script>
-<script src="vivo.js?v=202612090834"></script>
-<script src="logic.js?v=202612090834"></script>
+<script src="../config.js?v=202612091014"></script>
+<script src="vivo.js?v=202612091014"></script>
+<script src="logic.js?v=202612091014"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -346,7 +348,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612090834";
+const VER = "202612091014";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -359,6 +361,28 @@ async function revisarVersion() {
 revisarVersion();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") revisarVersion() });
 let D = ls("fb_datos", null), A = null, MIS = ls("fb_mis", {}), CA = ls("fb_ca", {}), vista = ls("fb2_vista", "picks"), liga = ls("fb_liga", ""), soloPend = 1;
+/* ---------- Próximos días: el robot lee mañana y los 2 siguientes (futuro-AAAA-MM-DD.json) ---------- */
+let D_HOY = D, DIA_SEL = "", FUT = {}, FUT_IDX = ls("fb_futIdx", null);
+async function cargarFuturoIdx() {
+  if (!CFG.gist) return;
+  try { const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/futuro.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) { FUT_IDX = await r.json(); lsw("fb_futIdx", FUT_IDX); pintarDias() } } catch (e) { }
+}
+function pintarDias() {
+  const el = $("dias"); if (!el) return;
+  const dias = (FUT_IDX && FUT_IDX.dias || []).map(d => d.fecha).filter(f => !D_HOY || f > D_HOY.fecha);
+  if (!dias.length) { el.innerHTML = ""; return }
+  const nom = f => new Date(f + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short", day: "numeric" }).replace(".", "");
+  el.innerHTML = [["", "Hoy"], ...dias.map(f => [f, nom(f)])].map(([f, n]) => `<button class="chip ${DIA_SEL === f ? "on" : ""}" data-dia="${f}">${n}</button>`).join("");
+}
+async function elegirDia(f) {
+  DIA_SEL = f;
+  if (!f) { D = D_HOY; pintarDias(); render(); return }
+  pintarDias(); $("est").textContent = "Cargando " + f + "…";
+  try {
+    if (!FUT[f]) { const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/futuro-" + f + ".json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error("error " + r.status); FUT[f] = await r.json() }
+    D = FUT[f]; render();
+  } catch (e) { $("est").textContent = "No pude traer ese día (" + e.message + ")." ; DIA_SEL = ""; D = D_HOY; pintarDias() }
+}
 let EX = ls("fb2_ex", { s: "remates", L: 1.5, cl: "", q: "" });
 let CALC = ls("fb2_calc", { patas: [], minuto: 60, adicion: 4, potencial: "", oferta: "" });
 let REG = ls("fb2_reg", []);
@@ -421,7 +445,8 @@ async function cargar() {
       const f = (await r.json()).files["futbol.json"];
       if (f) d = JSON.parse(f.truncated ? await (await fetch(f.raw_url, { cache: "no-store" })).text() : f.content);
     }
-    if (d) { D = d; lsw("fb_datos", d) }
+    if (d) { D_HOY = d; lsw("fb_datos", d); if (!DIA_SEL) D = d }
+    cargarFuturoIdx();
     render();
   } catch (e) { render(); $("est").textContent = "No pude traer los datos (" + e.message + "). Muestro lo último guardado." }
   $("refr").textContent = "↻";
@@ -1093,7 +1118,8 @@ function render() {
   const ps = D.partidos.filter(okP);
   $("kpis").innerHTML = [[ps.length, "partidos"], [A.picks.filter(e => okP(e.p)).length, "simples con edge"], [A.tickets.filter(x => okP(x.p)).length, "tickets"], [A.arq.filter(g => okP(g.p)).length, "arqueros"]].map(([n, l]) => `<div class="kpi lente"><b>${n}</b><span>${l}</span></div>`).join("");
   $("dot").classList.toggle("viejo", Date.now() - D.ts > 3 * 3600000);
-  $("est").innerHTML = `<b>${ps.length}</b> partidos · <b>${A.picks.filter(e => okP(e.p)).length}</b> simples · <b>${A.tickets.filter(x => okP(x.p)).length + (A.comb || []).filter(t => t.ps.every(okP)).length}</b> tickets<br><span class="sub">Robot ${hace(D.ts)} · próxima ${proxRobot()}</span>`;
+  if (D.futuro) { $("est").innerHTML = `📅 <b>${ps.length}</b> partidos · <b>${A.picks.filter(e => okP(e.p)).length}</b> simples · <b>${A.tickets.filter(x => okP(x.p)).length + (A.comb || []).filter(t => t.ps.every(okP)).length}</b> tickets<br><span class="sub">Cuotas de ${hace(D.ts)} · XI probable: las formaciones salen ~1 h antes</span>`; }
+  else $("est").innerHTML = `<b>${ps.length}</b> partidos · <b>${A.picks.filter(e => okP(e.p)).length}</b> simples · <b>${A.tickets.filter(x => okP(x.p)).length + (A.comb || []).filter(t => t.ps.every(okP)).length}</b> tickets<br><span class="sub">Robot ${hace(D.ts)} · próxima ${proxRobot()}</span>`;
   $("est").title = `${D.partidos.length} partidos leídos${D.saltados ? ` (${D.saltados} de ligas menores quedaron afuera)` : ""} · series de hasta ${D.ultimos} partidos`;
   const ligas = {}; D.partidos.forEach(p => { if (pend(p)) ligas[p.ligaId] = p.liga });
   if (liga && !ligas[liga]) liga = "";
@@ -1232,6 +1258,8 @@ $("main").addEventListener("input", e => {
   else return;
   lsw("fb2_calc", CALC); actualizarCalc();
 });
+document.addEventListener("click", e => { const b = e.target.closest("[data-dia]"); if (b) elegirDia(b.dataset.dia) });
+pintarDias();
 $("refr").onclick = async () => { const t = D && D.ts; await cargar(); $("robotBox").innerHTML = `<div class="sub">${D && D.ts !== t ? "✅ Llegaron datos nuevos." : "Ya tenés lo último del robot (" + (D ? hace(D.ts) : "sin datos") + ")."}</div>` };
 
 async function pedirRobot() {
