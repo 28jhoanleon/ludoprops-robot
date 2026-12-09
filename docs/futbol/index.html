@@ -320,9 +320,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612090716"></script>
-<script src="vivo.js?v=202612090716"></script>
-<script src="logic.js?v=202612090716"></script>
+<script src="../config.js?v=202612090738"></script>
+<script src="vivo.js?v=202612090738"></script>
+<script src="logic.js?v=202612090738"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -347,7 +347,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612090716";
+const VER = "202612090738";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -363,6 +363,42 @@ let D = ls("fb_datos", null), A = null, MIS = ls("fb_mis", {}), CA = ls("fb_ca",
 let EX = ls("fb2_ex", { s: "remates", L: 1.5, cl: "", q: "" });
 let CALC = ls("fb2_calc", { patas: [], minuto: 60, adicion: 4, potencial: "", oferta: "" });
 let REG = ls("fb2_reg", []);
+/* ---------- Registro compartido entre dispositivos (reg.json en el gist, vía el robot futbol-reg) ---------- */
+let SYNC = ls("fb_regSync", { pend: {}, del: [] }), syncT = 0, SYNC_EST = "";
+function guardarReg(...ids) {
+  const t = Date.now();
+  ids.filter(Boolean).forEach(i => { const r = REG.find(x => x.id === i); if (r) { r.mod = t; SYNC.pend[i] = 1 } });
+  lsw("fb2_reg", REG); lsw("fb_regSync", SYNC); clearTimeout(syncT); syncT = setTimeout(subirReg, 4000);
+}
+function borrarReg(i) { REG = REG.filter(x => x.id !== i); delete SYNC.pend[i]; SYNC.del.push(i); lsw("fb2_reg", REG); lsw("fb_regSync", SYNC); clearTimeout(syncT); syncT = setTimeout(subirReg, 4000) }
+async function subirReg() {
+  const tok = ls("ghTok", ""); if (!tok) { SYNC_EST = "sin token"; return }
+  const up = Object.keys(SYNC.pend).map(i => REG.find(x => x.id === i)).filter(Boolean), del = SYNC.del.slice();
+  if (!up.length && !del.length) return;
+  // El robot recibe hasta ~60 KB por pedido: mando de a tandas
+  const tandas = []; let t = { up: [], del }; for (const x of up) { t.up.push(x); if (JSON.stringify(t).length > 55000) { t.up.pop(); tandas.push(t); t = { up: [x], del: [] } } } tandas.push(t);
+  try {
+    for (const c of tandas) {
+      const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/futbol-reg.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { cambios: JSON.stringify(c) } }) });
+      if (!r.ok) throw new Error("GitHub " + r.status);
+    }
+    up.forEach(x => delete SYNC.pend[x.id]); SYNC.del = SYNC.del.filter(i => !del.includes(i)); SYNC.ts = Date.now(); lsw("fb_regSync", SYNC); SYNC_EST = "ok";
+  } catch (e) { SYNC_EST = "error: " + e.message }
+}
+async function bajarReg() {
+  if (!CFG.gist) return;
+  try {
+    const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/reg.json?t=" + Date.now(), { cache: "no-store" });
+    const X = r.ok ? await r.json() : { r: {}, del: {} }; let cambio = 0;
+    for (const d of Object.keys(X.del || {})) if (REG.some(x => x.id === d)) { REG = REG.filter(x => x.id !== d); cambio++ }
+    for (const x of Object.values(X.r || {})) { const i = REG.findIndex(y => y.id === x.id); if (SYNC.del.includes(x.id)) continue; if (i < 0) { REG.push(x); cambio++ } else if ((x.mod || 0) > (REG[i].mod || 0)) { REG[i] = x; cambio++ } }
+    // Lo que tengo acá y el gist no (o tengo más nuevo) se sube
+    for (const x of REG) { const y = X.r && X.r[x.id]; if (!y || (x.mod || 0) > (y.mod || 0)) SYNC.pend[x.id] = 1 }
+    lsw("fb_regSync", SYNC);
+    if (cambio) { lsw("fb2_reg", REG); rerender() }
+    if (Object.keys(SYNC.pend).length || SYNC.del.length) subirReg();
+  } catch (e) { }
+}
 const VISTAS = ["picks", "tickets", "arqueros", "partidos", "explorar", "cashout", "registro"];
 if (!VISTAS.includes(vista)) vista = "picks";
 
@@ -379,7 +415,7 @@ async function cargar() {
   try {
     let d = null;
     try { const r = await fetch(raw, { cache: "no-store" }); if (r.ok) d = await r.json() } catch (e) { }
-    await cargarXI(false); await cargarRES(false); cargarAUD(); await cargarBK2();
+    await cargarXI(false); await cargarRES(false); cargarAUD(); await cargarBK2(); bajarReg();
     if (!d) {
       const r = await fetch("https://api.github.com/gists/" + CFG.gist, { cache: "no-store" });
       if (!r.ok) throw new Error(r.status == 403 ? "límite de GitHub, probá en unos minutos" : "error " + r.status);
@@ -412,7 +448,8 @@ async function cargarAUD() {
     const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/auditoria.json?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) return;
     const x = await r.json(); if (AUD && x.ts === AUD.ts) return;
-    AUD = x; lsw("fb_aud", AUD); if (vista === "registro" && REG_TAB === "app") rerender();
+    const antes = JSON.stringify(FB.calibracion(AUD).f);
+    AUD = x; lsw("fb_aud", AUD); if ((vista === "registro" && REG_TAB === "app") || JSON.stringify(FB.calibracion(AUD).f) !== antes) rerender();
   } catch (e) { }
 }
 const MERC = { remates: "Remates", al_arco: "Al arco", recibidas: "Faltas recibidas", faltas: "Faltas cometidas", entradas: "Barridas", atajadas: "Atajadas", tarjetas: "Tarjetas" };
@@ -448,6 +485,7 @@ function vApp() {
   <article class="glass card"><div class="quien">📈 ${S.d > 1 ? `Últimos ${S.d} días` : "Acumulado (1 día)"}</div>
    <div class="sub" style="margin-top:6px">${S.simples.n ? `La app prometió ${pct(S.simples.esp / S.simples.n)} y salió <b>${pct(S.simples.h / S.simples.n)}</b>: ${Math.abs(opt) < 0.02 ? "está bien calibrada." : opt > 0 ? `es optimista por ${Math.round(opt * 100)} puntos.` : `es pesimista por ${Math.round(-opt * 100)} puntos.`}` : ""} Tickets ${S.tk[0]}/${S.tk[1]} · Techo ${S.te[0]}/${S.te[1]}.${S.cb[1] ? ` Combinadas ${S.cb[0]}/${S.cb[1]} → ${uTxt(S.cb[2])} (sueltas ${uTxt(S.cb[3])}).` : ""}</div>
    ${tablaG([filaG("<b>Todas</b>", S.simples), filaG("Top 10", S.top10), ...Object.keys(MERC).map(k => filaG(MERC[k], S.st[k]))])}
+   ${(() => { const K = FB.calibracion(AUD), fs = Object.entries(K.f); return `<div class="sub" style="margin-top:8px">⚙️ <b>Calibración automática:</b> ${!K.activa ? `se activa sola con 10 días de auditoría (faltan ${K.faltan}). Desde ahí, en cada mercado con 60+ simples, la app ajusta su probabilidad a lo que sale de verdad.` : fs.length ? "activa — " + fs.map(([k, f]) => `${MERC[k]} ×${f.toFixed(2)}`).join(" · ") + ". Las probabilidades, el edge y las listas ya usan estos ajustes." : "activa, pero ningún mercado juntó 60 simples todavía."}</div>` })()}
    ${S.d < 7 ? `<div class="sub">Con ${S.d} día${S.d > 1 ? "s" : ""} todavía es poca muestra: a partir de 1–2 semanas los números por mercado empiezan a ser firmes.</div>` : ""}</article>`;
 }
 /* ---------- En vivo (ESPN) ---------- */
@@ -463,7 +501,7 @@ async function actualizarVivo() {
   if (vista === "registro") rerender(); else misJugadas();
 }
 setInterval(() => { if (document.visibilityState === "visible") actualizarVivo() }, 40000);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") actualizarVivo() });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { actualizarVivo(); bajarReg() } });
 // Minuto jugado desde el reloj de ESPN ("45'+1'", "HT", "Final")
 const minutoDe = x => x.est === "post" ? 95 : /HT|descanso|half/i.test(x.reloj + (x.det || "")) ? 45 : (String(x.reloj).match(/\d+/g) || [0]).slice(0, 2).reduce((a, b) => a + +b, 0);
 // Chance en vivo de una pata: lo que le falta contra su ritmo (últimos 20, con Suplente+) en el tiempo que queda
@@ -1007,7 +1045,7 @@ function vRegistro() {
   const enJ = abiertas.reduce((a, r) => a + (r.stake || 0), 0), pot = abiertas.reduce((a, r) => a + (r.stake && r.cuota ? r.stake * r.cuota : 0), 0);
   const resumen = `<div class="glass resumen"><div><span class="sub">En juego</span><b>${plata(enJ)}</b></div><div><span class="sub">Potencial</span><b>${plata(pot)}</b></div><div><span class="sub">Resultado</span><b class="${cob - inv >= 0 ? "pos" : "neg"}">${cob - inv >= 0 ? "+" : "−"}${plata(Math.abs(cob - inv))}</b></div></div>`;
   const seg = `<div class="seg-fila"><div class="seg glass" role="tablist"><button class="${REG_TAB === "abiertas" ? "on" : ""}" data-act="regTab" data-v="abiertas">Abiertas <span class="cnt">${abiertas.length}</span></button><button class="${REG_TAB === "resueltas" ? "on" : ""}" data-act="regTab" data-v="resueltas">Resueltas <span class="cnt">${resueltas.length}</span></button><button class="${REG_TAB === "app" ? "on" : ""}" data-act="regTab" data-v="app">🤖 La app</button></div><button class="btn s cam" data-act="impNuevo" aria-label="Cargar ticket desde captura">📷</button></div>`;
-  const imp = IMP ? vImport() : "";
+  const imp = (IMP ? vImport() : "") + (!ls("ghTok", "") && REG.length ? `<div class="glass card" style="padding:10px 14px"><span class="sub">🔄 Para ver el mismo registro en el iPhone y en la PC, cargá el token de GitHub con el botón 🤖 (en Simples), una vez en cada dispositivo.</span></div>` : "");
   if (REG_TAB === "app") return resumen + seg + imp + vApp();
   if (REG_TAB === "resueltas") {
     const patas = REG.flatMap(r => r.patas.filter(p => p.res === 1 || p.res === 0)), conE = patas.filter(p => p.edge != null && p.edge > 0.03);
@@ -1027,7 +1065,7 @@ function render() {
   for (const k of Object.keys(OBJ)) delete OBJ[k];
   if (!D || D.v !== 2) { $("kpis").innerHTML = ""; $("est").textContent = D ? "Datos en formato viejo: esperando la próxima lectura del robot." : "Todavía no hay datos del robot."; $("main").innerHTML = vista === "cashout" ? vCashout() : vista === "registro" ? vRegistro() : `<div class="glass vacio">Tocá 🤖 Pedir datos nuevos para que el robot lea LudoProps.</div>`; marcarTabs(); return }
   FB.aplicarXI(D, XIS);
-  A = FB.analizar(D, MIS);
+  A = FB.analizar(D, MIS, FB.calibracion(AUD).f);
   liquidar();
   misJugadas();
   const t = D.fecha ? new Date(D.fecha + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" }) : "";
@@ -1079,7 +1117,7 @@ function aRegistro(o, stake, cuota, casa) {
   const p0 = o.patas[0].p;
   REG.push({ id: ID(), ts: Date.now(), fecha: new Date().toLocaleDateString("es-AR"), tipo: o.tipo, partido: partidoTxt(p0), eqs: p0.eq.map(q => q.id), cuota: cuota > 1 ? r2(cuota) : o.cuota ? r2(o.cuota) : null, casa: casa || "bet365", stake: stake || null, estado: "pendiente", cobro: null,
     patas: o.patas.map(e => ({ pid: e.j.id, mid: e.p.id, liga: e.p.liga, hora: e.p.hora, eqn: e.p.eq.map(q => q.n), jug: e.j.n, eq: eqDe(e).n, eqId: eqDe(e).id, rival: rivDe(e).n, s: e.s, L: e.L, sel: sel(e.s, e.L), cuota: e.cuota, edge: e.edge, l10: e.W[10].h + "/" + e.W[10].n, p40: e.hit, res: null })) });
-  lsw("fb2_reg", REG);
+  guardarReg(REG[REG.length - 1].id);
 }
 function aCalc(o) {
   CALC.patas = o.patas.map(e => ({ nombre: e.j.n + " · " + sel(e.s, e.L), necesita: e.s === "tarjetas" ? 1 : e.L + 0.5, lleva: 0, ritmo: r1(e.avg20), factor: 1 }));
@@ -1102,7 +1140,7 @@ $("main").addEventListener("click", e => {
     rerender(); return
   }
   if (act === "vivoYa") { b.textContent = "…"; vivoCorriendo = 0; actualizarVivo(); return }
-  if (act === "man") { const r = REG.find(x => x.id === b.dataset.r), pt = r && r.patas[+b.dataset.i]; if (!pt) return; pt.man = Math.max(0, (pt.man || 0) + +b.dataset.d); lsw("fb2_reg", REG); rerender(); return }
+  if (act === "man") { const r = REG.find(x => x.id === b.dataset.r), pt = r && r.patas[+b.dataset.i]; if (!pt) return; pt.man = Math.max(0, (pt.man || 0) + +b.dataset.d); guardarReg(r.id); rerender(); return }
   if (act === "calcReg") {
     const r = REG.find(x => x.id === b.dataset.r), x = VIV[b.dataset.m]; if (!r || !x) return;
     const minuto = parseInt(x.reloj) || 45;
@@ -1124,7 +1162,7 @@ $("main").addEventListener("click", e => {
     const ok = IMP.r.patas.filter(q => q.e), ps = [...new Set(ok.map(q => q.e.p))];
     aRegistro({ tipo: ok.length === 1 ? "Simple" : ps.length === 1 ? "Crear Apuesta" : "Combinada", patas: ok.map(q => q.e), cuota: null }, num($("impS").value), numC($("impC").value), $("impK").value);
     const r = REG[REG.length - 1]; if (ps.length > 1) { r.partido = ps.map(partidoTxt).join(" + "); r.eqs = ps.flatMap(p => p.eq.map(q => q.id)).slice(0, 4) }
-    ok.forEach((q, i) => { if (q.cuota) r.patas[i].cuota = q.cuota }); lsw("fb2_reg", REG);
+    ok.forEach((q, i) => { if (q.cuota) r.patas[i].cuota = q.cuota }); guardarReg(r.id);
     IMP = null; rerender(); return
   }
   if (act === "copiar") { const o = OBJ[b.dataset.id]; if (!o) return; copiar(textoPatas(o.patas)).then(ok => { b.textContent = ok ? "✅ Copiado" : "No pude copiar"; setTimeout(() => { b.textContent = "📋 Copiar patas" }, 1800) }); return }
@@ -1134,8 +1172,8 @@ $("main").addEventListener("click", e => {
   if (act === "quitar") CALC.patas.splice(+b.dataset.i, 1);
   if (act === "limpiar") CALC = { patas: [], minuto: 60, adicion: 4, potencial: "", oferta: "" };
   if (["agregar", "quitar", "limpiar"].includes(act)) { lsw("fb2_calc", CALC); rerender(); return }
-  if (act === "res") { const r = REG.find(x => x.id === b.dataset.r); if (!r) return; const p = r.patas[+b.dataset.i], v = +b.dataset.v; p.res = p.res === v ? null : v; p.auto = 0; p.nulo = 0; r.autoEst = 0; lsw("fb2_reg", REG); rerender(); return }
-  if (act === "borrar") { REG = REG.filter(x => x.id !== b.dataset.r); lsw("fb2_reg", REG); rerender(); return }
+  if (act === "res") { const r = REG.find(x => x.id === b.dataset.r); if (!r) return; const p = r.patas[+b.dataset.i], v = +b.dataset.v; p.res = p.res === v ? null : v; p.auto = 0; p.nulo = 0; r.autoEst = 0; guardarReg(r.id); rerender(); return }
+  if (act === "borrar") { borrarReg(b.dataset.r); rerender(); return }
   if (act === "csv") {
     const L = ["fecha;tipo;casa;partido;cuota_ticket;stake;estado;cobrado;jugador;mercado;cuota;edge;ult10;ult40;rival;resultado"];
     REG.forEach(r => r.patas.forEach(p => L.push([r.fecha, r.tipo, r.casa || "bet365", r.partido, r.cuota, r.stake, r.estado, r.cobro || "", p.jug, p.sel, p.cuota, p.edge == null ? "" : (p.edge * 100).toFixed(1), p.l10, p.p40 == null ? "" : Math.round(p.p40 * 100), p.rival, p.res == null ? "" : p.res ? "salió" : "no salió"].join(";"))));
@@ -1155,7 +1193,7 @@ $("main").addEventListener("change", e => {
   if (t.classList.contains("miC")) { const v = numC(t.value); if (v > 1.01) MIS[t.dataset.k] = r2(v); else delete MIS[t.dataset.k]; lsw("fb_mis", MIS); rerender(); return }
   if (t.classList.contains("caI")) { const v = numC(t.value); if (v > 1.01) CA[t.dataset.k] = r2(v); else delete CA[t.dataset.k]; lsw("fb_ca", CA); rerender(); return }
   if (t.dataset.c || (t.dataset.p != null && t.dataset.f)) return; // la calculadora se actualiza con "input"
-  if (t.dataset.r && t.dataset.f) { const r = REG.find(x => x.id === t.dataset.r), f = t.dataset.f; if (r) { if (f === "estado") r.autoEst = 0; r[f] = f === "stake" ? (num(t.value) || null) : f === "cuota" ? (numC(t.value) > 1 ? r2(numC(t.value)) : null) : t.value; lsw("fb2_reg", REG); rerender() } return }
+  if (t.dataset.r && t.dataset.f) { const r = REG.find(x => x.id === t.dataset.r), f = t.dataset.f; if (r) { if (f === "estado") r.autoEst = 0; r[f] = f === "stake" ? (num(t.value) || null) : f === "cuota" ? (numC(t.value) > 1 ? r2(numC(t.value)) : null) : t.value; guardarReg(r.id); rerender() } return }
   if (t.id === "exS") { EX.s = t.value; EX.L = LINEAS[EX.s][Math.min(1, LINEAS[EX.s].length - 1)] }
   if (t.id === "exL") EX.L = +t.value;
   if (t.id === "exC") EX.cl = t.value;

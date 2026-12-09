@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: futbol-xi
@@ -47,3 +48,23 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           PUSH_SUB: ${{ secrets.PUSH_SUB }}
+      - name: Avisos de tus apuestas
+        if: always()
+        run: node robot/futbol-avisos.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PUSH_SUB: ${{ secrets.PUSH_SUB }}
+      - name: ¿Lectura extra por XI oficial?
+        id: cuando
+        if: always()
+        run: node robot/futbol-cuando.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+      - name: Pedir la lectura extra
+        if: always() && steps.cuando.outputs.leer == 'true'
+        run: |
+          n=$(gh run list -R ${{ github.repository }} --workflow futbol.yml --json status -q '[.[] | select(.status=="in_progress" or .status=="queued" or .status=="waiting")] | length')
+          if [ "$n" = "0" ]; then gh workflow run futbol.yml -R ${{ github.repository }} --ref main && echo "Lectura extra pedida."; else echo "Ya hay una lectura en curso."; fi
+        env:
+          GH_TOKEN: ${{ github.token }}

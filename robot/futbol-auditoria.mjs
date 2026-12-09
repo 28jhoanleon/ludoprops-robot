@@ -48,15 +48,15 @@ async function desdeHistorial(fecha) {
 
 function auditar(D) {
   FB.aplicarXI(D, XI);
-  const A = FB.analizar(D, {});
+  const A = FB.analizar(D, {}, FB.calibracion(AU).f);
   const val = e => { const r = RES[e.p.id]; if (!r || r.e !== "terminado") return null; const j = r.j && r.j[e.j.id]; if (!j) return "nj"; const v = j.s && j.s[e.s]; return v ? v[0] : 0; };
   const salio = e => { const v = val(e); return v == null ? null : v === "nj" ? "nj" : v > e.L; };
   const cuota = e => e.cuota || e.betano;
   // Grupo de simples a 1u cada una: cerradas, salieron, esperado por la app, break-even, resultado
   const grupo = lista => {
-    const g = { n: 0, h: 0, esp: 0, be: 0, u: 0, nj: 0 };
-    for (const e of lista) { const s = salio(e), c = cuota(e); if (s == null || !c) continue; if (s === "nj") { g.nj++; continue; } g.n++; g.esp += e.hit; g.be += 1 / c; if (s) { g.h++; g.u += c - 1; } else g.u -= 1; }
-    g.esp = Math.round(g.esp * 1000) / 1000; g.be = Math.round(g.be * 1000) / 1000; g.u = Math.round(g.u * 100) / 100;
+    const g = { n: 0, h: 0, esp: 0, espRaw: 0, be: 0, u: 0, nj: 0 };
+    for (const e of lista) { const s = salio(e), c = cuota(e); if (s == null || !c) continue; if (s === "nj") { g.nj++; continue; } g.n++; g.esp += e.hit; g.espRaw += e.hitRaw != null ? e.hitRaw : e.hit; g.be += 1 / c; if (s) { g.h++; g.u += c - 1; } else g.u -= 1; }
+    g.esp = Math.round(g.esp * 1000) / 1000; g.espRaw = Math.round(g.espRaw * 1000) / 1000; g.be = Math.round(g.be * 1000) / 1000; g.u = Math.round(g.u * 100) / 100;
     return g;
   };
   const corto = e => ({ n: e.j.n, eq: e.p.eq[e.j.eq].n, sel: FB.sel(e.s, e.L), s: e.s, c: cuota(e) ? Math.round(cuota(e) * 100) / 100 : null, hit: Math.round(e.hit * 100) / 100, v: val(e), ok: salio(e) });

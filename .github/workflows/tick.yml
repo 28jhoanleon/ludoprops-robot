@@ -36,5 +36,8 @@ jobs:
 
   # Fútbol: alineaciones (aparte, para que un error acá no frene el robot de NBA)
   futbol-xi:
+    permissions:
+      contents: read
+      actions: write
     uses: ./.github/workflows/futbol-xi.yml
     secrets: inherit

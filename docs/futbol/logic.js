@@ -120,11 +120,12 @@
     const b365 = q && q[0] || null, betano = q && q[1] || null;
     const cuota = manual || b365 || null;
     const be = cuota ? 1 / cuota : null;
-    const hit = W[40].pct;
+    // Calibración automática por mercado (sale de la auditoría diaria; 1 = sin ajuste)
+    const hit = Math.min(0.99, W[40].pct * ((C.cal && C.cal[s]) || 1)), hitRaw = W[40].pct;
     const edge = cuota ? hit - be : null;
     return {
       p, j, s, L, W, WV, vDisp, sede, sedeTxt: T.local ? "de local" : "de visitante", avg, avg20, ult10,
-      piso: Math.min(...ult10), techo: Math.max(...ult10), n: idx.length, hit, cuota, b365, betano,
+      piso: Math.min(...ult10), techo: Math.max(...ult10), n: idx.length, hit, hitRaw, cuota, b365, betano,
       fuente: manual ? "tuya" : b365 ? "bet365" : null, be, edge, clase: clase(edge), cr: cruce(p, j, s, C),
       justa: hit > 0 ? 1 / hit : null, desde: hit > 0.03 ? 1 / (hit - 0.03) : null
     };
@@ -277,10 +278,10 @@
   const claveBk = patas => patas.map(e => [e.p.id, e.j.id, e.s, e.L].join("|")).sort().join(",");
 
   /* ---------- Análisis del día ---------- */
-  function analizar(D, mis) {
+  function analizar(D, mis, cal) {
     if (!D || D.v !== 2) return null;
     prep(D);
-    const C = contexto(D);
+    const C = contexto(D); C.cal = cal || {};
     const todos = [], picks = [], arq = [], lecturas = {};
     for (const p of D.partidos || []) {
       lecturas[p.id] = lectura(p, C);
@@ -608,6 +609,23 @@
     return { casa, stake, pot, cuota, patas, prob, edge: prob != null && cuota ? prob - 1 / cuota : null };
   }
 
-  const FB = { leerTicket, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+
+  /* ---------- Calibración desde la auditoría ----------
+     Por mercado, en los últimos 30 días auditados: cuánto salió de verdad contra lo que prometía la app.
+     Se activa sola con 10 días y 60 simples del mercado; el factor queda entre 0.70 y 1.05. */
+  const CAL_DIAS = 10, CAL_N = 60;
+  function calibracion(AUD) {
+    const dias = AUD && AUD.dias ? Object.keys(AUD.dias).sort().slice(-30) : [];
+    const out = { activa: dias.length >= CAL_DIAS, dias: dias.length, faltan: Math.max(0, CAL_DIAS - dias.length), f: {}, det: {} };
+    for (const s of STATS_JUG.concat(["atajadas"])) {
+      let n = 0, h = 0, esp = 0;
+      for (const d of dias) { const g = AUD.dias[d].st && AUD.dias[d].st[s]; if (g) { n += g.n; h += g.h; esp += g.espRaw != null ? g.espRaw : g.esp; } }
+      out.det[s] = { n, h, esp };
+      if (out.activa && n >= CAL_N && esp > 0) out.f[s] = Math.round(Math.min(1.05, Math.max(0.7, h / esp)) * 100) / 100;
+    }
+    return out;
+  }
+
+  const FB = { calibracion, leerTicket, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();
