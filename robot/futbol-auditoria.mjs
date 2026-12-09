@@ -76,7 +76,9 @@ function auditar(D) {
     ts: Date.now(), partidos: D.partidos.length, conRes: D.partidos.filter(p => RES[p.id] && RES[p.id].e === "terminado").length,
     simples: grupo(A.picks), top10: grupo(top.slice(0, 10)), top20: grupo(top.slice(0, 20)), st,
     valor: grupo(A.todos.filter(e => e.clase === "valor")), mala: grupo(A.todos.filter(e => e.clase === "mala")),
-    tickets: tks(A.tickets, t => t.cuota), techo: tks(A.techo || [], t => t.cuota),
+    tickets: tks(A.tickets, t => t.cuota), techo: tks(A.techo || [], t => t.cuota), comb: tks(A.comb || [], t => t.cuota),
+    // Las mismas patas de las combinadas jugadas como simples (1u cada una), para comparar
+    combSueltas: grupo([...new Set((A.comb || []).flatMap(t => t.patas))]),
     picks: top.slice(0, 20).map(e => ({ ...corto(e), pj: e.pj.v }))
   };
 }
@@ -92,7 +94,7 @@ for (const fecha of fechas) {
   if (pend && horas < 14 && !forzada) { console.log(`${fecha}: faltan ${pend} resultados, espero.`); continue; }
   const r = auditar(D);
   AU.dias[fecha] = r; cambios++;
-  console.log(`${fecha}: simples ${r.simples.h}/${r.simples.n} (esperado ${r.simples.n ? Math.round(r.simples.esp / r.simples.n * 100) : 0}%) ${r.simples.u >= 0 ? "+" : ""}${r.simples.u}u · tickets ${r.tickets.h}/${r.tickets.n} · techo ${r.techo.h}/${r.techo.n}`);
+  console.log(`${fecha}: simples ${r.simples.h}/${r.simples.n} (esperado ${r.simples.n ? Math.round(r.simples.esp / r.simples.n * 100) : 0}%) ${r.simples.u >= 0 ? "+" : ""}${r.simples.u}u · tickets ${r.tickets.h}/${r.tickets.n} · techo ${r.techo.h}/${r.techo.n} · combinadas ${r.comb.h}/${r.comb.n} (${r.comb.u}u, sueltas ${r.combSueltas.u}u)`);
 }
 if (cambios) {
   const dias = Object.keys(AU.dias).sort(); dias.slice(0, -90).forEach(d => delete AU.dias[d]);

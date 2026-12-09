@@ -301,7 +301,7 @@
     }
     picks.sort((a, b) => b.pj.v - a.pj.v || b.edge - a.edge);
     arq.sort((a, b) => ((b.mejor && b.mejor.clase === "valor") ? 1 : 0) - ((a.mejor && a.mejor.clase === "valor") ? 1 : 0) || b.cr.f * b.evs[0].avg - a.cr.f * a.evs[0].avg);
-    return { C, todos, picks, arq, tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), lecturas, equipos: equipos(D, lecturas) };
+    return { C, todos, picks, arq, tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
   }
 
   /* ---------- Modo ticket ---------- */
@@ -403,6 +403,41 @@
     const vistos = new Set();
     return res.filter(t => { const k = t.patas.map(e => e.j.id + e.s + e.L).sort().join(); if (vistos.has(k)) return false; vistos.add(k); return true; })
       .sort((a, b) => b.ev - a.ev || b.prob - a.prob).slice(0, 12);
+  }
+
+
+  /* ---------- Combinadas: 2 o 3 simples fuertes de partidos distintos ----------
+     Solo mercados que vienen funcionando (remates, al arco, barridas, faltas cometidas), probabilidad ≥55%,
+     con valor y titulares. Una pata por partido (la de mejor puntaje), cuota total 2.5–8. */
+  const COMB_ST = ["remates", "al_arco", "entradas", "faltas"];
+  function armarCombinadas(picks) {
+    // Hasta 3 candidatas por partido (las de mejor puntaje); cada combinada usa partidos distintos
+    const porP = {};
+    for (const e of picks) {
+      if (!COMB_ST.includes(e.s) || e.hit < 0.55 || e.clase !== "valor" || !e.j.tit || e.j.baja || !e.cuota || e.cuota < 1.25) continue;
+      (porP[e.p.id] = porP[e.p.id] || []).push(e);
+    }
+    const legs = Object.values(porP).flatMap(l => l.sort((a, b) => b.pj.v - a.pj.v).slice(0, 3)).sort((a, b) => b.pj.v - a.pj.v).slice(0, 24);
+    const arm = [];
+    const prueba = patas => {
+      const cuota = patas.reduce((a, e) => a * e.cuota, 1); if (cuota < 2.5 || cuota > 8) return;
+      const prob = patas.reduce((a, e) => a * e.hit, 1), ev = prob * cuota - 1; if (ev <= 0) return;
+      arm.push({ tipo: "comb", patas: patas.slice().sort((a, b) => new Date(a.p.hora) - new Date(b.p.hora)), cuota, prob, ev, ps: patas.map(e => e.p) });
+    };
+    for (let a = 0; a < legs.length; a++) for (let b = a + 1; b < legs.length; b++) {
+      if (legs[a].p.id === legs[b].p.id) continue;
+      prueba([legs[a], legs[b]]);
+      for (let c = b + 1; c < legs.length; c++) if (legs[c].p.id !== legs[a].p.id && legs[c].p.id !== legs[b].p.id) prueba([legs[a], legs[b], legs[c]]);
+    }
+    // Las de más valor esperado, sin usar una misma pata en más de 2 combinadas
+    arm.sort((x, y) => y.ev * Math.sqrt(y.prob) - x.ev * Math.sqrt(x.prob));
+    const uso = {}, out = [];
+    for (const t of arm) {
+      if (t.patas.some(e => (uso[e.p.id + "|" + e.j.id] || 0) >= 2)) continue;
+      t.patas.forEach(e => { const k = e.p.id + "|" + e.j.id; uso[k] = (uso[k] || 0) + 1; });
+      out.push(t); if (out.length >= 8) break;
+    }
+    return out;
   }
 
   function ticket(p, patas, lec) {

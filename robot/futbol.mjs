@@ -56,7 +56,7 @@ async function reservarBetano(data, get) {
   const A = FB.analizar(limpio, {});
   if (!A) return {};
   const porId = Object.fromEntries(data.partidos.map(p => [p.id, p]));
-  const objetivos = [...A.tickets.map(t => t.patas), ...(A.techo || []).map(t => t.patas), ...A.picks.slice(0, MAX_RESERVAS).map(e => [e])];
+  const objetivos = [...A.tickets.map(t => t.patas), ...(A.comb || []).map(t => t.patas), ...(A.techo || []).map(t => t.patas), ...A.picks.slice(0, MAX_RESERVAS).map(e => [e])];
   const bk = {};
   let ok = 0, sinBetano = 0, errores = 0; const motivos = [];
   for (const patas of objetivos) {
