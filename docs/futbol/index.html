@@ -320,9 +320,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612090713"></script>
-<script src="vivo.js?v=202612090713"></script>
-<script src="logic.js?v=202612090713"></script>
+<script src="../config.js?v=202612090716"></script>
+<script src="vivo.js?v=202612090716"></script>
+<script src="logic.js?v=202612090716"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -347,7 +347,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612090713";
+const VER = "202612090716";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -584,7 +584,7 @@ function btnBetano(patas, id) {
   const bk = bkDe(patas);
   if (bk) return `<a class="btn betano" href="${esc(bk.u)}" target="_blank" rel="noopener">Abrir en Betano${bk.c ? " · " + fmtC(bk.c) : ""}</a>`;
   const k = FB.claveBk(patas), x = BK2[k];
-  if (id && patas.every(e => e.betano)) {
+  if (id && patas.length > 1 && patas.every(e => e.betano)) {
     if (PEND[k]) return `<button class="btn s" disabled>⏳ Armando en Betano…</button>`;
     return `<button class="btn s betano-o" data-act="armarBk" data-id="${id}">🔗 Armar en Betano</button>${x && x.err ? `<span class="sub">${esc(x.err)}</span>` : ""}`;
   }
