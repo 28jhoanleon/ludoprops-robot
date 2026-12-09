@@ -28,7 +28,7 @@ export async function recolectar(get, opciones = {}) {
   const dormir = ms => new Promise(r => setTimeout(r, ms));
   const pedir = async ruta => { const d = await get(ruta); if (pausa) await dormir(pausa); return d; };
 
-  const dia = await pedir("dia");
+  const dia = await pedir(opciones.fecha ? "dia?fecha=" + opciones.fecha : "dia"); // fecha: días que vienen (modo Próximos días)
   const ligasInfo = {};
   try { const L = await pedir("ligas"); (L.ligas || []).forEach(l => { ligasInfo[l.id] = l; }); } catch (e) { log("No pude leer las ligas:", e.message); }
 

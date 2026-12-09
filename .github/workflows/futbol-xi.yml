@@ -68,3 +68,10 @@ jobs:
           if [ "$n" = "0" ]; then gh workflow run futbol.yml -R ${{ github.repository }} --ref main && echo "Lectura extra pedida."; else echo "Ya hay una lectura en curso."; fi
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Pedir los próximos días
+        if: always() && steps.cuando.outputs.futuro == 'true'
+        run: |
+          n=$(gh run list -R ${{ github.repository }} --workflow futbol-futuro.yml --json status -q '[.[] | select(.status=="in_progress" or .status=="queued" or .status=="waiting")] | length')
+          if [ "$n" = "0" ]; then gh workflow run futbol-futuro.yml -R ${{ github.repository }} --ref main && echo "Próximos días pedidos."; else echo "Ya se están leyendo."; fi
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -12,4 +12,8 @@ if (D && D.partidos && ahora - (D.ts || 0) > 40 * 60000) {
   if (p) { leer_ = true; motivo = `XI oficial de ${p.eq[0].n} vs ${p.eq[1].n} después de la última lectura`; }
 }
 console.log(leer_ ? `Lectura extra: ${motivo}.` : "Sin lectura extra.");
-if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `leer=${leer_}\n`);
+// Próximos días: se relee cada 6 horas (entre las 7 y las 23 de Argentina)
+const F = await leer(id, "futuro.json"), horaAR = new Date(ahora - 3 * 3600e3).getUTCHours();
+const futuro = horaAR >= 7 && horaAR < 23 && (!F || ahora - (F.ts || 0) > 6 * 3600e3);
+console.log(futuro ? "Toca leer los próximos días." : "Próximos días al día.");
+if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `leer=${leer_}\nfuturo=${futuro}\n`);

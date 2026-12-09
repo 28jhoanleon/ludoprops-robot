@@ -16,7 +16,8 @@ const MAX_RESERVAS = +(process.env.MAX_RESERVAS || 10);
 
 const URL_FUTBOL = process.env.LP_FUTBOL_URL || "https://ludoprops.com/futbol/";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
-const MAX = +(process.env.MAX_PARTIDOS || 45);
+const FECHA = process.env.FECHA || "";              // AAAA-MM-DD: lee un día que viene (Próximos días) en vez de hoy
+const MAX = +(process.env.MAX_PARTIDOS || (FECHA ? 30 : 45));
 const ULTIMOS = +(process.env.ULTIMOS || 60);
 const LIMITE = 950000; // bytes: el gist se lee mejor por debajo de ~1 MB
 const dormir = ms => new Promise(r => setTimeout(r, ms));
@@ -121,7 +122,7 @@ try {
   const contar = async r => { pedidos++; return get(r); };
   let data;
   try {
-    data = await recolectar(contar, { maxPartidos: MAX, ultimos: ULTIMOS, pausa: modoNavegador ? 80 : 150, log: (...a) => console.log(...a) });
+    data = await recolectar(contar, { fecha: FECHA || undefined, maxPartidos: MAX, ultimos: ULTIMOS, pausa: modoNavegador ? 80 : 150, log: (...a) => console.log(...a) });
   } catch (e) {
     if (e.bloqueado && !modoNavegador) { console.log(e.message, "→ pruebo con el navegador"); process.exit(42); }
     throw e;
@@ -137,6 +138,14 @@ try {
   const crudo = JSON.stringify(data).length;
   const txt = achicar(data);
   const id = await gistId();
+  if (FECHA) {
+    // Próximos días: archivo aparte, sin foto ni nada más
+    if (!data.partidos.length) { console.log(`Sin partidos para el ${FECHA}.`); process.exit(0); }
+    data.futuro = true;
+    await escribir(id, { [`futuro-${FECHA}.json`]: data });
+    console.log(`Listo ${FECHA} (próximos días): ${data.partidos.length} partidos, ${data.partidos.filter(p => Object.keys(p.q).length).length} con cuotas, ${Math.round(txt.length / 1024)} KB.`);
+    process.exit(0);
+  }
   await escribir(id, { "futbol.json": data });
   // Foto del día para la auditoría: guardo la lectura con más partidos con cuotas (las de la tarde
   // ya no traen los partidos que empezaron). Se conservan 3 días.

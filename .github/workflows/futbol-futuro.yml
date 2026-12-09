@@ -1,0 +1,43 @@
+name: futbol-futuro
+# Próximos días: lee los partidos de mañana y los 2 días siguientes (las cuotas de jugador de bet365
+# suelen salir con días de anticipación y ahí están las más jugosas).
+on:
+  workflow_dispatch:
+concurrency:
+  group: futbol-futuro
+  cancel-in-progress: false
+jobs:
+  dias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        dias: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - name: Leer el día
+        run: |
+          export FECHA=$(TZ=America/Argentina/Buenos_Aires date -d "+${{ matrix.dias }} day" +%F)
+          echo "Leyendo $FECHA"
+          node robot/futbol.mjs || [ $? -eq 42 ]
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          ULTIMOS: "40"
+  indice:
+    needs: dias
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/futbol-futuro-indice.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
