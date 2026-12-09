@@ -19,6 +19,7 @@ for (const c of commits) {
 if (!mejor) { console.log("SIN REVISION"); process.exit(0); }
 console.log(`REV ${mejor.t} partidos ${mejor.n} con cuotas ${mejor.conQ}`);
 const D = mejor.d, XI = (await leer(id, "xi.json")) || {}, RES = ((await leer(id, "res.json")) || {}).p || {};
+console.log("V", D.v, Object.keys(D).join(","));
 FB.aplicarXI(D, XI);
 const A = FB.analizar(D, {});
 const val = e => { const r = RES[e.p.id]; if (!r || r.e !== "terminado") return null; const j = r.j && r.j[e.j.id]; if (!j) return "nj"; const v = j.s && j.s[e.s]; return v ? v[0] : 0; };
