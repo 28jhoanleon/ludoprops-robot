@@ -12,7 +12,7 @@ for (const c of commits) {
   const f = g.files && g.files["futbol.json"]; if (!f) continue;
   const txt = f.truncated ? await (await fetch(f.raw_url)).text() : f.content;
   let d; try { d = JSON.parse(txt); } catch { continue; }
-  if (d.fecha !== "2026-12-08") continue;
+  if (d.fecha !== "2026-12-08" || d.v !== 2) continue;
   const n = d.partidos.length, conQ = d.partidos.filter(p => p.q && Object.keys(p.q).length).length;
   if (!mejor || conQ > mejor.conQ || (conQ === mejor.conQ && n > mejor.n)) mejor = { d, n, conQ, t: c.committed_at };
 }
