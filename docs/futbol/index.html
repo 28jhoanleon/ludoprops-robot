@@ -255,8 +255,8 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .casas{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px;font-size:13px}.ca{padding:4px 10px;border-radius:10px;background:rgba(127,127,127,.1);border:1px solid transparent;font-variant-numeric:tabular-nums}.ca.on{border-color:var(--g);background:rgba(48,164,108,.1)}.ca.on b{color:var(--g)}.casas>.sub{font-size:12px}
 .betano-o{border-color:#ff5a1f!important;color:#ff5a1f!important}
 /* Apuestas estilo casas */
-.bts{list-style:none;margin:0 0 12px;padding:0;border-radius:18px;overflow:hidden}
-.bt{border-bottom:1px solid var(--borde)}.bt:last-child{border-bottom:0}
+.bts{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:12px}
+.bt{border-radius:18px;overflow:hidden}.bt:last-child{border-bottom:0}
 .bt-h{display:grid;grid-template-columns:1fr auto;gap:3px 10px;width:100%;padding:12px 14px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .bt-1{display:flex;align-items:baseline;gap:7px;min-width:0;white-space:nowrap;overflow:hidden}
 .bt-m{font-size:15.5px;font-variant-numeric:tabular-nums;flex:none}.bt-tipo{color:var(--acc2);font-weight:700;font-size:14.5px;flex:none}
@@ -372,9 +372,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612101424"></script>
-<script src="vivo.js?v=202612101424"></script>
-<script src="logic.js?v=202612101424"></script>
+<script src="../config.js?v=202612101522"></script>
+<script src="vivo.js?v=202612101522"></script>
+<script src="logic.js?v=202612101522"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -399,7 +399,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612101424";
+const VER = "202612101522";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1344,12 +1344,12 @@ function filaApuesta(r) {
   const fuera = sts.filter(s => s.k === "banco" || s.k === "nula").length, cs = sts.map((s, k) => s.k === "banco" || s.k === "nula" ? 1 : s.k === "ok" ? 1 : s.c != null ? s.c : s.k === "vivo" ? null : r.patas[k].p40 ?? null), chance = vivo && cs.every(c => c != null) ? cs.reduce((a, c) => a * c, 1) : null;
   const pts_ = r.patas.map((p, k) => `<span class="rs-${sts[k].k}">${esc(p.jug.split(" ").slice(-1)[0])} ${esc(p.sel.split(" ")[0])}</span>`).join(", ");
   const partidos = [...new Set(r.patas.map(p => { const i = infoP(p); return i ? i.eq.join(" v ") : "" }))].filter(Boolean).join(", ");
-  return `<li class="bt ${r.estado} ${ab ? "abierta" : ""}"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="${ab}">
+  return `<li class="bt glass ${r.estado} ${ab ? "abierta" : ""}"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="${ab}">
      <span class="bt-1"><b class="bt-m">${r.stake ? plata(r.stake) : "—"}</b><span class="bt-tipo">${esc(r.tipo)}</span><span class="bt-pa">${esc(partidos)}</span></span>${pillEst(r)}
      ${(n => n && r.estado === "pendiente" ? `<span class="bt-xi">⚠ ${n === 1 ? esc(r.patas[sts.findIndex(s => s.pre)].jug.split(" ").slice(-1)[0]) + " no es titular" : n + " no son titulares"} · esa${n > 1 ? "s patas se anulan" : " pata se anula"}</span>` : "")(sts.filter(s => s.pre).length)}
      <span class="bt-2">${pts_}</span>
      <span class="bt-3">${esc(r.casa || "bet365")} · @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? ` · paga ${plata(r.stake * r.cuota)}` : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}${chance != null ? ` · chance <b>${pct(chance)}</b>` : ""}` : ""}</span></button>
-   ${vivo || (r.estado === "cashout" && r.sinCO) ? tiraCO(r, chance, sts) : ""}
+   ${r.estado === "cashout" && (vivo || r.sinCO) ? tiraCO(r, chance, sts) : ""}
    ${ab ? `<div class="bt-d"><ol class="lgs">${r.patas.map((pt, k) => filaPata(r, pt, k)).join("")}</ol>
      <div class="pms">${partidosDe(r)}</div>
      <div class="bt-f"><div><span>Apuesta</span><b>${r.stake ? plata(r.stake) : "—"}</b></div><div><span>${res ? "Ganancias" : "Ganancias potenciales"}</span><b class="${r.estado === "ganada" || r.estado === "cashout" ? "pos" : ""}">${res ? plata(cobrado(r)) : r.stake && r.cuota ? plata(r.stake * r.cuota) : "—"}</b></div></div>
@@ -1372,7 +1372,7 @@ function vRegistro() {
     const hE = conE.filter(p => p.res === 1).length, beE = conE.length ? conE.reduce((a, p) => a + (p.cuota ? 1 / p.cuota : 0), 0) / conE.length : null;
     const lista = resueltas.slice().sort((a, b) => b.ts - a.ts).filter(r => REG_FIL === "todas" || r.estado === REG_FIL);
     const fil = `<div class="fil">${[["todas", "Todas"], ["ganada", "Ganadas"], ["perdida", "Perdidas"], ["cashout", "Cash out"], ["anulada", "Anuladas"]].map(([k, n]) => `<button class="${REG_FIL === k ? "on" : ""}" data-act="regFil" data-v="${k}">${n}</button>`).join("")}</div>`;
-    return resumen + seg + imp + fil + (lista.length ? `<ul class="bts glass">${lista.map(filaApuesta).join("")}</ul>` : `<div class="glass vacio">Nada para mostrar acá.</div>`) +
+    return resumen + seg + imp + fil + (lista.length ? `<ul class="bts">${lista.map(filaApuesta).join("")}</ul>` : `<div class="glass vacio">Nada para mostrar acá.</div>`) +
       `<div class="glass card pie-reg"><div class="sub">Apostado <b>${plata(inv)}</b> · cobrado <b>${plata(cob)}</b>${inv ? ` · ROI <b class="${cob - inv >= 0 ? "pos" : "neg"}">${pct((cob - inv) / inv)}</b>` : ""}</div>
        ${(() => { const cs = resueltas.filter(r => r.estado === "cashout" && r.sinCO); if (!cs.length) return ""; const d = cs.reduce((a, r) => a + cobrado(r) - (r.sinCO === "ganada" ? r.stake * r.cuota : r.sinCO === "anulada" ? r.stake : 0), 0);
          return `<div class="sub" style="margin-top:4px">Cash outs: ${cs.length} · contra no cerrar <b class="${d >= 0 ? "pos" : "neg"}">${d >= 0 ? "+" : "−"}${plata(Math.abs(d))}</b> (${cs.filter(r => r.sinCO === "perdida").length} te salvaron, ${cs.filter(r => r.sinCO === "ganada").length} te costaron)</div>` })()}
@@ -1382,7 +1382,7 @@ function vRegistro() {
   const vivo = r => r.patas.some(pt => enJuego(infoP(pt)) && new Date((infoP(pt) || {}).hora) <= Date.now());
   const prox = r => Math.min(...r.patas.map(pt => new Date((infoP(pt) || {}).hora || 0).getTime()));
   const lista = abiertas.slice().sort((a, b) => (+vivo(b)) - (+vivo(a)) || prox(a) - prox(b));
-  return resumen + seg + imp + (lista.length ? `<ul class="bts glass">${lista.map(filaApuesta).join("")}</ul>` : `<div class="glass vacio">No tenés apuestas abiertas. Registrá una desde Simples o Tickets, o cargá la captura con 📷.</div>`);
+  return resumen + seg + imp + (lista.length ? `<ul class="bts">${lista.map(filaApuesta).join("")}</ul>` : `<div class="glass vacio">No tenés apuestas abiertas. Registrá una desde Simples o Tickets, o cargá la captura con 📷.</div>`);
 }
 function render() {
   for (const k of Object.keys(OBJ)) delete OBJ[k];
