@@ -1,6 +1,7 @@
 // Lee LudoProps como lo harías vos: todas las líneas del día + fichas de los mejores candidatos.
 import { LP, gistId, escribir, guardarConfig, navegador, URL_LP } from "./lib.mjs";
 import { extraer, fichas } from "./extract.mjs";
+import { minutos } from "./minutos.mjs";
 
 const FICHAS = +(process.env.FICHAS || 40);
 
@@ -51,7 +52,14 @@ try {
   if (fecha !== hoyArt) console.log("Ojo: LudoProps muestra", res.titulo, "→ guardo la jornada", fecha);
   const cs = LP.casaSet(res.r);
   let r = res.r.filter(p => LP.isCasa(p, cs, "todas"));
-  const data = { ...res, r, fecha, ts: Date.now() };
+  /* ⚠️ Quién vuelve de lesión o viene con minutos recortados (ESPN). Solo se guardan los que tienen aviso */
+  const mx = {};
+  try {
+    const todo = await Promise.race([minutos(r), new Promise((_, j) => setTimeout(() => j(new Error("tardó más de 120 s")), 120000))]);
+    for (const [n, v] of Object.entries(todo)) if (LP.avisoMin({ mx: v })) mx[n] = v;
+    console.log("⚠️ Minutos/lesión:", Object.entries(mx).map(([n, v]) => n + " " + JSON.stringify(v)).join(" | ") || "nadie");
+  } catch (e) { console.log("Minutos ESPN no disponible (" + e.message + "). Sigo sin ese dato."); }
+  const data = { ...res, r, fecha, ts: Date.now(), mx };
   let txt = JSON.stringify(data);
   // Si queda muy pesado, saca las líneas con peor acierto (no sirven para apostar igual)
   for (const piso of [30, 40, 50]) {
@@ -60,7 +68,7 @@ try {
     txt = JSON.stringify(data);
   }
   await escribir(id, { "data.json": data });
-  const R = LP.expandir(data.r), cs2 = LP.casaSet(R), AN = LP.clasificar(R, "todas"), en = R.map(p => LP.isCasa(p, cs2, "todas"));
+  const R = LP.expandir(data.r).map(p => mx[p.n] ? { ...p, mx: mx[p.n] } : p), cs2 = LP.casaSet(R), AN = LP.clasificar(R, "todas"), en = R.map(p => LP.isCasa(p, cs2, "todas"));
   const ok = AN.filter((a, i) => a.k === "ok" && en[i]).length;
   // Diagnóstico: qué frena a las que están cerca de ✅
   const cerca = AN.filter((a, i) => en[i] && a.k !== "ok" && a.cons >= 65), motivos = {};

@@ -46,6 +46,8 @@ let cons=(p.u*.4+p.t*tw+mod*.25+cr*1.5)/(.4+tw+.25)+cr-(p.b2b?6:0)-(p.rot?6:0)-(
 if(ia)cons+=Math.max(-15,Math.min(15,ia.ajuste||0));
 const up=Math.round((p.b3||0)*14+(p.c>=3?25:p.c>=2?12:0)+(p.dvp&&p.dvp<=10?15:0)+(cr>=7?8:0));
 if(p.tn<8)al.push("Muestra chica ("+p.tn+" partidos)");if("CDEF".indexOf(p.cr)>=0)al.push("Cruce "+p.cr);
+const mx=p.mx,vuelve=mx&&mx.aus>=2&&mx.vu<=2,fuera=mx&&mx.vu==0&&mx.aus>=1,baja=mx&&mx.ms>=20&&mx.vu>=1&&mx.m3<mx.ms*.8;
+if(vuelve)al.push("Vuelve de lesión ("+mx.aus+" afuera, "+mx.vu+" jugado"+(mx.vu==1?"":"s")+")");if(fuera)al.push("No jugó los últimos "+mx.aus);if(baja)al.push("Minutos en baja ("+mx.m3+" vs "+mx.ms+")");
 if(p.b2b)al.push("B2B ayer");if(p.les)al.push("Lesión: "+p.les);if(p.rot)al.push("Rol de rotación");if(p.dvp>=18)al.push("DvP flojo ("+p.dvp+"º)");
 if(ia&&ia.impacto=="desfavorable")al.push("Claude: contexto en contra");
 const st=!p.mn||/titular/i.test(p.mn),mi=p.mn?num(p.mn):99;if(mi<20)al.push("Pocos minutos ("+mi+")");
@@ -62,7 +64,7 @@ if(!p.mod)no.push("LudoProps no da modelo para esta línea");
 if(VOL[pk]&&(p.u<80||p.t<75))no.push("mercado volátil (números chicos): pide 80% últimos y 75% temporada");
 if(cr<3)no.push("cruce "+p.cr);
 if(!st||mi<28)no.push(mi<99&&mi<28?"juega "+mi+" min (pide 28+)":"minutos o rol inciertos");
-if(p.les)no.push("lesión");
+if(p.les)no.push("lesión");if(vuelve)no.push("vuelve de lesión: la racha es de antes");if(fuera)no.push("se perdió los últimos "+mx.aus+" partidos");if(baja)no.push("minutos en baja ("+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio)");
 if(p.l<1&&!q&&(p.u<80||p.t<70))no.push("línea 0,5 sin cuota: pide 80% últimos y 70% temporada");
 if(casa=="bet365"){const b=b365(p);if(!b.exact)no.push("bet365 no ofrece "+b.N+"+ (mirá la alternativa)")}
 if(casa=="betano"&&!p.cb&&!MAIN[pk])no.push("Betano no publicó esta línea");
@@ -104,5 +106,7 @@ const mg=Math.max(.5,p.l*.1),e=proj==null?"🟡":proj>=p.l+mg?"🟢":proj>p.l-mg
 function minJ(m){const d=String((m&&m.det)||""),e=String((m&&m.est)||"");if(/final/i.test(e+d))return 48;if(/entretiempo/i.test(e+d))return 24;
 const p=+((d.match(/(\d)º cuarto/)||[])[1]||0),po=+((d.match(/Prórroga (\d)/)||[])[1]||0);let c=12;const mm=d.match(/(\d+):(\d+)/),ss=d.match(/·\s*(\d+(?:\.\d+)?)\s*$/);
 if(mm)c=+mm[1]+ +mm[2]/60;else if(ss)c=+ss[1]/60;if(po)return 48+(po-1)*5+(5-Math.min(5,c));if(!p)return 0;return(p-1)*12+(12-Math.min(12,c))}
-G.LP={minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+function rival(p){const d=p.dvp;if(!d)return null;return d<=10?{t:"defiende mal ese mercado ("+d+"º de 30)",e:"🟢",c:"#30d158"}:d>=21?{t:"defiende bien ese mercado ("+d+"º de 30)",e:"🔴",c:"#ff453a"}:{t:"defensa normal ("+d+"º de 30)",e:"⚪",c:""}}
+function avisoMin(p){const mx=p.mx;if(!mx)return null;if(mx.vu==0&&mx.aus>=1)return"No jugó los últimos "+mx.aus+" partidos: si juega hoy, vuelve de lesión";if(mx.aus>=2&&mx.vu<=3)return"Vuelve de lesión: se perdió "+mx.aus+" partidos y lleva "+mx.vu+" desde que volvió ("+mx.m3+" min promedio)";if(mx.ms>=20&&mx.m3<mx.ms*.8)return"Minutos en baja: "+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio";return null}
+G.LP={rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

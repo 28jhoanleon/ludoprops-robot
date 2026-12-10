@@ -14,7 +14,7 @@ let cambio = false;
 const linea = p => `${p.n} ${Math.round(p.l + .5)}+ ${LP.mName(p)}`;
 
 const games = (data.g || []).map(g => ({ a: g[0], b: g[1], hora: g[2], id: g[3], st: LP.startOf(data.fecha, g[2]) }));
-const CASA = process.env.CASA || "todas", R = LP.expandir(data.r), cs = LP.casaSet(R), AN = LP.clasificar(R, CASA);
+const CASA = process.env.CASA || "todas", R = LP.expandir(data.r).map(p => (data.mx || {})[p.n] ? { ...p, mx: data.mx[p.n] } : p), cs = LP.casaSet(R), AN = LP.clasificar(R, CASA);
 const filas = R.map((p, i) => ({ p, a: AN[i] })).filter(x => LP.isCasa(x.p, cs, CASA));
 const ok = filas.filter(x => x.a.k === "ok").sort((x, y) => ((y.a.top ? 1 : 0) - (x.a.top ? 1 : 0)) || y.a.cons - x.a.cons);
 

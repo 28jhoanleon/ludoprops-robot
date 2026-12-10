@@ -21,7 +21,7 @@ const valor = (n, pk) => { const x = buscar(n); if (!x) return { v: null, nota: 
 // App
 const id = await gistId(); const data = await leer(id, "data.json"); const state = (await leer(id, "state.json")) || {};
 console.log("DATA titulo", data.titulo, "juegos", JSON.stringify(data.g), "fecha", data.fecha, "ts", new Date(data.ts).toISOString(), "lineas", data.r.length);
-const R = LP.expandir(data.r), cs = LP.casaSet(R), AN = LP.clasificar(R, "todas");
+const R = LP.expandir(data.r).map(p => (data.mx || {})[p.n] ? { ...p, mx: data.mx[p.n] } : p), cs = LP.casaSet(R), AN = LP.clasificar(R, "todas");
 const ok = R.map((p, i) => ({ p, a: AN[i] })).filter(x => LP.isCasa(x.p, cs, "todas") && x.a.k == "ok");
 let g = 0, t = 0, gt = 0, tt = 0; const porM = {};
 for (const { p, a } of ok) { const pk = LP.pkOf(p), r = valor(p.n, pk); const res = r.v == null ? "—" : r.v > p.l ? "✅" : "❌";
