@@ -26,15 +26,17 @@ try {
   };
   const conCorte = (pr, ms) => { let t; return Promise.race([pr, new Promise((_, no) => { t = setTimeout(() => no(new Error("tardó demasiado")), ms); })]).finally(() => clearTimeout(t)); };
   let res;
-  try { await abrir(page, true); res = await conCorte(page.evaluate(extraer, { FICHAS: 0, LIMITE: 420000, MAXLINEAS: 3000 }), 300000); }
-  catch (e) {
-    console.log("⚠️ Lectura de líneas falló (" + e.message + "). Reintento con menos líneas.");
-    const ctx = page.context(); await page.close().catch(() => {}); page = await ctx.newPage(); fwd(page);
-    await abrir(page, true); res = await conCorte(page.evaluate(extraer, { FICHAS: 0, LIMITE: 240000, MAXLINEAS: 1500 }), 240000);
+  // 1800 líneas alcanza para todos los mercados con cuota y no satura el navegador en jornadas de 10+ partidos
+  const intentos = [{ FICHAS: 0, LIMITE: 240000, MAXLINEAS: 1800 }, { FICHAS: 0, LIMITE: 200000, MAXLINEAS: 1200 }];
+  for (let k = 0; k < intentos.length && !res; k++) {
+    try { if (k) { await browser.close().catch(() => {}); ({ browser, page } = await navegador()); fwd(page); }
+      await abrir(page, true); res = await conCorte(page.evaluate(extraer, intentos[k]), intentos[k].LIMITE + 60000); }
+    catch (e) { console.log(`⚠️ Lectura de líneas falló (intento ${k + 1}: ${e.message}).`); }
   }
+  if (!res) throw new Error("No pude leer LudoProps en ningún intento");
   // Etapa 2: fichas en una página nueva y liviana
   try {
-    const ctx = page.context(); await page.close().catch(() => {}); page = await ctx.newPage(); fwd(page);
+    await browser.close().catch(() => {}); ({ browser, page } = await navegador()); fwd(page);
     await abrir(page, false);
     res.f = await conCorte(page.evaluate(fichas, { lista: res.cand || [], FICHAS, LIMITE: 300000 }), 400000);
   } catch (e) { console.log("⚠️ Fichas incompletas (" + e.message + "). Sigo sin ellas."); res.f = res.f || {}; }
