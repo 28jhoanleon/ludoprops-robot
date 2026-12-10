@@ -270,6 +270,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .g-ch{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}.gc{display:grid;justify-items:center;padding:5px 2px;border-radius:10px;background:rgba(127,127,127,.1);line-height:1.15}.gc i{font-style:normal;font-size:10.5px;color:var(--mu)}.gc b{font-size:14px}.gc em{font-style:normal;font-size:11px}.gc.pos b,.gc.pos em{color:var(--g)}.gc.neg b,.gc.neg em{color:#e5484d}
 .g-ley{display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;font-size:10.5px;margin-top:6px}.g-ley i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:-6px}
 .reg-sep{margin:18px 4px 8px;font-size:12px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}.reg-c{padding:0}.reg-c button{display:flex;gap:10px;align-items:center;width:100%;padding:11px 14px;background:none;border:0;color:inherit;text-align:left;font:inherit}.rc-t{display:grid;flex:1;min-width:0}.rc-t .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-xi{grid-column:1/-1;justify-self:start;margin-top:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#b45309;background:rgba(245,158,11,.16);animation:xiPulso 2.4s ease-in-out 3}@keyframes xiPulso{50%{background:rgba(245,158,11,.32)}}
 .co-b{grid-column:1/-1;justify-self:start;margin-top:2px}.co-h{grid-template-columns:1fr}.co-t{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin:2px 14px 10px;padding:9px 12px;border-radius:14px;background:rgba(127,127,127,.09)}.co-v{display:grid;line-height:1.2}.co-v b{font-size:17px}.co-v .sub{font-size:11px}.co-o{display:grid;justify-self:end;text-align:right;font-size:11px}.co-o input{width:110px;padding:6px 10px;border-radius:10px;text-align:right;font-size:15px}.co-r{grid-column:1/-1;font-size:12.5px}
 .bt-3{grid-column:1/-1;font-size:12px;color:var(--mu)}.bt-3 b{color:var(--tx)}
 .pl2{align-self:center;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--borde);color:var(--mu);white-space:nowrap}
@@ -369,9 +370,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612101328"></script>
-<script src="vivo.js?v=202612101328"></script>
-<script src="logic.js?v=202612101328"></script>
+<script src="../config.js?v=202612101353"></script>
+<script src="vivo.js?v=202612101353"></script>
+<script src="logic.js?v=202612101353"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -396,7 +397,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612101328";
+const VER = "202612101353";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1219,6 +1220,12 @@ let REG_FIL = "todas";
 const corto3 = n => String(n || "").replace(/^(FC|CF|SSC|SK|AFC|RB|CA|AS|SC)\s+/i, "").slice(0, 3).toUpperCase();
 const MERC_C = { remates: "Remates", al_arco: "Remates al arco", recibidas: "Faltas recibidas", faltas: "Faltas cometidas", entradas: "Barridas", atajadas: "Atajadas", tarjetas: "Tarjeta" };
 // Estado de una pata ahora: en vivo (ESPN), terminada (resultado) o por jugarse
+function xiPata(pt) {
+  const x = pt.mid && XIS && XIS[pt.mid]; if (!x || x.xi !== "confirmed" || !x.tit || x.tit.length < 20) return null;
+  if (pt.pid) return x.tit.map(String).includes(String(pt.pid)) ? "tit" : "banco";
+  const ns = Object.values(x.nom || {}).map(v => v[0]); if (ns.length < 20) return null;
+  return ns.some(n => FB.mismoJugador(pt.jug, n)) ? "tit" : "banco";
+}
 function estPata(pt) {
   const i = infoP(pt), x = i && VIV[i.mid];
   if (pt.res === 1 || pt.res === 0 || pt.nulo) return { k: pt.nulo ? "nula" : pt.res ? "ok" : "mal", val: pt.val, nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
@@ -1226,6 +1233,9 @@ function estPata(pt) {
     if (v.noJuega) return x.est === "post" ? { k: "nula", nota: "no fue titular", nec: v.nec } : { k: "banco", nota: v.val ? `entró desde el banco (${v.val}) · no cuenta, se anula` : "no es titular · se anula", nec: v.nec };
     return { k: v.ok ? "ok" : "vivo", val: v.val, nec: v.nec, nota: v.sin && !v.man ? "sin dato en vivo" : v.sale ? `salió${v.rep ? " · suma " + v.rep.split(" ").slice(-1)[0] : ""}` : v.man ? "cargado a mano" : "", c: chanceViva(pt, x, v), man: v.sin || v.man } }
   if (empezo(i) && (!x || x.sin || x.error)) return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5, nota: "en juego · esta liga no tiene datos en vivo, se liquida al terminar" };
+  if (i && !empezo(i) && new Date(i.hora).getTime() > Date.now() - 5 * 60000) { const xp = xiPata(pt);
+    if (xp === "banco") return { k: "banco", pre: 1, nota: "no es titular (XI oficial) · se va a anular", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
+    if (xp === "tit") return { k: "pend", nota: "titular confirmado", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 } }
   if (!i && !pt.mid) return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5, nota: "no encuentro el partido todavía" };
   return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
 }
@@ -1302,6 +1312,7 @@ function filaApuesta(r) {
   const partidos = [...new Set(r.patas.map(p => { const i = infoP(p); return i ? i.eq.join(" v ") : "" }))].filter(Boolean).join(", ");
   return `<li class="bt ${r.estado} ${ab ? "abierta" : ""}"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="${ab}">
      <span class="bt-1"><b class="bt-m">${r.stake ? plata(r.stake) : "—"}</b><span class="bt-tipo">${esc(r.tipo)}</span><span class="bt-pa">${esc(partidos)}</span></span>${pillEst(r)}
+     ${(n => n && r.estado === "pendiente" ? `<span class="bt-xi">⚠ ${n === 1 ? esc(r.patas[sts.findIndex(s => s.pre)].jug.split(" ").slice(-1)[0]) + " no es titular" : n + " no son titulares"} · esa${n > 1 ? "s patas se anulan" : " pata se anula"}</span>` : "")(sts.filter(s => s.pre).length)}
      <span class="bt-2">${pts_}</span>
      <span class="bt-3">${esc(r.casa || "bet365")} · @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? ` · paga ${plata(r.stake * r.cuota)}` : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}${chance != null ? ` · chance <b>${pct(chance)}</b>` : ""}` : ""}</span></button>
    ${vivo || (r.estado === "cashout" && r.sinCO) ? tiraCO(r, chance, sts) : ""}
@@ -1376,7 +1387,9 @@ function misJugadas() {
   const box = $("misXI"); if (!box) return;
   const c = { ok: 0, entra: 0, prob: 0, ult: 0, banco: 0 }, banco = [], vistos = new Set();
   REG.filter(r => r.estado === "pendiente").forEach(r => r.patas.forEach(pt => {
-    const ub = ubicar(pt); if (!ub || !pend(ub.p) || vistos.has(ub.p.id + "|" + ub.j.id)) return; vistos.add(ub.p.id + "|" + ub.j.id);
+    const ub = ubicar(pt);
+    if (!ub) { const i = infoP(pt), xp = i && !empezo(i) && new Date(i.hora) > Date.now() && xiPata(pt); if (xp && !vistos.has(pt.mid + "|" + pt.jug)) { vistos.add(pt.mid + "|" + pt.jug); if (xp === "banco") { c.banco++; banco.push(pt.jug) } else c.ok++ } return }
+    if (!pend(ub.p) || vistos.has(ub.p.id + "|" + ub.j.id)) return; vistos.add(ub.p.id + "|" + ub.j.id);
     const x = FB.xiEstado(ub.p, ub.j); c[x.k]++;
     if (x.k === "banco") banco.push(ub.j.n);
   }));
