@@ -274,6 +274,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .bk-nota{display:block;flex-basis:100%;margin-top:2px}
 .grp{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 8px;padding:10px 14px;border-radius:14px;border:0;background:rgba(127,127,127,.1);color:inherit;font:inherit;text-align:left}.grp b{font-size:16px}.grp .sub{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.grp i{font-style:normal;transition:transform .2s}.grp.on i{transform:rotate(180deg)}
 .bt-rec{margin:6px 14px 0;padding:7px 11px;border-radius:12px;background:rgba(245,158,11,.12);color:#92400e;font-size:12px}
+.bt-pg{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-top:8px}.bt-pb{flex:1;height:8px;border-radius:99px;background:rgba(127,127,127,.18);overflow:hidden}.bt-pb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f5a623,#f97316);transition:width .6s ease}.bt-pg.ok .bt-pb i{background:var(--g)}.bt-pg.mal .bt-pb i{background:#e5484d;opacity:.6}.bt-pt{font-size:12.5px;color:var(--mu);white-space:nowrap}.bt-pt b{color:var(--tx);font-size:14px}.bt-pg.mal .bt-pt{color:#e5484d}.bt-pg.ok .bt-pt{color:var(--g)}
 .co-b{grid-column:1/-1;justify-self:start;margin-top:2px}.co-h{grid-template-columns:1fr}.co-t{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin:2px 14px 10px;padding:9px 12px;border-radius:14px;background:rgba(127,127,127,.09)}.co-v{display:grid;line-height:1.2}.co-v b{font-size:17px}.co-v .sub{font-size:11px}.co-o{display:grid;justify-self:end;text-align:right;font-size:11px}.co-o input{width:110px;padding:6px 10px;border-radius:10px;text-align:right;font-size:15px}.co-r{grid-column:1/-1;font-size:12.5px}
 .bt-3{grid-column:1/-1;font-size:12px;color:var(--mu)}.bt-3 b{color:var(--tx)}
 .pl2{align-self:center;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--borde);color:var(--mu);white-space:nowrap}
@@ -373,9 +374,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612101541"></script>
-<script src="vivo.js?v=202612101541"></script>
-<script src="logic.js?v=202612101541"></script>
+<script src="../config.js?v=202612101704"></script>
+<script src="vivo.js?v=202612101704"></script>
+<script src="logic.js?v=202612101704"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -400,7 +401,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612101541";
+const VER = "202612101704";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1349,6 +1350,14 @@ function tiraCO(r, chance, sts) {
     <div class="co-r" id="cor-${r.id}">${veredictoCO(r)}</div>
     <button class="btn s co-b" data-act="hiceCO" data-r="${r.id}">💰 Cerré con este cash out</button></div>`;
 }
+// Barra general del ticket: suma lo que necesitan todas las patas que cuentan y lo que ya llevan (como bet365)
+function barraTicket(sts) {
+  const vale = sts.filter(s => s.k !== "banco" && s.k !== "nula" && s.nec);
+  if (!vale.length || !vale.some(s => s.val != null || s.k === "ok" || s.k === "mal")) return "";
+  const tot = vale.reduce((a, s) => a + Math.ceil(s.nec), 0), van = vale.reduce((a, s) => a + (s.k === "ok" ? Math.ceil(s.nec) : Math.min(s.val || 0, Math.ceil(s.nec))), 0);
+  const cay = vale.some(s => s.k === "mal"), lleno = vale.every(s => s.k === "ok"), p = Math.round(van / tot * 100);
+  return `<span class="bt-pg ${cay ? "mal" : lleno ? "ok" : ""}"><span class="bt-pb"><i style="width:${p}%"></i></span><span class="bt-pt"><b>${van}</b> de ${tot}${cay ? " · se cayó una" : lleno ? " · ¡salieron todas!" : ""}</span></span>`;
+}
 function filaApuesta(r) {
   const ab = ABIERTO.has("r" + r.id), ed = ABIERTO.has("e" + r.id), res = r.estado !== "pendiente";
   const sts = r.patas.map(estPata), ok = sts.filter(s => s.k === "ok").length, vivo = sts.some(s => s.k === "vivo");
@@ -1359,7 +1368,7 @@ function filaApuesta(r) {
      <span class="bt-1"><b class="bt-m">${r.stake ? plata(r.stake) : "—"}</b><span class="bt-tipo">${esc(r.tipo)}</span><span class="bt-pa">${esc(partidos)}</span></span>${pillEst(r)}
      ${(n => n && r.estado === "pendiente" ? `<span class="bt-xi">⚠ ${n === 1 ? esc(r.patas[sts.findIndex(s => s.pre)].jug.split(" ").slice(-1)[0]) + " no es titular" : n + " no son titulares"} · esa${n > 1 ? "s patas se anulan" : " pata se anula"}</span>` : "")(sts.filter(s => s.pre).length)}
      <span class="bt-2">${pts_}</span>
-     <span class="bt-3">${esc(r.casa || "bet365")} · @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? (ce => ce.n ? ` · <s>${plata(r.stake * r.cuota)}</s> ${ce.c ? `paga ~${plata(r.stake * ce.c)}` : "paga menos"}` : ` · paga ${plata(r.stake * r.cuota)}`)(cuotaEf(r, sts)) : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}${chance != null ? ` · chance <b>${pct(chance)}</b>` : ""}` : ""}</span></button>
+     <span class="bt-3">${esc(r.casa || "bet365")} · @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? (ce => ce.n ? ` · <s>${plata(r.stake * r.cuota)}</s> ${ce.c ? `paga ~${plata(r.stake * ce.c)}` : "paga menos"}` : ` · paga ${plata(r.stake * r.cuota)}`)(cuotaEf(r, sts)) : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}${chance != null ? ` · chance <b>${pct(chance)}</b>` : ""}` : ""}</span>${vivo || res ? barraTicket(sts) : ""}</button>
    ${r.estado === "cashout" && (vivo || r.sinCO) ? tiraCO(r, chance, sts) : ""}
    ${ab ? `<div class="bt-d"><ol class="lgs">${r.patas.map((pt, k) => filaPata(r, pt, k)).join("")}</ol>
      <div class="pms">${partidosDe(r)}</div>
