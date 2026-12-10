@@ -12,4 +12,12 @@ try {
     links: [...document.querySelectorAll("a[href]")].map(x => x.href).filter(h => /betano|bet365/i.test(h)).slice(0, 10),
     botones: [...document.querySelectorAll("button,a")].map(x => (x.textContent || "").trim()).filter(t => /betano|apost|armar|crear/i.test(t)).slice(0, 15) }; });
   console.log("FICHA", JSON.stringify(f));
+  await page.evaluate(() => { location.hash = "#"; }); await page.waitForTimeout(1500);
+  const b = await page.evaluateHandle(() => [...document.querySelectorAll("button,a")].find(x => /códigos betano/i.test(x.textContent || "")));
+  const info = await page.evaluate(x => x ? { tag: x.tagName, id: x.id, cls: x.className, html: x.outerHTML.slice(0, 400) } : null, b);
+  console.log("BOTON", JSON.stringify(info));
+  if (info) { await b.asElement().click(); await page.waitForTimeout(4000);
+    const v = await page.evaluate(() => { const d = [...document.querySelectorAll("dialog[open],[role=dialog]:not([hidden]),.popover:not([hidden]),.modal:not([hidden])")];
+      return { n: d.length, html: d.map(x => x.outerHTML.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/\s+/g, " ").slice(0, 4000)), url: location.href }; });
+    console.log("DIALOGO", JSON.stringify(v).slice(0, 8000)); }
 } finally { await browser.close(); }
