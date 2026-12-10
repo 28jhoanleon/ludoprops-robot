@@ -40,15 +40,17 @@ function expandir(rows){const out=[],ya={};(rows||[]).forEach(p=>{ya[[p.n,pkOf(p
 out.push(Object.assign({},p,{l:p.al,u:(p.v&&p.v.length?pctV(p.v,p.al,20):0)||p.au||p.u,mod:p.amod||0,c3:p.a3||0,cb:0,alt:1,al:0,dt:p.dt,lt:p.lt}))}});return out}
 const MAIN={pts:1,reb:1,ast:1,fg3m:1,pa:1,pr:1,pra:1,ra:1};
 /* Probabilidad estimada: promedio de últimos, temporada y modelo de LudoProps */
-const prob=p=>((p.u||0)+(p.t||0)+((p.mod||p.u)||0))/300;
+/* Rival: según cómo defiende ese mercado (DvP 1 = el que peor defiende, 30 = el que mejor) */
+const dvpAj=p=>{const d=p.dvp;return!d?0:d<=5?4:d<=10?2:d>=26?-6:d>=21?-3:0};
+const prob=p=>Math.max(0,Math.min(.99,((p.u||0)+(p.t||0)+((p.mod||p.u)||0))/300+dvpAj(p)/100));
 function an(p,casa){casa=casa||"todas";const al=[],pro=[],cr=CR[p.cr]||0,tw=p.tn>=8?.25:.1,mod=p.mod||p.u,ia=p.ia,pk=pkOf(p);
-let cons=(p.u*.4+p.t*tw+mod*.25+cr*1.5)/(.4+tw+.25)+cr-(p.b2b?6:0)-(p.rot?6:0)-(p.les?8:0)+(p.h2n>=5?(p.h2-50)*.08:0);
+let cons=(p.u*.4+p.t*tw+mod*.25+cr*1.5)/(.4+tw+.25)+cr-(p.b2b?6:0)-(p.rot?6:0)-(p.les?8:0)+(p.h2n>=5?(p.h2-50)*.08:0)+dvpAj(p);
 if(ia)cons+=Math.max(-15,Math.min(15,ia.ajuste||0));
 const up=Math.round((p.b3||0)*14+(p.c>=3?25:p.c>=2?12:0)+(p.dvp&&p.dvp<=10?15:0)+(cr>=7?8:0));
 if(p.tn<8)al.push("Muestra chica ("+p.tn+" partidos)");if("CDEF".indexOf(p.cr)>=0)al.push("Cruce "+p.cr);
 const mx=p.mx,vuelve=mx&&mx.aus>=2&&mx.vu<=2,fuera=mx&&mx.vu==0&&mx.aus>=2,baja=mx&&mx.ms>=20&&mx.vu>=1&&mx.m3<mx.ms*.8;
 if(vuelve)al.push("Vuelve de lesión ("+mx.aus+" afuera, "+mx.vu+" jugado"+(mx.vu==1?"":"s")+")");if(fuera)al.push("No jugó los últimos "+mx.aus);if(baja)al.push("Minutos en baja ("+mx.m3+" vs "+mx.ms+")");
-if(p.b2b)al.push("B2B ayer");if(p.les)al.push("Lesión: "+p.les);if(p.rot)al.push("Rol de rotación");if(p.dvp>=18)al.push("DvP flojo ("+p.dvp+"º)");
+if(p.b2b)al.push("B2B ayer");if(p.les)al.push("Lesión: "+p.les);if(p.rot)al.push("Rol de rotación");if(p.dvp>=21)al.push("Rival defiende bien ("+p.dvp+"º de 30)");
 if(ia&&ia.impacto=="desfavorable")al.push("Claude: contexto en contra");
 const st=!p.mn||/titular/i.test(p.mn),mi=p.mn?num(p.mn):99;if(mi<20)al.push("Pocos minutos ("+mi+")");
 if(p.u>=65)pro.push("acierta "+p.u+"% en sus últimos "+(p.un||10));if(p.dvp&&p.dvp<=10)pro.push("rival defiende mal ("+p.dvp+"º)");if(p.b3==3)pro.push("superó la línea en sus últimas 3");if(p.mod>=60)pro.push("modelo "+p.mod+"%");
@@ -64,7 +66,7 @@ if(!p.mod)no.push("LudoProps no da modelo para esta línea");
 if(VOL[pk]&&(p.u<80||p.t<75))no.push("mercado volátil (números chicos): pide 80% últimos y 75% temporada");
 if(cr<3)no.push("cruce "+p.cr);
 if(!st||mi<28)no.push(mi<99&&mi<28?"juega "+mi+" min (pide 28+)":"minutos o rol inciertos");
-if(p.les)no.push("lesión");if(vuelve)no.push("vuelve de lesión: la racha es de antes");if(fuera)no.push("se perdió los últimos "+mx.aus+" partidos");if(baja)no.push("minutos en baja ("+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio)");
+if(p.les)no.push("lesión");if(p.dvp>=26&&p.u<85)no.push("el rival es de los 5 que mejor defienden ese mercado ("+p.dvp+"º): pide 85% últimos");if(vuelve)no.push("vuelve de lesión: la racha es de antes");if(fuera)no.push("se perdió los últimos "+mx.aus+" partidos");if(baja)no.push("minutos en baja ("+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio)");
 if(p.l<1&&!q&&(p.u<80||p.t<70))no.push("línea 0,5 sin cuota: pide 80% últimos y 70% temporada");
 if(casa=="bet365"){const b=b365(p);if(!b.exact)no.push("bet365 no ofrece "+b.N+"+ (mirá la alternativa)")}
 if(casa=="betano"&&!p.cb&&!MAIN[pk])no.push("Betano no publicó esta línea");
@@ -74,7 +76,7 @@ if(ev!=null&&ev>=0.05)pro.push("cuota con valor (+"+Math.round(ev*100)+"%)");
 if(!pro.length)pro.push("sin señales fuertes");
 const k=!no.length&&al.length<=1?"ok":cons>=55&&al.length<=2?"dud":up>=45?"up":"no";
 /* 💎 Top: además pasa el criterio súper estricto */
-const top=k=="ok"&&!!CORE[pk]&&p.u>=70&&p.mod>=55;
+const top=k=="ok"&&!!CORE[pk]&&p.u>=70&&p.mod>=55&&!(p.dvp>=21);
 return{cons,up,al,pro,no,k,pr,ev,top}}
 /* Clasifica todo el día: una sola ✅ por jugador (la mejor); las demás bajan a 🟡 */
 function clasificar(rows,casa){const A=rows.map(p=>an(p,casa)),best={};

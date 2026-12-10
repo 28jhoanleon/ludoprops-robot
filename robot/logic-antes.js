@@ -1,0 +1,112 @@
+/* Lógica compartida entre la web y el robot: mercados, veredictos y en vivo. */
+(function(G){
+const TM={1610612737:"ATL",1610612738:"BOS",1610612739:"CLE",1610612740:"NOP",1610612741:"CHI",1610612742:"DAL",1610612743:"DEN",1610612744:"GSW",1610612745:"HOU",1610612746:"LAC",1610612747:"LAL",1610612748:"MIA",1610612749:"MIL",1610612750:"MIN",1610612751:"BKN",1610612752:"NYK",1610612753:"ORL",1610612754:"IND",1610612755:"PHI",1610612756:"PHX",1610612757:"POR",1610612758:"SAC",1610612759:"SAS",1610612760:"OKC",1610612761:"TOR",1610612762:"UTA",1610612763:"MEM",1610612764:"WAS",1610612765:"DET",1610612766:"CHA"};
+const COL={ATL:"#E03A3E",BOS:"#007A33",BKN:"#222",CHA:"#1D1160",CHI:"#CE1141",CLE:"#860038",DAL:"#00538C",DEN:"#0E2240",DET:"#C8102E",GSW:"#1D428A",HOU:"#CE1141",IND:"#002D62",LAC:"#C8102E",LAL:"#552583",MEM:"#5D76A9",MIA:"#98002E",MIL:"#00471B",MIN:"#0C2340",NOP:"#0C2340",NYK:"#006BB6",OKC:"#007AC1",ORL:"#0077C0",PHI:"#006BB6",PHX:"#1D1160",POR:"#E03A3E",SAC:"#5A2D81",SAS:"#444",TOR:"#CE1141",UTA:"#002B5C",WAS:"#002B5C"};
+const TEAM={ATL:"Atlanta Hawks",BOS:"Boston Celtics",BKN:"Brooklyn Nets",CHA:"Charlotte Hornets",CHI:"Chicago Bulls",CLE:"Cleveland Cavaliers",DAL:"Dallas Mavericks",DEN:"Denver Nuggets",DET:"Detroit Pistons",GSW:"Golden State Warriors",HOU:"Houston Rockets",IND:"Indiana Pacers",LAC:"LA Clippers",LAL:"Los Angeles Lakers",MEM:"Memphis Grizzlies",MIA:"Miami Heat",MIL:"Milwaukee Bucks",MIN:"Minnesota Timberwolves",NOP:"New Orleans Pelicans",NYK:"New York Knicks",OKC:"Oklahoma City Thunder",ORL:"Orlando Magic",PHI:"Philadelphia 76ers",PHX:"Phoenix Suns",POR:"Portland Trail Blazers",SAC:"Sacramento Kings",SAS:"San Antonio Spurs",TOR:"Toronto Raptors",UTA:"Utah Jazz",WAS:"Washington Wizards"};
+const corto=t=>{const n=TEAM[t];if(!n)return t||"?";return n.replace(/^(Portland )?Trail Blazers$/,"Blazers").split(" ").pop()};
+const MK={pts:["Puntos","Puntos"],reb:["Rebotes","Rebotes"],ast:["Asistencias","Asistencias"],fg3m:["Triples convertidos","Triples"],fg3a:["Triples intentados","Triples"],pa:["Pts + Ast","Combinados"],pra:["Pts + Reb + Ast","Combinados"],pr:["Pts + Reb","Combinados"],ra:["Reb + Ast","Combinados"],"1q_pts":["1º cuarto: puntos","1º cuarto"],"1q_reb":["1º cuarto: rebotes","1º cuarto"],"1q_ast":["1º cuarto: asistencias","1º cuarto"],fgm:["Tiros de campo convertidos","Tiros"],fga:["Tiros de campo intentados","Tiros"],fg2m:["Dobles convertidos","Tiros"],fg2a:["Dobles intentados","Tiros"],ftm:["Tiros libres convertidos","Tiros"],fta:["Tiros libres intentados","Tiros"],stl:["Robos","Defensa y otros"],blk:["Bloqueos","Defensa y otros"],tov:["Pérdidas","Defensa y otros"],pf:["Faltas","Defensa y otros"],oreb:["Rebotes ofensivos","Rebotes"],dreb:["Rebotes defensivos","Rebotes"],ast_prob:["Asist. potenciales","Asistencias"],reb_prob:["Rebotes potenciales","Rebotes"]};
+const RARE={oreb:1,dreb:1,ast_prob:1,reb_prob:1};
+const VOL={pf:1,tov:1,stl:1,blk:1,fg3a:1,fga:1,fgm:1,fg2a:1,fg2m:1,fta:1,ftm:1,"1q_pts":1,"1q_reb":1,"1q_ast":1};const CORE={pts:1,reb:1,ast:1,pra:1,pa:1,pr:1,ra:1,fg3m:1};
+const GRP=["","Puntos","Rebotes","Asistencias","Triples","Combinados","1º cuarto","Tiros","Defensa y otros"];
+const CR={A:10,B:7,C:3,D:1,E:0,F:0};
+const num=t=>{const m=String(t==null?"":t).replace(/\u2212/g,"-").replace(",",".").match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):0};
+function pkOf(p){if(p.pk)return p.pk;const m=(p.m||"").toLowerCase();
+if(/cuarto/.test(m))return/asist/.test(m)?"1q_ast":/rebote/.test(m)?"1q_reb":"1q_pts";if(/potenciales/.test(m))return/asist/.test(m)?"ast_prob":"reb_prob";if(/ofensiv/.test(m))return"oreb";if(/defensiv/.test(m))return"dreb";
+if(/dobles/.test(m))return/intent/.test(m)?"fg2a":"fg2m";if(/tiros de campo/.test(m))return/intent/.test(m)?"fga":"fgm";if(/tiros libres/.test(m))return/intent/.test(m)?"fta":"ftm";
+if(/pts\s*\+\s*reb\s*\+\s*ast/.test(m))return"pra";if(/pts\s*\+\s*ast/.test(m))return"pa";if(/pts\s*\+\s*reb/.test(m))return"pr";if(/reb\s*\+\s*ast/.test(m))return"ra";
+if(/triples/.test(m))return/intent/.test(m)?"fg3a":"fg3m";if(/asist/.test(m))return"ast";if(/rebote/.test(m))return"reb";if(/robos/.test(m))return"stl";if(/bloqueos/.test(m))return"blk";if(/faltas/.test(m))return"pf";if(/p.rdidas/.test(m))return"tov";return"pts"}
+const mName=p=>(MK[pkOf(p)]||[p.m])[0];
+const mGrp=p=>(MK[pkOf(p)]||[0,"Defensa y otros"])[1];
+function casaSet(rows){const s={};(rows||[]).forEach(p=>{if(p.cb||p.c3)s[pkOf(p)]=1});return s}
+/* Mercados de jugador que ofrece cada casa (bet365 visto en su app: logros N+) */
+const CASAS={bet365:{pts:1,reb:1,ast:1,fg3m:1,stl:1,blk:1,pra:1,pr:1,pa:1,ra:1,"1q_pts":1,"1q_reb":1,"1q_ast":1},
+stake:{pts:1,reb:1,ast:1,fg3m:1,fg3a:1,stl:1,blk:1,tov:1,pf:1,pra:1,pr:1,pa:1,ra:1,"1q_pts":1,"1q_reb":1,"1q_ast":1}};
+const CASA_N={bet365:"bet365",stake:"Stake",betano:"Betano",todas:"Todas"};
+function isCasa(p,cs,casa){const pk=pkOf(p);casa=casa||"bet365";if(CASAS[casa])return!!CASAS[casa][pk];if(casa=="betano")return!!p.cb||!!(cs&&cs[pk])||!!CASAS.bet365[pk];return!RARE[pk]||!!(cs&&cs[pk])}
+/* Escalones de bet365 ("N o más"). En 1º cuarto no los conozco: se acepta cualquier número. */
+const LAD={pts:[5,10,15,20,25,30,35,40,45,50],reb:[1,2,3,4,5,6,7,8,9,10,12,15],ast:[1,2,3,4,5,6,7,8,9,10,12,15],fg3m:[1,2,3,4,5,6,7],stl:[1,2,3,4],blk:[1,2,3,4,5],pra:[10,15,20,25,30,35,40,45,50,55,60],pr:[10,15,20,25,30,35,40,45,50],pa:[10,15,20,25,30,35,40,45,50],ra:[5,7,10,12,15,17,20,25]};
+function b365(p){const pk=pkOf(p),N=Math.round(p.l+.5),L=LAD[pk];return{N,exact:!L||L.indexOf(N)>=0}}
+/* Suma como jugada propia la línea alternativa de LudoProps (la redonda de abajo, con cuota de bet365) */
+/* % de partidos por encima de una línea, con los últimos N valores */
+function pctV(v,l,n){const a=(v||[]).slice(-(n||20));return a.length?Math.round(100*a.filter(x=>x>l).length/a.length):0}
+/* Escalones cercanos a la línea con su % (sirven para cualquier casa: 3+, más de 2,5, etc.) */
+function escalones(p){if(!p.v||!p.v.length)return[];const N=Math.round(p.l+.5),big=N>=15;
+const set=big?[N-10,N-5,N-3,N,N+3,N+5,N+10]:[N-2,N-1,N,N+1,N+2,N+3];
+return[...new Set(set.filter(x=>x>=1))].map(x=>({N:x,u10:pctV(p.v,x-.5,10),u20:pctV(p.v,x-.5,20)}))}
+/* Techo realista: el escalón más alto que alcanzó en al menos 30% de los últimos 20 */
+function techo(p){if(!p.v||p.v.length<8)return null;const s=[...p.v.slice(-20)].sort((a,b)=>b-a),k=Math.max(1,Math.ceil(s.length*.3));return s[k-1]}
+function expandir(rows){const out=[],ya={};(rows||[]).forEach(p=>{ya[[p.n,pkOf(p),p.l].join("|")]=1});
+(rows||[]).forEach(p=>{out.push(p);if(p.al>0&&p.al<p.l){const k=[p.n,pkOf(p),p.al].join("|");if(ya[k])return;ya[k]=1;
+out.push(Object.assign({},p,{l:p.al,u:(p.v&&p.v.length?pctV(p.v,p.al,20):0)||p.au||p.u,mod:p.amod||0,c3:p.a3||0,cb:0,alt:1,al:0,dt:p.dt,lt:p.lt}))}});return out}
+const MAIN={pts:1,reb:1,ast:1,fg3m:1,pa:1,pr:1,pra:1,ra:1};
+/* Probabilidad estimada: promedio de últimos, temporada y modelo de LudoProps */
+const prob=p=>((p.u||0)+(p.t||0)+((p.mod||p.u)||0))/300;
+function an(p,casa){casa=casa||"todas";const al=[],pro=[],cr=CR[p.cr]||0,tw=p.tn>=8?.25:.1,mod=p.mod||p.u,ia=p.ia,pk=pkOf(p);
+let cons=(p.u*.4+p.t*tw+mod*.25+cr*1.5)/(.4+tw+.25)+cr-(p.b2b?6:0)-(p.rot?6:0)-(p.les?8:0)+(p.h2n>=5?(p.h2-50)*.08:0);
+if(ia)cons+=Math.max(-15,Math.min(15,ia.ajuste||0));
+const up=Math.round((p.b3||0)*14+(p.c>=3?25:p.c>=2?12:0)+(p.dvp&&p.dvp<=10?15:0)+(cr>=7?8:0));
+if(p.tn<8)al.push("Muestra chica ("+p.tn+" partidos)");if("CDEF".indexOf(p.cr)>=0)al.push("Cruce "+p.cr);
+const mx=p.mx,vuelve=mx&&mx.aus>=2&&mx.vu<=2,fuera=mx&&mx.vu==0&&mx.aus>=2,baja=mx&&mx.ms>=20&&mx.vu>=1&&mx.m3<mx.ms*.8;
+if(vuelve)al.push("Vuelve de lesión ("+mx.aus+" afuera, "+mx.vu+" jugado"+(mx.vu==1?"":"s")+")");if(fuera)al.push("No jugó los últimos "+mx.aus);if(baja)al.push("Minutos en baja ("+mx.m3+" vs "+mx.ms+")");
+if(p.b2b)al.push("B2B ayer");if(p.les)al.push("Lesión: "+p.les);if(p.rot)al.push("Rol de rotación");if(p.dvp>=18)al.push("DvP flojo ("+p.dvp+"º)");
+if(ia&&ia.impacto=="desfavorable")al.push("Claude: contexto en contra");
+const st=!p.mn||/titular/i.test(p.mn),mi=p.mn?num(p.mn):99;if(mi<20)al.push("Pocos minutos ("+mi+")");
+if(p.u>=65)pro.push("acierta "+p.u+"% en sus últimos "+(p.un||10));if(p.dvp&&p.dvp<=10)pro.push("rival defiende mal ("+p.dvp+"º)");if(p.b3==3)pro.push("superó la línea en sus últimas 3");if(p.mod>=60)pro.push("modelo "+p.mod+"%");
+if(p.h2n>=5&&p.h2>=65)pro.push("vs este rival "+p.h2+"% ("+p.h2n+")");if(ia&&ia.impacto=="favorable")pro.push("Claude: contexto a favor");
+cons=Math.round(cons);
+/* Por qué no llega a ✅ (criterio estricto) */
+const no=[],q=p.c||p.cb||p.c3,pr=prob(p),ev=q?pr*q-1:null;
+if(cons<72)no.push("consistencia "+cons+" (pide 72)");
+if(p.u<65)no.push("últimos "+p.u+"% (pide 65%)");
+if(p.t<60||p.tn<10)no.push("temporada "+p.t+"% en "+p.tn+" (pide 60% en 10+)");
+if(p.mod&&p.mod<50)no.push("modelo "+p.mod+"% (pide 50%)");
+if(!p.mod)no.push("LudoProps no da modelo para esta línea");
+if(VOL[pk]&&(p.u<80||p.t<75))no.push("mercado volátil (números chicos): pide 80% últimos y 75% temporada");
+if(cr<3)no.push("cruce "+p.cr);
+if(!st||mi<28)no.push(mi<99&&mi<28?"juega "+mi+" min (pide 28+)":"minutos o rol inciertos");
+if(p.les)no.push("lesión");if(vuelve)no.push("vuelve de lesión: la racha es de antes");if(fuera)no.push("se perdió los últimos "+mx.aus+" partidos");if(baja)no.push("minutos en baja ("+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio)");
+if(p.l<1&&!q&&(p.u<80||p.t<70))no.push("línea 0,5 sin cuota: pide 80% últimos y 70% temporada");
+if(casa=="bet365"){const b=b365(p);if(!b.exact)no.push("bet365 no ofrece "+b.N+"+ (mirá la alternativa)")}
+if(casa=="betano"&&!p.cb&&!MAIN[pk])no.push("Betano no publicó esta línea");
+if(ev!=null&&ev<0)no.push("la cuota "+q+" no paga lo que vale ("+Math.round(pr*100)+"% estimado)");
+if(ia&&ia.impacto=="desfavorable")no.push("Claude ve el contexto en contra");
+if(ev!=null&&ev>=0.05)pro.push("cuota con valor (+"+Math.round(ev*100)+"%)");
+if(!pro.length)pro.push("sin señales fuertes");
+const k=!no.length&&al.length<=1?"ok":cons>=55&&al.length<=2?"dud":up>=45?"up":"no";
+/* 💎 Top: además pasa el criterio súper estricto */
+const top=k=="ok"&&!!CORE[pk]&&p.u>=70&&p.mod>=55;
+return{cons,up,al,pro,no,k,pr,ev,top}}
+/* Clasifica todo el día: una sola ✅ por jugador (la mejor); las demás bajan a 🟡 */
+function clasificar(rows,casa){const A=rows.map(p=>an(p,casa)),best={};
+rows.forEach((p,i)=>{if(A[i].k!="ok")return;const j=p.id||p.n,b=best[j];if(b==null||(A[i].top&&!A[b].top)||(A[i].top==A[b].top&&A[i].cons>A[b].cons))best[j]=i});
+rows.forEach((p,i)=>{if(A[i].k=="ok"&&best[p.id||p.n]!==i){A[i].k="dud";A[i].top=false;A[i].no=["ya hay una ✅ mejor de este jugador (se mueven juntas)"]}});return A}
+/* Hora de Argentina */
+function artParts(d){const f=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(d||new Date());const o={};f.forEach(x=>o[x.type]=x.value);return{fecha:o.year+"-"+o.month+"-"+o.day,h:+o.hour%24,mi:+o.minute}}
+function startOf(fecha,hora){if(!fecha||!/^\d{1,2}:\d{2}$/.test(hora||""))return null;const[h,m]=hora.split(":").map(Number);const t=new Date(fecha+"T"+("0"+h).slice(-2)+":"+("0"+m).slice(-2)+":00-03:00");if(h<6)t.setUTCDate(t.getUTCDate()+1);return t}
+/* En vivo: columnas del box score */
+const COLS={min:/^(min|mins|minutos)$/i,pts:/^(pts|puntos|pt)$/i,reb:/^(reb|rebotes|tr|trb)$/i,ast:/^(ast|asis|asist|asistencias|as)$/i,stl:/^(stl|rob|robos|st)$/i,blk:/^(blk|blq|bloq|bloqueos|tap)$/i,tov:/^(tov|to|p[ée]r|p[ée]rdidas)$/i,pf:/^(pf|fp|fal|faltas|f)$/i,fg3:/^(3pm?|3pt|3p|triples|tri|3pm-a|3p\s*m-a)$/i,fg3a:/^(3pa|3pi|triples int)$/i,fg:/^(fg|tc|tiros|fgm-a|fg\s*m-a|tcc)$/i,fga:/^(fga|tci)$/i,ft:/^(ft|tl|ftm-a|tl\s*m-a)$/i,fta:/^(fta|tli)$/i};
+function colIdx(h){const o={};h.forEach((x,i)=>{const t=String(x).trim();for(const k in COLS){if(o[k]==null&&COLS[k].test(t))o[k]=i}});return o}
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim();
+function sameName(a,b){a=norm(a);b=norm(b);if(!a||!b)return false;if(a==b||a.indexOf(b)==0||b.indexOf(a)==0)return true;const A=a.split(" "),B=b.split(" "),la=A[A.length-1],lb=B[B.length-1];
+const sa=A.filter(w=>!/^(jr|sr|ii|iii|iv)$/.test(w)),sb=B.filter(w=>!/^(jr|sr|ii|iii|iv)$/.test(w));const ua=sa[sa.length-1],ub=sb[sb.length-1];return ua==ub&&sa[0][0]==sb[0][0]}
+function splitMA(v){const m=String(v).match(/(\d+)\s*[-/]\s*(\d+)/);return m?[+m[1],+m[2]]:[num(v),null]}
+function liveStat(row,ci,pk){const g=k=>ci[k]!=null?row[ci[k]]:null;const n=k=>num(g(k));
+const fg3=g("fg3")!=null?splitMA(g("fg3")):[0,null],fg=g("fg")!=null?splitMA(g("fg")):[0,null],ft=g("ft")!=null?splitMA(g("ft")):[0,null];
+const S={pts:n("pts"),reb:n("reb"),ast:n("ast"),stl:n("stl"),blk:n("blk"),tov:n("tov"),pf:n("pf"),fg3m:fg3[0],fg3a:ci.fg3a!=null?n("fg3a"):fg3[1],fgm:fg[0],fga:ci.fga!=null?n("fga"):fg[1],ftm:ft[0],fta:ci.fta!=null?n("fta"):ft[1]};
+S.dd=[S.pts,S.reb,S.ast,S.stl,S.blk].filter(x=>x>=10).length>=2?1:0;S.pa=S.pts+S.ast;S.pr=S.pts+S.reb;S.pra=S.pts+S.reb+S.ast;S.ra=S.reb+S.ast;S.fg2m=S.fgm-S.fg3m;S.fg2a=S.fga!=null&&S.fg3a!=null?S.fga-S.fg3a:null;
+const mv=String(g("min")||"");const mm=mv.match(/(\d+):(\d+)/);S.min=mm?+mm[1]+(+mm[2])/60:num(mv);
+return pk in S?{v:S[pk],min:S.min,pf:S.pf}:null}
+function liveFind(p,live){if(!live||!live.games)return null;for(const gm of live.games){if(gm.m&&gm.m.a&&gm.a&&![gm.a,gm.b].includes(gm.m.a)&&![gm.a,gm.b].includes(gm.m.b))continue;for(const tb of gm.tablas||[]){const ci=colIdx(tb.h||[]);if(ci.pts==null&&ci.reb==null&&ci.ast==null)continue;
+const R=tb.rows||[];for(let ri=0;ri<R.length;ri++){const r=R[ri];if(sameName(r[0],p.n)){const s=liveStat(r,ci,pkOf(p));if(s)return Object.assign(s,{gm,enc:tb.enc?tb.enc[ri]:null})}}}}return null}
+function liveEstado(p,s){if(!s||s.v==null)return{e:"⚪",t:"sin datos"};const fin=/final/i.test(s.gm.cabeza||"");const exp=num(p.mn)||32;
+const w=Math.min(1,(s.min||0)/24),rest=Math.max(0,exp-(s.min||0)),proj=s.min>0?s.v+rest*(w*s.v/s.min+(1-w)*p.l/exp):null;
+if(s.v>p.l)return{e:"✅",t:"cumplida ("+s.v+")",proj};if(fin)return{e:"❌",t:"no llegó ("+s.v+")",proj};
+const mg=Math.max(.5,p.l*.1),e=proj==null?"🟡":proj>=p.l+mg?"🟢":proj>p.l-mg?"🟡":"🔴";return{e,t:s.v+" de "+p.l+"+ · "+(s.min?Math.round(s.min)+" min":"sin minutos")+(s.pf>=4?" · ⚠ "+s.pf+" faltas":"")+(proj!=null?" · proyecta "+proj.toFixed(1):""),proj}}
+/* Minutos de juego transcurridos según el detalle del marcador ("3º cuarto · 4:57", "Entretiempo", "Prórroga 1 · 2:10") */
+function minJ(m){const d=String((m&&m.det)||""),e=String((m&&m.est)||"");if(/final/i.test(e+d))return 48;if(/entretiempo/i.test(e+d))return 24;
+const p=+((d.match(/(\d)º cuarto/)||[])[1]||0),po=+((d.match(/Prórroga (\d)/)||[])[1]||0);let c=12;const mm=d.match(/(\d+):(\d+)/),ss=d.match(/·\s*(\d+(?:\.\d+)?)\s*$/);
+if(mm)c=+mm[1]+ +mm[2]/60;else if(ss)c=+ss[1]/60;if(po)return 48+(po-1)*5+(5-Math.min(5,c));if(!p)return 0;return(p-1)*12+(12-Math.min(12,c))}
+function rival(p){const d=p.dvp;if(!d)return null;return d<=10?{t:"defiende mal ese mercado ("+d+"º de 30)",e:"🟢",c:"#30d158"}:d>=21?{t:"defiende bien ese mercado ("+d+"º de 30)",e:"🔴",c:"#ff453a"}:{t:"defensa normal ("+d+"º de 30)",e:"⚪",c:""}}
+function avisoMin(p){const mx=p.mx;if(!mx)return null;if(mx.vu==0&&mx.aus==1)return"No jugó el último partido (¿descanso o molestia?)";if(mx.vu==0&&mx.aus>=2)return"No jugó los últimos "+mx.aus+" partidos: si juega hoy, vuelve de lesión";if(mx.aus>=2&&mx.vu<=3)return"Vuelve de lesión: se perdió "+mx.aus+" partidos y lleva "+mx.vu+" desde que volvió ("+mx.m3+" min promedio)";if(mx.ms>=20&&mx.m3<mx.ms*.8)return"Minutos en baja: "+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio";return null}
+G.LP={rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+})(typeof window!=="undefined"?window:globalThis);
