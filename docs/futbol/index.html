@@ -370,9 +370,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612101357"></script>
-<script src="vivo.js?v=202612101357"></script>
-<script src="logic.js?v=202612101357"></script>
+<script src="../config.js?v=202612101402"></script>
+<script src="vivo.js?v=202612101402"></script>
+<script src="logic.js?v=202612101402"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -397,7 +397,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612101357";
+const VER = "202612101402";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1226,7 +1226,7 @@ function xiPata(pt) {
   const x = pt.mid && XIS && XIS[pt.mid]; if (!x || x.xi !== "confirmed" || !x.tit || x.tit.length < 20) return null;
   if (pt.pid) return x.tit.map(String).includes(String(pt.pid)) ? "tit" : "banco";
   const ns = Object.values(x.nom || {}).map(v => v[0]); if (ns.length < 20) return null;
-  return ns.some(n => FB.mismoJugador(pt.jug, n)) ? "tit" : "banco";
+  return ns.some(n => FB.puedeSer(pt.jug, n)) ? "tit" : "banco";
 }
 function estPata(pt) {
   const i = infoP(pt), x = i && VIV[i.mid];

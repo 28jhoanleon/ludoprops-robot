@@ -55,7 +55,7 @@ for (const r of abiertas) {
   for (const pt of r.patas) {
     const x = xi[pt.mid], i = info(pt);
     if (!x || x.xi !== "confirmed" || !x.tit || !x.tit.length || !i || new Date(i.hora) < ahora - 10 * 60000) continue;
-    const titular = pt.pid ? x.tit.map(String).includes(String(pt.pid)) : Object.values(x.nom || {}).some(v => globalThis.FB.mismoJugador(pt.jug, v[0]));
+    const titular = pt.pid ? x.tit.map(String).includes(String(pt.pid)) : Object.values(x.nom || {}).some(v => globalThis.FB.puedeSer(pt.jug, v[0]));
     if (!pt.pid && Object.keys(x.nom || {}).length < 20) continue; // sin la lista de nombres no puedo saber si juega
     if (!titular) await una(`banco|${r.id}|${pt.pid || pt.jug}`, `⚠️ ${pt.jug} arranca en el banco`, `${i.eq.join(" vs ")} · empieza ${new Date(i.hora).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Argentina/Buenos_Aires" })}\nTu pata: ${pt.sel} — ${desc(r)}\nAl no ser titular, la pata se anula (aunque entre después) y la cuota del ticket baja.`);
   }
