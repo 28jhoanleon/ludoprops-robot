@@ -263,6 +263,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .bt-pa{color:var(--mu);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .bt-2{grid-column:1/-1;font-size:13px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-2 .rs-ok{color:var(--g)}.bt-2 .rs-mal{color:#e5484d;text-decoration:line-through;text-decoration-thickness:1px}.bt-2 .rs-nula{color:var(--mu);text-decoration:line-through}
+.ya-reg{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;margin:8px 0 2px;padding:7px 11px;border-radius:12px;background:color-mix(in srgb,var(--g) 13%,transparent);font-size:13px}.ya-reg b{color:var(--g)}.ya-reg.parcial{background:rgba(245,166,35,.13)}.ya-reg.parcial b{color:#b7791f}
 .co-b{grid-column:1/-1;justify-self:start;margin-top:2px}.co-h{grid-template-columns:1fr}.co-t{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin:2px 14px 10px;padding:9px 12px;border-radius:14px;background:rgba(127,127,127,.09)}.co-v{display:grid;line-height:1.2}.co-v b{font-size:17px}.co-v .sub{font-size:11px}.co-o{display:grid;justify-self:end;text-align:right;font-size:11px}.co-o input{width:110px;padding:6px 10px;border-radius:10px;text-align:right;font-size:15px}.co-r{grid-column:1/-1;font-size:12.5px}
 .bt-3{grid-column:1/-1;font-size:12px;color:var(--mu)}.bt-3 b{color:var(--tx)}
 .pl2{align-self:center;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--borde);color:var(--mu);white-space:nowrap}
@@ -362,9 +363,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612091836"></script>
-<script src="vivo.js?v=202612091836"></script>
-<script src="logic.js?v=202612091836"></script>
+<script src="../config.js?v=202612101013"></script>
+<script src="vivo.js?v=202612101013"></script>
+<script src="logic.js?v=202612101013"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -389,7 +390,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612091836";
+const VER = "202612101013";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -402,6 +403,32 @@ async function revisarVersion() {
 revisarVersion();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") revisarVersion() });
 let D = ls("fb_datos", null), A = null, MIS = ls("fb_mis", {}), CA = ls("fb_ca", {}), vista = ls("fb2_vista", "picks"), liga = ls("fb_liga", ""), soloPend = 1;
+// Patas que no estaban en los datos (otro día, jugador nuevo): las busco por nombre en hoy y en los próximos días
+function reubicarManuales(Dx) {
+  if (!Dx || !Dx.partidos) return 0; let n = 0;
+  const tk = t => FB.normT(t).split(/[^a-z0-9]+/).filter(x => x.length > 2);
+  for (const r of REG) for (const pt of r.patas) {
+    if (pt.mid || !pt.manual) continue; const a = tk(pt.jug); if (!a.length) continue;
+    let m = null;
+    for (const p of Dx.partidos) for (const j of p.j || []) { const b = tk(j.n); if (b.includes(a[a.length - 1]) && a.filter(x => b.includes(x)).length >= Math.min(2, a.length)) { if (m) { m = "doble"; break } m = { p, j } } }
+    if (!m || m === "doble") continue;
+    const e = m.p.eq[m.j.eq] || m.p.eq[0];
+    Object.assign(pt, { pid: m.j.id, mid: m.p.id, liga: m.p.liga, hora: m.p.hora, eqn: m.p.eq.map(q => q.n), jug: m.j.n, eq: e ? e.n : pt.eq, eqId: e ? e.id : null, manual: 0 }); n++;
+    if (!r.partido) r.partido = partidoTxt(m.p);
+  }
+  if (n) { lsw("fb2_reg", REG); REG.forEach(r => r.patas.some(p => p.mid) && guardarReg(r.id)) }
+  return n;
+}
+async function traerFuturos() {
+  if (!FUT_IDX || !FUT_IDX.dias) return;
+  for (const d of FUT_IDX.dias) { const f = d.fecha; if (FUT[f] || (D_HOY && f <= D_HOY.fecha)) continue;
+    try { const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/futuro-" + f + ".json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) FUT[f] = await r.json() } catch (e) { } }
+}
+async function reubicarTodo() {
+  let n = reubicarManuales(D_HOY);
+  if (REG.some(r => r.patas.some(p => p.manual && !p.mid))) { await traerFuturos(); for (const f in FUT) n += reubicarManuales(FUT[f]) }
+  if (n) rerender();
+}
 /* ---------- Próximos días: el robot lee mañana y los 2 siguientes (futuro-AAAA-MM-DD.json) ---------- */
 let D_HOY = D, DIA_SEL = "", FUT = {}, FUT_IDX = ls("fb_futIdx", null);
 async function cargarFuturoIdx() {
@@ -487,8 +514,8 @@ async function cargar() {
       if (f) d = JSON.parse(f.truncated ? await (await fetch(f.raw_url, { cache: "no-store" })).text() : f.content);
     }
     if (d) { D_HOY = d; lsw("fb_datos", d); if (!DIA_SEL) D = d }
-    cargarFuturoIdx();
-    render();
+    await cargarFuturoIdx();
+    render(); reubicarTodo();
   } catch (e) { render(); $("est").textContent = "No pude traer los datos (" + e.message + "). Muestro lo último guardado." }
   $("refr").textContent = "↻";
 }
@@ -556,6 +583,7 @@ function vApp() {
 /* ---------- En vivo (ESPN) ---------- */
 let VIV = {}, vivoCorriendo = 0;
 const infoP = pt => { const p = D && D.partidos && D.partidos.find(q => q.id === pt.mid); return p ? { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n), ids: p.eq.map(q => q.id) } : pt.hora ? { mid: pt.mid, liga: pt.liga, hora: pt.hora, eq: pt.eqn || [] } : null };
+const empezo = i => i && new Date(i.hora).getTime() <= Date.now() && Date.now() <= new Date(i.hora).getTime() + 150 * 60000 && !(RES[i.mid] && RES[i.mid].e);
 const enJuego = i => { if (!i) return false; const t = new Date(i.hora).getTime(), n = Date.now(); return n >= t - 5 * 60000 && n <= t + 150 * 60000 && !(RES[i.mid] && RES[i.mid].e) };
 function midsVivos() { const m = {}; REG.filter(r => r.estado === "pendiente").forEach(r => r.patas.forEach(pt => { const i = infoP(pt); if (enJuego(i)) { m[i.mid] = m[i.mid] || i; if (pt.s === "entradas") m[i.mid].sofa = true } })); return m }
 async function actualizarVivo() {
@@ -701,14 +729,16 @@ function btnBetano(patas, id) {
 function casasHtml(patas) {
   const bk = bkDe(patas), todas = k => patas.every(e => e[k]) ? patas.reduce((a, e) => a * e[k], 1) : null;
   const b = todas("b365"), bt = bk && bk.c ? bk.c : todas("betano"), sinBt = patas.filter(e => !e.betano);
-  if (!b && !bt) return "";
+  if (!b && !bt) { const f365 = patas.filter(e => !e.b365), fbt = patas.filter(e => !e.betano), ap = xs => xs.map(e => esc(e.j.n.split(" ").slice(-1)[0])).join(", ");
+    if (patas.length < 2 || (f365.length === patas.length && fbt.length === patas.length)) return "";
+    return `<div class="casas"><span class="ca">bet365 <b>–</b></span><span class="ca bt">Betano <b>–</b></span><span class="sub">Ninguna casa tiene todas: a bet365 le falta ${ap(f365)}; a Betano, ${ap(fbt)}</span></div>` }
   const mejor = b && bt ? (bt > b * 1.005 ? "bt" : b > bt * 1.005 ? "b" : "=") : null;
   const dif = b && bt ? Math.round(Math.abs(bt / b - 1) * 100) : 0;
   return `<div class="casas"><span class="ca ${mejor === "b" ? "on" : ""}">bet365 <b>${b ? fmtC(b) : "–"}</b></span><span class="ca bt ${mejor === "bt" ? "on" : ""}">Betano <b>${bt ? fmtC(bt) : "–"}</b>${bk && bk.c && patas.length > 1 ? ' <span class="sub">armado</span>' : ""}</span>
    <span class="sub">${mejor === "bt" ? `Betano paga ${dif}% más` : mejor === "b" ? `bet365 paga ${dif}% más` : mejor === "=" ? "pagan lo mismo" : sinBt.length && !bk ? `Betano no ofrece ${sinBt.length === patas.length ? "esta línea" : sinBt.map(e => e.j.n.split(" ").slice(-1)[0]).join(", ")}` : ""}</span></div>`;
 }
 function miniAcc(id, patas) {
-  return `${casasHtml(patas)}<div class="mini">${btnBetano(patas, id)}<button class="btn s" data-act="copiar" data-id="${id}">📋 Copiar patas</button></div>`;
+  return `${marcaReg(patas)}${casasHtml(patas)}<div class="mini">${btnBetano(patas, id)}<button class="btn s" data-act="copiar" data-id="${id}">📋 Copiar patas</button></div>`;
 }
 
 // Íconos propios por mercado (dibujos simples, en el color del texto)
@@ -802,10 +832,24 @@ function cuotaCasa(id, casa) {
   if (casa === "bet365") { const ca = o.t ? CA[o.patas.map(e => e.j.id + "|" + e.s + "|" + e.L).join(",")] : null; return ca || (o.cuota ? r2(o.cuota) : "") }
   return "";
 }
+// ¿Esto ya lo apostaste? Compara patas (jugador, partido, mercado y línea) con el registro
+const clavePata = (pid, mid, s, L) => pid + "|" + mid + "|" + s + "|" + L;
+function regDe(patas) {
+  const ks = patas.map(e => clavePata(e.j.id, e.p.id, e.s, e.L)), rs = REG.filter(r => r.ts > Date.now() - 4 * 864e5);
+  const igual = rs.find(r => r.patas.length === ks.length && ks.every(k => r.patas.some(p => clavePata(p.pid, p.mid, p.s, p.L) === k)));
+  if (igual) return { r: igual, n: ks.length };
+  const usadas = ks.filter(k => rs.some(r => r.patas.some(p => clavePata(p.pid, p.mid, p.s, p.L) === k)));
+  return usadas.length ? { n: usadas.length, de: ks.length } : null;
+}
+function marcaReg(patas) {
+  const x = regDe(patas); if (!x) return "";
+  if (x.r) return `<div class="ya-reg">✅ <b>Ya lo registraste</b><span class="sub">${x.r.stake ? plata(x.r.stake) : ""}${x.r.cuota ? " @" + fmtC(x.r.cuota) : ""}${x.r.casa ? " · " + esc(x.r.casa) : ""}</span></div>`;
+  return `<div class="ya-reg parcial">🔁 <b>${x.n === 1 && x.de === 1 ? "Ya la tenés" : `${x.n} de ${x.de} patas ya las tenés`}</b><span class="sub">en otra apuesta</span></div>`;
+}
 // Pie de cada tarjeta: abrir en Betano (ticket armado), bet365, copiar patas, calculadora y registrar
 function acciones(id, patas) {
   const p = patas[0].p, bk = bkDe(patas), b365 = p.casas && p.casas.b365 && p.casas.b365.e === "ok" && p.casas.b365.u;
-  return `${casasHtml(patas)}<div class="acciones">
+  return `${marcaReg(patas)}${casasHtml(patas)}<div class="acciones">
    ${btnBetano(patas, id)}
    ${b365 ? `<a class="btn s" href="${esc(b365)}" target="_blank" rel="noopener">bet365 ↗</a>` : ""}
    <button class="btn s" data-act="copiar" data-id="${id}">📋 Copiar patas</button>
@@ -1023,9 +1067,14 @@ async function leerFoto(file) {
     analizarTexto(r.data.text);
   } catch (e) { IMP = { estado: "error", msg: e.message || String(e) }; rerender() }
 }
-function analizarTexto(t) {
+async function analizarTexto(t) {
   if (!A) { IMP = { estado: "error", msg: "Todavía no hay datos de hoy para comparar." }; rerender(); return }
-  const r = FB.leerTicket(t, A);
+  let r = FB.leerTicket(t, A);
+  if (r.patas.some(q => !q.e)) { /* alguna pata no está hoy: pruebo con los próximos días */
+    IMP = { estado: "leyendo", prog: 1 }; rerender(); await traerFuturos();
+    const todos = [...A.todos]; for (const f in FUT) { try { const Af = FB.analizar(FUT[f], MIS, FB.calibracion(AUD).f); if (Af) todos.push(...Af.todos) } catch (e) { } }
+    const r2_ = FB.leerTicket(t, { ...A, todos }); if (r2_.patas.filter(q => q.e).length > r.patas.filter(q => q.e).length) r = r2_;
+  }
   IMP = { estado: "listo", texto: t, r }; rerender();
 }
 function deDonde(e) {
@@ -1128,6 +1177,8 @@ function estPata(pt) {
   if (i && enJuego(i) && x && !x.sin && x.est !== "pre") { const v = VIVO.pata(x, pt);
     if (v.noJuega) return x.est === "post" ? { k: "nula", nota: "no fue titular", nec: v.nec } : { k: "banco", nota: v.val ? `entró desde el banco (${v.val}) · no cuenta, se anula` : "no es titular · se anula", nec: v.nec };
     return { k: v.ok ? "ok" : "vivo", val: v.val, nec: v.nec, nota: v.sin && !v.man ? "sin dato en vivo" : v.sale ? `salió${v.rep ? " · suma " + v.rep.split(" ").slice(-1)[0] : ""}` : v.man ? "cargado a mano" : "", c: chanceViva(pt, x, v), man: v.sin || v.man } }
+  if (empezo(i) && (!x || x.sin || x.error)) return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5, nota: "en juego · esta liga no tiene datos en vivo, se liquida al terminar" };
+  if (!i && !pt.mid) return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5, nota: "no encuentro el partido todavía" };
   return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
 }
 const ICO_EST = { ok: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--g)"/><path d="M6 10.3l2.6 2.6L14 7.6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -1154,7 +1205,7 @@ function filaPata(r, pt, k) {
 function partidosDe(r) {
   const ms = []; r.patas.forEach(pt => { const i = infoP(pt); if (i && !ms.some(m => m.mid === i.mid)) ms.push(i) });
   return ms.map(i => { const x = VIV[i.mid], R = RES[i.mid], g = x && !x.sin && x.est !== "pre" ? [x.gl, x.gv] : R && R.g ? R.g : null;
-    const t = x && x.est === "in" ? `<span class="rel">${esc(x.reloj)}</span>` : g ? '<span class="sub">Final</span>' : `<span class="sub">${hora(i.hora)}</span>`;
+    const t = x && x.est === "in" ? `<span class="rel">${esc(x.reloj)}</span>` : g ? '<span class="sub">Final</span>' : empezo(i) ? '<span class="rel">en juego</span>' : new Date(i.hora).toDateString() !== new Date().toDateString() ? `<span class="sub">${new Date(i.hora).toLocaleDateString("es-AR", { weekday: "short", day: "numeric" })} ${hora(i.hora)}</span>` : `<span class="sub">${hora(i.hora)}</span>`;
     return `<div class="pm"><span class="pm-e">${escudoId(i.ids && i.ids[0], "m")}${esc(i.eq[0] || "")}</span><b>${g ? g[0] : ""}</b><span class="pm-t">${t}</span><b>${g ? g[1] : ""}</b><span class="pm-e d">${esc(i.eq[1] || "")}${escudoId(i.ids && i.ids[1], "m")}</span></div>` }).join("");
 }
 function pillEst(r) {
@@ -1164,6 +1215,7 @@ function pillEst(r) {
   if (r.estado === "anulada") return `<span class="pl2">Anulada</span>`;
   const is = r.patas.map(infoP).filter(Boolean), v = is.find(i => enJuego(i) && VIV[i.mid] && VIV[i.mid].est === "in");
   if (v) return `<span class="pl2 vivo"><i class="punto"></i>${esc(VIV[v.mid].reloj)}</span>`;
+  if (is.some(empezo)) return `<span class="pl2 vivo"><i class="punto"></i>En juego</span>`;
   const fut = is.filter(i => new Date(i.hora) > Date.now()).sort((a, b) => new Date(a.hora) - new Date(b.hora))[0];
   return fut ? `<span class="pl2">${new Date(fut.hora).toDateString() === new Date().toDateString() ? "" : new Date(fut.hora).toLocaleDateString("es-AR", { weekday: "short", day: "numeric" }) + " "}${hora(fut.hora)}</span>` : `<span class="pl2">Esperando</span>`;
 }
@@ -1274,9 +1326,9 @@ function ubicar(pt) {
 function misJugadas() {
   if (Object.keys(midsVivos()).length && !Object.keys(VIV).length) setTimeout(actualizarVivo, 0);
   const box = $("misXI"); if (!box) return;
-  const c = { ok: 0, entra: 0, prob: 0, ult: 0, banco: 0 }, banco = [];
+  const c = { ok: 0, entra: 0, prob: 0, ult: 0, banco: 0 }, banco = [], vistos = new Set();
   REG.filter(r => r.estado === "pendiente").forEach(r => r.patas.forEach(pt => {
-    const ub = ubicar(pt); if (!ub || !pend(ub.p)) return;
+    const ub = ubicar(pt); if (!ub || !pend(ub.p) || vistos.has(ub.p.id + "|" + ub.j.id)) return; vistos.add(ub.p.id + "|" + ub.j.id);
     const x = FB.xiEstado(ub.p, ub.j); c[x.k]++;
     if (x.k === "banco") banco.push(ub.j.n);
   }));
@@ -1285,7 +1337,7 @@ function misJugadas() {
   box.innerHTML = `<button class="mis lente" data-ir="registro" aria-label="Ver tus jugadas"><b>Tus jugadas de hoy</b>
    ${Object.keys(midsVivos()).length ? `<span class="xi xi-banco" style="margin:0">🔴 ${Object.keys(midsVivos()).length} en vivo</span>` : ""}
    ${c.ok + c.entra ? `<span class="xi xi-ok" style="margin:0">✅ ${c.ok + c.entra} titular${c.ok + c.entra > 1 ? "es" : ""} confirmado${c.ok + c.entra > 1 ? "s" : ""}</span>` : ""}
-   ${c.prob + c.ult ? `<span class="xi xi-prob" style="margin:0">⏳ ${c.prob + c.ult} esperando el XI</span>` : ""}
+   ${c.prob + c.ult ? `<span class="xi xi-prob" style="margin:0">⏳ ${c.prob + c.ult} jugador${c.prob + c.ult > 1 ? "es" : ""} esperando el XI</span>` : ""}
    ${c.banco ? `<span class="xi xi-banco" style="margin:0">❌ Al banco: ${esc(banco.join(", "))}</span>` : ""}</button>`;
 }
 function marcarTabs() { document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === vista || (vista === "cashout" && b.dataset.v === "registro"))); document.body.classList.toggle("en-reg", vista === "registro" || vista === "cashout") }
