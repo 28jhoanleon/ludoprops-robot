@@ -35,7 +35,8 @@ return{href,n:nm.textContent.trim(),eq:ep[0].trim(),pos:(ep[1]||"").trim(),rv:mi
 log("filas leídas: "+r.length);
 const cand=r.filter(x=>CASA.includes(x.pk)&&num(x.mn)>=20&&!x.rot).map(x=>({x,s:x.u*.5+x.t*.25+(x.mod||x.u)*.25+(CR[x.cr]||0)*1.5-(x.b2b?6:0)-(x.les?8:0)})).sort((p,q)=>q.s-p.s);
 const F={},vis=new Set();
-for(const {x} of cand){
+const candList=[];{const vv=new Set();for(const {x} of cand){if(candList.length>=80)break;if(!x.href||vv.has(x.id))continue;vv.add(x.id);candList.push({id:x.id,href:x.href,n:x.n,pk:x.pk})}}
+if(FICHAS>0)for(const {x} of cand){
 if(Object.keys(F).length>=FICHAS||Date.now()-T0>LIMITE-5000)break;
 if(vis.has(x.id)||!x.href)continue;vis.add(x.id);
 const prev=tx($("recomendada"),2000);location.hash=x.href;
@@ -49,7 +50,7 @@ await sleep(500);
 }
 if(vis.size)location.hash=orig||"#";
 r.forEach(x=>{delete x.href});
-return{v:2,titulo:tx($("dia-titulo"),60),un:hb?+((hb.textContent.match(/\d+/)||[10])[0]):10,g,r,f:F};
+return{v:2,titulo:tx($("dia-titulo"),60),un:hb?+((hb.textContent.match(/\d+/)||[10])[0]):10,g,r,f:F,cand:candList};
 }
 
 // Box score de un partido: tablas genéricas + texto, para que la web lo lea.
@@ -60,4 +61,24 @@ const tablas=[...root.querySelectorAll("table")].map(t=>{const hr=t.tHead?t.tHea
 const h=[...hr.cells].map(c=>tx(c));const els=(t.tBodies.length?[...t.tBodies].flatMap(tb=>[...tb.rows]):[...t.rows]).filter(x=>x!==hr&&x.querySelector("td")&&!x.closest("tfoot")).filter(x=>x.cells.length>3&&!/^(total|titulares|suplentes)/i.test(tx(x.cells[0])));const rows=els.map(x=>[...x.cells].map(c=>tx(c)));const enc=els.map(x=>{const i=x.querySelector(".box-cancha");return i?(i.classList.contains("si")?1:0):null});return{h,rows,enc}}).filter(x=>x&&x.rows.length);
 const cb=document.getElementById("box-cabeza"),q=(sel)=>cb?tx(cb.querySelector(sel)):"";const m=cb?{a:q(".pc-visita .pc-tri"),pa:q(".pc-visita .pc-pts"),b:q(".pc-local .pc-tri"),pb:q(".pc-local .pc-pts"),est:q(".pc-estado .vf-marca"),det:q(".pc-estado .detalle")}:null;
 return{m,cabeza:tx(cb).slice(0,300),tablas,texto:tablas.length?"":tx(root).slice(0,15000)};
+}
+
+// Visita fichas de jugadores en una página recién cargada (tabla chica = página liviana). o = {lista:[{id,href,n,pk}], FICHAS, LIMITE}
+export async function fichas(o){
+const T0=Date.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms)),$=id=>document.getElementById(id);
+const tx=(e,max)=>e?String(e.innerText||e.textContent||"").replace(/[ \t ]+/g," ").replace(/\s*\n\s*/g,"\n").trim().slice(0,max||800):"";
+const F={},orig=location.hash;
+for(const x of o.lista){
+if(Object.keys(F).length>=o.FICHAS||Date.now()-T0>o.LIMITE)break;
+const prev=tx($("recomendada"),2000);location.hash=x.href;
+let ok=0;const t1=Date.now();
+while(Date.now()-t1<6000){await sleep(200);const rc=tx($("recomendada"),2000);if(tx($("nombre"),80)===x.n&&rc&&rc!==prev){ok=1;break}}
+await sleep(300);
+if(tx($("nombre"),80)!==x.n)continue;
+F[x.id]={pk:x.pk,ok,decl:tx($("decl-cuerpo")||$("declaraciones"),1800),les:tx($("lesion-equipo"),500),reco:tx($("recomendada"),1000),lect:tx($("lat-lectura"),500),ritmo:tx($("lat-ritmo"),300),desc:tx($("lat-descanso"),300),cuotas:tx($("cuotas-casas"),400),minp:tx($("min-valor"),10)};
+if(Object.keys(F).length%10==0)console.log("[LP] fichas: "+Object.keys(F).length);
+await sleep(300);
+}
+location.hash=orig||"#";
+return F;
 }

@@ -1,6 +1,6 @@
 // Lee LudoProps como lo harías vos: todas las líneas del día + fichas de los mejores candidatos.
 import { LP, gistId, escribir, guardarConfig, navegador, URL_LP } from "./lib.mjs";
-import { extraer } from "./extract.mjs";
+import { extraer, fichas } from "./extract.mjs";
 
 const FICHAS = +(process.env.FICHAS || 40);
 
@@ -14,28 +14,31 @@ const id = await gistId();
 console.log("Gist de datos:", id);
 if (guardarConfig(id)) console.log("config.js actualizado");
 
-const { browser, page } = await navegador();
+let { browser, page } = await navegador();
 try {
-  page.on("console", m => { const t = m.text(); if (t.startsWith("[LP]")) console.log(t); });
-  // Lectura completa con límite de tiempo; si se traba (jornadas enormes), plan B más liviano
-  const leer1 = async (opts, etiqueta) => {
-    console.log(etiqueta, JSON.stringify(opts));
-    await page.goto(URL_LP, { waitUntil: "domcontentloaded", timeout: 90000 });
-    await page.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 90000 });
-    await clic(page, '#mercados button[data-m="todos"]');
-    await clic(page, '#tablero-n button[data-n="20"]');
-    await page.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 30000 });
-    let t; const corte = new Promise((_, no) => { t = setTimeout(() => no(new Error("tardó demasiado")), opts.LIMITE + 120000); });
-    try { return await Promise.race([page.evaluate(extraer, opts), corte]); } finally { clearTimeout(t); }
+  const fwd = pg => pg.on("console", m => { const t = m.text(); if (t.startsWith("[LP]")) console.log(t); });
+  fwd(page);
+  // Etapa 1: todas las líneas (sin fichas: con jornadas grandes la tabla pesa mucho)
+  const abrir = async (pg, todo) => {
+    await pg.goto(URL_LP, { waitUntil: "domcontentloaded", timeout: 90000 });
+    await pg.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 90000 });
+    if (todo) { await clic(pg, '#mercados button[data-m="todos"]'); await clic(pg, '#tablero-n button[data-n="20"]'); await pg.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 30000 }); }
   };
+  const conCorte = (pr, ms) => { let t; return Promise.race([pr, new Promise((_, no) => { t = setTimeout(() => no(new Error("tardó demasiado")), ms); })]).finally(() => clearTimeout(t)); };
   let res;
-  try { res = await leer1({ FICHAS, LIMITE: 420000, MAXLINEAS: 3000 }, "Lectura completa"); }
+  try { await abrir(page, true); res = await conCorte(page.evaluate(extraer, { FICHAS: 0, LIMITE: 420000, MAXLINEAS: 3000 }), 300000); }
   catch (e) {
-    console.log("⚠️ La lectura completa falló (" + e.message + "). Plan B: menos líneas y fichas.");
-    await page.goto("about:blank").catch(() => {});
-    res = await leer1({ FICHAS: 12, LIMITE: 200000, MAXLINEAS: 1500 }, "Plan B");
+    console.log("⚠️ Lectura de líneas falló (" + e.message + "). Reintento con menos líneas.");
+    const ctx = page.context(); await page.close().catch(() => {}); page = await ctx.newPage(); fwd(page);
+    await abrir(page, true); res = await conCorte(page.evaluate(extraer, { FICHAS: 0, LIMITE: 240000, MAXLINEAS: 1500 }), 240000);
   }
-
+  // Etapa 2: fichas en una página nueva y liviana
+  try {
+    const ctx = page.context(); await page.close().catch(() => {}); page = await ctx.newPage(); fwd(page);
+    await abrir(page, false);
+    res.f = await conCorte(page.evaluate(fichas, { lista: res.cand || [], FICHAS, LIMITE: 300000 }), 400000);
+  } catch (e) { console.log("⚠️ Fichas incompletas (" + e.message + "). Sigo sin ellas."); res.f = res.f || {}; }
+  delete res.cand;
   const hoyArt = LP.artParts().fecha;
   /* La fecha sale del título de LudoProps ("Lunes, 7 de diciembre"), no del reloj: a la madrugada todavía muestra la jornada anterior */
   const MES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
