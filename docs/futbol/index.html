@@ -370,9 +370,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612101402"></script>
-<script src="vivo.js?v=202612101402"></script>
-<script src="logic.js?v=202612101402"></script>
+<script src="../config.js?v=202612101404"></script>
+<script src="vivo.js?v=202612101404"></script>
+<script src="logic.js?v=202612101404"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -397,7 +397,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612101402";
+const VER = "202612101404";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1111,9 +1111,18 @@ async function leerFoto(file) {
   IMP = { estado: "leyendo", prog: 0 }; rerender();
   try {
     await cargarTesseract();
-    const r = await Tesseract.recognize(file, "spa", { logger: m => { if (m.status === "recognizing text" && IMP) { IMP.prog = m.progress; const el = $("impProg"); if (el) el.textContent = Math.round(m.progress * 100) + "%" } } });
+    const r = await Tesseract.recognize(await prepImg(file), "spa", { logger: m => { if (m.status === "recognizing text" && IMP) { IMP.prog = m.progress; const el = $("impProg"); if (el) el.textContent = Math.round(m.progress * 100) + "%" } } });
     analizarTexto(r.data.text);
   } catch (e) { IMP = { estado: "error", msg: e.message || String(e) }; rerender() }
+}
+// Capturas chicas (compartidas, recortadas): las agrando y paso a gris antes del OCR; así lee bien el "3+" de Betano
+async function prepImg(file) {
+  try {
+    const bmp = await createImageBitmap(file), f = Math.min(3, Math.max(1, 1200 / bmp.width));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * f); c.height = Math.round(bmp.height * f);
+    const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.filter = "grayscale(1) contrast(1.15)"; g.drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise(ok => c.toBlob(b => ok(b || file), "image/png"));
+  } catch (e) { return file }
 }
 async function analizarTexto(t) {
   if (!A) { IMP = { estado: "error", msg: "Todavía no hay datos de hoy para comparar." }; rerender(); return }

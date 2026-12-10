@@ -594,6 +594,7 @@
       if ((a = t.match(/(?:mas de|over)\s*(\d+)[.,]5/))) return +a[1] + 1;
       if ((a = t.match(/^\W*[0oq]*\s*(\d{1,2})\s*(?:t\s*\+?|\+|\*|#)/))) return +a[1];
       if ((a = t.match(/(?:^|[^\d.,$'])(\d{1,2})\s*\+/))) return +a[1];
+      if (t.length <= 8 && (a = t.match(/^\W*[0o]\s?(\d)\s*[%9&]?\W*$/))) return +a[1]; // "03%", "039": el + leído como % o 9
       if (t.length <= 8 && (a = t.match(/^\W*[0o]\s?(\d)\b/))) return +a[1];
       return null;
     };
@@ -649,7 +650,8 @@
     const casa = /bet365|suplente\+|reutilizar selecciones|cerrar apuesta|apuesta asegurada|jugador\s*[-–]\s*remates|crear apuesta/.test(T) && !/creador de apuestas/.test(T) ? "bet365" : /betano|creador|ganancias potenciales|volver a apostar|tackles totales|faltas ganadas|remates totales|mantener/.test(T) ? "Betano" : "Otra";
     const stake = plata(/^(simple|doble|triple|cuadruple|multiple|combinada|total|apuesta|importe|stake)/), pot = plata(/ganancias? potencial|retorno potencial|pago potencial|ganancia posible/, 1);
     // Sin cuota legible: la saco de ganancia potencial / monto
-    if (!cuota && stake && pot && aNum(stake) > 0) { const c = aNum(pot) / aNum(stake); if (c > 1.01 && c < 5000) cuota = Math.round(c * 100) / 100; }
+    // Con monto y ganancia, la cuota real es ganancia / monto: corrige lecturas como "145.2" → 1.45
+    if (stake && pot && aNum(stake) > 0) { const c = aNum(pot) / aNum(stake); if (c > 1.01 && c < 5000 && (!cuota || Math.abs(cuota / c - 1) > 0.02)) cuota = Math.floor(c * 100 + 1e-6) / 100; }
     const conE = patas.filter(q => q.e);
     const prob = conE.length ? conE.reduce((a, q) => a * q.e.hit, 1) : null;
     return { casa, stake, pot, cuota, patas, prob, tipo, edge: prob != null && cuota ? prob - 1 / cuota : null };
