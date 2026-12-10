@@ -19,7 +19,7 @@ const key=p=>(p.fecha||"")+"|"+[p.eq||"?",p.rv||"?"].sort().join(" vs ");
 function armar(){const base=REM&&REM.r?expandir(REM.r).map(p=>Object.assign({},p,{rv:TM[p.rv]||p.rv,fecha:REM.fecha,un:REM.un,f:ficha(p,REM.f)})):[];
 const usar=base.length&&(!MAN.length||(MAN[0].fecha||"")<=REM.fecha)?base:MAN;
 TT={};GS=[];if(usar===base)(REM.g||[]).forEach(g=>{const k=key({fecha:REM.fecha,eq:g[0],rv:g[1]});if(/^\d{1,2}:\d{2}$/.test(g[2]))TT[k]=("0"+g[2]).slice(-5);GS.push({k,a:g[0],b:g[1],hora:g[2],id:g[3]})});
-Object.assign(TT,ls("pt",{}));
+Object.assign(TT,ls("pt",{}));GS.sort((a,b)=>{const x=startOf(REM&&REM.fecha,TT[a.k]),y=startOf(REM&&REM.fecha,TT[b.k]);return(x?+x:9e15)-(y?+y:9e15)});
 data=(usar===base?usar:expandir(usar)).map(p=>{const m=MINE[rk(p)]||{};return Object.assign(p,{c:m.c||0,ia:m.ia||null})});CS=casaSet(data);AN=clasificar(data,CASA);
 if(!GS.length){const s={};data.forEach(p=>{const k=key(p);if(!s[k]){s[k]=1;GS.push({k,a:p.eq,b:p.rv,hora:TT[k]||""})}})}}
 const logo=(t,c)=>'<span class="logo'+(c?" "+c:"")+'" style="--c:'+(COL[t]||"#888")+'"><i>'+esc(t||"?")+'</i>'+(TID[t]?'<img src="https://cdn.nba.com/logos/nba/'+TID[t]+'/global/L/logo.svg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</span>';
@@ -38,23 +38,26 @@ if(d){REM=d;lsw("remoto",d)}if(l){LIVE=l;lsw("vivo",l)}aplicarRT();render()}catc
 $("refr").textContent="↻ Actualizar"}
 /* ---- 🧩 Combinadas armadas por la app (solo patas con cuota de Betano) ---- */
 let CMB=[],CMBo=ls("cmbOpen",1);
+const tIni=k=>{const t=startOf(REM&&REM.fecha,TT[k]);return t?+t:9e15};
 function armaCombo(C,max){C=C.slice().sort((a,b)=>b.pr-a.pr||b.ev-a.ev);const out=[],jug=new Set(),pj={};
 for(const x of C){if(out.length>=max)break;const k=key(x.p);if(jug.has(x.p.n)||(pj[k]||0)>=2)continue;jug.add(x.p.n);pj[k]=(pj[k]||0)+1;out.push(x)}return out}
 function combosCard(){const e=$("combos");if(!e)return;const now=Date.now(),L=window.LP;
 const C=data.map((p,i)=>({p,i,a:AN[i]})).filter(x=>x.a&&x.a.k=="ok"&&x.p.cb>1.05&&!/^1q_/.test(pkOf(x.p))&&(()=>{const t=startOf(x.p.fecha,TT[key(x.p)]);return!t||now<+t})()).map(x=>Object.assign(x,{pr:L.prob(x.p),ev:L.prob(x.p)*x.p.cb-1}));
 const T=C.filter(x=>x.a.top),O=C.filter(x=>!x.a.top);
-CMB=[{id:"top",t:"💎 Solo top",d:"Las más firmes del día",L:armaCombo(T,4)},{id:"ok",t:"✅ Jugables",d:"Sin las 💎: segunda línea",L:armaCombo(O,4)},{id:"mix",t:"🔀 Mixta",d:"Lo mejor de 💎 y ✅ juntas",L:armaCombo(C,5)}].filter(c=>c.L.length>=2);
+CMB=[{id:"top",t:"💎 Solo top",d:"Las más firmes del día",L:armaCombo(T,4)},{id:"ok",t:"✅ Jugables",d:"Sin las 💎: segunda línea",L:armaCombo(O,4)},{id:"mix",t:"🔀 Mixta",d:"Lo mejor de 💎 y ✅ juntas",L:armaCombo(C,5)}].filter(c=>c.L.length>=2);CMB.forEach(c=>c.L.sort((a,b)=>tIni(key(a.p))-tIni(key(b.p))));
 if(!CMB.length){e.innerHTML=REM&&REM.r&&REM.r.length?'<details class="glass card cmb"><summary><span>🧩 Combinadas armadas</span><span class="sub">hoy no hay</span></summary><div class="sub" style="margin-top:8px">Hacen falta al menos 2 ✅ con cuota de Betano en partidos que no empezaron. Se arman solas cuando aparecen.</div></details>':"";return}
 const f=x=>String(x.toFixed(2)).replace(".",",");
 e.innerHTML='<details class="glass card cmb"'+(CMBo?" open":"")+'><summary><span>🧩 Combinadas armadas</span><span class="sub">'+CMB.length+' para Betano</span></summary>'+CMB.map(c=>{const q=c.L.reduce((a,x)=>a*x.p.cb,1),pr=c.L.reduce((a,x)=>a*x.pr,1),ev=pr*q-1,par=new Set(c.L.map(x=>key(x.p))).size;
 return'<div class="cbx"><div class="cbh"><span><b>'+c.t+'</b> <span class="sub">· '+c.L.length+' patas</span></span><span class="q">'+f(q)+'</span></div><div class="cbs"><span class="sub">'+c.d+'</span><span>Chance ≈ <b>'+Math.round(pr*100)+'%</b></span><span style="color:'+(ev>=0?"#30d158":"#ff453a")+'">'+(ev>=0?"Tiene valor":"No paga lo que vale")+'</span><span class="sub">'+par+(par==1?' partido':' partidos')+'</span></div>'+
-c.L.map(x=>{const p=x.p;return'<div class="cbl">'+logo(p.eq,"s")+'<span class="in"><b>'+esc(p.n)+' <span class="sub">('+esc(window.LP.corto(p.eq))+')</span>'+(x.a.top?' 💎':'')+'</b><span class="sub">'+(Math.floor(p.l)+1)+'+ '+esc(mName(p).toLowerCase())+' (más de '+String(p.l).replace(".",",")+') · '+Math.round(x.pr*100)+'%</span></span><span class="c">'+f(p.cb)+'</span></div>'}).join("")+
-'<div class="cbb"><button class="btn s" data-cmb="usar" data-id="'+c.id+'">➕ Usar como mi combinada</button><button class="btn s" data-cmb="cp" data-id="'+c.id+'">📋 Copiar patas</button><button class="btn s" data-cmb="tk" data-id="'+c.id+'">🎟️ Guardar ticket</button></div></div>'}).join("")+
-'<div class="sub" style="margin-top:10px">Cuota = las cuotas de Betano multiplicadas. Si dos patas son del mismo partido, en Betano van juntas en el Creador de Apuestas y la cuota final puede cambiar un poco. Buscalas en Betano con 📋 Copiar patas.</div></details>';
+c.L.map(x=>{const p=x.p;return'<div class="cbl">'+logo(p.eq,"s")+'<span class="in"><b>'+esc(p.n)+' <span class="sub">('+esc(window.LP.corto(p.eq))+')</span>'+(x.a.top?' 💎':'')+'</b><span class="sub">'+(TT[key(p)]?'🕘 '+TT[key(p)]+' · ':'')+(Math.floor(p.l)+1)+'+ '+esc(mName(p).toLowerCase())+' (más de '+String(p.l).replace(".",",")+') · '+Math.round(x.pr*100)+'%</span></span><span class="c">'+f(p.cb)+'</span></div>'}).join("")+
+'<div class="cbb"><button class="btn s" data-cmb="usar" data-id="'+c.id+'">➕ Usar como mi combinada</button><button class="btn s" data-cmb="cp" data-id="'+c.id+'">📤 Compartir</button><a class="btn s" href="https://www.betano.bet.ar/" target="_blank" rel="noopener">Abrir Betano ↗</a><button class="btn s" data-cmb="tk" data-id="'+c.id+'">🎟️ Guardar ticket</button></div></div>'}).join("")+
+'<div class="sub" style="margin-top:10px">Cuota = las cuotas de Betano multiplicadas. Si dos patas son del mismo partido, en Betano van juntas en el Creador de Apuestas y la cuota final puede cambiar un poco. 📤 Compartir la manda por WhatsApp (o donde quieras) y la deja guardada en 🎟️ Tickets para seguirla en vivo.</div></details>';
 const d=e.querySelector("details.cmb");d.addEventListener("toggle",()=>{CMBo=d.open?1:0;lsw("cmbOpen",CMBo)});
 e.querySelectorAll("[data-cmb]").forEach(b=>b.onclick=()=>{const c=CMB.find(x=>x.id==b.dataset.id);if(!c)return;const a=b.dataset.cmb;
 if(a=="usar"){sel={};c.L.forEach(x=>{sel[rk(x.p)]=1});lsw("sel",sel);render();b.textContent="✓ Cargada abajo";return}
-if(a=="cp"){const q=c.L.reduce((s,x)=>s*x.p.cb,1);const cp=(t,b)=>{try{navigator.clipboard.writeText(t).then(()=>{b.textContent="Copiado ✓"},()=>{b.textContent="No pude copiar"})}catch(e){b.textContent="No pude copiar"}};cp(c.t+" · cuota "+String(q.toFixed(2)).replace(".",",")+"\n"+c.L.map(x=>"• "+x.p.n+" ("+window.LP.corto(x.p.eq)+" vs "+window.LP.corto(x.p.rv)+") — "+(Math.floor(x.p.l)+1)+"+ "+mName(x.p).toLowerCase()+" · Betano "+String(x.p.cb).replace(".",",")).join("\n"),b);return}
+if(a=="cp"){const q=c.L.reduce((s,x)=>s*x.p.cb,1),txt=c.t+" · cuota "+String(q.toFixed(2)).replace(".",",")+"\n"+c.L.map(x=>"• "+(TT[key(x.p)]?TT[key(x.p)]+" · ":"")+x.p.n+" ("+window.LP.corto(x.p.eq)+" vs "+window.LP.corto(x.p.rv)+") — "+(Math.floor(x.p.l)+1)+"+ "+mName(x.p).toLowerCase()+" · Betano "+String(x.p.cb).replace(".",",")).join("\n");
+if(window.TK&&window.TK.guardarSilencioso)window.TK.guardarSilencioso({casa:"Betano",cuota:+q.toFixed(2),patas:c.L.map(x=>({n:x.p.n,pk:pkOf(x.p),l:x.p.l}))});
+if(navigator.share){navigator.share({title:"Combinada "+c.t,text:txt}).then(()=>{b.textContent="✓ Compartida y guardada en Tickets"}).catch(()=>{b.textContent="✓ Guardada en Tickets"})}else{try{navigator.clipboard.writeText(txt).then(()=>{b.textContent="✓ Copiada y guardada en Tickets"})}catch(e){}}return}
 if(a=="tk"&&window.TK&&window.TK.nuevo){window.TK.nuevo({casa:"Betano",cuota:+c.L.reduce((s,x)=>s*x.p.cb,1).toFixed(2),patas:c.L.map(x=>({n:x.p.n,pk:pkOf(x.p),l:x.p.l}))});irTab("tk")}})}
 let REND=ls("rend",null);
 /* ---- 📈 Rendimiento de la app (rend.json: cómo salieron las ✅/💎 de cada jornada) ---- */
@@ -112,7 +115,7 @@ const pend=L.filter(x=>(x.a.k=="ok"||x.a.k=="dud")&&!x.p.ia&&(x.p.dt||x.p.f)).le
 if(AI&&pend)h+='<button class="btn ai" id="iaAll" '+(busy?'disabled':'')+'>🧠 Analizar las mejores con declaración o ficha ('+Math.min(pend,12)+')</button>';
 if(!AI&&data.length)h+='<button class="btn s" id="cpData">📋 Copiar datos para la app de Claude (para usar 🧠)</button>';
 h+='<div class="sub" id="iamsg"></div>';$("fl").innerHTML=h;
-const V=L.slice(0,lim),G={},O=[];V.forEach(x=>{const g=gr=="g"?key(x.p):mGrp(x.p);if(!G[g]){G[g]=[];O.push({g,p:x.p})}G[g].push(x)});
+const V=L.slice(0,lim),G={},O=[];V.forEach(x=>{const g=gr=="g"?key(x.p):mGrp(x.p);if(!G[g]){G[g]=[];O.push({g,p:x.p})}G[g].push(x)});if(gr=="g")O.sort((a,b)=>tIni(a.g)-tIni(b.g));
 $("lst").innerHTML=L.length?O.map(o=>'<div class="gh">'+(gr=="g"?logo(o.p.eq,"s")+'<span>'+esc(window.LP.corto(o.p.eq))+' vs '+esc(window.LP.corto(o.p.rv))+'</span>'+logo(o.p.rv,"s")+'<span class="sub cdg" data-g="'+esc(o.g)+'">'+esc(TT[o.g]?TT[o.g]+" · "+cdTxt(o.g):"")+'</span>':esc(o.g))+'</div><div class="rows">'+G[o.g].map(row).join("")+'</div>').join("")+(L.length>lim?'<button class="btn s mas" id="mas">Mostrar más ('+(L.length-lim)+' restantes)</button>':''):'<div class="glass card sub">'+(data.length?"Nada con estos filtros.":"Todavía no hay líneas.")+'</div>';
 sum();liveCard();if(window.TK)window.TK.render();tabsUpd()}
 const selRows=()=>data.filter(p=>sel[rk(p)]);
