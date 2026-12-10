@@ -596,6 +596,8 @@
       if ((a = t.match(/(?:^|[^\d.,$'])(\d{1,2})\s*\+/))) return +a[1];
       if (t.length <= 8 && (a = t.match(/^\W*[0o]\s?(\d)\s*[%9&]?\W*$/))) return +a[1]; // "03%", "039": el + leído como % o 9
       if (t.length <= 8 && (a = t.match(/^\W*[0o]\s?(\d)\b/))) return +a[1];
+      // Último recurso: renglón corto con un solo número de 1-2 cifras (el "3+" con el + y el círculo ilegibles)
+      if (t.length <= 12 && !/\d[:'.,]\d|\$|hoy|min/.test(t) && (a = t.match(/^[^\d]*?[0o]?(\d{1,2})[^\d]*$/)) && +a[1] >= 1 && +a[1] <= 15) return +a[1];
       return null;
     };
     const esBloque = t => /creador de apuestas|crear apuesta/.test(t);
