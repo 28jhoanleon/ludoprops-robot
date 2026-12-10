@@ -48,7 +48,8 @@ for (const r of abiertas) {
     await una("fin|" + r.id, "❌ Apuesta perdida", `${desc(r)}\nNo salió: ${malas}`); continue;
   }
   if (rs.every(x => x === 1 || x === "n") && rs.some(x => x === 1)) {
-    await una("fin|" + r.id, `✅ ¡Ganaste${r.stake ? " " + plata(r.stake * (r.cuota || 0)) : ""}!`, `${desc(r)}\nSalieron: ${r.patas.filter((p, i) => rs[i] === 1).map(p => ape(p.jug)).join(", ")}`); continue;
+    const nAn = rs.filter(x => x === "n").length, qd = r.patas.filter((p, i) => rs[i] === 1), cE = !nAn ? r.cuota : qd.every(p => p.cuota) ? Math.min(r.cuota || 1e9, qd.reduce((a, p) => a * p.cuota, 1)) : null;
+    await una("fin|" + r.id, `✅ ¡Ganaste${r.stake && cE ? (nAn ? " ~" : " ") + plata(r.stake * cE) : ""}!`, `${desc(r)}\nSalieron: ${qd.map(p => ape(p.jug)).join(", ")}${nAn ? `\n${nAn} anulada${nAn > 1 ? "s" : ""}: la casa recalcula la cuota sin ${nAn > 1 ? "ellas" : "ella"}.` : ""}`); continue;
   }
 
   // 2) Banco con el XI oficial (antes de que empiece)
