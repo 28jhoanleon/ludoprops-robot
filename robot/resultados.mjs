@@ -31,6 +31,10 @@ console.log("APP_TOTAL", g + "/" + t, "TOP", gt + "/" + tt, "POR_MERCADO", JSON.
 const fm = x => `${x.p.n} (${x.p.eq}) ${Math.floor(x.p.l) + 1}+ ${LP.mName(x.p)} | u${x.p.u} t${x.p.t}/${x.p.tn} mod${x.p.mod} cr${x.p.cr} | ${x.p.mn} | Betano ${x.p.cb || "-"} b365 ${x.p.c3 || "-"} | últ10 ${(x.p.v || []).slice(0, 10).join(",")}`;
 R.map((p, i) => ({ p, a: AN[i] })).filter(x => LP.isCasa(x.p, cs, "todas") && x.a.k != "ok" && LP.CORE[LP.pkOf(x.p)] && x.a.no.length <= 1 && x.a.cons >= 70).sort((a, b) => b.a.cons - a.a.cons).slice(0, 15).forEach(x => console.log("CERCA", fm(x), "| falta:", x.a.no.join("; ")));
 { const vis = {}; data.r.forEach(p => { if (vis[p.n]) return; vis[p.n] = 1; if (p.les || p.dt) console.log("LES", p.n, p.eq, "|", p.les, "|", (p.lt || "").slice(0, 120), "|", (p.dt || "").slice(0, 140)); }); }
+if (process.env.EQUIPOS) { const E = process.env.EQUIPOS.split(","); const vistos = {};
+  R.map((p, i) => ({ p, a: AN[i] })).filter(x => E.includes(x.p.eq) && LP.isCasa(x.p, cs, "todas") && !/^1q_/.test(LP.pkOf(x.p)) && (x.p.cb || x.p.c3))
+    .sort((a, b) => b.a.cons - a.a.cons).slice(0, 70).forEach(x => console.log("EQ", x.a.top ? "💎" : x.a.k == "ok" ? "✅" : x.a.k == "dud" ? "🟡" : "·", fm(x), "| cons", x.a.cons, "| no:", x.a.no.join("; ").slice(0, 120)));
+  const vv = {}; data.r.forEach(p => { if (!E.includes(p.eq) || vv[p.n]) return; vv[p.n] = 1; console.log("JUG", p.n, p.eq, "|", p.mn, "|", p.les || "", "|", (p.dt || "").slice(0, 120)); }); }
 console.log("OKPREV", JSON.stringify(state.okPrev || []).slice(0, 2000));
 // Tickets
 for (const tk of TICKETS) { let w = 0, l = 0, nd = 0; const L = [];

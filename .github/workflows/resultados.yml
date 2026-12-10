@@ -9,6 +9,10 @@ on:
         description: "JSON de tickets"
         required: false
         default: "[]"
+      equipos:
+        description: "Equipos a listar (ej: TOR,MIL)"
+        required: false
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -26,3 +30,4 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           FECHA: ${{ inputs.fecha }}
           TICKETS: ${{ inputs.tickets }}
+          EQUIPOS: ${{ inputs.equipos }}
