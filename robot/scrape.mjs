@@ -1,5 +1,5 @@
 // Lee LudoProps como lo harías vos: todas las líneas del día + fichas de los mejores candidatos.
-import { LP, gistId, escribir, guardarConfig, navegador, URL_LP } from "./lib.mjs";
+import { LP, gistId, escribir, leer, guardarConfig, navegador, URL_LP } from "./lib.mjs";
 import { extraer, fichas } from "./extract.mjs";
 import { minutos } from "./minutos.mjs";
 
@@ -66,6 +66,14 @@ try {
     if (txt.length < 900000) break;
     data.r = data.r.filter(p => p.u >= piso || p.cb || p.c3);
     txt = JSON.stringify(data);
+  }
+  /* Nunca pisar una jornada buena con una lectura vacía (LudoProps a veces responde sin la tabla) */
+  if (data.r.length < 100) {
+    let prev = null; try { prev = await leer(id, "data.json"); } catch (e) { }
+    if (prev && prev.r && prev.r.length > data.r.length && prev.fecha === fecha) {
+      console.log(`⚠️ Leí solo ${data.r.length} líneas y ya hay ${prev.r.length} guardadas de ${fecha}: no piso nada.`);
+      process.exitCode = 1; throw new Error("lectura vacía");
+    }
   }
   await escribir(id, { "data.json": data });
   const R = LP.expandir(data.r).map(p => mx[p.n] ? { ...p, mx: mx[p.n] } : p), cs2 = LP.casaSet(R), AN = LP.clasificar(R, "todas"), en = R.map(p => LP.isCasa(p, cs2, "todas"));
