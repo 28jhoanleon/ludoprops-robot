@@ -272,6 +272,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .reg-sep{margin:18px 4px 8px;font-size:12px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}.reg-c{padding:0}.reg-c button{display:flex;gap:10px;align-items:center;width:100%;padding:11px 14px;background:none;border:0;color:inherit;text-align:left;font:inherit}.rc-t{display:grid;flex:1;min-width:0}.rc-t .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-xi{grid-column:1/-1;justify-self:start;margin-top:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#b45309;background:rgba(245,158,11,.16);animation:xiPulso 2.4s ease-in-out 3}@keyframes xiPulso{50%{background:rgba(245,158,11,.32)}}
 .bk-nota{display:block;flex-basis:100%;margin-top:2px}
+.grp{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 8px;padding:10px 14px;border-radius:14px;border:0;background:rgba(127,127,127,.1);color:inherit;font:inherit;text-align:left}.grp b{font-size:16px}.grp .sub{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.grp i{font-style:normal;transition:transform .2s}.grp.on i{transform:rotate(180deg)}
 .co-b{grid-column:1/-1;justify-self:start;margin-top:2px}.co-h{grid-template-columns:1fr}.co-t{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin:2px 14px 10px;padding:9px 12px;border-radius:14px;background:rgba(127,127,127,.09)}.co-v{display:grid;line-height:1.2}.co-v b{font-size:17px}.co-v .sub{font-size:11px}.co-o{display:grid;justify-self:end;text-align:right;font-size:11px}.co-o input{width:110px;padding:6px 10px;border-radius:10px;text-align:right;font-size:15px}.co-r{grid-column:1/-1;font-size:12.5px}
 .bt-3{grid-column:1/-1;font-size:12px;color:var(--mu)}.bt-3 b{color:var(--tx)}
 .pl2{align-self:center;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--borde);color:var(--mu);white-space:nowrap}
@@ -371,9 +372,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612101414"></script>
-<script src="vivo.js?v=202612101414"></script>
-<script src="logic.js?v=202612101414"></script>
+<script src="../config.js?v=202612101424"></script>
+<script src="vivo.js?v=202612101424"></script>
+<script src="logic.js?v=202612101424"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -398,7 +399,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612101414";
+const VER = "202612101424";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -881,13 +882,25 @@ function graficoJug(e) {
 }
 const grafDet = e => `<details class="g-d"><summary>📊 Gráfico</summary>${graficoJug(e)}</details>`;
 // Lo ya registrado va abajo y contenido; tocás y se abre entero
-function listaReg(items, patasDe, fn, tit) {
+// Grupos por horario (Valor, Combis, Techo): cada grupo se contrae; por defecto abierto solo el próximo horario
+let GRP = {};
+function porHorario(items, patasDe, fn, sec) {
+  const t0 = x => Math.min(...patasDe(x).map(e => new Date(e.p.hora).getTime())), gs = new Map();
+  for (const x of [...items].sort((a, b) => t0(a) - t0(b))) { const h = hora(new Date(t0(x)).toISOString()); if (!gs.has(h)) gs.set(h, []); gs.get(h).push(x) }
+  /* dentro de cada horario queda el orden de la app (los mejores primero) */
+  for (const [h, xs] of gs) xs.sort((a, b) => items.indexOf(a) - items.indexOf(b));
+  if (gs.size <= 1) return '<div class="grid">' + items.map(fn).join("") + "</div>";
+  let i = 0;
+  return [...gs].map(([h, xs]) => { const k = sec + "|" + h, ab = GRP[k] ?? i++ === 0;
+    return `<button class="grp ${ab ? "on" : ""}" data-act="grp" data-k="${esc(k)}" aria-expanded="${ab}"><b>${esc(h)}</b><span class="sub">${xs.length} ${xs.length === 1 ? "ticket" : "tickets"} · ${esc([...new Set(xs.flatMap(x => patasDe(x).map(e => partidoTxt(e.p))))].slice(0, 2).join(" · "))}${new Set(xs.flatMap(x => patasDe(x).map(e => e.p.id))).size > 2 ? "…" : ""}</span><i aria-hidden="true">⌄</i></button>${ab ? '<div class="grid">' + xs.map(fn).join("") + "</div>" : ""}` }).join("");
+}
+function listaReg(items, patasDe, fn, tit, sec) {
   const yaReg = x => { const r = regDe(patasDe(x)); return r && (r.r || r.n === r.de) ? r : null };
   const no = items.filter(x => !yaReg(x)), si = items.filter(x => yaReg(x));
   const comp = x => { const ps = patasDe(x), k = "R|" + ps.map(e => clavePata(e.j.id, e.p.id, e.s, e.L)).join(","), r = yaReg(x);
     if (ABIERTO.has(k)) return fn(x).replace("</article>", `${tog(k)}</article>`);
     return `<article class="glass card reg-c"><button data-act="tog" data-k="${esc(k)}"><span class="rc-i">✅</span><span class="rc-t"><b>${esc(tit(x))}</b><span class="sub">${esc(ps.map(e => e.j.n.split(" ").slice(-1)[0] + " " + (e.s === "tarjetas" ? "tarjeta" : e.L + 0.5 + "+")).join(", "))}</span></span><span class="sub">${r.r ? `${r.r.stake ? plata(r.r.stake) : ""}${r.r.cuota ? " @" + fmtC(r.r.cuota) : ""}` : "en tus apuestas"} ⌄</span></button></article>` };
-  return '<div class="grid">' + no.map(fn).join("") + "</div>" + (si.length ? `<div class="reg-sep">Ya registradas · ${si.length}</div><div class="grid">${si.map(comp).join("")}</div>` : "");
+  return (sec ? porHorario(no, patasDe, fn, sec) : '<div class="grid">' + no.map(fn).join("") + "</div>") + (si.length ? `<div class="reg-sep">Ya registradas · ${si.length}</div><div class="grid">${si.map(comp).join("")}</div>` : "");
 }
 // ¿Esto ya lo apostaste? Compara patas (jugador, partido, mercado y línea) con el registro
 const clavePata = (pid, mid, s, L) => pid + "|" + mid + "|" + s + "|" + L;
@@ -1023,16 +1036,16 @@ function vTickets() {
   if (MODO_TK === "comb") {
     const cs = (A.comb || []).filter(t => t.ps.every(okP));
     return seg + ayuda("2 o 3 simples fuertes de partidos distintos, cuota 2.5–8.", "Solo patas de remates, remates al arco, barridas y faltas cometidas (los mercados que vienen funcionando en la auditoría), con probabilidad ≥55% en los últimos 40, con valor y titulares. Una sola pata por partido en cada combinada, así no dependen del mismo resultado.<br><br>No agregan ventaja sobre jugarlas sueltas: la multiplican, igual que el riesgo. En <b>Registro → 🤖 La app</b> vas a ver cada día cómo rinden contra las mismas patas como simples.") +
-      (cs.length ? barra("comb", "Combinadas", cs.length, cs.length) + listaReg(cs, t => t.patas, tarjetaComb, t => "Combinada de " + t.patas.length) : `<div class="glass vacio">Hoy no hay simples fuertes en suficientes partidos para armar combinadas de cuota 2.5–8.</div>`);
+      (cs.length ? barra("comb", "Combinadas", cs.length, cs.length) + listaReg(cs, t => t.patas, tarjetaComb, t => "Combinada de " + t.patas.length, "comb") : `<div class="glass vacio">Hoy no hay simples fuertes en suficientes partidos para armar combinadas de cuota 2.5–8.</div>`);
   }
   if (MODO_TK === "techo") {
     const hs = (A.techo || []).filter(t => t.ps.every(okP));
     return seg + ayuda("Tickets de cuota alta armados con un guion de partido. Son loterías con lógica: stake chico y fijo.", "Cada ticket junta 4 a 6 patas que <b>vienen en alza</b> (últimos 10 ≥ últimos 40), que el rival <b>no frena</b> y que dependen del <b>mismo guion</b>: un equipo que ataca (sus remates + atajadas del arquero rival), un partido abierto, un partido con roce (faltas, barridas, tarjetas) o arqueros que van a trabajar. Por eso tienden a salir juntas, y las casas a veces pagan más de lo que valen.<br><br><b>1 en N</b> es mi estimación de la probabilidad: no es una promesa. Los tickets ganadores que circulan son los que salieron; por cada uno hay muchos que no.") +
-      (hs.length ? barra("techo", "Techo", hs.length, hs.length) + listaReg(hs, t => t.patas, tarjetaTecho, t => t.emoji + " " + t.titulo) : `<div class="glass vacio">Hoy ningún guion junta 4 patas en alza con cuotas que den 40–600.</div>`);
+      (hs.length ? barra("techo", "Techo", hs.length, hs.length) + listaReg(hs, t => t.patas, tarjetaTecho, t => t.emoji + " " + t.titulo, "techo") : `<div class="glass vacio">Hoy ningún guion junta 4 patas en alza con cuotas que den 40–600.</div>`);
   }
   const ts = ordenar(A.tickets.filter(t => okP(t.p)), "tickets");
   return seg + xiAviso() + ayuda("3 patas de remates o atajadas del mismo partido, todas con edge, cuota entre 8 y 30.", "La probabilidad multiplica el acierto de las 3 patas y no ajusta la correlación (si el partido se abre, las patas de remates suben juntas). Sacar la pata más débil siempre sube la probabilidad; sumar una pata justa solo sube la cuota y baja la probabilidad en la misma proporción.<br><br><b>Abrir en Betano</b> trae el ticket ya armado en Betano PBA con la cuota real de su Crear Apuesta. En bet365 no se puede armar desde afuera: usá 📋 Copiar patas y cargalas en el partido.<br><br>Las atajadas entran cuando cargás su cuota en Arqueros.") +
-    (ts.length ? barra("tickets", "Tickets", ts.length, ts.length) + listaReg(ts, t => t.patas, tarjetaTicket, t => partidoTxt(t.p)) : `<div class="glass vacio">Ningún partido junta 3 patas con edge que den cuota 8–30. Cargá cuotas de atajadas en Arqueros para sumar patas.</div>`);
+    (ts.length ? barra("tickets", "Tickets", ts.length, ts.length) + listaReg(ts, t => t.patas, tarjetaTicket, t => partidoTxt(t.p), "valor") : `<div class="glass vacio">Ningún partido junta 3 patas con edge que den cuota 8–30. Cargá cuotas de atajadas en Arqueros para sumar patas.</div>`);
 }
 function vArqueros() {
   const gs = A.arq.filter(g => okP(g.p));
@@ -1479,6 +1492,7 @@ $("main").addEventListener("click", e => {
   if (act === "regTab") { REG_TAB = b.dataset.v; lsw("fb2_regtab", REG_TAB); if (REG_TAB === "app") cargarAUD(); render(); return }
   if (act === "audDia") { AUD_DIA = b.dataset.v; render(); return }
   if (act === "modoTk") { MODO_TK = b.dataset.v; lsw("fb2_tk", MODO_TK); render(); return }
+  if (act === "grp") { const k = b.dataset.k; GRP[k] = b.getAttribute("aria-expanded") !== "true"; rerender(); return }
   if (act === "tog") { const k = b.dataset.k; ABIERTO.has(k) ? ABIERTO.delete(k) : ABIERTO.add(k); rerender(); return }
   if (act === "impNuevo") { IMP = IMP ? null : { estado: "nuevo" }; rerender(); return }
   if (act === "impFoto") { $("impF").click(); return }
