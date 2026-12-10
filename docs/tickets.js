@@ -444,5 +444,5 @@
   setTimeout(liquidar, 1500); setInterval(liquidar, 5 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { LIQ = 0; setTimeout(liquidar, 800); } });
 
-  window.TK = { estadoPata, slider, ideasHtml, ticketsEnJuego, selHtml, bindLive, render() { try { if (!BORR && !CASHED) ticketsCard(); } catch (x) { console.error(x); } try { ideasCard(); } catch (x) { console.error(x); } }, leerTicket };
+  window.TK = { nuevo(t) { BORR = Object.assign({ fecha: hoy(), monto: null }, t); ticketsCard(); setTimeout(() => { const m = $("tkMonto"); if (m) { m.scrollIntoView({ behavior: "smooth", block: "center" }); m.focus(); } }, 100); }, estadoPata, slider, ideasHtml, ticketsEnJuego, selHtml, bindLive, render() { try { if (!BORR && !CASHED) ticketsCard(); } catch (x) { console.error(x); } try { ideasCard(); } catch (x) { console.error(x); } }, leerTicket };
 })();
