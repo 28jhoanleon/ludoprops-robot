@@ -6,13 +6,9 @@ permissions:
 jobs:
   d:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
-      - run: npm ci
-      - uses: actions/cache@v4
-        with: { path: ~/.cache/ms-playwright, key: playwright-1.49.1 }
-      - run: npx playwright install --with-deps chromium
+        with: { node-version: 20 }
       - run: node robot/debug-api.mjs
