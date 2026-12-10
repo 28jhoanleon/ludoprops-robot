@@ -1,0 +1,17 @@
+name: tmp datos
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir d && cd d
+          B="https://ludoprops.com/futbol/api"
+          H=(-H "User-Agent: Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)" -H "Accept: application/json" -H "Referer: https://ludoprops.com/futbol/")
+          for s in tarjetas faltas recibidas; do for L in 0.5 1.5; do curl -sL "${H[@]}" "$B/cuotas?id=6112264&stat=$s&linea=$L" -o c-$s-$L.json; done; done
+          curl -sL "${H[@]}" "$B/partido?id=6112264&stat=tarjetas&linea=0.5&ultimos=10&supersub=1" -o p-tarjetas.json
+          ls -la
+          git init -q && git config user.email a@a && git config user.name a && git add -A && git commit -qm d
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/datos-tmp
