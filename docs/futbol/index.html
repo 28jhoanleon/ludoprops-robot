@@ -369,9 +369,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612101217"></script>
-<script src="vivo.js?v=202612101217"></script>
-<script src="logic.js?v=202612101217"></script>
+<script src="../config.js?v=202612101328"></script>
+<script src="vivo.js?v=202612101328"></script>
+<script src="logic.js?v=202612101328"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -396,7 +396,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612101217";
+const VER = "202612101328";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -414,9 +414,9 @@ function reubicarManuales(Dx) {
   if (!Dx || !Dx.partidos) return 0; let n = 0;
   const tk = t => FB.normT(t).split(/[^a-z0-9]+/).filter(x => x.length > 2);
   for (const r of REG) for (const pt of r.patas) {
-    if (pt.mid || !pt.manual) continue; const a = tk(pt.jug); if (!a.length) continue;
+    if (pt.pid || !pt.manual) continue; if (!tk(pt.jug).length) continue;
     let m = null;
-    for (const p of Dx.partidos) for (const j of p.j || []) { const b = tk(j.n); if (b.includes(a[a.length - 1]) && a.filter(x => b.includes(x)).length >= Math.min(2, a.length)) { if (m) { m = "doble"; break } m = { p, j } } }
+    for (const p of Dx.partidos) { if (pt.mid && p.id !== pt.mid) continue; for (const j of p.j || []) if (FB.mismoJugador(pt.jug, j.n)) { if (m) { m = "doble"; break } m = { p, j } } }
     if (!m || m === "doble") continue;
     const e = m.p.eq[m.j.eq] || m.p.eq[0];
     Object.assign(pt, { pid: m.j.id, mid: m.p.id, liga: m.p.liga, hora: m.p.hora, eqn: m.p.eq.map(q => q.n), jug: m.j.n, eq: e ? e.n : pt.eq, eqId: e ? e.id : null, manual: 0 }); n++;
@@ -591,7 +591,8 @@ let VIV = {}, vivoCorriendo = 0;
 const infoP = pt => { const p = D && D.partidos && D.partidos.find(q => q.id === pt.mid); return p ? { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n), ids: p.eq.map(q => q.id) } : pt.hora ? { mid: pt.mid, liga: pt.liga, hora: pt.hora, eq: pt.eqn || [] } : null };
 const empezo = i => i && new Date(i.hora).getTime() <= Date.now() && Date.now() <= new Date(i.hora).getTime() + 150 * 60000 && !(RES[i.mid] && RES[i.mid].e);
 const enJuego = i => { if (!i) return false; const t = new Date(i.hora).getTime(), n = Date.now(); return n >= t - 5 * 60000 && n <= t + 150 * 60000 && !(RES[i.mid] && RES[i.mid].e) };
-function midsVivos() { const m = {}; REG.filter(r => r.estado === "pendiente").forEach(r => r.patas.forEach(pt => { const i = infoP(pt); if (enJuego(i)) { m[i.mid] = m[i.mid] || i; if (pt.s === "entradas") m[i.mid].sofa = true } })); return m }
+const sinPidAbierta = (pt, i) => !pt.pid && pt.res == null && !pt.nulo && i && new Date(i.hora).getTime() < Date.now() && Date.now() - new Date(i.hora).getTime() < 30 * 3600e3; /* la liquido con el final de ESPN */
+function midsVivos() { const m = {}; REG.filter(r => r.estado === "pendiente" || r.estado === "cashout").forEach(r => r.patas.forEach(pt => { const i = infoP(pt); if (enJuego(i) || sinPidAbierta(pt, i)) { m[i.mid] = m[i.mid] || i; if (pt.s === "entradas") m[i.mid].sofa = true } })); return m }
 async function actualizarVivo() {
   const M = midsVivos(); if ((vivoCorriendo && Date.now() - vivoCorriendo < 30000) || !Object.keys(M).length || !window.VIVO) return;
   vivoCorriendo = Date.now();
@@ -659,6 +660,13 @@ function liquidar() {
   for (const r of REG) {
     for (const p of r.patas) {
       if (p.res != null && !p.auto) continue;
+      if (!p.pid) { /* jugador que la app no tiene: lo liquido con el final de ESPN, por nombre */
+        const vx = p.mid && VIV[p.mid]; if (!vx || vx.est !== "post" || vx.sin || !window.VIVO) continue;
+        const v = VIVO.pata(vx, p); if (v.sin && !v.noJuega) continue;
+        const nulo = v.noJuega ? 1 : 0, res = nulo ? null : v.ok ? 1 : 0;
+        if (p.res !== res || !!p.nulo !== !!nulo || !p.auto) { Object.assign(p, { res, nulo, val: v.val, auto: 1 }); cambio++ }
+        continue;
+      }
       const x = p.mid && RES[p.mid];
       // Sin resultado (o sin estadísticas todavía): si la marqué yo antes, vuelve a pendiente
       if (!x || (x.e === "terminado" && Object.keys(x.j || {}).length < 10)) { if (p.auto) { Object.assign(p, { res: null, nulo: 0, val: null, sin: null, auto: 0 }); cambio++ } continue; }
@@ -1124,6 +1132,7 @@ function deDonde(e) {
 }
 // Nombre y línea de una pata que la app no reconoció (sale del texto leído)
 function pataManual(q) {
+  if (q.nom) return { nom: q.nom.replace(/\b[a-z]/g, c => c.toUpperCase()), sel: q.N ? `${q.N}+ ${FB.CORTO[q.s] || q.s}` : (FB.CORTO[q.s] || q.s) };
   const nom = String(q.txt || "").replace(/^[^A-Za-zÀ-ÿ]+/, "").replace(/[:\-–]?\s*\d+\s*\+.*$/, "").replace(/\s+(remates?|tiros?|disparos?|faltas?|tackles?|entradas?|barridas?|atajadas?|paradas?|tarjetas?|le har[aá]n|jugador).*$/i, "").trim() || "Jugador";
   return { nom, sel: q.N ? `${q.N}+ ${FB.CORTO[q.s] || q.s}` : (FB.CORTO[q.s] || q.s) };
 }
@@ -1145,7 +1154,7 @@ function vImport() {
       <div class="lg-s">${esc(eqDe(e).n)} · acierta ${pct(e.hit)} (últ. 10 ${e.W[10].h}/${e.W[10].n})${e.cuota ? ` · bet365 @${fmtC(e.cuota)}` : ""} · <b class="${cl === "ok" ? "pos" : cl === "mal" ? "neg" : ""}">${{ valor: "bien pagada", justa: "pago justo", floja: "pago flojo", mala: "mal pagada" }[e.clase] || e.clase}</b>${A.picks.includes(e) || A.tickets.some(t => t.patas.includes(e)) ? " · estaba en la app" : ""}</div></div></li>` };
   const filaNo = q => { const m = pataManual(q), i = r.patas.indexOf(q);
     return `<li class="lg"><span class="lg-i">${ICO_EST.pend}</span><div class="lg-b"><div class="lg-t"><b>${esc(q.x ? q.x.j.n : m.nom)}: ${esc(m.sel)}</b></div>
-      <div class="lg-s">${q.x ? (q.N ? `sin datos de ${q.N}+` : "no pude leer la línea") : "no está en la app (no es titular ni habitual)"}${q.cuota ? ` · @${fmtC(q.cuota)}` : ""} · se registra igual y la marcás vos${!q.N && q.s !== "tarjetas" ? " · elegí la línea" : ""}</div>
+      <div class="lg-s">${q.x ? (q.N ? `sin datos de ${q.N}+` : "no pude leer la línea") : `no está en la app (no es titular ni habitual)${q.ctx ? " · " + esc(partidoTxt(q.ctx)) : ""}`}${q.cuota ? ` · @${fmtC(q.cuota)}` : ""} · se registra igual y la marcás vos${!q.N && q.s !== "tarjetas" ? " · elegí la línea" : ""}</div>
       ${q.s !== "tarjetas" && !q.N ? `<div class="lg-a" style="justify-content:flex-start;margin-top:4px"><select data-impl="${i}"><option value="">¿qué línea?</option>${FB.LINEAS[q.s].map(L => `<option value="${L}">${L + 0.5}+</option>`).join("")}</select></div>` : ""}</div></li>` };
   return `<div class="glass imp">
    <div class="imp-h"><b>${esc(r.casa)} · ${r.patas.length} pata${r.patas.length !== 1 ? "s" : ""}</b><span class="rc-q">@${fmtC(r.cuota)}</span></div>
@@ -1443,13 +1452,15 @@ $("main").addEventListener("click", e => {
   if (act === "impX") { IMP = null; rerender(); return }
   if (act === "impReg") {
     const todas = IMP.r.patas, ok = todas.filter(q => q.e), nok = todas.filter(q => !q.e), ps = [...new Set(ok.map(q => q.e.p))];
-    const n = todas.length, tipo = n === 1 ? "Simple" : ps.length <= 1 && !nok.length ? "Crear Apuesta" : "Combinada";
+    const n = todas.length, tipo = IMP.r.tipo || (n === 1 ? "Simple" : ps.length <= 1 && !nok.length ? "Crear Apuesta" : "Combinada");
     if (ok.length) aRegistro({ tipo, patas: ok.map(q => q.e), cuota: null }, num($("impS").value), numC($("impC").value), $("impK").value);
     else REG.push({ id: ID(), ts: Date.now(), fecha: new Date().toLocaleDateString("es-AR"), tipo, partido: "", eqs: [], cuota: numC($("impC").value) || null, casa: $("impK").value, stake: num($("impS").value) || null, estado: "pendiente", cobro: null, patas: [] });
-    const r = REG[REG.length - 1]; if (ps.length > 1) { r.partido = ps.map(partidoTxt).join(" + "); r.eqs = ps.flatMap(p => p.eq.map(q => q.id)).slice(0, 4) }
+    const r = REG[REG.length - 1], cx = [...new Set(todas.map(q => q.ctx).filter(Boolean))];
+    if (!ok.length && cx.length) { r.partido = cx.map(partidoTxt).join(" + "); r.eqs = cx.flatMap(p => p.eq.map(q => q.id)).slice(0, 4) }
+    if (ps.length > 1 || cx.length > 1) { const ps = cx.length > 1 ? cx : [...new Set(ok.map(q => q.e.p))]; r.partido = ps.map(partidoTxt).join(" + "); r.eqs = ps.flatMap(p => p.eq.map(q => q.id)).slice(0, 4) }
     r.tipo = tipo; ok.forEach((q, i) => { if (q.cuota) r.patas[i].cuota = q.cuota });
     // Las patas que la app no tiene también se guardan: se ven en el ticket y las marcás vos
-    nok.forEach(q => { const m = pataManual(q); r.patas.push({ jug: q.x ? q.x.j.n : m.nom, eq: q.x ? eqDe({ p: q.x.p, j: q.x.j }).n : "", s: q.s, L: q.N ? q.N - 0.5 : 0.5, sel: m.sel, cuota: q.cuota || null, res: null, manual: 1 }) });
+    nok.forEach(q => { const m = pataManual(q), c = q.x ? q.x.p : q.ctx; r.patas.push({ jug: q.x ? q.x.j.n : m.nom, eq: q.x ? eqDe({ p: q.x.p, j: q.x.j }).n : "", pid: q.x ? q.x.j.id : undefined, ...(c ? { mid: c.id, liga: c.liga, hora: c.hora, eqn: c.eq.map(e => e.n) } : {}), s: q.s, L: q.N ? q.N - 0.5 : 0.5, sel: m.sel, cuota: q.cuota || null, res: null, manual: 1 }) });
     guardarReg(r.id);
     IMP = null; rerender(); return
   }

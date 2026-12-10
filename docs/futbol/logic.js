@@ -537,61 +537,99 @@
     return d[a.length][b.length];
   }
   const tokIgual = (a, b) => a === b || (a.length >= 5 && b.length >= 5 && dist(a, b) <= (Math.min(a.length, b.length) >= 6 ? 2 : 1));
+  // ¿El nombre leído es este jugador? Todos los nombres del ticket tienen que estar (tolera errores del OCR,
+  // nombres del medio de más y una inicial). Nunca alcanza con el apellido: "Keyliane Abdallah" no es "Islam Abdallah".
+  const tokNom = x => normT(x).split(/[^a-z0-9]+/).filter(t => t.length > 1 && !/^\d+$/.test(t));
+  function mismoJugador(leido, cand) {
+    const a = Array.isArray(leido) ? leido : tokNom(leido), b = Array.isArray(cand) ? cand : tokNom(cand);
+    if (!a.length || !b.length) return 0;
+    const ok = a.filter(t => b.some(u => tokIgual(t, u))).length;
+    if (!b.some(u => tokIgual(a[a.length - 1], u)) && !(a.length === 1 && ok)) return 0; // el apellido tiene que estar
+    const falta = a.length - ok;
+    if (falta > (a.length >= 3 ? 1 : 0)) return 0;
+    return ok / a.length + ok / b.length * 0.3;
+  }
+  const GEN_EQ = new Set(["club", "futbol", "football", "olympique", "sporting", "real", "united", "city", "athletic", "atletico", "deportivo", "union", "racing", "borussia", "calcio", "sport", "clube", "esporte", "sociedad", "royal", "dynamo", "dinamo"]);
+  const tokEq = n => normT(n).split(/[^a-z0-9]+/).filter(t => t.length >= 4 && !GEN_EQ.has(t));
   function leerTicket(txt, A) {
     const lineas = String(txt || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    const T = normT(txt);
-    // Jugadores de hoy (uno por jugador y partido)
-    const jugs = [], vistos = new Set();
-    for (const e of A.todos) { const k = e.p.id + "|" + e.j.id; if (vistos.has(k)) continue; vistos.add(k); jugs.push({ p: e.p, j: e.j, tk: normT(e.j.n).split(/[^a-z0-9]+/).filter(t => t.length > 1) }); }
-    const equipoEnTexto = p => p.eq.some(q => normT(q.n).split(/\s+/).filter(t => t.length > 3).some(t => T.includes(t)));
-    const buscar = nombre => {
-      const tk = normT(nombre).split(/[^a-z0-9]+/).filter(t => t.length > 1 && !/^\d+$/.test(t));
-      if (!tk.length) return null;
-      let mejor = null;
+    const LN = lineas.map(normT), T = normT(txt);
+    // Jugadores y partidos de los datos (uno por jugador y partido)
+    const jugs = [], vistos = new Set(), parts = [];
+    for (const e of A.todos) { const k = e.p.id + "|" + e.j.id; if (!parts.includes(e.p)) parts.push(e.p); if (vistos.has(k)) continue; vistos.add(k); jugs.push({ p: e.p, j: e.j, tk: tokNom(e.j.n) }); }
+    // Partido de cada renglón: los equipos aparecen en el encabezado de cada bloque ("Olympique Marseille / RC Celta de Vigo")
+    const eqTk = parts.map(p => p.eq.map(q => tokEq(q.n)));
+    const esPata = t => MERCADOS.some(([re]) => re.test(t));
+    const eqIgual = (w, t) => w === t || (w.length >= 6 && t.length >= 6 && dist(w, t) <= 1);
+    const enLinea = (i, tks) => !!LN[i] && !esPata(LN[i]) && tks.some(t => LN[i].split(/[^a-z0-9]+/).some(w => w.length >= 4 && eqIgual(w, t)));
+    const ctx = new Array(lineas.length).fill(null);
+    let cur = null;
+    for (let i = 0; i < lineas.length; i++) {
+      const cands = parts.map((p, k) => ({ p, a: enLinea(i, eqTk[k][0]), b: enLinea(i, eqTk[k][1]), a2: [i + 1, i + 2, i - 1].some(x => enLinea(x, eqTk[k][0])), b2: [i + 1, i + 2, i - 1].some(x => enLinea(x, eqTk[k][1])) })).filter(c => c.a || c.b);
+      const dos = cands.filter(c => (c.a || c.a2) && (c.b || c.b2));
+      if (dos.length === 1) cur = dos[0].p; else if (!dos.length && cands.length === 1) cur = cands[0].p;
+      ctx[i] = cur;
+    }
+    const buscar = (nombre, p) => {
+      const tk = tokNom(nombre); if (!tk.length) return null;
+      let mejor = null, empate = false;
       for (const x of jugs) {
-        const ok = tk.filter(t => x.tk.some(u => tokIgual(t, u))).length;
-        if (!ok) continue;
-        const apellido = x.tk.some(u => tokIgual(tk[tk.length - 1], u)) || x.tk.some(u => tokIgual(tk[0], u) && tk.length === 1);
-        if (!apellido) continue;
-        const sc = ok / tk.length + ok / x.tk.length * 0.3 + (equipoEnTexto(x.p) ? 0.5 : 0);
-        if (!mejor || sc > mejor.sc) mejor = { ...x, sc };
+        if (p && x.p !== p) continue;
+        const sc = mismoJugador(tk, x.tk); if (!sc) continue;
+        if (!mejor || sc > mejor.sc + 0.01) { mejor = { ...x, sc }; empate = false } else if (Math.abs(sc - mejor.sc) <= 0.01 && x.j.id !== mejor.j.id) empate = true;
       }
-      return mejor && mejor.sc >= 0.6 ? mejor : null;
+      return mejor && !empate ? mejor : null;
     };
+    // Umbral "N+": Betano lo pone en el renglón de arriba con un círculo que el OCR lee como 0/O ("04t+", "0o1t+", "O 3+")
+    const umbral = t => {
+      if (!t) return null; let a;
+      if ((a = t.match(/(?:mas de|over)\s*(\d+)[.,]5/))) return +a[1] + 1;
+      if ((a = t.match(/^\W*[0oq]*\s*(\d{1,2})\s*(?:t\s*\+?|\+|\*|#)/))) return +a[1];
+      if ((a = t.match(/(?:^|[^\d.,$'])(\d{1,2})\s*\+/))) return +a[1];
+      if (t.length <= 8 && (a = t.match(/^\W*[0o]\s?(\d)\b/))) return +a[1];
+      return null;
+    };
+    const esBloque = t => /creador de apuestas|crear apuesta/.test(t);
+    const cuotaFin = t => { const m = t && t.match(/\b(\d{1,3}[.,]\d{2})\s*\W{0,2}$/); return m ? +m[1].replace(",", ".") : null };
     const patas = [];
+    let ultLeg = -1, bloque = 0, cBloque = null;
     lineas.forEach((l, i) => {
-      const n = normT(l);
+      const n = LN[i];
+      if (esBloque(n)) { bloque++; cBloque = cuotaFin(l); return }
       if (/^\W*jugador\s*[-–—]/.test(n)) return; // subtítulo de bet365 ("Jugador - Remates")
       for (const [re, s] of MERCADOS) {
         const m = n.match(re); if (!m) continue;
-        if (/^(remates|faltas|tiros)\s*(totales)?$/.test(n.trim()) && s !== "tarjetas") { /* encabezado de mercado sin jugador */ }
-        // Umbral "2+" en la misma línea o en las 2 anteriores; también "más de 1.5"
-        let N = null;
-        for (const t of [n, normT(lineas[i - 1]), normT(lineas[i - 2]), normT(lineas[i - 3])]) {
-          const a = t && (t.match(/(?:^|[^\d.,$])(\d{1,2})\s*[+*t#]/) || t.match(/^\W*[o0]\s?(\d)\s*[+*t#]/) || (t.length <= 8 && t.match(/^\W*[o0]\s?(\d)\b/)) || t.match(/(?:mas de|over)\s*(\d+)[.,]5/));
-          if (a) { N = /mas de|over/.test(a[0]) ? +a[1] + 1 : +a[1]; break; }
-        }
-        if (s === "tarjetas") N = 1;
-        // Nombre: lo que está antes del mercado; si no hay, la línea anterior
-        let nom = n.slice(0, m.index).replace(/\d+\s*\+|mas de \d+[.,]5/g, "").trim();
-        let x = buscar(nom);
-        if (!x && i > 0) x = buscar(normT(lineas[i - 1]).replace(/\d+\s*\+/g, ""));
-        if (!x) { if (nom.length > 3) patas.push({ txt: l, s, N, e: null }); break; }
-        // Cuota de la pata: al final de la línea o de las 2 de arriba (Betano la pone junto al "2+")
+        let nom = n.slice(0, m.index).replace(/(?:^|\s)[0o]?\d{1,2}\s*[+t]+/g, " ").replace(/mas de \d+[.,]5/g, "").replace(/[^a-z\s'-]/g, " ").trim();
+        if (tokNom(nom).length === 0 && i > 0 && !esBloque(LN[i - 1])) nom = LN[i - 1].replace(/[^a-z\s'-]/g, " ").trim();
+        if (!tokNom(nom).length) break; // encabezado de mercado sin jugador
+        // Umbral: en este renglón o entre la pata anterior y esta
+        let N = s === "tarjetas" ? 1 : umbral(n.slice(m.index + m[0].length)) ?? umbral(n.slice(0, m.index));
+        for (let k = i - 1; N == null && k > ultLeg && k >= i - 3; k--) N = umbral(LN[k]);
+        const p = ctx[i] || ctx[Math.max(0, i - 1)];
+        const x = buscar(nom, p) || (!p ? buscar(nom, null) : null);
+        // Cuota propia de la pata (simples sueltas); en un Creador de Apuestas las patas no tienen cuota
         let cq = null;
-        for (const t of [l, lineas[i - 1], lineas[i - 2]]) { if (t && /creador|crear apuesta|combinada|simple|doble|triple|apuesta/i.test(normT(t))) continue; const m = t && t.match(/\b(\d{1,2}[.,]\d{2})\s*\W{0,2}$/); if (m) { cq = +m[1].replace(",", "."); break; } }
-        const evs = A.todos.filter(y => y.p.id === x.p.id && y.j.id === x.j.id && y.s === s);
-        let e = N != null ? evs.find(y => y.L === N - 0.5) : null;
-        // Si el OCR no leyó bien el "3+" (suele pegarse con el ícono), deduzco la línea por la cuota de esa pata
-        if (cq) {
-          const dif = y => Math.min(...[y.betano, y.b365].filter(Boolean).map(c => Math.abs(Math.log(c / cq))), 9);
-          const mej = evs.filter(y => dif(y) < 0.12).sort((a, b) => dif(a) - dif(b))[0];
-          if (mej && !e) { e = mej; N = s === "tarjetas" ? 1 : mej.L + 0.5; }
+        for (const k of [i, i - 1, i - 2]) { if (k <= ultLeg || k < 0 || esBloque(LN[k])) break; const c = cuotaFin(lineas[k]); if (c && c >= 1.01) { cq = c; break } }
+        ultLeg = i;
+        const q = { txt: l, nom, s, N, x, e: null, cuota: cq, ctx: p || (x && x.p) || null, bloque, cBloque };
+        if (x) {
+          const evs = A.todos.filter(y => y.p.id === x.p.id && y.j.id === x.j.id && y.s === s);
+          let e = N != null ? evs.find(y => y.L === N - 0.5) : null;
+          if (!e && cq) { // sin "3+" legible: deduzco la línea por la cuota de esa pata
+            const dif = y => Math.min(...[y.betano, y.b365].filter(Boolean).map(c => Math.abs(Math.log(c / cq))), 9);
+            const mej = evs.filter(y => dif(y) < 0.12).sort((a, b) => dif(a) - dif(b))[0];
+            if (mej) { e = mej; N = s === "tarjetas" ? 1 : mej.L + 0.5; }
+          }
+          q.e = e || null; q.N = N; q.porCuota = !!e && cq != null && !n.includes(N + "+");
         }
-        if (!patas.some(q => q.e && e && q.e === e)) patas.push({ txt: l, s, N, x, e, cuota: cq, porCuota: e && N !== null && !(l + (lineas[i - 1] || "")).includes(N + "+") });
+        if (!patas.some(z => z.e && q.e && z.e === q.e)) patas.push(q);
         break;
       }
     });
+    // Un bloque de Creador con una sola pata: la cuota del bloque es la de esa pata
+    for (const q of patas) if (!q.cuota && q.cBloque && patas.filter(z => z.bloque === q.bloque).length === 1) q.cuota = q.cBloque;
+    const mids = [...new Set(patas.map(q => q.ctx && q.ctx.id).filter(Boolean))];
+    const nBloq = new Set(patas.map(q => q.bloque)).size, tipo = patas.length <= 1 ? "Simple" : mids.length > 1 || (mids.length <= 1 && nBloq > 1 && !mids.length) || /\b(doble|triple|combinada|multiple)\b/.test(T) ? "Combinada" : "Crear Apuesta";
     // Monto, cuota total y ganancia potencial
     const aNum = x => +String(x).replace(/\./g, "").replace(",", ".");
     const plata = (re, mayor) => { for (let i = 0; i < lineas.length; i++) { const n = normT(lineas[i]); if (!re.test(n)) continue; const a = [...(lineas[i] + " " + (lineas[i + 1] || "")).matchAll(/\$\s*([\d.]+(?:,\d{1,2})?)/g)].map(m => m[1]); if (a.length) return mayor ? a.reduce((x, y) => aNum(y) > aNum(x) ? y : x) : a[0]; } return null; };
@@ -606,7 +644,7 @@
     if (!cuota && stake && pot && aNum(stake) > 0) { const c = aNum(pot) / aNum(stake); if (c > 1.01 && c < 5000) cuota = Math.round(c * 100) / 100; }
     const conE = patas.filter(q => q.e);
     const prob = conE.length ? conE.reduce((a, q) => a * q.e.hit, 1) : null;
-    return { casa, stake, pot, cuota, patas, prob, edge: prob != null && cuota ? prob - 1 / cuota : null };
+    return { casa, stake, pot, cuota, patas, prob, tipo, edge: prob != null && cuota ? prob - 1 / cuota : null };
   }
 
 
@@ -626,6 +664,6 @@
     return out;
   }
 
-  const FB = { calibracion, leerTicket, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+  const FB = { calibracion, leerTicket, mismoJugador, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();
