@@ -373,9 +373,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612101531"></script>
-<script src="vivo.js?v=202612101531"></script>
-<script src="logic.js?v=202612101531"></script>
+<script src="../config.js?v=202612101541"></script>
+<script src="vivo.js?v=202612101541"></script>
+<script src="logic.js?v=202612101541"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -400,7 +400,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612101531";
+const VER = "202612101541";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -890,7 +890,7 @@ function porHorario(items, patasDe, fn, sec) {
   for (const x of [...items].sort((a, b) => t0(a) - t0(b))) { const h = hora(new Date(t0(x)).toISOString()); if (!gs.has(h)) gs.set(h, []); gs.get(h).push(x) }
   /* dentro de cada horario queda el orden de la app (los mejores primero) */
   for (const [h, xs] of gs) xs.sort((a, b) => items.indexOf(a) - items.indexOf(b));
-  if (gs.size <= 1) return '<div class="grid">' + items.map(fn).join("") + "</div>";
+  if (!gs.size) return "";
   let i = 0;
   return [...gs].map(([h, xs]) => { const k = sec + "|" + h, ab = GRP[k] ?? i++ === 0;
     return `<button class="grp ${ab ? "on" : ""}" data-act="grp" data-k="${esc(k)}" aria-expanded="${ab}"><b>${esc(h)}</b><span class="sub">${xs.length} ${xs.length === 1 ? "ticket" : "tickets"} · ${esc([...new Set(xs.flatMap(x => patasDe(x).map(e => partidoTxt(e.p))))].slice(0, 2).join(" · "))}${new Set(xs.flatMap(x => patasDe(x).map(e => e.p.id))).size > 2 ? "…" : ""}</span><i aria-hidden="true">⌄</i></button>${ab ? '<div class="grid">' + xs.map(fn).join("") + "</div>" : ""}` }).join("");
