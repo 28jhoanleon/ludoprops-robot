@@ -271,6 +271,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .g-ley{display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;font-size:10.5px;margin-top:6px}.g-ley i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:-6px}
 .reg-sep{margin:18px 4px 8px;font-size:12px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}.reg-c{padding:0}.reg-c button{display:flex;gap:10px;align-items:center;width:100%;padding:11px 14px;background:none;border:0;color:inherit;text-align:left;font:inherit}.rc-t{display:grid;flex:1;min-width:0}.rc-t .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-xi{grid-column:1/-1;justify-self:start;margin-top:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#b45309;background:rgba(245,158,11,.16);animation:xiPulso 2.4s ease-in-out 3}@keyframes xiPulso{50%{background:rgba(245,158,11,.32)}}
+.bk-nota{display:block;flex-basis:100%;margin-top:2px}
 .co-b{grid-column:1/-1;justify-self:start;margin-top:2px}.co-h{grid-template-columns:1fr}.co-t{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin:2px 14px 10px;padding:9px 12px;border-radius:14px;background:rgba(127,127,127,.09)}.co-v{display:grid;line-height:1.2}.co-v b{font-size:17px}.co-v .sub{font-size:11px}.co-o{display:grid;justify-self:end;text-align:right;font-size:11px}.co-o input{width:110px;padding:6px 10px;border-radius:10px;text-align:right;font-size:15px}.co-r{grid-column:1/-1;font-size:12.5px}
 .bt-3{grid-column:1/-1;font-size:12px;color:var(--mu)}.bt-3 b{color:var(--tx)}
 .pl2{align-self:center;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--borde);color:var(--mu);white-space:nowrap}
@@ -370,9 +371,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612101407"></script>
-<script src="vivo.js?v=202612101407"></script>
-<script src="logic.js?v=202612101407"></script>
+<script src="../config.js?v=202612101411"></script>
+<script src="vivo.js?v=202612101411"></script>
+<script src="logic.js?v=202612101411"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -397,7 +398,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612101407";
+const VER = "202612101411";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -737,6 +738,14 @@ function btnBetano(patas, id) {
     if (PEND[k]) return `<button class="btn s" disabled>⏳ Armando en Betano…</button>`;
     return `<button class="btn s betano-o" data-act="armarBk" data-id="${id}">🔗 Armar en Betano</button>${x && x.err ? `<span class="sub">${esc(x.err)}</span>` : ""}`;
   }
+  const con = patas.filter(e => e.betano), sin = patas.filter(e => !e.betano), ape = xs => xs.map(e => esc(e.j.n.split(" ").slice(-1)[0]) + (e.s === "tarjetas" ? " tarjeta" : " " + (e.L + 0.5) + "+")).join(", ");
+  if (id && patas.length > 1 && con.length && sin.length) { /* armo lo que se puede y te digo qué sumar a mano */
+    const bp = bkDe(con), kp = FB.claveBk(con), xp = BK2[kp];
+    const nota = `<span class="sub bk-nota">Sumalas a mano en Betano: ${ape(sin)}</span>`;
+    if (bp) return `<a class="btn betano" href="${esc(bp.u)}" target="_blank" rel="noopener">Abrir en Betano · ${con.length} de ${patas.length}</a>${nota}`;
+    if (PEND[kp]) return `<button class="btn s" disabled>⏳ Armando en Betano…</button>`;
+    return `<button class="btn s betano-o" data-act="armarBk" data-id="${id}" data-parcial="1">🔗 Armar en Betano ${con.length} de ${patas.length}</button>${xp && xp.err ? `<span class="sub">${esc(xp.err)}</span>` : nota}`;
+  }
   const ps = [...new Set(patas.map(e => e.p))], u = ps.length === 1 && ps[0].casas && ps[0].casas.betano && ps[0].casas.betano.u;
   return u ? `<a class="btn s" href="${esc(u)}" target="_blank" rel="noopener">Betano ↗ <span class="sub">partido</span></a>` : "";
 }
@@ -746,7 +755,7 @@ function casasHtml(patas) {
   const b = todas("b365"), bt = bk && bk.c ? bk.c : todas("betano"), sinBt = patas.filter(e => !e.betano);
   if (!b && !bt) { const f365 = patas.filter(e => !e.b365), fbt = patas.filter(e => !e.betano), ap = xs => xs.map(e => esc(e.j.n.split(" ").slice(-1)[0])).join(", ");
     if (patas.length < 2 || (f365.length === patas.length && fbt.length === patas.length)) return "";
-    return `<div class="casas"><span class="ca">bet365 <b>–</b></span><span class="ca bt">Betano <b>–</b></span><span class="sub">Ninguna casa tiene todas: a bet365 le falta ${ap(f365)}; a Betano, ${ap(fbt)}</span></div>` }
+    return `<div class="casas"><span class="ca">bet365 <b>–</b></span><span class="ca bt">Betano <b>–</b></span><span class="sub">Ninguna casa tiene todas en los datos: bet365 no ofrece ${ap(f365)}${fbt.every(e => e.s === "tarjetas") ? `; de Betano no me llega la cuota de tarjetas (${ap(fbt)}), aunque en Betano sí están` : `; a Betano le falta ${ap(fbt)}`}</span></div>` }
   const mejor = b && bt ? (bt > b * 1.005 ? "bt" : b > bt * 1.005 ? "b" : "=") : null;
   const dif = b && bt ? Math.round(Math.abs(bt / b - 1) * 100) : 0;
   return `<div class="casas"><span class="ca ${mejor === "b" ? "on" : ""}">bet365 <b>${b ? fmtC(b) : "–"}</b></span><span class="ca bt ${mejor === "bt" ? "on" : ""}">Betano <b>${bt ? fmtC(bt) : "–"}</b>${bk && bk.c && patas.length > 1 ? ' <span class="sub">armado</span>' : ""}</span>
@@ -815,7 +824,8 @@ async function cargarBK2() {
   try { const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/bk.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) { BK2 = await r.json(); lsw("fb_bk2", BK2) } } catch (e) { }
 }
 async function armarBetano(id, b) {
-  const o = OBJ[id]; if (!o) return;
+  const o0 = OBJ[id]; if (!o0) return;
+  const o = b.dataset.parcial ? { ...o0, patas: o0.patas.filter(e => e.betano) } : o0; /* solo las patas que tienen código de Betano */
   const tok = ls("ghTok", "");
   if (!tok) { b.outerHTML = '<span class="sub">Para armar links a demanda pegá el token de GitHub con el botón 🤖 de arriba (una sola vez).</span>'; return }
   const k = FB.claveBk(o.patas), patas = o.patas.map(e => [e.p.id, e.j.id, e.s, e.L].join("|")).join(",");
