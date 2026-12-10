@@ -637,6 +637,21 @@
         break;
       }
     });
+    // El OCR perdió el "3+" ("0.0", "0D"): lo deduzco de la cuota del Creador de Apuestas. Betano cobra un Creador
+    // algo menos que el producto de las patas sueltas, así que tomo la línea (la misma para las que faltan) cuyo
+    // producto queda apenas por encima de la cuota del bloque. Queda marcada como deducida para que la revises.
+    for (const bq of new Set(patas.map(q => q.bloque))) {
+      const qs = patas.filter(q => q.bloque === bq), falt = qs.filter(q => q.x && !q.e), cB = qs[0] && qs[0].cBloque;
+      if (!falt.length || !cB || qs.some(q => !q.x)) continue;
+      const cu = e => e && (e.betano || e.b365 || (e.hit > 0.02 ? 0.92 / e.hit : null)) || null, /* sin cuota: la justa por su acierto, con margen de casa */ base = qs.filter(q => q.e).reduce((a, q) => a && cu(q.e) ? a * cu(q.e) : null, 1);
+      if (!base) continue;
+      const evDe = (q, N) => A.todos.find(y => y.p.id === q.x.p.id && y.j.id === q.x.j.id && y.s === q.s && y.L === N - 0.5);
+      const opc = [];
+      for (let N = 1; N <= 8; N++) { const es = falt.map(q => evDe(q, N)); if (es.some(e => !cu(e))) continue; opc.push({ N, es, P: es.reduce((a, e) => a * cu(e), base) }); }
+      const arriba = opc.filter(o => o.P >= cB * 0.97).sort((a, b) => a.P - b.P)[0];
+      const elegido = arriba && arriba.P <= cB * 4 ? arriba : null;
+      if (elegido) falt.forEach((q, i) => { q.e = elegido.es[i]; q.N = elegido.N; q.deducida = 1; });
+    }
     // Un bloque de Creador con una sola pata: la cuota del bloque es la de esa pata
     for (const q of patas) if (!q.cuota && q.cBloque && patas.filter(z => z.bloque === q.bloque).length === 1) q.cuota = q.cBloque;
     const mids = [...new Set(patas.map(q => q.ctx && q.ctx.id).filter(Boolean))];

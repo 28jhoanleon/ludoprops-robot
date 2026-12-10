@@ -371,9 +371,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612101411"></script>
-<script src="vivo.js?v=202612101411"></script>
-<script src="logic.js?v=202612101411"></script>
+<script src="../config.js?v=202612101414"></script>
+<script src="vivo.js?v=202612101414"></script>
+<script src="logic.js?v=202612101414"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -398,7 +398,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612101411";
+const VER = "202612101414";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1171,7 +1171,7 @@ function vImport() {
   const filaOk = q => { const e = q.e, cl = e.clase === "valor" ? "ok" : e.clase === "mala" ? "mal" : "pend";
     return `<li class="lg"><span class="lg-i">${ICO_EST.pend}</span><div class="lg-b">
       <div class="lg-t"><b>${esc(e.j.n)}: ${esc(FB.sel(e.s, e.L))}</b>${q.cuota ? `<span class="lg-c">@${fmtC(q.cuota)}</span>` : ""}</div>
-      <div class="lg-s">${esc(eqDe(e).n)} · acierta ${pct(e.hit)} (últ. 10 ${e.W[10].h}/${e.W[10].n})${e.cuota ? ` · bet365 @${fmtC(e.cuota)}` : ""} · <b class="${cl === "ok" ? "pos" : cl === "mal" ? "neg" : ""}">${{ valor: "bien pagada", justa: "pago justo", floja: "pago flojo", mala: "mal pagada", sin: "sin cuota de bet365" }[e.clase] || e.clase}</b>${A.picks.includes(e) || A.tickets.some(t => t.patas.includes(e)) ? " · estaba en la app" : ""}</div></div></li>` };
+      <div class="lg-s">${esc(eqDe(e).n)} · acierta ${pct(e.hit)} (últ. 10 ${e.W[10].h}/${e.W[10].n})${e.cuota ? ` · bet365 @${fmtC(e.cuota)}` : ""} · <b class="${cl === "ok" ? "pos" : cl === "mal" ? "neg" : ""}">${{ valor: "bien pagada", justa: "pago justo", floja: "pago flojo", mala: "mal pagada", sin: "sin cuota de bet365" }[e.clase] || e.clase}</b>${A.picks.includes(e) || A.tickets.some(t => t.patas.includes(e)) ? " · estaba en la app" : ""}</div>${q.deducida ? `<div class="lg-s" style="color:#b45309">línea deducida por la cuota del Creador (el OCR no leyó el "3+") · revisala</div><div class="lg-a" style="justify-content:flex-start;margin-top:4px"><select data-impl="${r.patas.indexOf(q)}">${FB.LINEAS[q.s].map(L => `<option value="${L}" ${L === e.L ? "selected" : ""}>${L + 0.5}+</option>`).join("")}</select></div>` : ""}</div></li>` };
   const filaNo = q => { const m = pataManual(q), i = r.patas.indexOf(q);
     return `<li class="lg"><span class="lg-i">${ICO_EST.pend}</span><div class="lg-b"><div class="lg-t"><b>${esc(q.x ? q.x.j.n : m.nom)}: ${esc(m.sel)}</b></div>
       <div class="lg-s">${q.x ? (q.N ? `sin datos de ${q.N}+` : "no pude leer la línea") : `no está en la app (no es titular ni habitual)${q.ctx ? " · " + esc(partidoTxt(q.ctx)) : ""}`}${q.cuota ? ` · @${fmtC(q.cuota)}` : ""} · se registra igual y la marcás vos${!q.N && q.s !== "tarjetas" ? " · elegí la línea" : ""}</div>
@@ -1520,7 +1520,7 @@ $("main").addEventListener("input", e => { const t = e.target; if (t.dataset.pot
 $("main").addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.impl != null && IMP && IMP.r) { const q = IMP.r.patas[+t.dataset.impl], L = +t.value; if (!q || !t.value) return;
-    q.N = L + 0.5; if (!q.x) { rerender(); return }
+    q.N = L + 0.5; q.deducida = 0; if (!q.x) { rerender(); return }
     q.e = A.todos.find(y => y.p.id === q.x.p.id && y.j.id === q.x.j.id && y.s === q.s && y.L === L) || null; q.N = L + 0.5;
     const ok = IMP.r.patas.filter(z => z.e); IMP.r.prob = ok.length ? ok.reduce((a, z) => a * z.e.hit, 1) : null; IMP.r.edge = IMP.r.prob != null && IMP.r.cuota ? IMP.r.prob - 1 / IMP.r.cuota : null; rerender(); return }
   if (t.id === "impF") { if (t.files && t.files[0]) leerFoto(t.files[0]); return }
