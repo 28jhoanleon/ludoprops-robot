@@ -16,12 +16,25 @@ if (guardarConfig(id)) console.log("config.js actualizado");
 
 const { browser, page } = await navegador();
 try {
-  await page.goto(URL_LP, { waitUntil: "domcontentloaded", timeout: 90000 });
-  await page.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 90000 });
-  await clic(page, '#mercados button[data-m="todos"]');
-  await clic(page, '#tablero-n button[data-n="20"]');
-  await page.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 30000 });
-  const res = await page.evaluate(extraer, { FICHAS, LIMITE: 420000, MAXLINEAS: 3000 });
+  page.on("console", m => { const t = m.text(); if (t.startsWith("[LP]")) console.log(t); });
+  // Lectura completa con límite de tiempo; si se traba (jornadas enormes), plan B más liviano
+  const leer1 = async (opts, etiqueta) => {
+    console.log(etiqueta, JSON.stringify(opts));
+    await page.goto(URL_LP, { waitUntil: "domcontentloaded", timeout: 90000 });
+    await page.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 90000 });
+    await clic(page, '#mercados button[data-m="todos"]');
+    await clic(page, '#tablero-n button[data-n="20"]');
+    await page.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 30000 });
+    let t; const corte = new Promise((_, no) => { t = setTimeout(() => no(new Error("tardó demasiado")), opts.LIMITE + 120000); });
+    try { return await Promise.race([page.evaluate(extraer, opts), corte]); } finally { clearTimeout(t); }
+  };
+  let res;
+  try { res = await leer1({ FICHAS, LIMITE: 420000, MAXLINEAS: 3000 }, "Lectura completa"); }
+  catch (e) {
+    console.log("⚠️ La lectura completa falló (" + e.message + "). Plan B: menos líneas y fichas.");
+    await page.goto("about:blank").catch(() => {});
+    res = await leer1({ FICHAS: 12, LIMITE: 200000, MAXLINEAS: 1500 }, "Plan B");
+  }
 
   const hoyArt = LP.artParts().fecha;
   /* La fecha sale del título de LudoProps ("Lunes, 7 de diciembre"), no del reloj: a la madrugada todavía muestra la jornada anterior */

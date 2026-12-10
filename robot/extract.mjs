@@ -8,7 +8,9 @@ const CASA="pts ast reb fg3m fg3a fg2m fg2a fgm fga ftm pa pra pr ra 1q_pts 1q_r
 const CR={A:10,B:7,C:3,D:1,E:0,F:0};
 const orig=location.hash;
 const b=$("tablero-mas");let quieto=0,antes=-1;
-while(b&&!b.hidden&&Date.now()-T0<LIMITE/3&&quieto<6){const n=document.querySelectorAll("#tablero tbody tr").length;if(n>=MAXLINEAS)break;quieto=n==antes?quieto+1:0;antes=n;b.click();await sleep(250)}
+const log=m=>console.log("[LP] "+Math.round((Date.now()-T0)/1000)+"s "+m);let vueltas=0;
+while(b&&!b.hidden&&Date.now()-T0<LIMITE/3&&quieto<6){const n=document.querySelectorAll("#tablero tbody tr").length;if(n>=MAXLINEAS)break;quieto=n==antes?quieto+1:0;antes=n;b.click();await sleep(250);if(++vueltas%20==0)log("cargando filas: "+n)}
+log("filas en pantalla: "+document.querySelectorAll("#tablero tbody tr").length);
 const hb=document.querySelector('#tablero th button[data-orden="pct_ult"]');
 const tri=el=>{for(const x of el.childNodes){if(x.nodeType==3&&x.textContent.trim())return x.textContent.trim().slice(0,3)}return""};
 const g=[...document.querySelectorAll("#tira-partidos button[data-pj]")].map(q0=>{const q=q0.querySelectorAll(".tp-eq"),h=q0.querySelector(".tp-hora");if(q.length<2||!h)return null;return[tri(q[0]),tri(q[1]),h.textContent.trim(),q0.getAttribute("data-pj")||""]}).filter(Boolean);
@@ -30,6 +32,7 @@ const sc=rl&&LL>0?(H-(+rl.getAttribute("y1")))/LL:0;
 const v=sc>0?[...td[1].querySelectorAll("rect")].map(x=>{const h=+x.getAttribute("height");return h<=1.6?0:Math.round(h/sc)}):[];
 return{href,n:nm.textContent.trim(),eq:ep[0].trim(),pos:(ep[1]||"").trim(),rv:mi?mi[1]:"",id:hp.get("j")||"",pk:(/cuarto/i.test(lt)&&!/^1q_/.test(hp.get("prop")||"")?"1q_":"")+(hp.get("prop")||""),m:lt.replace(/^Más de\s*[\d,.]+\s*/i,"").trim(),l:num(hp.get("linea"))||num(lt),cb:cb?num(cb[1]):0,c3:c3?num(c3[1]):0,mod:num(td[2].textContent),u:num(td[3].textContent),t:num(td[4].textContent),tn:d4?num(d4.textContent):0,h2:num(td[5].textContent),h2n:d5?num(d5.textContent):0,dvp:num(td[6].textContent),cr:cu?cu.textContent.trim():"C",ven:num(td[8].textContent),b3:[...td[1].querySelectorAll("rect")].slice(-3).filter(x=>x.classList.contains("supero")).length,b2b:tg&&/ayer/.test(tg.textContent)?1:0,rot:/rotaci/i.test(mn)?1:0,v,al:ap?num(ap.get("linea")):0,au:au?num(au):0,amod:am?+am[1]:0,a3:a3?num(a3[1]):0,les:ls?ls.textContent.trim():"",lt:ls?(ls.getAttribute("title")||"").slice(0,300):"",dt:dc?(dc.getAttribute("title")||"").slice(0,400):"",mn}
 }).filter(Boolean);
+log("filas leídas: "+r.length);
 const cand=r.filter(x=>CASA.includes(x.pk)&&num(x.mn)>=20&&!x.rot).map(x=>({x,s:x.u*.5+x.t*.25+(x.mod||x.u)*.25+(CR[x.cr]||0)*1.5-(x.b2b?6:0)-(x.les?8:0)})).sort((p,q)=>q.s-p.s);
 const F={},vis=new Set();
 for(const {x} of cand){
@@ -40,6 +43,7 @@ let ok=0;const t1=Date.now();
 while(Date.now()-t1<6000){await sleep(200);const rc=tx($("recomendada"),2000);if(tx($("nombre"),80)===x.n&&rc&&rc!==prev){ok=1;break}}
 await sleep(400);
 if(tx($("nombre"),80)!==x.n)continue;
+if(Object.keys(F).length%10==9)log("fichas: "+(Object.keys(F).length+1));
 F[x.id]={pk:x.pk,ok,decl:tx($("decl-cuerpo")||$("declaraciones"),1800),les:tx($("lesion-equipo"),500),reco:tx($("recomendada"),1000),lect:tx($("lat-lectura"),500),ritmo:tx($("lat-ritmo"),300),desc:tx($("lat-descanso"),300),cuotas:tx($("cuotas-casas"),400),minp:tx($("min-valor"),10)};
 await sleep(500);
 }
