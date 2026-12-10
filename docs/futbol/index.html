@@ -374,9 +374,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612101704"></script>
-<script src="vivo.js?v=202612101704"></script>
-<script src="logic.js?v=202612101704"></script>
+<script src="../config.js?v=202612101710"></script>
+<script src="vivo.js?v=202612101710"></script>
+<script src="logic.js?v=202612101710"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -401,7 +401,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612101704";
+const VER = "202612101710";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -665,16 +665,16 @@ function liquidar() {
   for (const r of REG) {
     for (const p of r.patas) {
       if (p.res != null && !p.auto) continue;
-      if (!p.pid) { /* jugador que la app no tiene: lo liquido con el final de ESPN, por nombre */
-        const vx = p.mid && VIV[p.mid]; if (!vx || vx.est !== "post" || vx.sin || !window.VIVO) continue;
-        const v = VIVO.pata(vx, p); if (v.sin && !v.noJuega) continue;
+      // Final de ESPN (por nombre): liquida apenas termina el partido, sin esperar al robot; el robot después lo confirma
+      const porEspn = () => { const vx = p.mid && VIV[p.mid]; if (!vx || vx.est !== "post" || vx.sin || !window.VIVO) return false;
+        const v = VIVO.pata(vx, p); if (v.sin && !v.noJuega) return false;
         const nulo = v.noJuega ? 1 : 0, res = nulo ? null : v.ok ? 1 : 0;
-        if (p.res !== res || !!p.nulo !== !!nulo || !p.auto) { Object.assign(p, { res, nulo, val: v.val, auto: 1 }); cambio++ }
-        continue;
-      }
+        if (p.res !== res || !!p.nulo !== !!nulo || !p.auto) { Object.assign(p, { res, nulo, val: v.val, auto: 1, espn: 1 }); cambio++ }
+        return true };
+      if (!p.pid) { porEspn(); continue }
       const x = p.mid && RES[p.mid];
-      // Sin resultado (o sin estadísticas todavía): si la marqué yo antes, vuelve a pendiente
-      if (!x || (x.e === "terminado" && Object.keys(x.j || {}).length < 10)) { if (p.auto) { Object.assign(p, { res: null, nulo: 0, val: null, sin: null, auto: 0 }); cambio++ } continue; }
+      // Sin resultado del robot todavía: uso el final de ESPN; si tampoco hay, y la marqué yo antes, vuelve a pendiente
+      if (!x || (x.e === "terminado" && Object.keys(x.j || {}).length < 10)) { if (porEspn()) continue; if (p.auto) { Object.assign(p, { res: null, nulo: 0, val: null, sin: null, auto: 0 }); cambio++ } continue; }
       let res = null, nulo = 0, val = null, sin = null;
       if (x.e === "cancelado") nulo = 1;
       else { const jj = x.j && x.j[p.pid]; if (!jj || jj.t === 0) nulo = 1; /* si no fue titular, la pata se anula aunque haya entrado */ else { const v = jj.s && jj.s[p.s]; val = v ? v[0] : 0; sin = v ? v[1] : 0; res = val > p.L ? 1 : 0 } }
