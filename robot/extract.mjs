@@ -1,6 +1,6 @@
 // Se ejecuta DENTRO de la página de LudoProps (page.evaluate). No puede usar nada de afuera.
 export async function extraer(o){
-const FICHAS=o.FICHAS||40,LIMITE=o.LIMITE||400000,MAXLINEAS=o.MAXLINEAS||3000;
+const FICHAS=o.FICHAS!=null?o.FICHAS:40,LIMITE=o.LIMITE||400000,MAXLINEAS=o.MAXLINEAS||3000;
 const T0=Date.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms)),$=id=>document.getElementById(id);
 const num=s=>{const m=String(s||"").replace(/−/g,"-").replace(",",".").match(/-?\d+(\.\d+)?/);return m?+m[0]:0};
 const tx=(e,max)=>e?String(e.innerText||e.textContent||"").replace(/[ \t ]+/g," ").replace(/\s*\n\s*/g,"\n").trim().slice(0,max||800):"";
