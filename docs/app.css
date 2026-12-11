@@ -47,11 +47,12 @@ h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}.marca .sub{ma
 .chip{flex:none;border:1px solid var(--edge);background:var(--glass2);color:var(--tx);border-radius:99px;padding:7px 12px;font:600 13px inherit;display:flex;align-items:center;gap:4px;box-shadow:var(--hl)}
 .chip.on{background:var(--tx);color:var(--bg1);border-color:transparent}
 .tabs{display:flex;gap:4px;padding:4px;margin:2px 0 6px;border-radius:16px;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid var(--line);box-shadow:var(--hl);position:sticky;top:calc(env(safe-area-inset-top) + 92px);z-index:4}
-.tabs button{flex:1;padding:9px 6px;border-radius:12px;background:none;color:var(--mu);font:650 13.5px inherit;display:flex;align-items:center;justify-content:center;gap:5px}
+.tabs button{flex:1;padding:9px 3px;border-radius:12px;background:none;color:var(--mu);font:650 12.5px inherit;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:5px}
 .tabs button.on{background:var(--acc);color:#fff;box-shadow:0 4px 10px rgba(255,122,26,.3)}
 .tabs .n{font-size:11px;font-weight:800;background:rgba(127,127,127,.25);border-radius:99px;padding:1px 6px}.tabs button.on .n{background:rgba(255,255,255,.25)}
 .tabs .rd{width:8px;height:8px;border-radius:50%;background:#e5383b;animation:lat 1.6s ease-in-out infinite}
-body[data-tab=jug] #live,body[data-tab=jug] #ideas,body[data-tab=jug] #tickets{display:none}
+body[data-tab=jug] #live,body[data-tab=jug] #ideas,body[data-tab=jug] #tickets,body[data-tab=jug] #rend{display:none}
+body[data-tab=rg] #fl,body[data-tab=rg] #combos,body[data-tab=rg] #unders,body[data-tab=rg] #lst,body[data-tab=rg] #imd,body[data-tab=rg] #leer,body[data-tab=rg] #live,body[data-tab=rg] #ideas,body[data-tab=rg] #tickets{display:none}
 body[data-tab=vivo] #fl,body[data-tab=vivo] #combos,body[data-tab=vivo] #unders,body[data-tab=vivo] #lst,body[data-tab=vivo] #imd,body[data-tab=vivo] #leer,body[data-tab=vivo] #rend,body[data-tab=vivo] #tickets{display:none}
 body[data-tab=tk] #fl,body[data-tab=tk] #combos,body[data-tab=tk] #unders,body[data-tab=tk] #lst,body[data-tab=tk] #imd,body[data-tab=tk] #leer,body[data-tab=tk] #rend,body[data-tab=tk] #live,body[data-tab=tk] #ideas{display:none}
 .kpi.go{cursor:pointer}
