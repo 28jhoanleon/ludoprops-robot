@@ -608,10 +608,11 @@
     lineas.forEach((l, i) => {
       const n = LN[i];
       if (esBloque(n)) { bloque++; cBloque = cuotaFin(l); return }
-      if (/^\W*jugador\s*[-–—]/.test(n)) return; // subtítulo de bet365 ("Jugador - Remates")
+      if (/^\W*jugador(?:\s+suplente)?\s*[-–—]/.test(n)) return; // subtítulo de bet365 ("Jugador - Remates", "Jugador suplente - Le harán falta")
       for (const [re, s] of MERCADOS) {
         const m = n.match(re); if (!m) continue;
         let nom = n.slice(0, m.index).replace(/(?:^|\s)[0o]?\d{1,2}\s*[+t]+/g, " ").replace(/mas de \d+[.,]5/g, "").replace(/[^a-z\s'-]/g, " ").trim();
+        nom = nom.replace(/^(?:[a-z]\s+)+/, ""); // viñeta leída como letra ("o Alexander…")
         if (tokNom(nom).length === 0 && i > 0 && !esBloque(LN[i - 1])) nom = LN[i - 1].replace(/[^a-z\s'-]/g, " ").trim();
         if (!tokNom(nom).length) break; // encabezado de mercado sin jugador
         // Umbral: en este renglón o entre la pata anterior y esta
@@ -639,6 +640,19 @@
         break;
       }
     });
+    // Partido de cada bloque mirando todo su tramo (bet365 pone los equipos abajo de las patas)
+    { const ini = []; LN.forEach((t, i) => { if (esBloque(t)) ini.push(i) });
+      ini.forEach((a, k) => { const b = k + 1 < ini.length ? ini[k + 1] : LN.length;
+        const hits = parts.map((p, j) => { let A1 = false, B1 = false; for (let i = a; i < b; i++) { if (enLinea(i, eqTk[j][0])) A1 = true; if (enLinea(i, eqTk[j][1])) B1 = true } return { p, n: A1 + B1 } }).filter(h => h.n);
+        const dos = hits.filter(h => h.n === 2), m = dos.length === 1 ? dos[0].p : !dos.length && hits.length === 1 ? hits[0].p : null; /* "Hamburgo" no es "Hamburger SV": con un equipo alcanza si es único */
+        if (!m) return;
+        for (const q of patas.filter(z => z.bloque === k + 1)) {
+          if (q.x && q.x.p === m) continue;
+          const y = buscar(q.nom, m);
+          if (y) { q.x = y; q.e = A.todos.find(e => e.p.id === y.p.id && e.j.id === y.j.id && e.s === q.s && e.L === (q.N || 0) - 0.5) || null }
+          else if (!q.x) q.ctx = m;
+          if (q.x) q.ctx = q.x.p;
+        } }) }
     // En un mismo Creador de Apuestas todas las patas son del mismo partido: si un jugador apareció en otro partido
     // (está en dos días distintos), lo vuelvo a buscar en el partido que comparten las demás
     for (const bq of new Set(patas.map(q => q.bloque))) {
@@ -676,10 +690,15 @@
       if (n.length < 45 && /^.{0,10}?\b(simple|doble|triple|cuadruple|multiple|combinada|\d+ selecciones|crear apuesta|creador de apuestas)/.test(n)) { const sin$ = x => String(x || "").replace(/\$\s*[\d.,]+/g, ""), t = sin$(lineas[i]), t2 = sin$(lineas[i + 1]); const a = t.match(/\b(\d{1,4}[.,]\d{2})\b/) || t.match(/\b(\d{3,5})\b(?!\s*selecciones)/) || t2.match(/^\W*(\d{1,4}[.,]\d{2})\W*$/); if (a) cuota = a[1].includes(".") || a[1].includes(",") ? +a[1].replace(",", ".") : +a[1] / 100; }
     }
     const casa = /bet365|suplente\+|reutilizar selecciones|cerrar apuesta|apuesta asegurada|jugador\s*[-–]\s*remates|crear apuesta/.test(T) && !/creador de apuestas/.test(T) ? "bet365" : /betano|creador|ganancias potenciales|volver a apostar|tackles totales|faltas ganadas|remates totales|mantener/.test(T) ? "Betano" : "Otra";
-    const stake = plata(/^(simple|doble|triple|cuadruple|multiple|combinada|total|apuesta|importe|stake)/), pot = plata(/ganancias? potencial|retorno potencial|pago potencial|ganancia posible/, 1);
+    const stake = plata(/^(simple|doble|triple|cuadruple|multiple|combinada|total|apuesta|importe|stake)/);
+    let pot = plata(/ganancias? potencial|retorno potencial|pago potencial|ganancia posible/, 1);
+    if (!pot && stake && /ganancias? netas?/.test(T)) { const neta = plata(/ganancias? netas?/, 1); if (neta && aNum(neta) > aNum(stake)) pot = String(Math.round((aNum(neta) + aNum(stake)) * 100) / 100).replace(".", ","); }
+    // Varios bloques (Crear Apuesta por partido) y la cuota leída es la de un solo bloque: la total es el producto
+    const cBl = [...new Map(patas.filter(q => q.cBloque).map(q => [q.bloque, q.cBloque])).values()];
+    if (cBl.length > 1 && (!cuota || cBl.includes(cuota))) cuota = Math.round(cBl.reduce((a, c) => a * c, 1) * 100) / 100;
     // Sin cuota legible: la saco de ganancia potencial / monto
     // Con monto y ganancia, la cuota real es ganancia / monto: corrige lecturas como "145.2" → 1.45
-    if (stake && pot && aNum(stake) > 0) { const c = aNum(pot) / aNum(stake); if (c > 1.01 && c < 5000 && (!cuota || Math.abs(cuota / c - 1) > 0.02)) cuota = Math.floor(c * 100 + 1e-6) / 100; }
+    if (stake && pot && aNum(stake) > 0) { const c = aNum(pot) / aNum(stake); if (c > 1.01 && c < 5000 && (!cuota || Math.abs(cuota / c - 1) > 0.001)) cuota = Math.floor(c * 100 + 1e-6) / 100; }
     const conE = patas.filter(q => q.e);
     const prob = conE.length ? conE.reduce((a, q) => a * q.e.hit, 1) : null;
     return { casa, stake, pot, cuota, patas, prob, tipo, edge: prob != null && cuota ? prob - 1 / cuota : null };
