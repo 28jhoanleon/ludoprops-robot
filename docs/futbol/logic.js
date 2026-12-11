@@ -573,6 +573,7 @@
     const ctx = new Array(lineas.length).fill(null);
     let cur = null;
     for (let i = 0; i < lineas.length; i++) {
+      if (/creador de apuestas|crear apuesta/.test(LN[i])) cur = null; // bloque nuevo: el partido se vuelve a leer de su encabezado
       const cands = parts.map((p, k) => ({ p, a: enLinea(i, eqTk[k][0]), b: enLinea(i, eqTk[k][1]), a2: [i + 1, i + 2, i - 1].some(x => enLinea(x, eqTk[k][0])), b2: [i + 1, i + 2, i - 1].some(x => enLinea(x, eqTk[k][1])) })).filter(c => c.a || c.b);
       const dos = cands.filter(c => (c.a || c.a2) && (c.b || c.b2));
       if (dos.length === 1) cur = dos[0].p; else if (!dos.length && cands.length === 1) cur = cands[0].p;
@@ -617,12 +618,13 @@
         let N = s === "tarjetas" ? 1 : umbral(n.slice(m.index + m[0].length)) ?? umbral(n.slice(0, m.index));
         for (let k = i - 1; N == null && k > ultLeg && k >= i - 3; k--) N = umbral(LN[k]);
         const p = ctx[i] || ctx[Math.max(0, i - 1)];
-        const x = buscar(nom, p) || (!p ? buscar(nom, null) : null);
+        // Primero en el partido del bloque; si ahí no está, en todos (el nombre completo tiene que coincidir y ser único)
+        const x = buscar(nom, p) || buscar(nom, null);
         // Cuota propia de la pata (simples sueltas); en un Creador de Apuestas las patas no tienen cuota
         let cq = null;
         for (const k of [i, i - 1, i - 2]) { if (k <= ultLeg || k < 0 || esBloque(LN[k])) break; const c = cuotaFin(lineas[k]); if (c && c >= 1.01) { cq = c; break } }
         ultLeg = i;
-        const q = { txt: l, nom, s, N, x, e: null, cuota: cq, ctx: p || (x && x.p) || null, bloque, cBloque };
+        const q = { txt: l, nom, s, N, x, e: null, cuota: cq, ctx: (x && x.p) || p || null, bloque, cBloque };
         if (x) {
           const evs = A.todos.filter(y => y.p.id === x.p.id && y.j.id === x.j.id && y.s === s);
           let e = N != null ? evs.find(y => y.L === N - 0.5) : null;
@@ -637,6 +639,15 @@
         break;
       }
     });
+    // En un mismo Creador de Apuestas todas las patas son del mismo partido: si un jugador apareció en otro partido
+    // (está en dos días distintos), lo vuelvo a buscar en el partido que comparten las demás
+    for (const bq of new Set(patas.map(q => q.bloque))) {
+      const qs = patas.filter(q => q.bloque === bq && q.x), cnt = new Map();
+      qs.forEach(q => cnt.set(q.x.p, (cnt.get(q.x.p) || 0) + 1));
+      const maj = [...cnt].sort((a, b) => b[1] - a[1])[0]; if (!maj || maj[1] < 2 || bq === 0) continue;
+      for (const q of qs) { if (q.x.p === maj[0]) continue; const y = buscar(q.nom, maj[0]); if (!y) continue;
+        q.x = y; q.ctx = y.p; q.e = A.todos.find(e => e.p.id === y.p.id && e.j.id === y.j.id && e.s === q.s && e.L === (q.N || 0) - 0.5) || null; }
+    }
     // El OCR perdió el "3+" ("0.0", "0D"): lo deduzco de la cuota del Creador de Apuestas. Betano cobra un Creador
     // algo menos que el producto de las patas sueltas, así que tomo la línea (la misma para las que faltan) cuyo
     // producto queda apenas por encima de la cuota del bloque. Queda marcada como deducida para que la revises.
