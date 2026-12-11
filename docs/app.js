@@ -78,6 +78,17 @@ if(a=="cp"){const q=c.L.reduce((s,x)=>s*oc(x.p),1),txt=c.t+" · cuota "+ap(c)+St
 if(window.TK&&window.TK.guardarSilencioso)window.TK.guardarSilencioso({casa:CN,cuota:+q.toFixed(2),patas:c.L.map(x=>({n:x.p.n,pk:pkOf(x.p),l:x.p.l}))});
 if(navigator.share){navigator.share({title:"Combinada "+c.t,text:txt}).then(()=>{b.textContent="✓ Compartida y guardada en Tickets"}).catch(()=>{b.textContent="✓ Guardada en Tickets"})}else{try{navigator.clipboard.writeText(txt).then(()=>{b.textContent="✓ Copiada y guardada en Tickets"})}catch(e){}}return}
 if(a=="tk"&&window.TK&&window.TK.nuevo){window.TK.nuevo({casa:CN,cuota:+c.L.reduce((s,x)=>s*oc(x.p),1).toFixed(2),patas:c.L.map(x=>({n:x.p.n,pk:pkOf(x.p),l:x.p.l}))});irTab("tk")}})}
+/* ---- ⬇️ Unders: líneas que casi nunca se superan ---- */
+let UNDo=ls("undOpen",0);
+function undersCard(){const e=$("unders");if(!e)return;const now=Date.now(),L=window.LP;
+const U=data.map(p=>({p,a:L.anU(p)})).filter(x=>x.a.k=="ok"&&(()=>{const t=startOf(x.p.fecha,TT[key(x.p)]);return!t||now<+t})());
+const vis=new Set(),LU=U.sort((a,b)=>b.a.pr-a.a.pr).filter(x=>{const k=x.p.n+"|"+pkOf(x.p);if(vis.has(k))return false;vis.add(k);return true}).slice(0,20).sort((a,b)=>tIni(key(a.p))-tIni(key(b.p))||b.a.pr-a.a.pr);
+if(!LU.length){e.innerHTML=REM&&REM.r&&REM.r.length?'<details class="glass card cmb"><summary><span>⬇️ Unders</span><span class="sub">hoy no hay</span></summary><div class="sub" style="margin-top:8px">Ninguna línea de partidos sin empezar cumple: que no la haya superado en 70%+ de sus últimos y 65%+ de la temporada.</div></details>':"";return}
+e.innerHTML='<details class="glass card cmb"'+(UNDo?" open":"")+'><summary><span>⬇️ Unders</span><span class="sub">'+LU.length+' líneas</span></summary>'+
+'<div class="sub" style="margin-top:6px">El espejo de las ✅: líneas que el jugador casi nunca supera. Suma si el rival defiende bien o si viene con minutos en baja. LudoProps no trae la cuota del under: mirala en la casa (si paga menos de '+'1,35 no conviene).</div>'+
+LU.map(x=>{const p=x.p,rv=L.rival(p),am=L.avisoMin(p);return'<div class="cbl">'+logo(p.eq,"s")+'<span class="in"><b>'+esc(p.n)+' <span class="sub">('+esc(L.corto(p.eq))+' vs '+esc(L.corto(p.rv))+')</span></b><span class="sub">'+(TT[key(p)]?'🕘 '+TT[key(p)]+' · ':'')+'<b>menos de '+String(p.l).replace(".",",")+'</b> '+esc(mName(p).toLowerCase())+' ('+Math.floor(p.l)+' o menos) · últ. '+(100-p.u)+'% · temp '+(100-p.t)+'%'+(rv&&rv.e!="⚪"?' · rival '+(rv.e=="🔴"?"🟢":"🔴"):'')+(am?' · ⚠️ '+esc(am):'')+'</span></span><span class="c">'+Math.round(x.a.pr*100)+'%</span></div>'}).join("")+
+'<div class="sub" style="margin-top:10px">% = chance estimada de que quede por debajo. "rival 🟢" acá significa que el rival defiende bien (bueno para el under).</div></details>';
+const d=e.querySelector("details");d.addEventListener("toggle",()=>{UNDo=d.open?1:0;lsw("undOpen",UNDo)})}
 let REND=ls("rend",null);
 /* ---- 📈 Rendimiento de la app (rend.json: cómo salieron las ✅/💎 de cada jornada) ---- */
 function rendCard(){const e=$("rend");if(!e)return;const D=REND&&REND.dias?REND.dias:{},F=Object.keys(D).sort().reverse();
@@ -126,7 +137,7 @@ escHtml(p)+(p.lt?'<div class="box"><b>🚑 Lesión</b>'+esc(p.lt)+'</div>':"")+(
 '<div class="cq"><input data-cq="'+i+'" inputmode="decimal" placeholder="cuota" value="'+(p.c||"")+'"><span class="sub">tu cuota</span></div>'+
 '<button class="btn s" data-a="s">'+(sel[k]?'Quitar de la combinada':'➕ Sumar a la combinada')+'</button>'+(AI?'<button class="btn s ai" data-a="ia">🧠 Analizar</button>':'<button class="btn s" data-a="cp">📋 Copiar para Claude</button>')+'</div>':"")+'</div>'}
 function visible(){return data.map((p,i)=>({p,i,a:AN[i]})).filter(x=>(!flt||key(x.p)==flt)&&(!mf||mGrp(x.p)==mf)&&vf[x.a.k]&&(!soloTop||x.a.top)&&(rare||isCasa(x.p,CS,CASA)))}
-function render(){armar();estado();gamesHtml();try{combosCard()}catch(e){console.log(e)}try{rendCard()}catch(e){}
+function render(){armar();estado();gamesHtml();try{combosCard()}catch(e){console.log(e)}try{undersCard()}catch(e){console.log(e)}try{rendCard()}catch(e){}
 const nr=data.filter(p=>!isCasa(p,CS,CASA)).length,L=visible().sort((x,y)=>(ORD[x.a.k]-ORD[y.a.k])||((y.a.top?1:0)-(x.a.top?1:0))||((y.a.k=="up"?y.a.up:y.a.cons)-(x.a.k=="up"?x.a.up:x.a.cons)));
 let h='<div class="chips">'+GRP.map(m=>chip("m",m,mf==m,m||"Todos los mercados")).join("")+'</div>';
 h+='<div class="chips">'+chip("top","1",soloTop,"💎 Solo top")+Object.keys(VE).map(v=>chip("v",v,vf[v],VE[v]+" "+VN[v])).join("")+chip("gr","g",gr=="g","Por partido")+chip("gr","m",gr=="m","Por mercado")+(nr?chip("rare","1",rare,"Mercados raros ("+nr+")"):"")+'</div>';

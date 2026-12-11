@@ -52,8 +52,8 @@ h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}.marca .sub{ma
 .tabs .n{font-size:11px;font-weight:800;background:rgba(127,127,127,.25);border-radius:99px;padding:1px 6px}.tabs button.on .n{background:rgba(255,255,255,.25)}
 .tabs .rd{width:8px;height:8px;border-radius:50%;background:#e5383b;animation:lat 1.6s ease-in-out infinite}
 body[data-tab=jug] #live,body[data-tab=jug] #ideas,body[data-tab=jug] #tickets{display:none}
-body[data-tab=vivo] #fl,body[data-tab=vivo] #combos,body[data-tab=vivo] #lst,body[data-tab=vivo] #imd,body[data-tab=vivo] #leer,body[data-tab=vivo] #rend,body[data-tab=vivo] #tickets{display:none}
-body[data-tab=tk] #fl,body[data-tab=tk] #combos,body[data-tab=tk] #lst,body[data-tab=tk] #imd,body[data-tab=tk] #leer,body[data-tab=tk] #rend,body[data-tab=tk] #live,body[data-tab=tk] #ideas{display:none}
+body[data-tab=vivo] #fl,body[data-tab=vivo] #combos,body[data-tab=vivo] #unders,body[data-tab=vivo] #lst,body[data-tab=vivo] #imd,body[data-tab=vivo] #leer,body[data-tab=vivo] #rend,body[data-tab=vivo] #tickets{display:none}
+body[data-tab=tk] #fl,body[data-tab=tk] #combos,body[data-tab=tk] #unders,body[data-tab=tk] #lst,body[data-tab=tk] #imd,body[data-tab=tk] #leer,body[data-tab=tk] #rend,body[data-tab=tk] #live,body[data-tab=tk] #ideas{display:none}
 .kpi.go{cursor:pointer}
 .tkt>summary::before{display:none!important}.chev{display:inline-block;margin-right:8px;transition:transform .2s;color:var(--mu);font-style:normal}.tkt[open] .chev{transform:rotate(90deg)}
 .dts{display:flex;align-items:center;gap:5px;margin-top:6px;flex-wrap:wrap}.chp{font-size:12.5px;font-weight:700;margin-left:6px}.dts .sub{margin-left:auto;font-size:12.5px}
