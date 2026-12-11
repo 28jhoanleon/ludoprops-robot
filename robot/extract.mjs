@@ -9,6 +9,9 @@ const CR={A:10,B:7,C:3,D:1,E:0,F:0};
 const orig=location.hash;
 const b=$("tablero-mas");let quieto=0,antes=-1;
 const log=m=>console.log("[LP] "+Math.round((Date.now()-T0)/1000)+"s "+m);let vueltas=0;
+/* ASC: ordenar por % de últimos de menor a mayor (para encontrar unders) */
+if(o.ASC){const pu=()=>{const w=document.querySelector("#tablero tbody tr");const t=w&&w.querySelectorAll("td");return t&&t.length>3?num(t[3].textContent):null};
+for(let i=0;i<3&&!(pu()!=null&&pu()<=40);i++){const h=document.querySelector('#tablero th button[data-orden="pct_ult"]');if(!h)break;h.click();await sleep(2000);log("orden "+(i+1)+": primera fila "+pu()+"%")}}
 while(b&&!b.hidden&&Date.now()-T0<LIMITE/3&&quieto<6){const n=document.querySelectorAll("#tablero tbody tr").length;if(n>=MAXLINEAS)break;quieto=n==antes?quieto+1:0;antes=n;b.click();await sleep(250);if(++vueltas%20==0)log("cargando filas: "+n)}
 log("filas en pantalla: "+document.querySelectorAll("#tablero tbody tr").length);
 const hb=document.querySelector('#tablero th button[data-orden="pct_ult"]');

@@ -1,0 +1,25 @@
+name: Prueba unders
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  u:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: node robot/scrape.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          SOLO_UNDERS: "1"

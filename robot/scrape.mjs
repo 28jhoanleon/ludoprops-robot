@@ -29,11 +29,22 @@ try {
   let res;
   // 1800 líneas alcanza para todos los mercados con cuota y no satura el navegador en jornadas de 10+ partidos
   const intentos = [{ FICHAS: 0, LIMITE: 240000, MAXLINEAS: 1800 }, { FICHAS: 0, LIMITE: 200000, MAXLINEAS: 1200 }];
-  for (let k = 0; k < intentos.length && !res; k++) {
+  for (let k = 0; k < intentos.length && !res && !process.env.SOLO_UNDERS; k++) {
     try { if (k) { await browser.close().catch(() => {}); ({ browser, page } = await navegador()); fwd(page); }
       await abrir(page, true); res = await conCorte(page.evaluate(extraer, intentos[k]), intentos[k].LIMITE + 60000); }
     catch (e) { console.log(`⚠️ Lectura de líneas falló (intento ${k + 1}: ${e.message}).`); }
   }
+  /* Etapa 1b: ⬇️ unders. La tabla carga de mayor a menor %, así que las líneas que casi nunca se superan quedan afuera: las leo ordenando al revés */
+  if (process.env.SOLO_UNDERS) res = res || { r: [], g: [], f: {} };
+  try {
+    await browser.close().catch(() => {}); ({ browser, page } = await navegador()); fwd(page);
+    await abrir(page, true);
+    const ru = await conCorte(page.evaluate(extraer, { FICHAS: 0, LIMITE: 150000, MAXLINEAS: 700, ASC: 1 }), 210000);
+    const ya = new Set(res.r.map(p => p.n + "|" + p.pk + "|" + p.l)), bajo = ru.r.filter(p => p.u <= 35 && !ya.has(p.n + "|" + p.pk + "|" + p.l));
+    res.r.push(...bajo);
+    console.log(`⬇️ Unders: ${ru.r.length} filas leídas al revés, ${bajo.length} líneas nuevas con 35% o menos. Ej: ` + bajo.slice(0, 8).map(p => p.n + " " + p.pk + " " + p.l + " u" + p.u + " t" + p.t).join(" | "));
+  } catch (e) { console.log("⚠️ Unders no disponibles (" + e.message + ")."); }
+  if (process.env.SOLO_UNDERS) { console.log("Solo prueba de unders: no guardo nada."); process.exit(0); }
   if (!res) throw new Error("No pude leer LudoProps en ningún intento");
   // Etapa 2: fichas en una página nueva y liviana
   try {
@@ -64,7 +75,7 @@ try {
   // Si queda muy pesado, saca las líneas con peor acierto (no sirven para apostar igual)
   for (const piso of [30, 40, 50]) {
     if (txt.length < 900000) break;
-    data.r = data.r.filter(p => p.u >= piso || p.cb || p.c3);
+    data.r = data.r.filter(p => p.u >= piso || p.u <= 30 || p.cb || p.c3);
     txt = JSON.stringify(data);
   }
   /* Nunca pisar una jornada buena con una lectura vacía (LudoProps a veces responde sin la tabla) */
