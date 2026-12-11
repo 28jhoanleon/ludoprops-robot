@@ -111,12 +111,13 @@ async function auditar(fecha) {
   const okL = L.filter(x => (x.k == "ok" || x.k == "top") && !/^1q_/.test(x.pk));
   const cuenta = f => okL.reduce((s, x) => s + (f(x) > 1.05 ? (x.k == "top" ? 3 : 1) : 0), 0);
   const casa = cuenta(x => x.c3) > cuenta(x => x.cb) ? "c3" : "cb", CN = casa == "c3" ? "bet365" : "Betano";
-  const C = okL.filter(x => x[casa] > 1.05).map(x => ({ p: x, pr: x.pr })), T = C.filter(x => x.p.k == "top"), O = C.filter(x => x.p.k != "top");
+  const C = okL.filter(x => x[casa] > 1.05 && (x.k == "top" || (LP.CORE[x.pk] && x.pk != "fg3m"))).map(x => ({ p: x, pr: x.pr })), T = C.filter(x => x.p.k == "top"), O = C.filter(x => x.p.k != "top");
   const cmb = [], firmas = new Set();
   for (const [tid, tn, pool] of [["top", "💎 Solo top", T], ["ok", "✅ Jugables", O], ["mix", "🔀 Mixta", null]]) {
     if (tid == "mix" && (!T.length || !O.length)) continue;
-    for (const [lk, ln, mx] of [["s", "Segura", 3], ["m", "Media", 4], ["t", "Techo", 6]]) {
-      const Lg = tid == "mix" ? arma(T.map(x => ({ ...x, pr: x.pr + 1 })).concat(O), mx) : arma(pool, mx);
+    for (const [lk, ln, mx] of [["s", "Doble", 2], ["m", "Triple", 3], ["t", "Techo", 5]]) {
+      const usados = new Set((cmb.find(c => c.t.startsWith("✅") && c.p.length >= 3) || { p: [] }).p.map(x => x.n));
+      const Lg = tid == "mix" ? arma(T.map(x => ({ ...x, pr: x.pr + 1 })).concat(O.map(x => usados.has(x.p.n) ? { ...x, pr: x.pr - .5 } : x)), mx) : arma(pool, mx);
       if (Lg.length < 2) continue; const f = Lg.map(x => x.p.n + x.p.pk).sort().join(); if (firmas.has(f)) continue; firmas.add(f);
       const q = Lg.reduce((s, x) => s * x.p[casa], 1), g = Lg.every(x => x.p.hit) ? 1 : 0, su = Lg.reduce((s, x) => s + (x.p.hit ? x.p[casa] - 1 : -1), 0);
       cmb.push({ t: tn + " · " + ln, casa: CN, q: +q.toFixed(2), g, u: +(g ? q - 1 : -1).toFixed(2), su: +su.toFixed(2), p: Lg.map(x => ({ n: x.p.n, eq: x.p.eq, pk: x.p.pk, l: x.p.l, v: x.p.v, hit: x.p.hit })) });

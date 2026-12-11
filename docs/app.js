@@ -41,7 +41,7 @@ let CMB=[],CMBo=ls("cmbOpen",1);
 const tIni=k=>{const t=startOf(REM&&REM.fecha,TT[k]);return t?+t:9e15};
 function armaCombo(C,max,porPartido){C=C.slice().sort((a,b)=>b.pr-a.pr||b.ev-a.ev);const out=[],jug=new Set(),pj={};
 for(const x of C){if(out.length>=max)break;const k=key(x.p);if(jug.has(x.p.n)||(pj[k]||0)>=(porPartido||2))continue;jug.add(x.p.n);pj[k]=(pj[k]||0)+1;out.push(x)}return out}
-const LARGOS=[["s","🛡️ Segura",3],["m","⚖️ Media",4],["t","🚀 Techo",6]];let CMBS=ls("cmbLargo",{}),CMBV=ls("cmbVista","tipo");
+const LARGOS=[["s","🛡️ Doble",2],["m","⚖️ Triple",3],["t","🚀 Techo",5]];let CMBS=ls("cmbLargo",{}),CMBV=ls("cmbVista","tipo");
 let CMBC=ls("cmbCasa","auto");
 function combosCard(){const e=$("combos");if(!e)return;const now=Date.now(),L=window.LP;
 const vivo=p=>{const t=startOf(p.fecha,TT[key(p)]);return!t||now<+t};
@@ -50,10 +50,10 @@ const nB=cuenta(p=>p.cb),n3=cuenta(p=>p.c3),casa=CMBC=="auto"?(cuenta(p=>p.c3,1)
 const EST=new Map();data.forEach((p,i)=>{if(AN[i]&&AN[i].top&&!(ocR(p)>1.05)){const o=ocO(p)>1.05?ocO(p):Math.max(1.06,+(.93/L.prob(p)).toFixed(2));EST.set(p,o)}});
 const oc=p=>ocR(p)>1.05?ocR(p):(EST.get(p)||0),aprox=p=>EST.has(p),ap=c=>c.L.some(x=>aprox(x.p))?"≈":"";
 const C=data.map((p,i)=>({p,i,a:AN[i]})).filter(x=>x.a&&x.a.k=="ok"&&oc(x.p)>1.05&&!/^1q_/.test(pkOf(x.p))&&(()=>{const t=startOf(x.p.fecha,TT[key(x.p)]);return!t||now<+t})()).map(x=>Object.assign(x,{pr:L.prob(x.p),ev:L.prob(x.p)*oc(x.p)-1}));
-const T=C.filter(x=>x.a.top),O=C.filter(x=>!x.a.top);
+const T=C.filter(x=>x.a.top),O=C.filter(x=>!x.a.top&&L.CORE[pkOf(x.p)]&&pkOf(x.p)!="fg3m");
 const sinTop=!T.length,sinOk=!O.length;
 const tipos=[{id:"top",t:"💎 Solo top",d:"Las más firmes del día",P:T},{id:"ok",t:"✅ Jugables",d:"Sin las 💎: segunda línea",P:O},{id:"mix",t:"🔀 Mixta",d:"Lo mejor de 💎 y ✅ juntas",P:C}].filter(t=>!(t.id=="mix"&&(sinTop||sinOk)));
-const vt=[];tipos.forEach(tp=>{const vs=[];LARGOS.forEach(([k,nm,mx])=>{const Lg=tp.id=="mix"?armaCombo(T.map(x=>Object.assign({},x,{pr:x.pr+1})).concat(O),mx).map(x=>x.a.top?Object.assign({},x,{pr:x.pr-1}):x):armaCombo(tp.P,mx);if(Lg.length>=2&&!vs.some(v=>v.L.length==Lg.length))vs.push({k,nm,L:Lg})});if(vs.length){const sel=vs.find(v=>v.k==CMBS[tp.id])||vs[Math.min(1,vs.length-1)];vt.push(Object.assign({},tp,{vs,L:sel.L,k:sel.k}))}});
+const vt=[];tipos.forEach(tp=>{const vs=[];LARGOS.forEach(([k,nm,mx])=>{const okM=(vt.find(v=>v.id=="ok")||{}).L||[],usa=new Set(okM.map(x=>x.p.n));const Lg=tp.id=="mix"?armaCombo(T.map(x=>Object.assign({},x,{pr:x.pr+1})).concat(O.map(x=>usa.has(x.p.n)?Object.assign({},x,{pr:x.pr-.5}):x)),mx).map(x=>x.a.top?Object.assign({},x,{pr:x.pr-1}):x):armaCombo(tp.P,mx);if(Lg.length>=2&&!vs.some(v=>v.L.length==Lg.length))vs.push({k,nm,L:Lg})});if(vs.length){const sel=vs.find(v=>v.k==CMBS[tp.id])||vs[Math.min(1,vs.length-1)];vt.push(Object.assign({},tp,{vs,L:sel.L,k:sel.k}))}});
 const D=data.map((p,i)=>({p,i,a:AN[i]})).filter(x=>x.a&&x.a.k=="dud"&&oc(x.p)>1.05&&!/^1q_/.test(pkOf(x.p))&&!window.LP.VOL[pkOf(x.p)]&&(()=>{const t=startOf(x.p.fecha,TT[key(x.p)]);return!t||now<+t})()).map(x=>Object.assign(x,{pr:L.prob(x.p),ev:L.prob(x.p)*oc(x.p)-1,dud:1})).filter(x=>x.pr>=.6);
 const gp={};C.concat(D).forEach(x=>{(gp[key(x.p)]=gp[key(x.p)]||[]).push(x)});
 const vp=Object.keys(gp).filter(k=>gp[k].length>=2&&gp[k].some(x=>!x.dud)).sort((a,b)=>tIni(a)-tIni(b)).map(k=>{const Lg=armaCombo(gp[k],4,4),p=Lg[0].p;if(!Lg.some(x=>!x.dud)){const ok1=gp[k].filter(x=>!x.dud).sort((a,b)=>b.pr-a.pr)[0];Lg[Lg.length-1]=ok1}return{id:"g_"+k,t:window.LP.corto(p.eq)+" vs "+window.LP.corto(p.rv),d:(TT[k]?"🕘 "+TT[k]+" · ":"")+"todo en un partido (Creador de Apuestas)",L:Lg,eqs:[p.eq,p.rv]}});
