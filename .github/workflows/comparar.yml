@@ -25,3 +25,4 @@ jobs:
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           NOMBRES: ${{ inputs.nombres }}
+          MK: "1q_"
