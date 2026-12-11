@@ -42,7 +42,9 @@ const MAIN={pts:1,reb:1,ast:1,fg3m:1,pa:1,pr:1,pra:1,ra:1};
 /* Probabilidad estimada: promedio de últimos, temporada y modelo de LudoProps */
 /* Rival: según cómo defiende ese mercado (DvP 1 = el que peor defiende, 30 = el que mejor) */
 const dvpAj=p=>{const d=p.dvp;return!d?0:d<=5?4:d<=10?2:d>=26?-6:d>=21?-3:0};
-const prob=p=>Math.max(0,Math.min(.99,((p.u||0)+(p.t||0)+((p.mod||p.u)||0))/300+dvpAj(p)/100));
+/* ⚙️ Calibración automática (audit.json): por mercado, cuánto sale de verdad vs lo que la app prometía */
+const CAL={};
+const prob=p=>Math.max(0,Math.min(.99,(((p.u||0)+(p.t||0)+((p.mod||p.u)||0))/300)*(CAL[pkOf(p)]||1)+dvpAj(p)/100));
 function an(p,casa){casa=casa||"todas";const al=[],pro=[],cr=CR[p.cr]||0,tw=p.tn>=8?.25:.1,mod=p.mod||p.u,ia=p.ia,pk=pkOf(p);
 let cons=(p.u*.4+p.t*tw+mod*.25+cr*1.5)/(.4+tw+.25)+cr-(p.b2b?6:0)-(p.rot?6:0)-(p.les?8:0)+(p.h2n>=5?(p.h2-50)*.08:0)+dvpAj(p);
 if(ia)cons+=Math.max(-15,Math.min(15,ia.ajuste||0));
@@ -117,5 +119,5 @@ if(pu>=70)pro.push("no la superó en "+pu+"% de sus últimos "+(p.un||10));if(p.
 return{k:no.length?"no":"ok",pr,no,pro}}
 function rival(p){const d=p.dvp;if(!d)return null;return d<=10?{t:"defiende mal ese mercado ("+d+"º de 30)",e:"🟢",c:"#30d158"}:d>=21?{t:"defiende bien ese mercado ("+d+"º de 30)",e:"🔴",c:"#ff453a"}:{t:"defensa normal ("+d+"º de 30)",e:"⚪",c:""}}
 function avisoMin(p){const mx=p.mx;if(!mx)return null;if(mx.vu==0&&mx.aus==1)return"No jugó el último partido (¿descanso o molestia?)";if(mx.vu==0&&mx.aus>=2)return"No jugó los últimos "+mx.aus+" partidos: si juega hoy, vuelve de lesión";if(mx.aus>=2&&mx.vu<=3)return"Vuelve de lesión: se perdió "+mx.aus+" partidos y lleva "+mx.vu+" desde que volvió ("+mx.m3+" min promedio)";if(mx.ms>=20&&mx.m3<mx.ms*.8)return"Minutos en baja: "+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio";return null}
-G.LP={anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={CAL,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

@@ -1,5 +1,5 @@
 // Lee LudoProps como lo harías vos: todas las líneas del día + fichas de los mejores candidatos.
-import { LP, gistId, escribir, leer, guardarConfig, navegador, URL_LP } from "./lib.mjs";
+import { LP, gistId, escribir, leer, guardarConfig, navegador, URL_LP, calibrar } from "./lib.mjs";
 import { extraer, fichas } from "./extract.mjs";
 import { minutos } from "./minutos.mjs";
 
@@ -12,6 +12,7 @@ async function clic(page, sel) {
 }
 
 const id = await gistId();
+await calibrar(id);
 console.log("Gist de datos:", id);
 if (guardarConfig(id)) console.log("config.js actualizado");
 

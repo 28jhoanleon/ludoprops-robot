@@ -1,9 +1,10 @@
 // Corre cada 10 minutos: avisos (resumen, 30 min antes, lesiones) y en vivo.
-import { LP, gistId, leer, escribir, guardarConfig, avisar, navegador, URL_LP, finalesESPN, TOKEN_VENCE } from "./lib.mjs";
+import { LP, gistId, leer, escribir, guardarConfig, avisar, navegador, URL_LP, finalesESPN, TOKEN_VENCE, calibrar } from "./lib.mjs";
 import { leerBox } from "./extract.mjs";
 import { execSync } from "node:child_process";
 
 const id = await gistId();
+await calibrar(id);
 guardarConfig(id);
 const data = await leer(id, "data.json");
 if (!data) { console.log("Todavía no hay datos: corré primero el robot de líneas."); process.exit(0); }

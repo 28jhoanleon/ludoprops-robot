@@ -12,10 +12,12 @@ const id = await gistId();
 /* ---------- Resultados reales: box score + 1º cuarto (jugada a jugada) ---------- */
 async function resultados(fecha) {
   const sb = await js(`${B}/scoreboard?dates=${fecha.replace(/-/g, "")}`); const ev = (sb && sb.events) || [];
-  const listo = ev.length > 0 && ev.every(e => (((e.competitions || [])[0] || {}).status || {}).type?.state === "post");
+  const st = e => ((((e.competitions || [])[0] || {}).status || {}).type) || {}, susp = e => /postpon|cancel|suspend/i.test(st(e).name || "");
+  const jugados = ev.filter(e => !susp(e)), listo = jugados.length > 0 && jugados.every(e => st(e).state === "post");
+  if (!ev.length) { console.log(fecha, "→ ESPN no tiene partidos ese día"); return null; }
   if (!listo) return null;
   const P = [];
-  for (const e of ev) {
+  for (const e of jugados) {
     const su = await js(`${B}/summary?event=${e.id}`); if (!su) continue;
     const porId = {};
     for (const t of (su.boxscore?.players || [])) {

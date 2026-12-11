@@ -151,3 +151,5 @@ body[data-tab=tk] #fl,body[data-tab=tk] #combos,body[data-tab=tk] #unders,body[d
 .cbb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.cbb .btn{margin:0}
 .cbb a.btn{text-decoration:none}
 .cbv{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}.cbv .chip{margin:0}
+
+.rg{display:grid;grid-template-columns:1.6fr .6fr .8fr .9fr .9fr .9fr;gap:4px;font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--edge);align-items:center}.rg span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.rg.rh{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.7}.rnd .sec{font-size:11px;font-weight:800;letter-spacing:.08em;opacity:.7}

@@ -115,3 +115,6 @@ export async function finalesESPN(fecha) {
         x.dd = [x.pts, x.reb, x.ast, x.stl, x.blk].filter(v => v >= 10).length >= 2 ? 1 : 0; P.push(x); } } }
   return { listo, P, n: ev.length };
 }
+
+// ⚙️ Aplica la calibración del Registro (audit.json) a la probabilidad de la app
+export async function calibrar(id) { try { const a = await leer(id, "audit.json"); if (a && a.cal) Object.assign(LP.CAL, a.cal); } catch (e) { } }

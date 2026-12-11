@@ -33,7 +33,7 @@ $("refr").textContent="↻ …";
 const raw=n=>"https://gist.githubusercontent.com/"+(CFG.user||"28jhoanleon")+"/"+CFG.gist+"/raw/"+n+"?t="+Date.now();
 const traer=async n=>{try{const r=await fetch(raw(n),{cache:"no-store"});if(r.ok)return await r.json();if(r.status==404)return null}catch(e){}
 const r=await fetch((CFG.api||"https://api.github.com")+"/gists/"+CFG.gist,{cache:"no-store"});if(!r.ok)throw new Error(r.status==403?"límite de GitHub, probá en unos minutos":"error "+r.status);return gistFile((await r.json()).files,n)};
-try{const d=await traer("data.json");let l=null;try{l=await traer("live.json")}catch(e){}try{const rr=await traer("rend.json");if(rr){REND=rr;lsw("rend",rr)}}catch(e){}
+try{const d=await traer("data.json");let l=null;try{l=await traer("live.json")}catch(e){}try{const rr=await traer("rend.json");if(rr){REND=rr;lsw("rend",rr)}}catch(e){}try{const au=await traer("audit.json");if(au){AUD=au;lsw("audit",au)}}catch(e){}
 if(d){REM=d;lsw("remoto",d)}if(l){LIVE=l;lsw("vivo",l)}aplicarRT();render()}catch(e){render();$("est").textContent="No pude traer los datos ("+e.message+"). Muestro lo último guardado."}
 $("refr").textContent="↻ Actualizar"}
 /* ---- 🧩 Combinadas armadas por la app (💎 sin cuota de la casa entran con cuota ≈) ---- */
@@ -89,6 +89,33 @@ e.innerHTML='<details class="glass card cmb"'+(UNDo?" open":"")+'><summary><span
 LU.map(x=>{const p=x.p,rv=L.rival(p),am=L.avisoMin(p);return'<div class="cbl">'+logo(p.eq,"s")+'<span class="in"><b>'+esc(p.n)+' <span class="sub">('+esc(L.corto(p.eq))+' vs '+esc(L.corto(p.rv))+')</span></b><span class="sub">'+(TT[key(p)]?'🕘 '+TT[key(p)]+' · ':'')+'<b>menos de '+String(p.l).replace(".",",")+'</b> '+esc(mName(p).toLowerCase())+' ('+Math.floor(p.l)+' o menos) · últ. '+(100-p.u)+'% · temp '+(100-p.t)+'%'+(rv&&rv.e!="⚪"?' · rival '+(rv.e=="🔴"?"🟢":"🔴"):'')+(am?' · ⚠️ '+esc(am):'')+'</span></span><span class="c">'+Math.round(x.a.pr*100)+'%</span></div>'}).join("")+
 '<div class="sub" style="margin-top:10px">% = chance estimada de que quede por debajo. "rival 🟢" acá significa que el rival defiende bien (bueno para el under).</div></details>';
 const d=e.querySelector("details");d.addEventListener("toggle",()=>{UNDo=d.open?1:0;lsw("undOpen",UNDo)})}
+let AUD=ls("audit",null),AUDd=ls("audDia","");
+/* ---- 📋 Registro: auditoría de todas las líneas (audit.json), como en la app de fútbol ---- */
+function registroCard(){const e=$("rend");if(!e)return false;const D=AUD&&AUD.dias?AUD.dias:{},F=Object.keys(D).sort().reverse();if(!F.length)return false;
+const L=window.LP;if(AUD.cal)Object.assign(L.CAL,AUD.cal);
+const dia=AUDd&&D[AUDd]?AUDd:(AUDd=="todo"?"todo":F[0]),sel=dia=="todo"?F:[dia];
+const junta=(get)=>{const o={n:0,g:0,sp:0,nq:0,sn:0,u:0};sel.forEach(f=>{const a=get(D[f]);if(a)for(const k in o)o[k]+=a[k]||0});return o};
+const G=k=>junta(d=>(d.G||{})[k]),mks={};sel.forEach(f=>Object.keys(D[f].M||{}).forEach(k=>mks[k]=1));
+const pc=(a,b)=>b?Math.round(a/b*100)+"%":"—",uu=x=>(x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(1)+"u",col=x=>x>0.05?"#30d158":x<-0.05?"#ff453a":"inherit";
+const fila=(nm,a,neg)=>{if(!a.n)return"";const sal=a.g/a.n,pro=a.sp/a.n,nec=a.nq?a.sn/a.nq:null;return'<div class="rg"><span>'+nm+'</span><span>'+a.n+'</span><span style="color:'+(sal>=pro-.02?"#30d158":"#ff453a")+'"><b>'+pc(a.g,a.n)+'</b></span><span>'+Math.round(pro*100)+'%</span><span>'+(nec!=null?Math.round(nec*100)+"%":"—")+'</span><span style="color:'+col(a.u)+'">'+(a.nq?uu(a.u):"—")+'</span></div>'};
+const cab='<div class="rg rh"><span></span><span>Jug.</span><span>Salió</span><span>Prom.</span><span>Nec.</span><span>Result.</span></div>';
+const ok=G("ok"),top=G("top"),cm=[];sel.forEach(f=>(D[f].cmb||[]).forEach(c=>cm.push(Object.assign({f},c))));
+const cu=cm.reduce((s,c)=>s+c.u,0),csu=cm.reduce((s,c)=>s+c.su,0);
+const nom=f=>{const d=new Date(f+"T12:00:00");return d.toLocaleDateString("es-AR",{weekday:"short",day:"numeric",month:"short"})};
+const chips='<div class="cbv">'+F.slice(0,7).map(f=>'<button class="chip'+(f==dia?" on":"")+'" data-ad="'+f+'">'+nom(f)+'</button>').join("")+(F.length>1?'<button class="chip'+(dia=="todo"?" on":"")+'" data-ad="todo">Todo ('+F.length+' días)</button>':'')+'</div>';
+const MKo=Object.keys(mks).map(k=>({k,a:junta(d=>(d.M||{})[k])})).filter(x=>x.a.n).sort((a,b)=>b.a.n-a.a.n);
+const lst=dia=="todo"?"":(D[dia].L||[]).filter(x=>x.k=="ok"||x.k=="top").map(x=>'<div class="cbl"><span>'+(x.hit?"✅":"❌")+'</span><span class="in"><b>'+esc(x.n)+' <span class="sub">('+esc(L.corto(x.eq))+')</span>'+(x.k=="top"?" 💎":"")+'</b><span class="sub">'+(Math.floor(x.l)+1)+'+ '+esc(L.mName({pk:x.pk,m:""}).toLowerCase())+' · prometía '+Math.round(x.pr*100)+'%'+(x.q?' · @'+String(x.q).replace(".",","):"")+'</span></span><span class="c">hizo '+x.v+'</span></div>').join("");
+const cmh=cm.slice(0,dia=="todo"?0:12).map(c=>'<div class="cbl" style="display:block"><b>'+(c.g?"✅":"❌")+' '+esc(c.t)+' @'+String(c.q).replace(".",",")+'</b> <span class="sub">'+c.casa+'</span><div class="sub">'+c.p.map(x=>(x.hit?"✓ ":"✗ ")+esc(x.n)+' ('+esc(L.corto(x.eq))+') '+(Math.floor(x.l)+1)+'+ '+esc(L.mName({pk:x.pk,m:""}).toLowerCase())+' ('+x.v+')').join(" · ")+'</div></div>').join("");
+const nd=F.length,cal=AUD.cal&&Object.keys(AUD.cal).length;
+e.innerHTML='<details class="glass card rnd" open><summary><span>📋 Registro de la app</span><span class="sub">'+(dia=="todo"?"todo":nom(dia))+'</span></summary>'+chips+
+'<div class="rk"><span><b style="color:'+col(ok.u)+'">'+(ok.nq?uu(ok.u):"—")+'</b><span class="sub">✅ simples (1u c/u)</span></span><span><b>'+pc(ok.g,ok.n)+'</b><span class="sub">✅ salieron · prometía '+(ok.n?Math.round(ok.sp/ok.n*100):0)+'%</span></span><span><b>'+cm.filter(c=>c.g).length+'/'+cm.length+'</b><span class="sub">combinadas · <span style="color:'+col(cu)+'">'+uu(cu)+'</span></span></span></div>'+
+(cm.length?'<div class="sub">🧩 Combinadas: '+cm.filter(c=>c.g).length+'/'+cm.length+' → <b style="color:'+col(cu)+'">'+uu(cu)+'</b> · las mismas patas sueltas: <b style="color:'+col(csu)+'">'+uu(csu)+'</b></div>':'')+
+'<div class="sec" style="margin-top:12px">POR TIPO</div>'+cab+fila("💎 Top",top)+fila("✅ Jugables",ok)+fila("Top 10",G("t10"))+fila("🟡 Dudosas",G("dud"))+fila("⬇️ Unders",G("under"))+fila("Control: ❌",G("no"))+
+'<div class="sec" style="margin-top:12px">POR MERCADO (✅ y 🟡)</div>'+cab+MKo.map(x=>fila(esc(L.mName({pk:x.k,m:""})),x.a)).join("")+
+'<div class="sub" style="margin-top:8px">"Prometía" es la chance que calculaba la app. "Nec." (necesitaba) es lo que pide la cuota para no perder (Betano o bet365). Verde: salieron tantas o más de las que prometía. Result. = 1u a cada una con cuota.</div>'+
+(lst?'<div class="sec" style="margin-top:12px">✅ Y 💎 DEL DÍA</div>'+lst:'')+(cmh?'<div class="sec" style="margin-top:12px">COMBINADAS ARMADAS</div>'+cmh:'')+
+'<div class="sub" style="margin-top:10px">⚙️ <b>Calibración automática:</b> '+(cal?'activa en '+Object.keys(AUD.cal).length+' mercados ('+Object.entries(AUD.cal).map(([k,v])=>esc(L.mName({pk:k,m:""}))+' ×'+String(v).replace(".",",")).join(", ")+').':'se activa sola con 10 días de registro (faltan '+Math.max(0,10-nd)+'). Desde ahí, en cada mercado con 60+ jugadas, la app ajusta su probabilidad a lo que sale de verdad.')+' Los días viejos se evalúan con los criterios de hoy.</div></details>';
+e.querySelectorAll("[data-ad]").forEach(b=>b.onclick=()=>{AUDd=b.dataset.ad;lsw("audDia",AUDd);registroCard()});return true}
 let REND=ls("rend",null);
 /* ---- 📈 Rendimiento de la app (rend.json: cómo salieron las ✅/💎 de cada jornada) ---- */
 function rendCard(){const e=$("rend");if(!e)return;const D=REND&&REND.dias?REND.dias:{},F=Object.keys(D).sort().reverse();
@@ -137,7 +164,7 @@ escHtml(p)+(p.lt?'<div class="box"><b>🚑 Lesión</b>'+esc(p.lt)+'</div>':"")+(
 '<div class="cq"><input data-cq="'+i+'" inputmode="decimal" placeholder="cuota" value="'+(p.c||"")+'"><span class="sub">tu cuota</span></div>'+
 '<button class="btn s" data-a="s">'+(sel[k]?'Quitar de la combinada':'➕ Sumar a la combinada')+'</button>'+(AI?'<button class="btn s ai" data-a="ia">🧠 Analizar</button>':'<button class="btn s" data-a="cp">📋 Copiar para Claude</button>')+'</div>':"")+'</div>'}
 function visible(){return data.map((p,i)=>({p,i,a:AN[i]})).filter(x=>(!flt||key(x.p)==flt)&&(!mf||mGrp(x.p)==mf)&&vf[x.a.k]&&(!soloTop||x.a.top)&&(rare||isCasa(x.p,CS,CASA)))}
-function render(){armar();estado();gamesHtml();try{combosCard()}catch(e){console.log(e)}try{undersCard()}catch(e){console.log(e)}try{rendCard()}catch(e){}
+function render(){armar();estado();gamesHtml();try{combosCard()}catch(e){console.log(e)}try{undersCard()}catch(e){console.log(e)}try{if(!registroCard())rendCard()}catch(e){console.log(e);try{rendCard()}catch(x){}}
 const nr=data.filter(p=>!isCasa(p,CS,CASA)).length,L=visible().sort((x,y)=>(ORD[x.a.k]-ORD[y.a.k])||((y.a.top?1:0)-(x.a.top?1:0))||((y.a.k=="up"?y.a.up:y.a.cons)-(x.a.k=="up"?x.a.up:x.a.cons)));
 let h='<div class="chips">'+GRP.map(m=>chip("m",m,mf==m,m||"Todos los mercados")).join("")+'</div>';
 h+='<div class="chips">'+chip("top","1",soloTop,"💎 Solo top")+Object.keys(VE).map(v=>chip("v",v,vf[v],VE[v]+" "+VN[v])).join("")+chip("gr","g",gr=="g","Por partido")+chip("gr","m",gr=="m","Por mercado")+(nr?chip("rare","1",rare,"Mercados raros ("+nr+")"):"")+'</div>';
