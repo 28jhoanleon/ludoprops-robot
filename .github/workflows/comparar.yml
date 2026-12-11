@@ -1,6 +1,10 @@
 name: Comparar criterios
 on:
   workflow_dispatch:
+    inputs:
+      s:
+        required: false
+        default: comparar
 permissions:
   contents: read
 jobs:
@@ -14,6 +18,6 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: node robot/comparar.mjs
+      - run: node robot/${{ inputs.s || 'comparar' }}.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
