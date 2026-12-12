@@ -1,0 +1,15 @@
+name: tmp datos
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir d && cd d
+          G=https://gist.githubusercontent.com/28jhoanleon/6fec33d0d75a97cfdf4649cd2ea7a11c/raw
+          for f in futbol xi res reg futuro; do curl -sfL "$G/$f.json?t=$(date +%s)" -o $f.json || true; done
+          for f in $(python3 -c "import json;print(' '.join(d['fecha'] for d in json.load(open('futuro.json')).get('dias',[])))" 2>/dev/null); do curl -sfL "$G/futuro-$f.json" -o futuro-$f.json || true; done
+          git init -q && git config user.email a@a && git config user.name a && git add -A && git commit -qm d
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/datos-tmp
