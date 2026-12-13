@@ -132,7 +132,7 @@ if (vivos.length) {
     const nombre = t => `${t.casa || "Ticket"}${t.cuota ? " @" + String(t.cuota).replace(".", ",") : ""}`;
     const msgs = [];
     for (const t of TKS) {
-      const patas = t.patas.filter(p => !p.anul && !/^1q_/.test(p.pk));
+      const patas = t.patas.filter(p => !p.anul && !p.u && !/^1q_/.test(p.pk)); // los under se cierran al final (web/registro)
       let ok2 = 0, mal = null;
       for (const p of patas) {
         const s = p.res ? null : LP.liveFind({ n: p.n, pk: p.pk, l: p.l }, live), k = `${data.fecha}|${t.id}|${p.n}|${p.pk}`;
@@ -149,7 +149,7 @@ if (vivos.length) {
       }
       const kt = `${data.fecha}|${t.id}`;
       if (mal && !state.tkAv[kt + "|p"]) { state.tkAv[kt + "|p"] = 1; msgs.push(`❌ Se cayó ${nombre(t)}: ${mal}`); }
-      else if (!mal && patas.length && ok2 === patas.length && !state.tkAv[kt + "|g"]) { state.tkAv[kt + "|g"] = 1; msgs.push(`🎉 ¡Ganado! ${nombre(t)}${t.monto && t.cuota ? " → $" + Math.round(t.monto * t.cuota).toLocaleString("es-AR") : ""}`); }
+      else if (!mal && patas.length && ok2 === patas.length && patas.length === t.patas.filter(p => !p.anul).length && !state.tkAv[kt + "|g"]) { state.tkAv[kt + "|g"] = 1; msgs.push(`🎉 ¡Ganado! ${nombre(t)}${t.monto && t.cuota ? " → $" + Math.round(t.monto * t.cuota).toLocaleString("es-AR") : ""}`); }
     }
     state.tkMin = Object.fromEntries(Object.entries(state.tkMin).filter(([, v]) => v.f === data.fecha));
     if (msgs.length) { await avisar(msgs.length === 1 ? "🎟️ Tus tickets" : `🎟️ Tus tickets (${msgs.length})`, msgs.join("\n"), "tickets"); }

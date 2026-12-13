@@ -136,7 +136,7 @@ async function auditar(fecha) {
       if (!j) { desc = true; return; } // nombre que no encuentro: no la toco
       if (j.dnp) { if (!p.res) PARCHES.push({ id: t.id, i, anul: 1, dnp: 1 }); return; }
       const v = j[p.pk]; if (v == null || isNaN(v)) { desc = true; return; }
-      const hit = v > p.l ? 1 : 0; alguna = true; if (!hit) falla = true;
+      const hit = (p.u ? v < p.l : v > p.l) ? 1 : 0; alguna = true; if (!hit) falla = true;
       if (!p.res) PARCHES.push({ id: t.id, i, res: hit ? "g" : "p", fin: v });
       const ln = R.find(y => LP.sameName(y.n, p.n) && LP.pkOf(y) == p.pk && y.l == p.l), pr = ln ? LP.prob(ln) : 0;
       const o = (TKM[who] = TKM[who] || {})[p.pk] = (TKM[who] || {})[p.pk] || { n: 0, g: 0, sp: 0, na: 0 }; o.n++; o.g += hit; if (ln) { o.sp += pr; o.na++; } });

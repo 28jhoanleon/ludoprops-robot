@@ -20,27 +20,29 @@
   const MN = Object.fromEntries(MERC);
 
   /* ---------- Lectura del texto del ticket ---------- */
+  // Mercado: castellano e inglés (Betano, bet365, Stake…), también 1º cuarto ("1° cuarto", "Primer Cuarto", "First Quarter")
   function mercado(s) {
-    const t = norm(s);
-    const q = /(1(er|º|°|o)? ?cuarto|primer cuarto|\b1q\b|1st quarter)/.test(t) ? "1q_" : "";
+    const t = norm(s).replace(/[“”"*?º°']/g, " ").replace(/\s+/g, " ");
+    const q = /(\b1 ?(er|o|st)? ?(cuarto|quarter)\b|primer cuarto|first quarter|\b1q\b|\bq1\b)/.test(t) ? "1q_" : "";
     if (/doble[- ]?doble|double[- ]?double/.test(t)) return "dd";
+    const TR = /tres puntos|triples?\b|3 puntos|\b3pt|\b3 ?pm\b|de tres|three|3-point|3 point/;
     let m = null;
-    if (/(tres puntos|triples|3 puntos|3pt|de tres).*intentad|intentad.*(tres puntos|triples|3 puntos|de tres)/.test(t)) m = "fg3a";
-    else if (/tres puntos|triples|3 puntos|\b3pt\b|tiros? de tres/.test(t)) m = "fg3m";
-    else if (/tiros libres.*intentad|intentad.*tiros libres/.test(t)) m = "fta";
-    else if (/tiros libres/.test(t)) m = "ftm";
-    else if (/tiros de campo.*intentad/.test(t)) m = "fga";
-    else if (/tiros de campo/.test(t)) m = "fgm";
+    if (new RegExp("(" + TR.source + ").*(intentad|attempt)|(intentad|attempt).*(" + TR.source + ")").test(t)) m = "fg3a";
+    else if (TR.test(t)) m = "fg3m";
+    else if (/(tiros libres|free throws?).*(intentad|attempt)|(intentad|attempt).*(tiros libres|free throw)/.test(t)) m = "fta";
+    else if (/tiros libres|free throws?/.test(t)) m = "ftm";
+    else if (/(tiros de campo|field goals?).*(intentad|attempt)/.test(t)) m = "fga";
+    else if (/tiros de campo|field goals?/.test(t)) m = "fgm";
     else {
-      const P = /\bpuntos?\b|\bpts\b/.test(t), Rb = /\brebotes?\b|\breb\b/.test(t), As = /\basistencias?\b|\bast\b/.test(t);
+      const P = /\bpuntos?\b|\bpts?\b|\bpoints?\b/.test(t), Rb = /\brebotes?\b|\breb(s|ounds?)?\b|\brehotes\b/.test(t), As = /\basistencias?\b|\bast(s)?\b|\bassists?\b/.test(t);
       if (/\bpra\b|p ?\+ ?r ?\+ ?a\b/.test(t) || (P && Rb && As)) m = "pra";
       else if (P && As) m = "pa";
       else if (P && Rb) m = "pr";
       else if (Rb && As) m = "ra";
-      else if (/perdida/.test(t)) m = "tov";
-      else if (/robo/.test(t)) m = "stl";
-      else if (/tapon|tapas|bloqueo/.test(t)) m = "blk";
-      else if (/faltas/.test(t)) m = "pf";
+      else if (/perdidas?|turnovers?/.test(t)) m = "tov";
+      else if (/robos?\b|steals?/.test(t)) m = "stl";
+      else if (/tapon|tapas|bloqueos?|blocks?/.test(t)) m = "blk";
+      else if (/faltas|fouls?/.test(t)) m = "pf";
       else if (Rb) m = "reb";
       else if (As) m = "ast";
       else if (P) m = "pts";
@@ -48,62 +50,99 @@
     if (!m) return null;
     return q && /^(pts|reb|ast)$/.test(m) ? q + m : m;
   }
+  // Línea: "Más de 9.5" / "Sobre 2.5" / "Over 1.5" / "5+" (también lo que el OCR confunde: "Bs" = "8+") · "Menos de" / "Under" = under
   function umbral(s) {
     const t = norm(s);
-    let r = t.match(/mas de\s*(\d{1,2})\s*[.,]\s*5/); if (r) return +r[1] + 0.5;
-    r = t.match(/(?:^|[^\d.,])(\d{1,2})\s*\+/); if (r) return +r[1] - 0.5;
-    if (/^\s*(si|sí)\s*$/.test(t)) return 0.5;
+    let r = t.match(/(menos de|under|bajo)\s*(\d{1,2})\s*[.,]\s*5/); if (r) return { l: +r[2] + 0.5, u: 1 };
+    r = t.match(/(mas de|sobre|over|encima de)\s*(\d{1,2})\s*[.,]\s*5/); if (r) return { l: +r[2] + 0.5 };
+    r = t.match(/(?:^|[^\d.,])(\d{1,2})\s*\+/); if (r && +r[1] > 0) return { l: +r[1] - 0.5 };
+    r = String(s).trim().match(/^([0-9BSOIl]{1,2})\s*[+s±t]$/); if (r) { const v = +r[1].replace(/B/g, "8").replace(/S/g, "5").replace(/O/g, "0").replace(/[Il]/g, "1"); if (v > 0 && v < 60) return { l: v - 0.5, ocr: 1 }; }
+    if (/^\s*(si|sí|yes)\s*$/.test(t)) return { l: 0.5 };
     return null;
   }
   function nombres() {
     const st = A().st(), set = {};
     (st.data || []).forEach(p => { if (p.n) set[p.n] = p.eq; });
+    Object.keys((st.JUG && st.JUG.j) || {}).forEach(n => { if (!set[n]) set[n] = st.JUG.j[n]; });
     ((st.LIVE && st.LIVE.games) || []).forEach(g => (g.tablas || []).forEach(tb => (tb.rows || []).forEach(r => {
       const n = String(r[0] || "").replace(/\s+(PG|SG|SF|PF|C|G|F)$/, "").trim(); if (n && !set[n]) set[n] = "";
     })));
     return Object.keys(set).sort((a, b) => b.length - a.length);
   }
-  function encuentra(linea, N) {
-    const t = " " + norm(linea).replace(/[^a-z' ]/g, " ").replace(/\s+/g, " ") + " ";
-    for (const n of N) { if (t.indexOf(" " + norm(n).replace(/[^a-z' ]/g, " ").replace(/\s+/g, " ").trim() + " ") >= 0) return n; }
+  // Nombres de equipos ("Washington Wizards", "WAS Wizards", "Wizards") afuera antes de buscar jugadores: si no, "Washington" = P.J. Washington
+  let EQRX = null;
+  function sinEquipos(x) {
+    if (!EQRX) { const st = A().st(), E = (st.JUG && st.JUG.eq) || {}, w = new Set(["trail blazers", "blazers", "76ers", "sixers"]);
+      Object.values(E).forEach(a => a.forEach(v => { if (v && v.split(" ").length >= 2) w.add(norm(v)); }));
+      Object.values(E).forEach(a => { const nick = norm(a[2] || ""); if (nick) w.add(nick); });
+      EQRX = w.size > 3 ? new RegExp("(\\b[a-z]{2,4} )?\\b(" + [...w].sort((a, b) => b.length - a.length).map(v => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\b", "g") : /$^/; }
+    return x.replace(EQRX, " ");
+  }
+  const limpia = x => " " + sinEquipos(norm(x).replace(/[^a-z0-9' ]/g, " ").replace(/\s+/g, " ")).replace(/\s+/g, " ").trim() + " ";
+  let MEMO = new Map(); const KN = new Map(), kn = n => { let v = KN.get(n); if (v == null) { v = norm(n).replace(/[^a-z0-9' ]/g, " ").replace(/\s+/g, " ").trim(); KN.set(n, v); } return v; };
+  function encuentra(linea, N) { const k0 = linea; if (MEMO.has(k0)) return MEMO.get(k0); const r = encuentra0(linea, N); MEMO.set(k0, r); return r; }
+  function encuentra0(linea, N) {
+    const t = limpia(linea); if (t.trim().length < 4) return null;
+    for (const n of N) { const k = kn(n); if (k && t.indexOf(" " + k + " ") >= 0) return n; }
     for (const n of N) {
-      const w = norm(n).replace(/[^a-z' ]/g, " ").split(/\s+/).filter(x => x && !/^(jr|sr|ii|iii|iv)$/.test(x));
-      if (w.length < 2) continue; const ape = w[w.length - 1];
-      if (ape.length >= 5 && t.indexOf(" " + ape + " ") >= 0 && t.indexOf(" " + w[0].slice(0, 3)) >= 0) return n;
+      const w = kn(n).replace(/[^a-z' ]/g, " ").split(/\s+/).filter(x => x && !/^(jr|sr|ii|iii|iv)$/.test(x));
+      if (w.length < 2) continue; const ape = w[w.length - 1], nom = w.slice(0, -1).join(" ");
+      if (ape.length < 5 || t.indexOf(" " + ape + " ") < 0) continue;
+      const ini = nom.replace(/ /g, "");
+      if (ini.length >= 3 ? t.indexOf(" " + ini.slice(0, 3)) >= 0 : new RegExp(" " + w[0][0] + " ?\\.? ?" + (w[1] && w[1] != ape ? w[1][0] : "") + " ?\\.? ?" + ape + " ").test(t)) return n;
     }
+    // Tolerante a errores del OCR ("Saddig Bey" = Saddiq Bey): una letra de diferencia (dos en nombres largos)
+    const pal = t.trim().split(" ");
+    for (const n of N) { const k = kn(n), nw = k.split(" ").length; if (k.length < 8) continue;
+      for (let a = 0; a + nw <= pal.length; a++) { if (pal[a][0] != k[0]) continue; const v = pal.slice(a, a + nw).join(" "); if (Math.abs(v.length - k.length) <= 2 && lev(v, k) <= (k.length >= 13 ? 2 : 1)) return n; } }
     return null;
   }
-  const dinero = s => { const r = String(s).match(/\$\s?(\d[\d. ]*(?:,\d{1,2})?)/); return r ? +r[1].replace(/[. ]/g, "").replace(",", ".") : null; };
+  function lev(a, b) { const d = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i;
+    for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] == b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; }
+  const montos = x => [...String(x).matchAll(/\$\s?(\d[\d. ]*(?:,\d{1,2})?)/g)].map(r => +r[1].replace(/[. ]/g, "").replace(",", "."));
   function leerTicket(texto) {
+    EQRX = null; MEMO = new Map();
     const L = texto.split(/\n/).map(x => x.trim()).filter(Boolean), N = nombres(), patas = [], vistos = {};
+    const esN = x => !!(x && encuentra(x, N));
     for (let i = 0; i < L.length; i++) {
       let n = encuentra(L[i], N), junto = false;
-      if (!n && L[i + 1] && !encuentra(L[i + 1], N)) { n = encuentra(L[i] + " " + L[i + 1], N); junto = !!n; }
+      if (!n && L[i + 1] && !esN(L[i + 1])) { n = encuentra(L[i] + " " + L[i + 1], N); junto = !!n; }
       if (!n) continue;
       const mismo = junto ? L[i] + " " + L[i + 1] : L[i], sig = L[i + (junto ? 2 : 1)];
-      const mismoM = mismo + (sig && !encuentra(sig, N) && umbral(sig) == null && !/\d{1,2}[.,]\d{2}/.test(sig) ? " " + sig : "");
-      let m = mercado(mismoM.replace(new RegExp(n.split(" ").pop(), "i"), "")), l = umbral(mismo);
-      for (const j of [i - 1, i - 2, i + (junto ? 2 : 1)]) { if (m || !L[j] || encuentra(L[j], N)) continue; m = mercado(L[j]); }
-      for (const j of [i - 1, i - 2, i + (junto ? 2 : 1)]) { if (l != null || !L[j]) continue; if (j < i && encuentra(L[j], N) && j != i - 1) continue; l = umbral(L[j]); }
-      if (m == "dd" && l == null) l = 0.5;
-      const k = n + "|" + m; if (vistos[k]) continue; vistos[k] = 1;
-      patas.push({ n, pk: m || "pts", l: l == null ? 9.5 : l, dudosa: !m || l == null });
+      const sinNom = x => x.replace(new RegExp(norm(n).split(" ").pop().replace(/[^a-z]/g, ""), "i"), "");
+      const mismoM = mismo + (sig && !esN(sig) && umbral(sig) == null && !/\d{1,2}[.,]\d{2}/.test(sig) ? " " + sig : "");
+      let m = mercado(sinNom(mismoM)), U = umbral(mismo);
+      // Arriba (Betano/Stake: "Más de 9.5" o "5+" y el mercado van antes del nombre) o abajo
+      for (const j of [i - 1, i - 2, i + (junto ? 2 : 1)]) { if (m || !L[j] || esN(L[j])) continue; m = mercado(L[j]); }
+      const abajo = i + (junto ? 2 : 1), arriba = [];
+      for (const j of [i - 1, i - 2, i - 3]) { if (!L[j] || esN(L[j])) break; arriba.push(j); }
+      for (const j of (/[-–]\s*$/.test(mismo) ? [abajo, ...arriba] : [...arriba, abajo])) { if (U || !L[j] || (j == abajo && esN(L[j]))) continue; U = umbral(L[j]); }
+      // el 1º cuarto a veces está en la línea de abajo ("1° cuarto - Rebotes")
+      if (m && !/^1q_/.test(m) && /^(pts|reb|ast)$/.test(m) && sig && !esN(sig) && /^1q_/.test(mercado(sig) || "")) m = "1q_" + m;
+      if (m == "dd" && !U) U = { l: 0.5 };
+      if (!m && !U) { if (junto) i++; continue; } // nombre suelto (tablas, encabezados): no es una pata
+      const l = U ? U.l : null, k = n + "|" + m + "|" + l; if (vistos[k]) continue; vistos[k] = 1;
+      patas.push(Object.assign({ n, pk: m || "pts", l: l == null ? 9.5 : l }, U && U.u ? { u: 1 } : {}, !m || l == null || (U && U.ocr) ? { dudosa: true } : {}));
       if (junto) i++;
     }
     const tx = norm(texto);
-    const casa = /betano|bet builder|creador de apuestas/.test(tx) ? "Betano" : /stake/.test(tx) ? "Stake" : /bet ?365|crear apuesta|apuesta realizada|reutilizar/.test(tx) ? "bet365" : "Otra";
+    const casa = /betano|bet builder|creador de apuestas/.test(tx) ? "Betano" : /stake|same game multi|multi apuesta del mismo/.test(tx) ? "Stake" : /bet ?365|crear apuesta|apuesta realizada|reutilizar|cerrar apuesta|realizar apuesta|mostrar opciones|aprecod/.test(tx) ? "bet365" : "Otra";
+    // Plata: monto apostado y ganancia (castellano / inglés). Nunca el saldo de la cuenta.
     let monto = null, gan = null;
-    const todos = x => [...String(x).matchAll(/\$\s?(\d[\d. ]*(?:,\d{1,2})?)/g)].map(r => +r[1].replace(/[. ]/g, "").replace(",", "."));
-    L.forEach((x, i) => { const t = norm(x), aqui = todos(x), sig = todos(L[i + 1] || "");
-      const ambos = /apuesta|importe|monto/.test(t) && /ganancia|pago potencial|retorno|cobro/.test(t);
-      if (ambos) { const v = aqui.length >= 2 ? aqui : sig; if (v.length >= 2) { monto = monto ?? v[0]; gan = gan ?? v[1]; } return; }
-      if (monto == null && /^apuesta\b|importe|monto/.test(t)) monto = (aqui.length ? aqui : sig)[0] ?? null;
-      if (gan == null && /ganancia|pago potencial|retorno|cobro/.test(t)) { const v = aqui.length ? aqui : sig; gan = v.length ? v[v.length - 1] : null; } });
+    const RG = /ganancias? potencial|pago potencial|ganancia|retorno|cobro|\bpago\b|payout|potential (win|return)|to return|returns?/, RA = /^apuesta\b|apuesta total|realizar apuesta|importe|monto|\bstake\b(?!\.)|wager|^bet\b/;
+    L.forEach((x, i) => { const t = norm(x); if (/saldo|balance|bono/.test(t) || /stake\.bet|\.ar\b/.test(t)) return;
+      const aqui = montos(x), sig = montos(L[i + 1] || ""), v2 = aqui.length >= 2 ? aqui : sig;
+      if (RA.test(t) && RG.test(t)) { if (v2.length >= 2) { monto = v2[0]; gan = v2[v2.length - 1]; } return; }
+      if (RG.test(t)) { const v = aqui.length ? aqui : sig; if (v.length) gan = v[v.length - 1]; return; }
+      if (RA.test(t)) { const v = aqui.length ? aqui : sig; if (v.length) monto = v[0]; } });
+    if (!monto) monto = null; if (!gan) gan = null;
     if (monto && gan && gan <= monto) gan = null;
     let cuota = monto && gan ? +(gan / monto).toFixed(2) : null;
     if (!cuota) { const sub = [];
       for (const x of L) { const t = norm(x), r = x.match(/(\d{1,4}[.,]\d{2})\s*$/); if (!r) continue; const v = +r[1].replace(",", ".");
-        if (/combinada|^doble|^triple|multi|parlay/.test(t)) { cuota = v; break; } if (/crear apuesta|bet builder|creador/.test(t)) sub.push(v); }
+        if (/combinada|^doble|^triple|multi|parlay|same game|leg/.test(t)) { if (/mismo partido|same game/.test(t) && !/^\d+ ?leg/.test(t)) sub.push(v); else { cuota = v; break; } }
+        else if (/crear apuesta|bet builder|creador/.test(t)) sub.push(v); }
+      if (!cuota) for (const x of L) { const r = x.match(/(\d{1,4}[.,]\d{2})\s*(importe)?\s*$/i); if (r && (/@|importe|\bvs\b| - /i.test(x) || /^x\s/i.test(x)) && !/\$/.test(x)) { cuota = +r[1].replace(",", "."); break; } }
       if (!cuota && sub.length) cuota = +sub.reduce((a, b) => a * b, 1).toFixed(2); }
     return { casa, cuota, monto, patas };
   }
@@ -115,22 +154,32 @@
     tess = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; s.onload = () => ok(window.Tesseract); s.onerror = () => { tess = null; no(new Error("no pude bajar el lector de texto")); }; document.head.appendChild(s); });
     return tess;
   }
-  function prepara(file) {
+  // Dos formas de preparar la foto: A (blanco y negro fuerte) y B (contraste suave, más grande). Si A deja dudas, pruebo B y me quedo con la mejor.
+  function prepara(file, modo) {
     return new Promise((ok, no) => { const img = new Image(); img.onload = () => {
-      const k = Math.min(3, Math.max(1, 1600 / img.width)), c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k;
-      const x = c.getContext("2d"); x.drawImage(img, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height), a = d.data;
-      let sum = 0; for (let i = 0; i < a.length; i += 4) sum += a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11;
-      const osc = sum / (a.length / 4) < 128;
-      for (let i = 0; i < a.length; i += 4) { let g = a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11; if (osc) g = 255 - g; g = g < 150 ? Math.max(0, g - 60) : 255; a[i] = a[i + 1] = a[i + 2] = g; }
+      const k = modo == "B" ? Math.min(3, Math.max(1.5, 2000 / img.width)) : Math.min(3, Math.max(1, 1600 / img.width)), c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k;
+      const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(img, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height), a = d.data;
+      let sum = 0; const G = new Uint8ClampedArray(a.length / 4); for (let i = 0, j = 0; i < a.length; i += 4, j++) { G[j] = a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11; sum += G[j]; }
+      const osc = sum / G.length < 128; if (osc) for (let j = 0; j < G.length; j++) G[j] = 255 - G[j];
+      let lo = 0, hi = 255; if (modo == "B") { const h = new Uint32Array(256); G.forEach(v => h[v]++); let c1 = 0; const cut = G.length * .01; while (lo < 255 && (c1 += h[lo]) < cut) lo++; c1 = 0; while (hi > 0 && (c1 += h[hi]) < cut) hi--; if (hi <= lo) { lo = 0; hi = 255; } }
+      for (let i = 0, j = 0; i < a.length; i += 4, j++) { let g = G[j]; if (modo == "B") g = Math.max(0, Math.min(255, (g - lo) * 255 / (hi - lo))); else g = g < 150 ? Math.max(0, g - 60) : 255; a[i] = a[i + 1] = a[i + 2] = g; }
       x.putImageData(d, 0, 0); URL.revokeObjectURL(img.src); ok(c); }; img.onerror = () => no(new Error("no pude abrir la imagen")); img.src = URL.createObjectURL(file); });
   }
+  const puntaje = r => r.patas.filter(p => !p.dudosa).length * 2 - r.patas.filter(p => p.dudosa).length + (r.cuota ? 1 : 0) + (r.monto ? 1 : 0);
   async function ocr(files, msg) {
-    const T = await cargarTess(); let texto = "";
-    for (let i = 0; i < files.length; i++) {
-      msg("📸 Leyendo imagen " + (i + 1) + " de " + files.length + "… (la primera vez tarda un poco más)");
-      const c = await prepara(files[i]); const r = await T.recognize(c, "spa+eng"); texto += "\n" + r.data.text;
-    }
-    return texto;
+    const T = await cargarTess(), pasada = async modo => { let texto = ""; for (let i = 0; i < files.length; i++) {
+      msg("📸 " + (modo == "B" ? "Releo con más detalle" : "Leyendo") + " imagen " + (i + 1) + " de " + files.length + "…" + (modo == "A" && i == 0 ? " (la primera vez tarda un poco más)" : ""));
+      const c = await prepara(files[i], modo); const r = await T.recognize(c, "spa+eng"); texto += "\n" + r.data.text; } return texto; };
+    const tA = await pasada("A"), rA = leerTicket(tA);
+    if (rA.patas.length && !rA.patas.some(p => p.dudosa) && rA.cuota) return rA;
+    const tB = await pasada("B"), rB = leerTicket(tB), mejor = puntaje(rB) > puntaje(rA) ? rB : rA, otro = mejor == rA ? rB : rA;
+    // Lo que falte en la mejor lectura lo completo con la otra (patas que una sola vio, cuota, monto)
+    otro.patas.forEach(p => { if (!p.dudosa && !mejor.patas.some(q => q.n == p.n && q.pk == p.pk)) mejor.patas.push(p); });
+    mejor.patas = mejor.patas.filter(p => !(p.dudosa && otro.patas.some(q => !q.dudosa && q.n == p.n) && mejor.patas.some(q => q !== p && !q.dudosa && q.n == p.n && q.pk == p.pk)));
+    mejor.patas = mejor.patas.map(p => { if (!p.dudosa) return p; const q = otro.patas.find(q => !q.dudosa && q.n == p.n && (q.pk == p.pk || p.pk == "pts")); return q || p; });
+    const vis = new Set(); mejor.patas = mejor.patas.filter(p => { const k = p.n + "|" + p.pk + "|" + p.l; if (vis.has(k)) return false; vis.add(k); return true; });
+    mejor.cuota = mejor.cuota || otro.cuota; mejor.monto = mejor.monto || otro.monto; if (mejor.casa == "Otra") mejor.casa = otro.casa;
+    return mejor;
   }
 
   /* ---------- Estado en vivo de una pata ---------- */
@@ -155,6 +204,10 @@
     const s = live && window.LP.liveFind(q, live);
     if (!s) return { e: "⏳", t: "", n };
     const le = window.LP.liveEstado(q, s), fin = /final/i.test(s.gm.cabeza || "");
+    if (p.u) { // ⬇️ under: se pierde apenas lo supera, se gana al final
+      if (s.v > p.l) { p.res = "p"; p.fin = s.v; guardar(); return { e: "❌", t: "Lo superó", v: s.v, n, fin: 1 }; }
+      if (fin) { p.res = "g"; p.fin = s.v; guardar(); return { e: "✅", t: "Cumplida", v: s.v, n, fin: 1 }; }
+      const pr = le.proj; return { e: (s.min || 0) < 12 ? "⏳" : pr == null ? "⏳" : pr < p.l - 1 ? "🟢" : pr < p.l + 1 ? "🟡" : "🔴", t: (s.min ? Math.round(s.min) + " min" : "") + (pr != null ? " · proyecta " + coma(pr.toFixed(1)) : ""), v: s.v, n, proj: pr, enc: s.enc }; }
     if (le.e == "✅" || (fin && le.e == "❌")) { p.res = le.e == "✅" ? "g" : "p"; p.fin = s.v; guardar(); return { e: le.e, t: le.e == "✅" ? "Cumplida" : "No llegó", v: s.v, n, fin: 1 }; }
     const banco = enBanco(p.n, s, row);
     let t = (banco ? "⚠️ " + banco + " · " : "") + (s.min ? Math.round(s.min) + " min" : "") + (le.proj != null ? " · proyecta " + coma(le.proj.toFixed(1)) : "") + (s.pf >= 4 ? " · ⚠ " + s.pf + " faltas" : "");
@@ -243,16 +296,17 @@
       b.patas.map((p, i) => '<div style="display:grid;grid-template-columns:1.6fr 1.4fr .7fr auto;gap:6px;margin-top:8px;align-items:center">' +
         '<input data-tk="n" data-i="' + i + '" list="tkNombres" value="' + esc(p.n) + '" placeholder="Jugador">' +
         '<select data-tk="pk" data-i="' + i + '" style="font:15px inherit;padding:9px;border-radius:12px;background:var(--glass2);color:var(--tx);border:1px solid var(--edge)">' + MERC.map(m => '<option value="' + m[0] + '"' + (m[0] == p.pk ? " selected" : "") + '>' + m[1] + '</option>').join("") + '</select>' +
-        '<input data-tk="l" data-i="' + i + '" inputmode="numeric" value="' + (p.pk == "dd" ? "Sí" : Math.floor(p.l) + 1) + '" title="Cuánto necesita (5 = 5+)">' +
+        '<input data-tk="l" data-i="' + i + '" inputmode="numeric" value="' + (p.pk == "dd" ? "Sí" : p.u ? Math.floor(p.l) : Math.floor(p.l) + 1) + '" title="' + (p.u ? 'Under: 4 = 4 o menos' : 'Cuánto necesita (5 = 5+)') + '">' +
         '<button class="btn s" data-tkdel="' + i + '" style="margin:0">' + (p.dudosa ? "⚠✕" : "✕") + '</button>' +
-        '<label class="sub" style="grid-column:1/-1;display:flex;gap:6px;align-items:center;margin-top:-2px"><input type="checkbox" data-tkan="' + i + '"' + (p.anul ? " checked" : "") + ' style="width:auto"> Pata anulada (no cuenta)</label></div>').join("") +
+        '<label class="sub" style="grid-column:1/-1;display:flex;gap:6px;align-items:center;margin-top:-2px"><input type="checkbox" data-tkan="' + i + '"' + (p.anul ? " checked" : "") + ' style="width:auto"> Pata anulada (no cuenta)</label><label class="sub" style="grid-column:1/-1;display:flex;gap:6px;align-items:center;margin-top:-6px"><input type="checkbox" data-tku="' + i + '"' + (p.u ? " checked" : "") + ' style="width:auto"> ⬇️ Under / menos de (el número pasa a ser "o menos")</label></div>').join("") +
       '<div class="sub" style="margin-top:4px">El número es lo que necesita: 5 = "5+" = "más de 4,5".</div>' +
       '<button class="btn s" id="tkAdd">➕ Agregar pata</button><button class="btn" id="tkSave">Guardar ticket</button><button class="btn s" id="tkCancel">Cancelar</button></div>';
   }
   function leerEditor() {
     const b = BORR; b.casa = $("tkCasa").value.trim(); b.cuota = parseFloat(String($("tkCuota").value).replace(",", ".")) || null; if (b.cuota && b.cuota > 1000) b.cuota = null; b.monto = plata($("tkMonto").value); if ($("tkBono").checked) b.bono = 1; else delete b.bono; if ($("tkAj") && $("tkAj").value) b.aj = 1; else delete b.aj; if ($("tkFecha") && /^\d{4}-\d\d-\d\d$/.test($("tkFecha").value)) b.fecha = $("tkFecha").value;
     document.querySelectorAll("[data-tk]").forEach(el => { const p = b.patas[+el.dataset.i], k = el.dataset.tk; if (!p) return;
-      if (k == "n") p.n = el.value.trim(); else if (k == "pk") p.pk = el.value; else { const v = parseInt(el.value); p.l = isNaN(v) ? 0.5 : v - 0.5; } });
+      if (k == "n") p.n = el.value.trim(); else if (k == "pk") p.pk = el.value; else { const v = parseInt(el.value), u = !!(document.querySelector('[data-tku="' + el.dataset.i + '"]') || {}).checked; p.l = isNaN(v) ? 0.5 : u ? v + 0.5 : v - 0.5; } });
+    document.querySelectorAll("[data-tku]").forEach(el => { const p = b.patas[+el.dataset.tku]; if (p) { if (el.checked) p.u = 1; else delete p.u; } });
     document.querySelectorAll("[data-tkan]").forEach(el => { const p = b.patas[+el.dataset.tkan]; if (p) { if (el.checked) p.anul = 1; else delete p.anul; } });
   }
   function juegoDe(n) {
@@ -278,7 +332,7 @@
   function pataHtml(p, E) {
     if (E.anul) return '<div class="pt an"><div class="ptn"><b>' + esc(p.n) + ' - ' + (p.pk == "dd" ? "Doble-doble" : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase())) + '</b><span class="pe anl">' + (p.dnp ? "No jugó" : "Anulada") + '</span></div></div>';
     const dot = E.e == "✅" ? "ok" : E.e == "❌" ? "ko" : E.v != null ? "on" : "";
-    const tit = p.pk == "dd" ? "Doble-doble" : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase());
+    const tit = p.pk == "dd" ? "Doble-doble" : p.u ? "menos de " + coma(p.l) + " " + esc((MN[p.pk] || p.pk).toLowerCase()) : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase());
     const est = { "🟢": '<span style="color:#30d158">Va bien</span>', "🟡": '<span style="color:#ffd60a">Justo</span>', "🔴": '<span style="color:#ff453a">Viene atrás</span>', "✅": '<span style="color:#30d158">✓ Cumplida</span>', "❌": '<span style="color:#ff453a">✕ No llegó</span>' }[E.e] || "";
     return '<div class="pt ' + dot + '"><div class="ptn"><b>' + esc(p.n) + ' - ' + tit + (E.enc == 1 ? ' <span class="enc si">● en cancha</span>' : E.enc === 0 ? ' <span class="enc no">● banco</span>' : '') + '</b>' + (est ? '<span class="pe">' + est + '</span>' : "") + '</div><div class="sub">' + esc((MN[p.pk] || "").replace(/^1º cuarto: /, "1º C ")) + (E.t && !E.fin ? " · " + esc(E.t) : "") + '</div>' +
       (E.e == "⚪" ? "" : slider(E.n, E.v, E.e, p.pk == "dd" ? "Sí" : coma(E.n - .5))) + '</div>';
@@ -346,13 +400,13 @@
     e.innerHTML = h + '</div>'; bindSync();
     const msg = t => { const m = $("tkMsg"); if (m) m.textContent = t; };
     $("tkFile").onchange = async ev => { const f = [...ev.target.files]; if (!f.length) return;
-      try { const tx = await ocr(f, msg); const r = leerTicket(tx); BORR = Object.assign({ fecha: hoy() }, r); if (!r.patas.length) { BORR.patas = [{ n: "", pk: "pts", l: 9.5, dudosa: true }]; msg("No reconocí jugadores: cargalos a mano abajo."); } else msg("Leí " + r.patas.length + " patas."); ticketsCard(); }
+      try { const r = await ocr(f, msg); BORR = Object.assign({ fecha: hoy() }, r); if (!r.patas.length) { BORR.patas = [{ n: "", pk: "pts", l: 9.5, dudosa: true }]; msg("No reconocí jugadores: cargalos a mano abajo."); } else msg("Leí " + r.patas.length + " patas."); ticketsCard(); }
       catch (x) { msg("No se pudo leer: " + x.message); } };
     $("tkManual").onclick = () => { BORR = { fecha: hoy(), casa: "", cuota: null, monto: null, patas: [{ n: "", pk: "pts", l: 9.5 }] }; ticketsCard(); };
     if (BORR) {
       $("tkAdd").onclick = () => { leerEditor(); BORR.patas.push({ n: "", pk: "pts", l: 9.5 }); ticketsCard(); };
       $("tkCancel").onclick = () => { BORR = null; ticketsCard(); };
-      $("tkSave").onclick = () => { leerEditor(); BORR.patas = BORR.patas.filter(p => p.n).map(p => Object.assign({ n: p.n, pk: p.pk, l: p.l }, p.anul ? { anul: 1 } : {})); if (!BORR.patas.length) { msg("Falta al menos una pata."); return; }
+      $("tkSave").onclick = () => { leerEditor(); BORR.patas = BORR.patas.filter(p => p.n).map(p => Object.assign({ n: p.n, pk: p.pk, l: p.l }, p.anul ? { anul: 1 } : {}, p.u ? { u: 1 } : {})); if (!BORR.patas.length) { msg("Falta al menos una pata."); return; }
         BORR.id = BORR.id || Date.now().toString(36); const otros = jugRepetidos(BORR); TK = TK.filter(x => x.id != BORR.id); TK.push(BORR); BORR = null; guardar(); ticketsCard(); msg("✅ Ticket guardado. Lo sigo en vivo cuando empiece." + (otros.length ? " Ojo: " + otros.join(", ") + (otros.length > 1 ? " ya están" : " ya está") + " en otro ticket tuyo." : "")); };
       document.querySelectorAll("[data-tkdel]").forEach(b => b.onclick = () => { leerEditor(); BORR.patas.splice(+b.dataset.tkdel, 1); ticketsCard(); });
     }
@@ -418,7 +472,7 @@
         pend.filter(t => t.fecha == f).forEach(t => t.patas.forEach(p => {
           if (p.res || p.anul || /^1q_/.test(p.pk)) return;
           const s = window.LP.liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: G });
-          if (s && s.v != null) { p.res = s.v > p.l ? "g" : "p"; p.fin = s.v; cambio++; }
+          if (s && s.v != null) { p.res = (p.u ? s.v < p.l : s.v > p.l) ? "g" : "p"; p.fin = s.v; cambio++; }
           else if (todos && G.some(g => (g.tablas || []).length)) { const dnp = !G.some(g => (g.tablas || []).some(tb => (tb.rows || []).some(r => window.LP.sameName(r[0], p.n))));
             if (dnp && f < hoy()) { p.anul = 1; p.dnp = 1; cambio++; } }
         }));
