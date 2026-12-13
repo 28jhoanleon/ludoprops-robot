@@ -26,3 +26,4 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           NOMBRES: ${{ inputs.nombres }}
           MK: "1q_"
+          VOLCAR: "1"

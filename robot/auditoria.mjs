@@ -1,6 +1,7 @@
 // 📋 Registro: audita TODAS las líneas de una jornada contra los resultados reales (ESPN) y guarda audit.json.
 // Uso: DIAS=auto (ayer y días que falten) | DIAS=todo (retroactivo con el historial del gist) | DIAS=2026-12-08,2026-12-09
 import { LP, gistId, leer, escribir } from "./lib.mjs";
+import { plantillas } from "./plantillas.mjs";
 
 const API = "https://api.github.com", TOKEN = process.env.GIST_TOKEN;
 const H = { Authorization: "Bearer " + TOKEN, Accept: "application/vnd.github+json", "User-Agent": "ludoprops-robot" };
@@ -174,3 +175,5 @@ if (cambios) {
   await escribir(id, { "audit.json": aud });
   console.log("Guardado audit.json:", Object.keys(aud.dias).length, "días · calibración:", JSON.stringify(aud.cal));
 }
+
+try { await plantillas(false); } catch (e) { console.log("Planteles: " + e.message); }
