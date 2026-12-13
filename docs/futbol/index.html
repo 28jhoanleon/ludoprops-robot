@@ -374,9 +374,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612121058"></script>
-<script src="vivo.js?v=202612121058"></script>
-<script src="logic.js?v=202612121058"></script>
+<script src="../config.js?v=202612130100"></script>
+<script src="vivo.js?v=202612130100"></script>
+<script src="logic.js?v=202612130100"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -401,7 +401,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612121058";
+const VER = "202612130100";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -566,7 +566,42 @@ function filaG(nom, g) {
   return `<tr><td>${nom}</td><td class="n">${g.n}</td><td class="n"><b class="${real >= be ? "pos" : "neg"}">${pct(real)}</b></td><td class="n hm">${pct(esp)}</td><td class="n">${pct(be)}</td><td class="n">${uTxt(g.u)}</td></tr>`;
 }
 const tablaG = filas => `<div class="scroll"><table class="aud"><thead><tr><th></th><th class="n">Jug.</th><th class="n">Salió</th><th class="n hm">Prometía</th><th class="n">Necesit.</th><th class="n">Result.</th></tr></thead><tbody>${filas.join("")}</tbody></table></div>`;
-function vApp() {
+/* ---------- Descuento del Crear Apuesta ----------
+   Cada ticket cargado (tuyo o ajeno) trae la cuota real de cada bloque. La comparo con las cuotas sueltas de esas
+   mismas patas en esa casa: así aprendo cuánto paga de verdad un Crear Apuesta. Se guarda en este dispositivo. */
+let CAB = ls("fb2_cab", []), AJE = ls("fb2_aje", []), NOTA_IMP = "";
+function avisoTop(m) { NOTA_IMP = m; setTimeout(() => { NOTA_IMP = ""; rerender() }, 9000) }
+function muestrasDe(r) { // r = lectura del ticket (FB.leerTicket)
+  const casa = r.casa, campo = casa === "Betano" ? "betano" : casa === "bet365" ? "b365" : null; if (!campo) return [];
+  const bls = new Map(); r.patas.forEach(q => { if (!bls.has(q.bloque)) bls.set(q.bloque, []); bls.get(q.bloque).push(q) });
+  const out = [];
+  for (const [b, qs] of bls) {
+    const c = qs[0].cBloque || (bls.size === 1 && r.tipo === "Crear Apuesta" ? r.cuota : null);
+    if (!c || qs.length < 2 || qs.some(q => !q.e || !q.e[campo])) continue;
+    const su = qs.reduce((a, q) => a * q.e[campo], 1);
+    out.push({ casa, n: qs.length, c: +c, su: Math.round(su * 100) / 100, f: Math.round(c / su * 1000) / 1000, ts: Date.now(), k: qs.map(q => q.e.j.id + q.e.s + q.e.L).sort().join(",") });
+  }
+  return out;
+}
+function sumarMuestras(r) { const ms = muestrasDe(r); for (const m of ms) if (!CAB.some(x => x.k === m.k && Math.abs(x.c - m.c) < 0.01)) CAB.push(m); CAB = CAB.slice(-400); lsw("fb2_cab", CAB); return ms.length }
+const mediana = xs => { const a = [...xs].sort((x, y) => x - y), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2 };
+function factorCA(casa, n) { // cuánto de las sueltas paga el Crear Apuesta (mínimo 3 tickets)
+  const de = CAB.filter(m => m.casa === casa && m.f > 0.05 && m.f < 3), g = de.filter(m => (n >= 4 ? m.n >= 4 : m.n === n));
+  if (g.length >= 3) return { f: mediana(g.map(m => m.f)), n: g.length, exacto: 1 };
+  if (de.length >= 3) return { f: mediana(de.map(m => m.f)), n: de.length };
+  return null;
+}
+function cardDescuento() {
+  const filas = ["Betano", "bet365"].map(casa => { const de = CAB.filter(m => m.casa === casa); if (!de.length) return "";
+    const por = [2, 3, 4].map(n => { const g = de.filter(m => n >= 4 ? m.n >= 4 : m.n === n); return g.length ? `<span class="gc ${mediana(g.map(m => m.f)) >= 0.9 ? "pos" : "neg"}"><i>${n >= 4 ? "4+" : n} patas</i><b>${Math.round(mediana(g.map(m => m.f)) * 100)}%</b><em>${g.length} tk</em></span>` : `<span class="gc"><i>${n >= 4 ? "4+" : n} patas</i><b>–</b><em>0 tk</em></span>` }).join("");
+    return `<div style="margin-top:10px"><b>${casa}</b> <span class="sub">· ${de.length} bloque${de.length > 1 ? "s" : ""}</span><div class="g-ch" style="grid-template-columns:repeat(3,1fr)">${por}</div></div>` }).join("");
+  return `<div class="glass" style="padding:14px 16px;margin-top:12px"><b>🧮 Cuánto paga de verdad un Crear Apuesta</b>
+    <div class="sub" style="margin-top:4px">Cuota real del bloque dividida por las cuotas sueltas de esas mismas patas en la casa. 100% = paga igual que jugarlas sueltas; 60% = paga 40% menos. Sale de los tickets que cargás (tuyos y ajenos).</div>
+    ${filas || '<div class="sub" style="margin-top:8px">Todavía no hay tickets con datos. Cargá capturas de Crear Apuesta (tuyas o ajenas, terminadas o no) y se va llenando.</div>'}
+    ${AJE.length ? `<div class="sub" style="margin-top:10px">Tickets ajenos o ya terminados cargados: <b>${AJE.length}</b> · no cuentan en tus números</div>` : ""}</div>`;
+}
+function vApp() { return vApp0() + cardDescuento() }
+function vApp0() {
   const dias = AUD && AUD.dias ? Object.keys(AUD.dias).sort().reverse() : [];
   if (!dias.length) return `<div class="glass vacio">Todavía no hay auditorías. Cada mañana el robot compara lo que la app recomendó el día anterior con lo que pasó, y lo muestra acá.</div>`;
   const dia = AUD_DIA && AUD.dias[AUD_DIA] ? AUD_DIA : dias[0], X = AUD.dias[dia];
@@ -1013,7 +1048,8 @@ function tarjetaTecho(t) {
   const unoEn = Math.round(1 / t.prob), multi = t.ps.length > 1;
   return `<article class="glass card">
   <div class="cab"><div class="tit"><div class="quien">${t.emoji} ${esc(t.titulo)}</div><div class="donde">${multi ? t.ps.map(p => esc(partidoTxt(p))).join(" · ") : `${vsHtml(t.p)}`}</div><div class="donde">${hora(t.p.hora)} · ${t.patas.length} patas · ${multi ? "combinada" : "Crear Apuesta"}</div></div>
-   <div class="q-techo"><b>${fmtC(cuota)}</b><span>${bk && bk.c ? "Betano" : "sueltas"}</span></div></div>
+   <div class="q-techo"><b>${fmtC(cuota)}</b><span>${bk && bk.c ? "Betano" : "sueltas"}</span>${(() => { if (bk && bk.c || multi) return ""; const fc = factorCA("Betano", t.patas.length), su = t.patas.every(e => e.betano) ? t.patas.reduce((a, e) => a * e.betano, 1) : null;
+     return fc && su ? `<span class="sub" title="Aprendido de ${fc.n} tickets cargados">en Betano ~@${fmtC(su * fc.f)}</span>` : "" })()}</div></div>
   <div class="res-l"><span><b>1 en ${unoEn}</b> <span class="sub">· cuota justa ~${Math.round(justa)}</span></span><span class="sub">${cuota > justa ? '<b class="pos">paga más de lo justo</b>' : "paga menos de lo justo"}</span></div>
   <ol class="vl tk">${t.patas.map((e, i) => `<li><div class="vl-t"><b>${e.s === "tarjetas" ? "Tarjeta" : e.L + 0.5 + "+"}</b> <span class="sub">${ico(e.s)}${esc(FB.CORTO[e.s])}</span></div>
     <div class="vl-f"><div class="vl-n">${escudo(eqDe(e), "m")}<b style="color:var(--tx)">${esc(e.j.n)}</b> <span class="sub">(${esc(eqDe(e).n)})</span><br><span class="sub">últ. 10 ${e.W[10].h}/${e.W[10].n} · últ. 40 ${pct(e.hit)} · estimo ${pct(t.pr[i])}</span></div><div class="vl-c"><span><b>${fmtC(t.cs[i])}</b></span></div></div>${grafDet(e)}</li>`).join("")}</ol>
@@ -1204,7 +1240,7 @@ function vImport() {
      : `<div class="imp-v"><b>Sin veredicto</b><span>Las ${ok.length} que conozco salen juntas ~${pct(r.prob)}. Sin datos de ${sinC.map(q => esc(pataManual(q).nom)).join(", ")} no puedo decir si el @${fmtC(r.cuota)} alcanza.</span></div>`) : ""}${ver ? `<div class="imp-v ${ver[0]}"><b>${ver[1]}</b><span>${nok.length ? `Sin ${nok.map(q => esc(pataManual(q).nom)).join(", ")} (@${nok.map(q => fmtC(q.cuota)).join(", ")}), el resto te paga @${fmtC(cAj)}. ` : ""}Salen todas ~${r.prob < 0.01 ? "1 de cada " + Math.round(1 / r.prob) : pct(r.prob)} → la cuota justa sería @${1 / r.prob > 100 ? Math.round(1 / r.prob) : fmtC(1 / r.prob)}.${nMal ? ` ${nMal} de ${ok.length} patas están mal pagadas.` : ""}</span></div>` : ""}
    ${r.patas.length ? `<div class="reg-ed"><div><label>Monto $</label><input id="impS" inputmode="decimal" value="${esc(r.stake || "")}"></div><div><label>Cuota</label><input id="impC" inputmode="decimal" value="${r.cuota || ""}"></div>
      <div><label>Casa</label><select id="impK">${CASAS.map(c => `<option ${c === r.casa ? "selected" : ""}>${c}</option>`).join("")}</select></div></div>
-   <div class="acc"><button class="btn" data-act="impReg">Registrar</button><button class="lnk" data-act="impX">Descartar</button><details class="ayuda" style="margin-left:auto"><summary>texto leído</summary><pre class="sub" style="white-space:pre-wrap;font-size:11px">versión ${VER}\n\n${esc(IMP.texto || "")}</pre></details></div>` : `<div class="acc"><button class="btn s" data-act="impFoto">Probar con otra</button><button class="lnk" data-act="impX">Cerrar</button></div>`}${pie}</div>`;
+   <div class="acc"><button class="btn" data-act="impReg">Registrar</button><button class="btn s" data-act="impAje" title="No entra en tus números; sirve para aprender cuánto paga un Crear Apuesta">Es ajeno / ya terminó</button><button class="lnk" data-act="impX">Descartar</button><details class="ayuda" style="margin-left:auto"><summary>texto leído</summary><pre class="sub" style="white-space:pre-wrap;font-size:11px">versión ${VER}\n\n${esc(IMP.texto || "")}</pre></details></div>` : `<div class="acc"><button class="btn s" data-act="impFoto">Probar con otra</button><button class="lnk" data-act="impX">Cerrar</button></div>`}${pie}</div>`;
 }
 /* ---------- Avisos propios de la app de fútbol (ícono y nombre de Props Fútbol) ---------- */
 function avisosCard() {
@@ -1390,7 +1426,7 @@ function vRegistro() {
   const resumen = `<div class="glass resumen"><div><span class="sub">En juego</span><b>${pc(enJ)}</b></div><div><span class="sub">Potencial</span><b>${pc(pot)}</b></div><div><span class="sub">Resultado</span><b class="${cob - inv >= 0 ? "pos" : "neg"}">${cob - inv >= 0 ? "+" : "−"}${pc(Math.abs(cob - inv))}</b></div>
    <div class="res-b"><button class="ibtn" data-act="impNuevo" aria-label="Cargar ticket desde captura" title="Cargar ticket">📷</button><button class="ibtn" data-act="irCalc" aria-label="Calculadora de cashout" title="Calculadora de cashout">🧮</button></div></div>`;
   const seg = `<div class="seg-fila"><div class="seg glass" role="tablist"><button class="${REG_TAB === "abiertas" ? "on" : ""}" data-act="regTab" data-v="abiertas">Abiertas <span class="cnt">${abiertas.length}</span></button><button class="${REG_TAB === "resueltas" ? "on" : ""}" data-act="regTab" data-v="resueltas">Resueltas <span class="cnt">${resueltas.length}</span></button><button class="${REG_TAB === "app" ? "on" : ""}" data-act="regTab" data-v="app">🤖 La app</button></div></div>`;
-  const imp = avisosCard() + (IMP ? vImport() : "") + (!ls("ghTok", "") && REG.length ? `<div class="glass nota-l"><span class="sub">🔄 Para compartir el registro entre iPhone y PC, cargá el token con 🤖 (en Simples).</span></div>` : "");
+  const imp = (NOTA_IMP ? `<div class="glass nota-l"><span>✅ ${esc(NOTA_IMP)}</span></div>` : "") + avisosCard() + (IMP ? vImport() : "") + (!ls("ghTok", "") && REG.length ? `<div class="glass nota-l"><span class="sub">🔄 Para compartir el registro entre iPhone y PC, cargá el token con 🤖 (en Simples).</span></div>` : "");
   if (REG_TAB === "app") return resumen + seg + imp + vApp();
   if (REG_TAB === "resueltas") {
     const patas = REG.flatMap(r => r.patas.filter(p => p.res === 1 || p.res === 0)), conE = patas.filter(p => p.edge != null && p.edge > 0.03);
@@ -1523,7 +1559,13 @@ $("main").addEventListener("click", e => {
   if (act === "impFoto") { $("impF").click(); return }
   if (act === "impTxt") { analizarTexto($("impT").value); return }
   if (act === "impX") { IMP = null; rerender(); return }
-  if (act === "impReg") {
+  if (act === "impAje") {
+    const r = IMP.r, n = sumarMuestras(r);
+    AJE.push({ id: ID(), ts: Date.now(), casa: r.casa, tipo: r.tipo, cuota: numC($("impC").value) || r.cuota, stake: num($("impS").value) || null, patas: r.patas.map(q => ({ jug: q.e ? q.e.j.n : pataManual(q).nom, s: q.s, L: q.e ? q.e.L : q.N ? q.N - 0.5 : null, bloque: q.bloque, cB: q.cBloque || null, b365: q.e ? q.e.b365 || null : null, betano: q.e ? q.e.betano || null : null })) });
+    AJE = AJE.slice(-300); lsw("fb2_aje", AJE);
+    IMP = null; avisoTop(n ? `Guardado aparte: aprendí de ${n} bloque${n > 1 ? "s" : ""} de Crear Apuesta.` : "Guardado aparte. Este ticket no tenía bloques con todas las cuotas sueltas para comparar."); rerender(); return
+  }
+  if (act === "impReg") { sumarMuestras(IMP.r);
     const todas = IMP.r.patas, ok = todas.filter(q => q.e), nok = todas.filter(q => !q.e), ps = [...new Set(ok.map(q => q.e.p))];
     const n = todas.length, tipo = IMP.r.tipo || (n === 1 ? "Simple" : ps.length <= 1 && !nok.length ? "Crear Apuesta" : "Combinada");
     if (ok.length) aRegistro({ tipo, patas: ok.map(q => q.e), cuota: null }, num($("impS").value), numC($("impC").value), $("impK").value);
