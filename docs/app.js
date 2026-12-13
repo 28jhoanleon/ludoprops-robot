@@ -224,7 +224,7 @@ const est=ty.state=="post"?"Final":ty.name=="STATUS_HALFTIME"?"Entretiempo":ty.s
 const det=est=="Final"?"Final":est=="Entretiempo"?"Entretiempo":per?(per>4?"Prórroga "+(per-4):per+"º cuarto")+(clk?" · "+clk:""):"";
 const tablas=((S.boxscore&&S.boxscore.players)||[]).map(t=>{const x=(t.statistics||[])[0]||{},A=(x.athletes||[]).filter(p=>!p.didNotPlay&&p.stats&&p.stats.length);
 return{h:["Jugador"].concat(x.labels||[]),rows:A.map(p=>[p.athlete.displayName].concat(p.stats)),enc:A.map(p=>p.active?1:0)}}).filter(t=>t.rows.length);
-return{id,a,b,rt:1,m:{a,pa:String(away.score||0),b,pb:String(home.score||0),est,det},cabeza:a+" "+(away.score||0)+" "+est+" "+det+" "+b+" "+(home.score||0),tablas}}
+return{id,a,b,rt:1,per,q1:window.LP.q1De(S),m:{a,pa:String(away.score||0),b,pb:String(home.score||0),est,det},cabeza:a+" "+(away.score||0)+" "+est+" "+det+" "+b+" "+(home.score||0),tablas}}
 function aplicarRT(){const ids=Object.keys(RTG).filter(k=>Date.now()-RTG[k].ts<90000);if(!ids.length)return;
 if(!LIVE||!LIVE.games)LIVE={ts:Date.now(),games:[]};LIVE=Object.assign({},LIVE,{games:LIVE.games.slice()});
 ids.forEach(id=>{const g=RTG[id].g,i=LIVE.games.findIndex(x=>x.id==id||(x.a==g.a&&x.b==g.b));if(i>=0)LIVE.games[i]=g;else LIVE.games.push(g)});

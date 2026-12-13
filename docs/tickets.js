@@ -198,7 +198,13 @@
     const st = A().st(), n = p.pk == "dd" ? 1 : Math.floor(p.l) + 1;
     if (p.anul) return { e: "⊘", t: "Anulada", n, anul: 1 };
     if (p.res) return { e: p.res == "g" ? "✅" : "❌", t: p.res == "g" ? "Cumplida" : "No llegó", v: p.fin, n, fin: 1 };
-    if (/^1q_/.test(p.pk)) return { e: "⚪", t: "1º cuarto: miralo en la casa", n };
+    if (/^1q_/.test(p.pk)) { // 1º cuarto: jugada a jugada de ESPN en tiempo real
+      const L0 = liveDe(st), f = L0 && window.LP.q1Find(p, L0.games);
+      if (!f) return { e: "⏳", t: "1º cuarto", n };
+      const ok = p.u ? f.v < p.l : f.v > p.l;
+      if (f.fin || (!p.u && ok) || (p.u && f.v > p.l)) { p.res = ok ? "g" : "p"; p.fin = f.v; guardar(); return { e: ok ? "✅" : "❌", t: ok ? "Cumplida" : "No llegó", v: f.v, n, fin: 1 }; }
+      return { e: "🟡", t: "1º cuarto en juego · lleva " + f.v, v: f.v, n };
+    }
     const live = liveDe(st), row = (st.data || []).find(x => x.n == p.n);
     const q = { n: p.n, pk: p.pk, l: p.l, mn: row && row.mn };
     const s = live && window.LP.liveFind(q, live);
@@ -459,7 +465,7 @@
   let LIQ = 0;
   async function liquidar() {
     if (Date.now() - LIQ < 5 * 60000) return; LIQ = Date.now();
-    const pend = TK.filter(t => t.cash == null && t.patas.some(p => !p.res && !p.anul && !/^1q_/.test(p.pk)));
+    const pend = TK.filter(t => t.cash == null && t.patas.some(p => !p.res && !p.anul));
     const fechas = [...new Set(pend.map(t => t.fecha))].filter(f => f <= hoy()); if (!fechas.length) return;
     let cambio = 0;
     for (const f of fechas) {
@@ -470,7 +476,8 @@
         for (const ev of fin) { try { const S = await (await fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=" + ev.id, { cache: "no-store" })).json(); G.push(A().espn(ev.id, ev, S)); } catch (e) {} }
         if (!G.length) continue;
         pend.filter(t => t.fecha == f).forEach(t => t.patas.forEach(p => {
-          if (p.res || p.anul || /^1q_/.test(p.pk)) return;
+          if (p.res || p.anul) return;
+          if (/^1q_/.test(p.pk)) { const f = window.LP.q1Find(p, G); if (f) { p.res = (p.u ? f.v < p.l : f.v > p.l) ? "g" : "p"; p.fin = f.v; cambio++; } return; }
           const s = window.LP.liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: G });
           if (s && s.v != null) { p.res = (p.u ? s.v < p.l : s.v > p.l) ? "g" : "p"; p.fin = s.v; cambio++; }
           else if (todos && G.some(g => (g.tablas || []).length)) { const dnp = !G.some(g => (g.tablas || []).some(tb => (tb.rows || []).some(r => window.LP.sameName(r[0], p.n))));

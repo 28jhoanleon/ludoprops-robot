@@ -137,7 +137,15 @@ const vistos = {}, out = [];
       out.push({ n: p.n, eq: p.eq, pk, s, seg, val, pre, score: ((seg ? seg.N : val.N) - pre) / Math.max(1, pre) + (seg ? .2 : 0) });
     });
     return out.sort((a,b)=>b.score-a.score).slice(0,8)}
+/* 1º cuarto desde la jugada a jugada de ESPN (summary): {nombre: {"1q_pts","1q_reb","1q_ast"}} */
+function q1De(S){const nom={},o={};((S&&S.boxscore&&S.boxscore.players)||[]).forEach(t=>(t.statistics||[]).forEach(x=>(x.athletes||[]).forEach(a=>{nom[a.athlete.id]=a.athlete.displayName})));
+const de=id=>{const n=nom[id];if(!n)return null;return o[n]=o[n]||{"1q_pts":0,"1q_reb":0,"1q_ast":0}};
+((S&&S.plays)||[]).forEach(p=>{if(!p.period||p.period.number!==1)return;const ids=(p.participants||[]).map(x=>x.athlete&&x.athlete.id),t=String(p.text||""),ty=String((p.type||{}).text||""),a=de(ids[0]);if(!a)return;
+if(p.scoringPlay)a["1q_pts"]+=p.scoreValue||0;if(/rebound/i.test(ty)&&!/team/i.test(t))a["1q_reb"]++;if(p.scoringPlay&&/assist/i.test(t)){const b=de(ids[1]);if(b)b["1q_ast"]++}});
+Object.values(nom).forEach(n=>{o[n]=o[n]||{"1q_pts":0,"1q_reb":0,"1q_ast":0}});return o}
+function q1Find(p,games){for(const g of games||[]){if(!g.q1)continue;const k=Object.keys(g.q1).find(n=>sameName(n,p.n));if(!k)continue;const v=g.q1[k][p.pk];if(v==null)continue;
+const fin=(g.per||0)>1||/final|entretiempo/i.test(g.cabeza||"");return{v,fin,gm:g}}return null}
 function rival(p){const d=p.dvp;if(!d)return null;return d<=10?{t:"defiende mal ese mercado ("+d+"º de 30)",e:"🟢",c:"#30d158"}:d>=21?{t:"defiende bien ese mercado ("+d+"º de 30)",e:"🔴",c:"#ff453a"}:{t:"defensa normal ("+d+"º de 30)",e:"⚪",c:""}}
 function avisoMin(p){const mx=p.mx;if(!mx)return null;if(mx.vu==0&&mx.aus==1)return"No jugó el último partido (¿descanso o molestia?)";if(mx.vu==0&&mx.aus>=2)return"No jugó los últimos "+mx.aus+" partidos: si juega hoy, vuelve de lesión";if(mx.aus>=2&&mx.vu<=3)return"Vuelve de lesión: se perdió "+mx.aus+" partidos y lleva "+mx.vu+" desde que volvió ("+mx.m3+" min promedio)";if(mx.ms>=20&&mx.m3<mx.ms*.8)return"Minutos en baja: "+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio";return null}
-G.LP={CAL,ideasJuego,Phi,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={q1De,q1Find,CAL,ideasJuego,Phi,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);
