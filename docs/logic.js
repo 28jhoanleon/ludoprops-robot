@@ -117,7 +117,27 @@ const no=[],pro=[];if(pu<70)no.push("últimos "+pu+"% (pide 70%)");if(pt<65||p.t
 if(p.l<1&&pu<85)no.push("menos de 0,5 = cero: pide 85%");if(p.les)no.push("lesión: puede no jugar");if(p.dvp&&p.dvp<=5)no.push("el rival es de los que peor defienden ese mercado ("+p.dvp+"º)");if(/^1q_/.test(pk)&&pu<75)no.push("1º cuarto: pide 75%");
 if(pu>=70)pro.push("no la superó en "+pu+"% de sus últimos "+(p.un||10));if(p.dvp>=21)pro.push("rival defiende bien ("+p.dvp+"º)");if(baja)pro.push("viene con minutos en baja");if(p.mod&&pm>=60)pro.push("modelo "+pm+"%");
 return{k:no.length?"no":"ok",pr,no,pro}}
+/* ⚡ Ideas en vivo: proyección de cada jugador con lo que lleva (la usan la web y el robot, que las anota para el Registro) */
+function Phi(z){const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
+function ideasJuego(data,g,m){m=m||{};const per=+((String(m.det||"").match(/(\d)º/)||[])[1]||1),dif=Math.abs((+m.pa||0)-(+m.pb||0));
+const vistos = {}, out = [];
+    data.forEach(p => {
+      const pk = pkOf(p); if (!CORE[pk] || (p.eq != g.a && p.eq != g.b) || !p.v || p.v.length < 8) return;
+      const k = p.n + "|" + pk; if (vistos[k]) return; vistos[k] = 1;
+      const s = liveFind(Object.assign({}, p, { pk }), { games: [g] }); if (!s || s.v == null || !(s.min >= 6)) return;
+      const v = p.v.filter(x => x != null), mu = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.max(1, Math.sqrt(v.reduce((a, b) => a + (b - mu) ** 2, 0) / v.length));
+      const exp = Math.max(s.min + 2, num(p.mn) || 30); let rest = Math.max(0, exp - s.min);
+      if (s.pf >= 5) rest *= .6; else if (s.pf >= 4) rest *= .8; if (per >= 3 && dif >= 18) rest *= .7; if (per >= 4 && dif >= 15) rest *= .6;
+      const w = Math.min(.6, s.min / 40), media = rest * (w * s.v / s.min + (1 - w) * mu / exp), desv = sd * Math.sqrt(Math.max(.05, rest / exp)) + .4;
+      const P = N => 1 - Phi((N - .5 - s.v - media) / desv);
+      let seg = null, val = null;
+      for (let N = s.v + 1; N <= s.v + Math.ceil(media + 3 * desv) + 1; N++) { const pr = P(N); if (pr >= .8) seg = { N, pr }; else if (pr >= .55) val = { N, pr }; }
+      if (!seg && !val) return;
+      const pre = Math.floor(p.l) + 1;
+      out.push({ n: p.n, eq: p.eq, pk, s, seg, val, pre, score: ((seg ? seg.N : val.N) - pre) / Math.max(1, pre) + (seg ? .2 : 0) });
+    });
+    return out.sort((a,b)=>b.score-a.score).slice(0,8)}
 function rival(p){const d=p.dvp;if(!d)return null;return d<=10?{t:"defiende mal ese mercado ("+d+"º de 30)",e:"🟢",c:"#30d158"}:d>=21?{t:"defiende bien ese mercado ("+d+"º de 30)",e:"🔴",c:"#ff453a"}:{t:"defensa normal ("+d+"º de 30)",e:"⚪",c:""}}
 function avisoMin(p){const mx=p.mx;if(!mx)return null;if(mx.vu==0&&mx.aus==1)return"No jugó el último partido (¿descanso o molestia?)";if(mx.vu==0&&mx.aus>=2)return"No jugó los últimos "+mx.aus+" partidos: si juega hoy, vuelve de lesión";if(mx.aus>=2&&mx.vu<=3)return"Vuelve de lesión: se perdió "+mx.aus+" partidos y lleva "+mx.vu+" desde que volvió ("+mx.m3+" min promedio)";if(mx.ms>=20&&mx.m3<mx.ms*.8)return"Minutos en baja: "+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio";return null}
-G.LP={CAL,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={CAL,ideasJuego,Phi,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

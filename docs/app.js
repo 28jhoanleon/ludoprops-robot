@@ -90,6 +90,15 @@ LU.map(x=>{const p=x.p,rv=L.rival(p),am=L.avisoMin(p);return'<div class="cbl">'+
 '<div class="sub" style="margin-top:10px">% = chance estimada de que quede por debajo. "rival 🟢" acá significa que el rival defiende bien (bueno para el under).</div></details>';
 const d=e.querySelector("details");d.addEventListener("toggle",()=>{UNDo=d.open?1:0;lsw("undOpen",UNDo)})}
 let AUD=ls("audit",null),AUDd=ls("audDia","");
+/* ---- 🎟️ Tus apuestas (y ajenas) dentro del Registro ---- */
+function tusHtml(sel,D){const L=window.LP,$m=x=>(x<0?"−":"")+"$"+Math.round(Math.abs(x)).toLocaleString("es-AR");let h="";
+for(const [w,tit] of [["mio","🎟️ TUS APUESTAS"],["aj","👥 TICKETS AJENOS"]]){const T={n:0,g:0,cash:0,ap:0,co:0,sc:0,nq:0},M={};
+sel.forEach(f=>{const d=D[f];const t=(d.TK||{})[w];if(t)for(const k in T)T[k]+=t[k]||0;Object.entries((d.TKM||{})[w]||{}).forEach(([k,a])=>{const o=M[k]=M[k]||{n:0,g:0,sp:0,na:0};for(const z in o)o[z]+=a[z]||0})});
+if(!T.n)continue;const r=T.co-T.ap;
+h+='<div class="sec" style="margin-top:12px">'+tit+'</div><div class="sub">Tickets: <b>'+T.g+'/'+T.n+'</b> salieron'+(T.cash?' · '+T.cash+' con cash out':'')+(T.nq?' · la cuota pedía <b>'+Math.round(T.sc/T.nq*100)+'%</b>, salieron <b>'+Math.round(T.g/T.n*100)+'%</b>':'')+(w=="mio"&&T.ap?' · resultado <b style="color:'+(r>=0?"#30d158":"#ff453a")+'">'+$m(r)+'</b>':'')+'</div>'+
+'<div class="rg rh" style="grid-template-columns:1.6fr .6fr .8fr .9fr"><span>Patas por mercado</span><span>Jug.</span><span>Salió</span><span>App</span></div>'+
+Object.entries(M).sort((a,b)=>b[1].n-a[1].n).map(([k,a])=>'<div class="rg" style="grid-template-columns:1.6fr .6fr .8fr .9fr"><span>'+esc(L.mName({pk:k,m:""}))+'</span><span>'+a.n+'</span><span><b>'+Math.round(a.g/a.n*100)+'%</b></span><span>'+(a.na?Math.round(a.sp/a.na*100)+'%':'—')+'</span></div>').join("")}
+return h?h+'<div class="sub" style="margin-top:6px">"App" es lo que la app le daba a esas mismas líneas cuando LudoProps las tenía. Las patas de 1º cuarto y los tickets ajenos o viejos los cierra el robot a la mañana.</div>':''}
 /* ---- 📋 Registro: auditoría de todas las líneas (audit.json), como en la app de fútbol ---- */
 function registroCard(){const e=$("rend");if(!e)return false;const D=AUD&&AUD.dias?AUD.dias:{},F=Object.keys(D).sort().reverse();if(!F.length)return false;
 const L=window.LP;if(AUD.cal)Object.assign(L.CAL,AUD.cal);
@@ -110,10 +119,10 @@ const nd=F.length,cal=AUD.cal&&Object.keys(AUD.cal).length;
 e.innerHTML='<details class="glass card rnd" open><summary><span>📋 Registro de la app</span><span class="sub">'+(dia=="todo"?"todo":nom(dia))+'</span></summary>'+chips+
 '<div class="rk"><span><b style="color:'+col(ok.u)+'">'+(ok.nq?uu(ok.u):"—")+'</b><span class="sub">✅ simples (1u c/u)</span></span><span><b>'+pc(ok.g,ok.n)+'</b><span class="sub">✅ salieron · prometía '+(ok.n?Math.round(ok.sp/ok.n*100):0)+'%</span></span><span><b>'+cm.filter(c=>c.g).length+'/'+cm.length+'</b><span class="sub">combinadas · <span style="color:'+col(cu)+'">'+uu(cu)+'</span></span></span></div>'+
 (cm.length?'<div class="sub">🧩 Combinadas: '+cm.filter(c=>c.g).length+'/'+cm.length+' → <b style="color:'+col(cu)+'">'+uu(cu)+'</b> · las mismas patas sueltas: <b style="color:'+col(csu)+'">'+uu(csu)+'</b></div>':'')+
-'<div class="sec" style="margin-top:12px">POR TIPO</div>'+cab+fila("💎 Top",top)+fila("✅ Jugables",ok)+fila("Top 10",G("t10"))+fila("🟡 Dudosas",G("dud"))+fila("⬇️ Unders",G("under"))+fila("Control: ❌",G("no"))+
+'<div class="sec" style="margin-top:12px">POR TIPO</div>'+cab+fila("💎 Top",top)+fila("✅ Jugables",ok)+fila("Top 10",G("t10"))+fila("🟡 Dudosas",G("dud"))+fila("⬇️ Unders",G("under"))+fila("🟡 de 1º cuarto",G("dq1"))+fila("⚡ Ideas en vivo",G("vivo"))+fila("⚡ Seguras 80%+",G("vivoS"))+fila("⚡ Valor 55-80%",G("vivoV"))+fila("Control: ❌",G("no"))+
 '<div class="sec" style="margin-top:12px">POR MERCADO (✅ y 🟡)</div>'+cab+MKo.map(x=>fila(esc(L.mName({pk:x.k,m:""})),x.a)).join("")+
 '<div class="sub" style="margin-top:8px">"Prometía" es la chance que calculaba la app. "Nec." (necesitaba) es lo que pide la cuota para no perder (Betano o bet365). Verde: salieron tantas o más de las que prometía. Result. = 1u a cada una con cuota.</div>'+
-(lst?'<div class="sec" style="margin-top:12px">✅ Y 💎 DEL DÍA</div>'+lst:'')+(cmh?'<div class="sec" style="margin-top:12px">COMBINADAS ARMADAS</div>'+cmh:'')+
+tusHtml(sel,D)+(lst?'<div class="sec" style="margin-top:12px">✅ Y 💎 DEL DÍA</div>'+lst:'')+(cmh?'<div class="sec" style="margin-top:12px">COMBINADAS ARMADAS</div>'+cmh:'')+
 '<div class="sub" style="margin-top:10px">⚙️ <b>Calibración automática:</b> '+(cal?'activa en '+Object.keys(AUD.cal).length+' mercados ('+Object.entries(AUD.cal).map(([k,v])=>esc(L.mName({pk:k,m:""}))+' ×'+String(v).replace(".",",")).join(", ")+').':'se activa sola con 10 días de registro (faltan '+Math.max(0,10-nd)+'). Desde ahí, en cada mercado con 60+ jugadas, la app ajusta su probabilidad a lo que sale de verdad.')+' Los días viejos se evalúan con los criterios de hoy.</div></details>';
 e.querySelectorAll("[data-ad]").forEach(b=>b.onclick=()=>{AUDd=b.dataset.ad;lsw("audDia",AUDd);registroCard()});return true}
 let REND=ls("rend",null);

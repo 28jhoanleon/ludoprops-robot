@@ -98,7 +98,17 @@ if (vivos.length) {
     }
   } finally { await browser.close(); }
   const live = { ts: Date.now(), games: out };
-  await escribir(id, { "live.json": live });
+  /* ⚡ Anota cada idea en vivo la primera vez que aparece, para corregirla en el Registro */
+  let ideasLog = null;
+  try {
+    const IL = (await leer(id, "ideas.json")) || {}, dia = IL[data.fecha] = IL[data.fecha] || {}, RR = LP.expandir(data.r); let nuevas = 0;
+    for (const g of out) { if (/final/i.test(g.cabeza || "")) continue;
+      for (const x of LP.ideasJuego(RR, g, g.m || {})) for (const [tipo, o] of [["seg", x.seg], ["val", x.val]]) { if (!o) continue; const k = x.n + "|" + x.pk + "|" + o.N; if (dia[k]) continue;
+        dia[k] = { n: x.n, eq: x.eq, pk: x.pk, N: o.N, pr: +o.pr.toFixed(3), tipo, v: x.s.v, min: Math.round(x.s.min), t: Date.now() }; nuevas++; } }
+    const lim = new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10); for (const f of Object.keys(IL)) if (f < lim) delete IL[f];
+    if (nuevas) { ideasLog = IL; console.log("⚡ Ideas en vivo nuevas:", nuevas); }
+  } catch (e) { console.log("Ideas en vivo: " + e.message); }
+  await escribir(id, { "live.json": live, ...(ideasLog ? { "ideas.json": ideasLog } : {}) });
   console.log("En vivo:", out.map(x => `${x.a}-${x.b} (${x.tablas.length} tablas) ${x.cabeza.slice(0, 60)}`).join(" | "));
 
   // Aviso de jugables que ya se cumplieron
@@ -115,7 +125,7 @@ if (vivos.length) {
 
   // Avisos de TUS tickets (tk.json, sincronizados desde la web)
   try {
-    const TKS = Object.values(((await leer(id, "tk.json")) || {}).t || {}).filter(t => t.fecha === data.fecha && t.cash == null);
+    const TKS = Object.values(((await leer(id, "tk.json")) || {}).t || {}).filter(t => t.fecha === data.fecha && t.cash == null && !t.aj);
     state.tkAv = Object.fromEntries(Object.entries(state.tkAv || {}).filter(([k]) => k.startsWith(data.fecha)));
     state.tkMin = state.tkMin || {};
     const eqDe = n => { const r = data.r.find(p => p.n === n); return r ? LP.corto(r.eq) : ""; };

@@ -100,12 +100,12 @@ async function auditar(fecha) {
     const v = j[pk], a = AN[i], q = p.cb || p.c3 || p.c || 0, pr = LP.prob(p), x = { hit: v > p.l ? 1 : 0, q };
     const k = a.top ? "top" : a.k;
     if (a.k == "ok") { add(G, "ok", x, pr); if (a.top) add(G, "top", x, pr); }
-    else if (a.k == "dud") add(G, "dud", x, pr); else add(G, "no", x, pr);
+    else if (a.k == "dud") { add(G, "dud", x, pr); if (/^1q_/.test(pk)) add(G, "dq1", x, pr); } else add(G, "no", x, pr);
     if (a.k == "ok" || a.k == "dud") { add(Mk, pk, x, pr); L.push({ n: p.n, eq: p.eq, pk, l: p.l, v, hit: x.hit, q, pr: +pr.toFixed(3), k, cb: p.cb || 0, c3: p.c3 || 0, rv: p.rv }); }
     const u = LP.anU(p); if (u.k == "ok") { const xu = { hit: v < p.l ? 1 : 0, q: 0 }; add(G, "under", xu, u.pr); L.push({ n: p.n, eq: p.eq, pk, l: p.l, v, hit: xu.hit, q: 0, pr: +u.pr.toFixed(3), k: "under" }); }
   });
   // Top 10 del día (✅ y 🟡 de partido completo, por probabilidad)
-  const T10 = L.filter(x => (x.k == "ok" || x.k == "top" || x.k == "dud") && !/^1q_/.test(x.pk)).sort((a, b) => b.pr - a.pr).slice(0, 10);
+  const T10 = L.filter(x => (x.k == "ok" || x.k == "top") && !/^1q_/.test(x.pk)).sort((a, b) => b.pr - a.pr).slice(0, 10);
   G.t10 = vacio(); T10.forEach(x => suma(G.t10, x, x.pr));
   // Combinadas armadas: casa con más ✅ (💎 ×3), 💎 solo top / ✅ jugables / 🔀 mixta, 3-4-6 patas
   const okL = L.filter(x => (x.k == "ok" || x.k == "top") && !/^1q_/.test(x.pk));
@@ -123,10 +123,31 @@ async function auditar(fecha) {
       cmb.push({ t: tn + " · " + ln, casa: CN, q: +q.toFixed(2), g, u: +(g ? q - 1 : -1).toFixed(2), su: +su.toFixed(2), p: Lg.map(x => ({ n: x.p.n, eq: x.p.eq, pk: x.p.pk, l: x.p.l, v: x.p.v, hit: x.p.hit })) });
     }
   }
+  /* ⚡ Ideas en vivo anotadas por el robot */
+  const jug = (n, eq) => P.find(y => LP.sameName(y.n, n) && (!eq || !y.eq || y.eq === eq)) || P.find(y => LP.sameName(y.n, n));
+  for (const x of Object.values((IDEAS || {})[fecha] || {})) { const j = jug(x.n, x.eq); if (!j || j.dnp || j[x.pk] == null) continue;
+    const r = { hit: j[x.pk] >= x.N ? 1 : 0, q: 0 }; add(G, "vivo", r, x.pr); add(G, x.tipo == "seg" ? "vivoS" : "vivoV", r, x.pr); }
+  /* 🎟️ Tickets (tuyos y ajenos): corrige patas pendientes (también 1º cuarto) y arma estadísticas */
+  const TKD = {}, TKM = {};
+  for (const t of Object.values((TKS && TKS.t) || {})) { if (t.fecha !== fecha) continue; const who = t.aj ? "aj" : "mio";
+    let falla = false, desc = false, alguna = false;
+    t.patas.forEach((p, i) => { if (p.anul) return; const j = jug(p.n);
+      if (!j) { desc = true; return; } // nombre que no encuentro: no la toco
+      if (j.dnp) { if (!p.res) PARCHES.push({ id: t.id, i, anul: 1, dnp: 1 }); return; }
+      const v = j[p.pk]; if (v == null || isNaN(v)) { desc = true; return; }
+      const hit = v > p.l ? 1 : 0; alguna = true; if (!hit) falla = true;
+      if (!p.res) PARCHES.push({ id: t.id, i, res: hit ? "g" : "p", fin: v });
+      const ln = R.find(y => LP.sameName(y.n, p.n) && LP.pkOf(y) == p.pk && y.l == p.l), pr = ln ? LP.prob(ln) : 0;
+      const o = (TKM[who] = TKM[who] || {})[p.pk] = (TKM[who] || {})[p.pk] || { n: 0, g: 0, sp: 0, na: 0 }; o.n++; o.g += hit; if (ln) { o.sp += pr; o.na++; } });
+    if (!alguna || (desc && !falla && t.cash == null)) continue;
+    const d = TKD[who] = TKD[who] || { n: 0, g: 0, cash: 0, ap: 0, co: 0, sc: 0, nq: 0 }, st = t.bono ? 0 : (t.monto || 0);
+    d.n++; d.ap += st; if (t.cuota) { d.sc += 1 / t.cuota; d.nq++; }
+    if (t.cash != null) { d.cash++; d.co += t.cash; } else if (!falla) { d.g++; d.co += (t.monto || 0) * (t.cuota || 0) - (t.bono ? (t.monto || 0) : 0); } }
   console.log(`${fecha}: ${R.length} líneas (${D.n} lecturas del robot) · ✅ ${G.ok ? G.ok.g + "/" + G.ok.n : "0"} · 💎 ${G.top ? G.top.g + "/" + G.top.n : "0"} · 🟡 ${G.dud ? G.dud.g + "/" + G.dud.n : "0"} · ⬇️ ${G.under ? G.under.g + "/" + G.under.n : "0"} · combinadas ${cmb.filter(c => c.g).length}/${cmb.length}`);
-  return { G, M: Mk, L: L.filter(x => x.k != "no"), cmb, ts: Date.now(), nl: R.length };
+  return { G, M: Mk, L: L.filter(x => x.k != "no"), cmb, ts: Date.now(), nl: R.length, TK: TKD, TKM };
 }
 
+const IDEAS = (await leer(id, "ideas.json")) || {}, TKS = (await leer(id, "tk.json")) || { t: {} }, PARCHES = [];
 /* ---------- Qué días auditar ---------- */
 const aud = (await leer(id, "audit.json")) || { dias: {} };
 const hoy = LP.artParts().fecha, ayer = new Date(Date.parse(hoy + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
@@ -139,6 +160,11 @@ else lista = dias.split(",").map(s => s.trim()).filter(Boolean);
 console.log("Días a auditar:", lista.join(", ") || "ninguno");
 let cambios = 0;
 for (const f of lista) { try { const r = await auditar(f); if (r) { aud.dias[f] = r; cambios++; } } catch (e) { console.log(f, "error:", e.message); } }
+if (PARCHES.length) { // las patas que la web no pudo cerrar (1º cuarto, días viejos, ajenos)
+  const T = (await leer(id, "tk.json")) || { t: {} }; let n = 0;
+  for (const x of PARCHES) { const t = T.t[x.id], p = t && t.patas[x.i]; if (!p || p.res || p.anul) continue; if (x.anul) { p.anul = 1; p.dnp = 1; } else { p.res = x.res; p.fin = x.fin; } t.mod = Date.now(); n++; }
+  if (n) { T.ts = Date.now(); await escribir(id, { "tk.json": T }); console.log("🎟️ Tickets: cerré", n, "patas pendientes"); }
+}
 if (cambios) {
   const ks = Object.keys(aud.dias).sort(); while (ks.length > 90) delete aud.dias[ks.shift()];
   // ⚙️ Calibración: con 10+ días, por mercado con 60+ jugables: cuánto sale de verdad vs lo que prometía
