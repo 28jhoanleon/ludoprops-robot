@@ -1,6 +1,6 @@
 // Corre cada 10 minutos: avisos (resumen, 30 min antes, lesiones) y en vivo.
 import { LP, gistId, leer, escribir, guardarConfig, avisar, navegador, URL_LP, finalesESPN, TOKEN_VENCE, calibrar } from "./lib.mjs";
-import { leerBox } from "./extract.mjs";
+import { leerBox, extraer } from "./extract.mjs";
 import { execSync } from "node:child_process";
 
 const id = await gistId();
@@ -69,6 +69,27 @@ if (data.fecha && state.rendOk !== data.fecha && ok.length && (data.fecha < fech
       state.rendOk = data.fecha; cambio = true;
     } else console.log("Rendimiento: la jornada todavía no terminó.");
   } catch (e) { console.log("Rendimiento: no pude leer ESPN", e.message); }
+}
+
+// 5) Titulares: LudoProps pasa de "titular probable" a "titular confirmado" ~30 min antes. Releo la tabla (liviana) cada 15 min en esa ventana
+{
+  const pronto = games.filter(g => g.st && (g.st - now) / 60000 <= 45 && (g.st - now) / 60000 >= -5);
+  const eqs = new Set(pronto.filter(g => data.r.some(p => (p.eq === g.a || p.eq === g.b) && /probable/i.test(p.mn || ""))).flatMap(g => [g.a, g.b]));
+  if (eqs.size && now - (state.titTs || 0) > 14 * 60000) {
+    state.titTs = now; cambio = true;
+    if (process.env.CI) execSync("npx playwright install --with-deps chromium", { stdio: "inherit" });
+    const { browser, page } = await navegador();
+    try {
+      await page.goto(URL_LP, { waitUntil: "domcontentloaded", timeout: 90000 });
+      await page.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 90000 });
+      const r = await Promise.race([page.evaluate(extraer, { FICHAS: 0, LIMITE: 100000, MAXLINEAS: 600 }), new Promise((_, no) => setTimeout(() => no(new Error("tardó demasiado")), 160000))]);
+      const mnDe = {}; (r.r || []).forEach(p => { if (p.mn && eqs.has(p.eq)) mnDe[p.n] = p.mn; });
+      const fresco = (await leer(id, "data.json")) || data; let n = 0;
+      if (fresco.fecha === data.fecha) fresco.r.forEach(p => { const nv = mnDe[p.n]; if (nv && nv !== p.mn) { p.mn = nv; n++; } });
+      if (n) { fresco.tit = { ts: Date.now(), eq: [...eqs] }; await escribir(id, { "data.json": fresco }); }
+      console.log(`Titulares (${[...eqs].join(", ")}): ${Object.values(mnDe).filter(v => /confirmado/i.test(v)).length} confirmados de ${Object.keys(mnDe).length} jugadores · ${n} líneas actualizadas`);
+    } catch (e) { console.log("Titulares: " + e.message); } finally { await browser.close(); }
+  }
 }
 
 // 4) En vivo: solo si hay partidos en juego
