@@ -277,6 +277,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .bt-pg{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-top:8px}.bt-pb{flex:1;height:8px;border-radius:99px;background:rgba(127,127,127,.18);overflow:hidden}.bt-pb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f5a623,#f97316);transition:width .6s ease}.bt-pg.ok .bt-pb i{background:var(--g)}.bt-pg.mal .bt-pb i{background:#e5484d;opacity:.6}.bt-pt{font-size:12.5px;color:var(--mu);white-space:nowrap}.bt-pt b{color:var(--tx);font-size:14px}.bt-pg.mal .bt-pt{color:#e5484d}.bt-pg.ok .bt-pt{color:var(--g)}
 .imp-e{margin-left:auto;font-size:14px;padding:0 4px}.imp-ed{list-style:none;margin:6px 0;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.1)}.imp-ed input{width:100%}.imp-cands{display:grid;gap:4px;margin:6px 0;max-height:240px;overflow:auto}.imp-cand{display:grid;text-align:left;padding:7px 10px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.55);color:inherit;font:inherit}.imp-cand.on{border-color:var(--g);background:color-mix(in srgb,var(--g) 12%,transparent)}.imp-cand .sub{font-size:11.5px}.imp-ed-r{display:flex;gap:8px;margin:4px 0}
 .posj{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.04em;padding:1px 5px;border-radius:5px;margin-right:5px;vertical-align:1px;color:#fff;background:#8a8f98}.posj.p-DEL{background:#e5484d}.posj.p-MED{background:#2f80ed}.posj.p-DEF{background:#2e9e6a}.posj.p-POR{background:#b7791f}
+.jb-ch{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.jb-ch .chip{padding:5px 11px;border-radius:999px;border:1px solid rgba(127,127,127,.25);background:transparent;color:inherit;font:inherit;font-size:13px}.jb-ch .chip.on{background:var(--tx);color:var(--bg,#fff);border-color:var(--tx)}.jb-t{width:100%;margin-top:8px;font-size:13px;border-collapse:collapse}.jb-t td,.jb-t th{padding:5px 4px;border-bottom:1px solid rgba(127,127,127,.15)}.jb-t tr.on td{font-weight:700}.jb-t .n{text-align:right}
 .co-b{grid-column:1/-1;justify-self:start;margin-top:2px}.co-h{grid-template-columns:1fr}.co-t{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin:2px 14px 10px;padding:9px 12px;border-radius:14px;background:rgba(127,127,127,.09)}.co-v{display:grid;line-height:1.2}.co-v b{font-size:17px}.co-v .sub{font-size:11px}.co-o{display:grid;justify-self:end;text-align:right;font-size:11px}.co-o input{width:110px;padding:6px 10px;border-radius:10px;text-align:right;font-size:15px}.co-r{grid-column:1/-1;font-size:12.5px}
 .bt-3{grid-column:1/-1;font-size:12px;color:var(--mu)}.bt-3 b{color:var(--tx)}
 .pl2{align-self:center;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--borde);color:var(--mu);white-space:nowrap}
@@ -376,9 +377,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612140427"></script>
-<script src="vivo.js?v=202612140427"></script>
-<script src="logic.js?v=202612140427"></script>
+<script src="../config.js?v=202612140505"></script>
+<script src="vivo.js?v=202612140505"></script>
+<script src="logic.js?v=202612140505"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -403,7 +404,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612140427";
+const VER = "202612140505";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1124,7 +1125,39 @@ function vPartidos() {
     ${b365 ? `<div class="acciones"><a class="btn s" href="${esc(b365)}" target="_blank" rel="noopener">Abrir en bet365 ↗</a></div>` : ""}</article>`;
   }).join("") + "</div>";
 }
-function vExplorar() {
+/* ---------- Buscador de jugadores: ficha con el gráfico de cada mercado y línea (hoy y próximos días) ---------- */
+let JB = { q: "", k: null, s: null, L: null }, JB_TODOS = null, JB_CARGANDO = 0;
+async function jbTodos() {
+  if (JB_TODOS || JB_CARGANDO) return; JB_CARGANDO = 1;
+  try { await traerFuturos(); const t = [...A.todos]; for (const f in FUT) { try { const Af = FB.analizar(FUT[f], MIS, FB.calibracion(AUD).f); if (Af) t.push(...Af.todos) } catch (e) { } } JB_TODOS = t } finally { JB_CARGANDO = 0 }
+  const c = $("jbRes"); if (c) c.innerHTML = jbResultados();
+}
+function jbResultados() {
+  const tk = FB.normT(JB.q).split(/\s+/).filter(t => t.length > 1); if (!tk.length) return "";
+  const vis = new Set(), xs = [];
+  for (const e of (JB_TODOS || A.todos)) { const k = e.p.id + "|" + e.j.id; if (vis.has(k)) continue; const n = FB.normT(e.j.n + " " + eqDe(e).n); if (!tk.every(t => n.includes(t))) continue; vis.add(k); xs.push(e) }
+  xs.sort((a, b) => new Date(a.p.hora) - new Date(b.p.hora));
+  return xs.slice(0, 10).map(e => `<button class="imp-cand" data-act="jbVer" data-k="${e.p.id}|${e.j.id}"><b>${posP(e.j.pos)}${esc(e.j.n)}</b><span class="sub">${esc(eqDe(e).n)} · ${esc(partidoTxt(e.p))} · ${new Date(e.p.hora).toDateString() === new Date().toDateString() ? hora(e.p.hora) : new Date(e.p.hora).toLocaleDateString("es-AR", { weekday: "short", day: "numeric" }) + " " + hora(e.p.hora)}</span></button>`).join("")
+    || `<span class="sub">${JB_TODOS ? "No lo encuentro en los partidos de hoy ni de los próximos días." : "Buscando también en los próximos días…"}</span>`;
+}
+function jbFicha() {
+  if (!JB.k) return "";
+  const [mid, pid] = JB.k.split("|"), es = (JB_TODOS || A.todos).filter(e => String(e.p.id) === mid && String(e.j.id) === pid); if (!es.length) return "";
+  const e0 = es[0], sts = [...new Set(es.map(e => e.s))];
+  if (!sts.includes(JB.s)) { JB.s = sts.includes("remates") ? "remates" : sts[0]; JB.L = null }
+  const ls = es.filter(e => e.s === JB.s).sort((a, b) => a.L - b.L);
+  if (!ls.some(e => e.L === JB.L)) JB.L = (ls.find(e => e.clase === "valor") || ls.find(e => e.hit < 0.8) || ls[0]).L;
+  const e = ls.find(x => x.L === JB.L);
+  return `<div class="glass" style="padding:14px 16px;margin-top:10px">
+    <div style="display:flex;align-items:center;gap:10px">${escudo(eqDe(e0), "m")}<div style="flex:1;min-width:0"><b style="font-size:17px">${esc(e0.j.n)}</b> ${posP(e0.j.pos)}<div class="sub">${esc(eqDe(e0).n)} · vs ${esc(rivDe(e0).n)} · ${new Date(e0.p.hora).toLocaleDateString("es-AR", { weekday: "short", day: "numeric" })} ${hora(e0.p.hora)}${e0.j.tit ? "" : " · no es titular habitual"}</div></div><button class="lnk" data-act="jbX">✕</button></div>
+    <div class="jb-ch">${sts.map(s => `<button class="chip ${s === JB.s ? "on" : ""}" data-act="jbS" data-s="${s}">${NOMBRE[s] || s}</button>`).join("")}</div>
+    <div class="jb-ch">${ls.map(x => `<button class="chip ${x.L === JB.L ? "on" : ""}" data-act="jbL" data-l="${x.L}">${x.s === "tarjetas" ? "Recibe" : x.L + 0.5 + "+"}</button>`).join("")}</div>
+    ${graficoJug(e)}
+    <table class="jb-t"><thead><tr><th>Línea</th><th class="n">Últ. 10</th><th class="n">Últ. 40</th><th class="n">bet365</th><th class="n">Betano</th><th></th></tr></thead><tbody>
+    ${ls.map(x => `<tr class="${x.L === JB.L ? "on" : ""}"><td>${x.s === "tarjetas" ? "Recibe" : x.L + 0.5 + "+"}</td><td class="n">${x.W[10].h}/${x.W[10].n}</td><td class="n">${pct(x.hit)}</td><td class="n">${x.b365 ? fmtC(x.b365) : "–"}</td><td class="n">${x.betano ? fmtC(x.betano) : "–"}</td><td class="sub">${{ valor: "✅", justa: "➖", floja: "⚠", mala: "❌" }[x.clase] || ""}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function vExplorar() { return `<div class="glass" style="padding:12px 14px;margin-bottom:10px"><b>🔎 Buscar jugador</b><input id="jbQ" value="${esc(JB.q)}" placeholder="Nombre o equipo (hoy y próximos días)" autocomplete="off" style="width:100%;margin-top:6px"><div id="jbRes" class="imp-cands">${JB.k ? "" : jbResultados()}</div></div>${jbFicha()}` + vExplorar0() }
+function vExplorar0() {
   const stats = Object.keys(LINEAS), lineas = LINEAS[EX.s] || [0.5];
   if (!lineas.includes(+EX.L)) EX.L = lineas[0];
   const q = (EX.q || "").trim().toLowerCase();
@@ -1668,6 +1701,10 @@ $("main").addEventListener("click", e => {
   if (act === "impTxt") { IMP_TODOS = null; analizarTexto($("impT").value); return }
   if (act === "impX") { siguienteImp(); rerender(); return }
   if (act === "impMas") { IMP.sumar = 1; $("impF").click(); return }
+  if (act === "jbVer") { JB.k = b.dataset.k; JB.s = null; JB.L = null; rerender(); return }
+  if (act === "jbX") { JB.k = null; rerender(); return }
+  if (act === "jbS") { JB.s = b.dataset.s; JB.L = null; rerender(); return }
+  if (act === "jbL") { JB.L = +b.dataset.l; rerender(); return }
   if (act === "impEd" || act === "impAdd") {
     const i = act === "impAdd" ? "nuevo" : +b.dataset.i, q = i === "nuevo" ? null : IMP.r.patas[i];
     IMP.ed = i; IMP.edQ = q ? { bus: q.x ? q.x.j.n : (q.nom || ""), j: q.x ? q.x.j : null, p: q.x ? q.x.p : q.ctx || null, s: q.s, L: q.e ? q.e.L : q.N ? q.N - 0.5 : (FB.LINEAS[q.s] || [0.5])[0] } : { bus: "", j: null, p: null, s: "remates", L: 0.5 };
@@ -1724,6 +1761,7 @@ $("main").addEventListener("click", e => {
 });
 function potTxt(id) { const st = num(($("st-" + id) || {}).value), c = numC(($("cu-" + id) || {}).value), el = $("pot-" + id); if (el && st && c > 1) el.innerHTML = `Ganancia potencial <b>${plata(st * c)}</b>` }
 $("main").addEventListener("input", e => { const t = e.target;
+  if (t.id === "jbQ") { JB.q = t.value; JB.k = null; const f = document.querySelector(".jb-f"); jbTodos(); const c = $("jbRes"); if (c) c.innerHTML = jbResultados(); return }
   if (t.id === "impBus" && IMP && IMP.edQ) { IMP.edQ.bus = t.value; const c = $("impCand"); if (c) c.innerHTML = candidatos(IMP.edQ); return } if (t.dataset.pot) potTxt(t.dataset.pot);
   if (t.dataset.ofe) { const r = REG.find(x => x.id === t.dataset.ofe); if (!r) return; r.oferta = num(t.value) || null; r.ofts = Date.now(); lsw("fb2_reg", REG); const o = $("cor-" + r.id); if (o) o.innerHTML = veredictoCO(r) } });
 $("main").addEventListener("change", e => {
