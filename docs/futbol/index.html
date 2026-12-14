@@ -377,9 +377,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612141607"></script>
-<script src="vivo.js?v=202612141607"></script>
-<script src="logic.js?v=202612141607"></script>
+<script src="../config.js?v=202612141610"></script>
+<script src="vivo.js?v=202612141610"></script>
+<script src="logic.js?v=202612141610"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -404,7 +404,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612141607";
+const VER = "202612141610";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1387,7 +1387,8 @@ function vImport() {
   if (IMP.estado === "leyendo") return `<div class="glass imp"><div class="imp-h"><b>📷 Leyendo ${IMP.n > 1 ? IMP.n + " capturas" : "la captura"}…</b><b id="impProg">${Math.round((IMP.prog || 0) * 100)}%</b></div><div class="sub">La primera vez tarda un poco más.</div></div>`;
   if (IMP.estado === "error") return `<div class="glass imp"><div class="imp-h"><b>📷 No pude leerla</b><button class="lnk" data-act="impX">Cerrar</button></div><div class="sub">${esc(IMP.msg)}</div><div class="acc"><button class="btn s" data-act="impFoto">Probar otra</button></div>${pie}</div>`;
   const r = IMP.r, ok = r.patas.filter(q => q.e), nok = r.patas.filter(q => !q.e);
-  const sinC = nok.filter(q => !q.cuota), cAj = r.cuota && !sinC.length ? nok.reduce((c, q) => c / q.cuota, r.cuota) : null;
+  // Las del historial cuentan como conocidas (tengo su %); las "sin datos" son solo las que no sé nada
+  const sinC = nok.filter(q => !q.cuota && !q.hist), conoc = r.patas.filter(q => q.e || q.hist).length, cAj = r.cuota && !sinC.length ? nok.filter(q => !q.hist).reduce((c, q) => c / q.cuota, r.cuota) : null;
   const ev = r.prob != null && cAj ? r.prob * cAj - 1 : null, ver = ev == null ? null : ev > 0.1 ? ["ok", "Valía la pena"] : ev >= -0.1 ? ["", "Justa"] : ["mal", "No valía la pena"];
   const nMal = ok.filter(q => q.e.clase === "mala").length;
   const filaOk = q => { const e = q.e, cl = e.clase === "valor" ? "ok" : e.clase === "mala" ? "mal" : "pend";
@@ -1396,7 +1397,7 @@ function vImport() {
       <div class="lg-s">${posP(e.j.pos)}${esc(eqDe(e).n)} · acierta ${pct(e.hit)} (últ. 10 ${e.W[10].h}/${e.W[10].n})${e.cuota ? ` · bet365 @${fmtC(e.cuota)}` : ""} · <b class="${cl === "ok" ? "pos" : cl === "mal" ? "neg" : ""}">${{ valor: "bien pagada", justa: "pago justo", floja: "pago flojo", mala: "mal pagada", sin: "sin cuota de bet365" }[e.clase] || e.clase}</b>${A.picks.includes(e) || A.tickets.some(t => t.patas.includes(e)) ? " · estaba en la app" : ""}</div>${q.deducida ? `<div class="lg-s" style="color:#b45309">línea deducida por la cuota del Creador (el OCR no leyó el "3+") · revisala</div><div class="lg-a" style="justify-content:flex-start;margin-top:4px"><select data-impl="${r.patas.indexOf(q)}">${FB.LINEAS[q.s].map(L => `<option value="${L}" ${L === e.L ? "selected" : ""}>${L + 0.5}+</option>`).join("")}</select></div>` : ""}</div></li>` };
   const filaNo = q => { const m = pataManual(q), i = r.patas.indexOf(q);
     return `<li class="lg"><span class="lg-i">${ICO_EST.pend}</span><div class="lg-b"><div class="lg-t"><b>${esc(q.x ? q.x.j.n : m.nom)}: ${esc(m.sel)}</b><button class="lnk imp-e" data-act="impEd" data-i="${i}">✏️</button></div>
-      <div class="lg-s">${q.x && q.x.hist ? `${posP(q.x.j.pos)}${esc(q.eqH || "")} · su partido todavía no está cargado${q.hist ? ` · acierta ${pct(q.hist.hit)} (últ. 10 ${q.hist.W[10].h}/${q.hist.W[10].n}) · justa @${q.hist.hit > 0.01 ? fmtC(1 / q.hist.hit) : "–"}` : ""} · se conecta solo cuando entre el partido` : q.x ? (q.N ? `sin datos de ${q.N}+` : "no pude leer la línea") : `${r.fechas && r.fechas.every(f => f > new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)) ? "su partido todavía no está cargado y no lo tengo en el historial" : "no está en la app (no es titular ni habitual)"}${q.ctx ? " · " + esc(partidoTxt(q.ctx)) : ""}`}${q.cuota ? ` · @${fmtC(q.cuota)}` : ""} · se registra igual y la marcás vos${!q.N && q.s !== "tarjetas" ? " · elegí la línea" : ""}</div>
+      <div class="lg-s">${q.x && q.x.hist ? `${posP(q.x.j.pos)}${esc(q.eqH || "")} · su partido todavía no está cargado${q.hist ? ` · acierta ${pct(q.hist.hit)} (últ. 10 ${q.hist.W[10].h}/${q.hist.W[10].n}) · justa @${q.hist.hit > 0.01 ? fmtC(1 / q.hist.hit) : "–"}` : ""} · se conecta sola cuando el robot cargue el partido` : q.x ? (q.N ? `sin datos de ${q.N}+` : "no pude leer la línea") : `${r.fechas && r.fechas.every(f => f > new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)) ? "su partido todavía no está cargado y no lo tengo en el historial" : "no está en la app (no es titular ni habitual)"}${q.ctx ? " · " + esc(partidoTxt(q.ctx)) : ""}`}${q.cuota ? ` · @${fmtC(q.cuota)}` : ""}${q.x && q.x.hist ? "" : " · se registra igual y la marcás vos"}${!q.N && q.s !== "tarjetas" ? " · elegí la línea" : ""}</div>
       ${q.s !== "tarjetas" && !q.N ? `<div class="lg-a" style="justify-content:flex-start;margin-top:4px"><select data-impl="${i}"><option value="">¿qué línea?</option>${FB.LINEAS[q.s].map(L => `<option value="${L}">${L + 0.5}+</option>`).join("")}</select></div>` : ""}</div></li>` };
   return `<div class="glass imp">
    ${IMP.total > 1 ? `<div class="sub" style="margin-bottom:4px">Ticket <b>${IMP.num} de ${IMP.total}</b> · cuando lo registres paso al siguiente</div>` : ""}
@@ -1406,8 +1407,8 @@ function vImport() {
    ${IMP.ed == null ? `<button class="lnk" data-act="impAdd" style="margin:2px 0 6px">＋ Agregar una pata que no leyó</button>` : ""}
    ${!r.patas.length ? '<div class="sub">No reconocí ninguna pata. Probá con una captura más nítida o pegando el texto.</div>' : ""}
    ${!ver && r.prob != null && sinC.length ? (r.cuota && r.prob * r.cuota < 0.9
-     ? `<div class="imp-v mal"><b>No valía la pena</b><span>Las ${ok.length} que conozco salen juntas ~${r.prob < 0.01 ? (r.prob ? "1 de cada " + Math.round(1 / r.prob) : "casi nunca") : pct(r.prob)}${r.prob ? ` (cuota justa @${1 / r.prob > 100 ? Math.round(1 / r.prob) : fmtC(1 / r.prob)})` : ""}. Aunque ${sinC.map(q => esc(pataManual(q).nom)).join(", ")} saliera seguro, el @${fmtC(r.cuota)} no alcanza.</span></div>`
-     : `<div class="imp-v"><b>Sin veredicto</b><span>Las ${ok.length} que conozco salen juntas ~${pct(r.prob)}. Sin datos de ${sinC.map(q => esc(pataManual(q).nom)).join(", ")} no puedo decir si el @${fmtC(r.cuota)} alcanza.</span></div>`) : ""}${ver ? `<div class="imp-v ${ver[0]}"><b>${ver[1]}</b><span>${nok.length ? `Sin ${nok.map(q => esc(pataManual(q).nom)).join(", ")} (@${nok.map(q => fmtC(q.cuota)).join(", ")}), el resto te paga @${fmtC(cAj)}. ` : ""}Salen todas ~${r.prob < 0.01 ? "1 de cada " + Math.round(1 / r.prob) : pct(r.prob)} → la cuota justa sería @${1 / r.prob > 100 ? Math.round(1 / r.prob) : fmtC(1 / r.prob)}.${nMal ? ` ${nMal} de ${ok.length} patas están mal pagadas.` : ""}</span></div>` : ""}
+     ? `<div class="imp-v mal"><b>No valía la pena</b><span>Las ${conoc} que conozco salen juntas ~${r.prob < 0.01 ? (r.prob ? "1 de cada " + Math.round(1 / r.prob) : "casi nunca") : pct(r.prob)}${r.prob ? ` (cuota justa @${1 / r.prob > 100 ? Math.round(1 / r.prob) : fmtC(1 / r.prob)})` : ""}. Aunque ${sinC.map(q => esc(pataManual(q).nom)).join(", ")} saliera seguro, el @${fmtC(r.cuota)} no alcanza.</span></div>`
+     : `<div class="imp-v"><b>Sin veredicto</b><span>Las ${conoc} que conozco salen juntas ~${pct(r.prob)}. Sin datos de ${sinC.map(q => esc(pataManual(q).nom)).join(", ")} no puedo decir si el @${fmtC(r.cuota)} alcanza.</span></div>`) : ""}${ver ? `<div class="imp-v ${ver[0]}"><b>${ver[1]}</b><span>${nok.length ? `Sin ${nok.map(q => esc(pataManual(q).nom)).join(", ")} (@${nok.map(q => fmtC(q.cuota)).join(", ")}), el resto te paga @${fmtC(cAj)}. ` : ""}Salen todas ~${r.prob < 0.01 ? "1 de cada " + Math.round(1 / r.prob) : pct(r.prob)} → la cuota justa sería @${1 / r.prob > 100 ? Math.round(1 / r.prob) : fmtC(1 / r.prob)}.${nMal ? ` ${nMal} de ${ok.length} patas están mal pagadas.` : ""}</span></div>` : ""}
    ${r.patas.length ? `<div class="reg-ed"><div><label>Monto $</label><input id="impS" inputmode="decimal" value="${esc(r.stake || "")}"></div><div><label>Cuota</label><input id="impC" inputmode="decimal" value="${r.cuota || ""}"></div>
      <div><label>Casa</label><select id="impK">${CASAS.map(c => `<option ${c === r.casa ? "selected" : ""}>${c}</option>`).join("")}</select></div></div>
    <div class="acc"><button class="btn" data-act="impReg">Registrar</button><button class="btn s" data-act="impAje" title="No entra en tus números; sirve para aprender cuánto paga un Crear Apuesta">Es ajeno / ya terminó</button><button class="lnk" data-act="impX">Descartar</button><details class="ayuda" style="margin-left:auto"><summary>texto leído</summary><pre class="sub" style="white-space:pre-wrap;font-size:11px">versión ${VER}\n\n${esc(IMP.texto || "")}</pre></details></div>` : `<div class="acc"><button class="btn s" data-act="impFoto">Probar con otra</button><button class="lnk" data-act="impX">Cerrar</button></div>`}${pie}</div>`;
