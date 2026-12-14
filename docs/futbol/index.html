@@ -377,9 +377,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612140509"></script>
-<script src="vivo.js?v=202612140509"></script>
-<script src="logic.js?v=202612140509"></script>
+<script src="../config.js?v=202612141502"></script>
+<script src="vivo.js?v=202612141502"></script>
+<script src="logic.js?v=202612141502"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -404,7 +404,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612140509";
+const VER = "202612141502";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1385,7 +1385,7 @@ function vImport() {
       ${q.s !== "tarjetas" && !q.N ? `<div class="lg-a" style="justify-content:flex-start;margin-top:4px"><select data-impl="${i}"><option value="">¿qué línea?</option>${FB.LINEAS[q.s].map(L => `<option value="${L}">${L + 0.5}+</option>`).join("")}</select></div>` : ""}</div></li>` };
   return `<div class="glass imp">
    ${IMP.total > 1 ? `<div class="sub" style="margin-bottom:4px">Ticket <b>${IMP.num} de ${IMP.total}</b> · cuando lo registres paso al siguiente</div>` : ""}
-   <div class="imp-h"><b>${esc(r.casa)} · ${r.patas.length} pata${r.patas.length !== 1 ? "s" : ""}${IMP.partes > 1 ? ` · ${IMP.partes} capturas` : ""}</b><span class="rc-q">@${fmtC(r.cuota)}</span></div>
+   <div class="imp-h"><b>${esc(r.casa)} · ${r.patas.length} pata${r.patas.length !== 1 ? "s" : ""}${IMP.partes > 1 ? ` · ${IMP.partes} capturas` : ""}</b><span class="rc-q">@${fmtC(r.cuota)}</span></div>${r.boost ? `<div class="sub" style="margin:-4px 0 6px">🚀 Con ${r.boost > 1 ? r.boost + "% de " : ""}aumento de ganancias: tomo la cuota que te pagan de verdad (ganancia ÷ monto)</div>` : ""}
    ${r.cuota && r.stake ? "" : `<div class="sub" style="margin:-2px 0 6px">¿Ticket largo? <button class="lnk" data-act="impMas">＋ Sumar otra captura de este mismo ticket</button></div>`}
    <ol class="lgs">${r.patas.map((q, i) => (IMP.ed === i ? editorPata() : q.e ? filaOk(q) : filaNo(q))).join("")}${IMP.ed === "nuevo" ? editorPata() : ""}</ol>
    ${IMP.ed == null ? `<button class="lnk" data-act="impAdd" style="margin:2px 0 6px">＋ Agregar una pata que no leyó</button>` : ""}

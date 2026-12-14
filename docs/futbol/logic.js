@@ -571,7 +571,9 @@
     return n(r2) > n(r) ? r2 : r;
   }
   function leerTicket0(txt, A, usarFechas) {
-    const lineas = String(txt || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    // Renglones cortados: "Ellertsson: 3+ Faltas" / "ganadas" → un solo renglón (si no, "Faltas" se lee como cometidas)
+    const lineas = String(txt || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean).reduce((a, l) => {
+      if (a.length && /^(ganadas|recibidas|cometidas|totales|al arco|a puerta|a porter[ií]a)\b/i.test(normT(l))) a[a.length - 1] += " " + l; else a.push(l); return a }, []);
     const LN = lineas.map(normT), T = normT(txt);
     // Jugadores y partidos de los datos (uno por jugador y partido)
     // Fechas que muestra el ticket ("13/12/2026", "Vie 11 dic", "Hoy", "Mañana"): solo busco en partidos de esos días
@@ -627,7 +629,8 @@
     lineas.forEach((l, i) => {
       const n = LN[i];
       if (esBloque(n)) { bloque++; cBloque = cuotaFin(l); return }
-      if (/^\W*jugador(?:\s+suplente)?\s*[-–—]/.test(n)) return; // subtítulo de bet365 ("Jugador - Remates", "Jugador suplente - Le harán falta")
+      // Subtítulo de bet365 ("Jugador - Remates", "Jugador suplente - Le harán falta", "Juagador alternativo - Faltas cometidas")
+      if (/^\W*j\w{0,3}ga?dor(?:\s+(?:suplente|alternativo))?\s*[-–—:]/.test(n) || /^\W*(?:jugador\s+)?(?:suplente|alternativo)\s*[-–—]/.test(n)) return;
       for (const [re, s] of MERCADOS) {
         const m = n.match(re); if (!m) continue;
         let nom = n.slice(0, m.index).replace(/(?:^|\s)[0o]?\d{1,2}\s*[+t]+/g, " ").replace(/mas de \d+[.,]5/g, "").replace(/[^a-z\s'-]/g, " ").trim();
@@ -717,10 +720,11 @@
     if (cBl.length > 1 && (!cuota || cBl.includes(cuota))) cuota = Math.round(cBl.reduce((a, c) => a * c, 1) * 100) / 100;
     // Sin cuota legible: la saco de ganancia potencial / monto
     // Con monto y ganancia, la cuota real es ganancia / monto: corrige lecturas como "145.2" → 1.45
-    if (stake && pot && aNum(stake) > 0) { const c = aNum(pot) / aNum(stake); if (c > 1.01 && c < 5000 && (!cuota || Math.abs(cuota / c - 1) > 0.001)) cuota = Math.floor(c * 100 + 1e-6) / 100; }
+    if (stake && pot && aNum(stake) > 0) { const c = aNum(pot) / aNum(stake); if (c > 1.01 && c < 5000 && (!cuota || Math.abs(cuota / c - 1) > 0.001)) cuota = Math.floor(c * 100 + 0.01) / 100; }
     const conE = patas.filter(q => q.e);
     const prob = conE.length ? conE.reduce((a, q) => a * q.e.hit, 1) : null;
-    return { fechas: usarFechas && fechas.size ? [...fechas] : null, fechaExplicita, casa, stake, pot, cuota, patas, prob, tipo, edge: prob != null && cuota ? prob - 1 / cuota : null };
+    const boost = (m => m ? +m[1] : /aumento de (beneficios|ganancias)|super ?aumento|boost/.test(T) ? 1 : 0)(T.match(/(\d{1,3})\s*% de .?aumento/));
+    return { boost, fechas: usarFechas && fechas.size ? [...fechas] : null, fechaExplicita, casa, stake, pot, cuota, patas, prob, tipo, edge: prob != null && cuota ? prob - 1 / cuota : null };
   }
 
 
