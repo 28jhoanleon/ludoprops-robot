@@ -376,9 +376,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612140418"></script>
-<script src="vivo.js?v=202612140418"></script>
-<script src="logic.js?v=202612140418"></script>
+<script src="../config.js?v=202612140427"></script>
+<script src="vivo.js?v=202612140427"></script>
+<script src="logic.js?v=202612140427"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -403,7 +403,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612140418";
+const VER = "202612140427";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -893,7 +893,7 @@ function textoPatas(patas) {
   if (patas.length > 1 && patas.every(e => e.cuota)) L.push(`Cuotas sueltas multiplicadas: ${fmtC(patas.reduce((a, e) => a * e.cuota, 1))}`);
   return L.join("\n");
 }
-const CASAS = ["Betano", "bet365", "Otra"];
+const CASAS = ["Betano", "bet365", "Stake", "Otra"];
 // Cuota sugerida según la casa: Betano = cuota de su Crear Apuesta; bet365 = la del Crear Apuesta que cargaste o las sueltas multiplicadas
 function cuotaCasa(id, casa) {
   const o = OBJ[id]; if (!o) return "";
@@ -1174,30 +1174,70 @@ function cargarTesseract() {
   if (window.Tesseract) return Promise.resolve();
   return new Promise((ok, mal) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; sc.onload = ok; sc.onerror = () => mal(new Error("No pude cargar el lector de texto")); document.head.appendChild(sc) });
 }
-async function leerFoto(file) {
-  IMP = { estado: "leyendo", prog: 0 }; rerender();
+// La casa también por el color de la captura: Betano naranja, bet365 verde sobre gris oscuro, Stake azul oscuro
+async function casaColor(file) {
+  try {
+    const bmp = await createImageBitmap(file), w = 60, h = Math.max(1, Math.round(bmp.height * 60 / bmp.width));
+    const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h);
+    const px = g.getImageData(0, 0, w, h).data, n = px.length / 4; let nar = 0, ver = 0, osc = 0, azu = 0;
+    for (let i = 0; i < px.length; i += 4) { const r = px[i], gg = px[i + 1], b = px[i + 2];
+      if (r > 200 && gg > 40 && gg < 140 && b < 90) nar++;                     // naranja Betano
+      if (gg > 90 && gg > r + 40 && gg > b + 10 && r < 120) ver++;              // verde bet365
+      if (r < 70 && gg < 75 && b < 80 && Math.abs(r - gg) < 18) osc++;          // fondo gris oscuro bet365
+      if (b > r + 12 && b >= gg && r < 45 && gg < 70 && b < 90) azu++ }         // azul petróleo Stake
+    const f = x => x / n;
+    if (f(nar) > 0.06) return "Betano";
+    if (f(azu) > 0.35) return "Stake";
+    if (f(ver) > 0.004 && f(osc) > 0.3) return "bet365";
+    return null;
+  } catch (e) { return null }
+}
+// Junta las lecturas de un ticket partido en varias capturas sin repetir los renglones que se superponen
+function unirTextos(ts) {
+  const nl = t => FB.normT(t).replace(/\s+/g, " ").trim();
+  let out = (ts[0] || "").split("\n");
+  for (const t of ts.slice(1)) {
+    const b = t.split("\n"), cola = out.slice(-30).map(nl).filter(Boolean);
+    let k = 0; while (k < b.length && k < 30 && (!nl(b[k]) || cola.includes(nl(b[k])))) k++; // lo de arriba que ya estaba
+    out = out.concat(b.slice(k));
+  }
+  return out.join("\n");
+}
+// ¿Esta captura cierra un ticket? (tiene el monto apostado y la ganancia / pago)
+const cierraTicket = t => /ganancias?\s*(potenciales|netas)|pago potencial|cash ?out|cerrar apuesta|retorno/.test(FB.normT(t)) && /\$\s*\d/.test(t);
+async function leerFotos(files, sumarA) {
+  const prev = sumarA ? { textos: sumarA.textos || [sumarA.texto], casas: sumarA.casas || [] } : null;
+  IMP = { estado: "leyendo", prog: 0, n: files.length }; rerender();
   try {
     await cargarTesseract();
-    const PB = { b: 0, p: 0.5 }, img = await prepImg(file, 0);
+    const PB = { b: 0, p: 1 / files.length };
     const w = await Tesseract.createWorker("spa", 1, { logger: m => { if (m.status === "recognizing text" && IMP) { IMP.prog = PB.b + m.progress * PB.p; const el = $("impProg"); if (el) el.textContent = Math.round(IMP.prog * 100) + "%" } } });
-    await w.setParameters({ tessedit_pageseg_mode: "4", preserve_interword_spaces: "1" }); // columna única de renglones: el formato de las capturas
-    const t1 = (await w.recognize(img)).data.text;
-    const r1 = await lecturaDe(t1);
-    let mejor = { t: t1, r: r1, sc: puntaje(r1) };
-    // Si quedó algo flojo (pata sin línea o sin jugador), segunda pasada con otra preparación y otro modo
-    if (r1.patas.some(q => !q.e || q.N == null) || !r1.cuota || !r1.patas.length) {
-      PB.b = 0.5;
-      await w.setParameters({ tessedit_pageseg_mode: "6" });
-      const t2 = (await w.recognize(await prepImg(file, 1))).data.text, r2_ = await lecturaDe(t2), sc2 = puntaje(r2_);
-      if (sc2 > mejor.sc) mejor = { t: t2, r: r2_, sc: sc2 };
-      // Lo que una lectura tiene y la otra no (línea de una pata, cuota, monto) lo completo cruzándolas
-      completarCon(mejor.r, mejor.r === r1 ? r2_ : r1);
-      mejor.t = mejor.t + "\n\n— segunda lectura —\n" + (mejor.t === t1 ? t2 : t1);
+    await w.setParameters({ tessedit_pageseg_mode: "4", preserve_interword_spaces: "1" });
+    const lect = [];
+    for (let i = 0; i < files.length; i++) { PB.b = i / files.length; lect.push({ t: (await w.recognize(await prepImg(files[i], 0))).data.text, casa: await casaColor(files[i]), f: files[i] }) }
+    // Agrupo: una captura sin pie (sin monto ni ganancia) sigue en la próxima; con pie, ahí termina ese ticket
+    const grupos = []; let cur = prev ? { textos: [...prev.textos], casas: [...prev.casas], fs: [] } : null;
+    for (const l of lect) { if (!cur) cur = { textos: [], casas: [], fs: [] }; cur.textos.push(l.t); cur.casas.push(l.casa); cur.fs.push(l.f); if (cierraTicket(l.t)) { grupos.push(cur); cur = null } }
+    if (cur) grupos.push(cur);
+    const listos = [];
+    for (const g of grupos) {
+      const texto = unirTextos(g.textos), r = await lecturaDe(texto), col = g.casas.find(Boolean);
+      if (col && (r.casa === "Otra" || !r.casa)) r.casa = col;
+      // Una sola captura que leyó flojo: segunda pasada con otra preparación y cruzo las dos lecturas
+      if (g.fs.length === 1 && g.textos.length === 1 && (r.patas.some(q => !q.e || q.N == null) || !r.cuota || !r.patas.length)) {
+        await w.setParameters({ tessedit_pageseg_mode: "6" });
+        const t2 = (await w.recognize(await prepImg(g.fs[0], 1))).data.text, r2_ = await lecturaDe(t2);
+        await w.setParameters({ tessedit_pageseg_mode: "4" });
+        const mejor = puntaje(r2_) > puntaje(r) ? r2_ : r; completarCon(mejor, mejor === r ? r2_ : r); if (col && mejor.casa === "Otra") mejor.casa = col;
+        listos.push({ estado: "listo", texto: texto + "\n\n— segunda lectura —\n" + t2, textos: g.textos, casas: g.casas, r: mejor, todos: IMP_TODOS, partes: 1 });
+      } else listos.push({ estado: "listo", texto: texto, textos: g.textos, casas: g.casas, r, todos: IMP_TODOS, partes: g.textos.length });
     }
     await w.terminate();
-    IMP = { estado: "listo", texto: mejor.t, r: mejor.r, todos: IMP_TODOS }; rerender();
+    IMP = { ...listos[0], cola: listos.slice(1), total: listos.length, num: 1 }; rerender();
   } catch (e) { IMP = { estado: "error", msg: e.message || String(e) }; rerender() }
 }
+// Después de registrar, guardar aparte o descartar: si quedan tickets en la cola, paso al siguiente
+function siguienteImp() { const c = IMP && IMP.cola, n = IMP ? IMP.num : 0, tot = IMP ? IMP.total : 0; IMP = c && c.length ? { ...c[0], cola: c.slice(1), total: tot, num: n + 1 } : null }
 const puntaje = r => r.patas.reduce((a, q) => a + (q.e ? 4 : q.x ? 2 : 0) + (q.N != null ? 1 : 0), 0) + (r.cuota ? 2 : 0) + (r.stake ? 1 : 0) - r.patas.filter(q => !q.x && !q.ctx).length;
 function completarCon(r, o) {
   if (!o) return;
@@ -1273,12 +1313,13 @@ function editorPata() {
     <div class="acc"><button class="btn s" data-act="impEdOk" ${q.j ? "" : "disabled"}>Listo</button>${IMP.ed === "nuevo" ? "" : `<button class="lnk" data-act="impEdQuitar" style="color:#e5484d">Quitar pata</button>`}<button class="lnk" data-act="impEdX">Cancelar</button></div></li>`;
 }
 function vImport() {
-  const pie = `<input type="file" id="impF" accept="image/*" hidden>`;
+  const pie = `<input type="file" id="impF" accept="image/*" multiple hidden>`;
   if (!IMP || IMP.estado === "nuevo") return `<div class="glass imp"><div class="imp-h"><b>📷 Cargar un ticket</b><button class="lnk" data-act="impX">Cancelar</button></div>
     <div class="sub">Captura de Betano o bet365: reconoce las patas, te dice si valía la pena y lo registra.</div>
-    <div class="acc"><button class="btn" data-act="impFoto">Elegir captura</button></div>${pie}
+    <div class="acc"><button class="btn" data-act="impFoto">Elegir capturas</button></div>
+    <div class="sub" style="margin-top:6px">Podés elegir varias a la vez: si son partes de un ticket largo (bet365) las junto en uno; si cada una es un ticket distinto, te las muestro de a una.</div>${pie}
     <details class="ayuda" style="margin-top:6px"><summary>o pegá el texto</summary><textarea id="impT" rows="4" style="width:100%;margin-top:6px"></textarea><button class="btn s" data-act="impTxt" style="margin-top:6px">Analizar</button></details></div>`;
-  if (IMP.estado === "leyendo") return `<div class="glass imp"><div class="imp-h"><b>📷 Leyendo la captura…</b><b id="impProg">${Math.round((IMP.prog || 0) * 100)}%</b></div><div class="sub">La primera vez tarda un poco más.</div></div>`;
+  if (IMP.estado === "leyendo") return `<div class="glass imp"><div class="imp-h"><b>📷 Leyendo ${IMP.n > 1 ? IMP.n + " capturas" : "la captura"}…</b><b id="impProg">${Math.round((IMP.prog || 0) * 100)}%</b></div><div class="sub">La primera vez tarda un poco más.</div></div>`;
   if (IMP.estado === "error") return `<div class="glass imp"><div class="imp-h"><b>📷 No pude leerla</b><button class="lnk" data-act="impX">Cerrar</button></div><div class="sub">${esc(IMP.msg)}</div><div class="acc"><button class="btn s" data-act="impFoto">Probar otra</button></div>${pie}</div>`;
   const r = IMP.r, ok = r.patas.filter(q => q.e), nok = r.patas.filter(q => !q.e);
   const sinC = nok.filter(q => !q.cuota), cAj = r.cuota && !sinC.length ? nok.reduce((c, q) => c / q.cuota, r.cuota) : null;
@@ -1293,7 +1334,9 @@ function vImport() {
       <div class="lg-s">${q.x ? (q.N ? `sin datos de ${q.N}+` : "no pude leer la línea") : `no está en la app (no es titular ni habitual)${q.ctx ? " · " + esc(partidoTxt(q.ctx)) : ""}`}${q.cuota ? ` · @${fmtC(q.cuota)}` : ""} · se registra igual y la marcás vos${!q.N && q.s !== "tarjetas" ? " · elegí la línea" : ""}</div>
       ${q.s !== "tarjetas" && !q.N ? `<div class="lg-a" style="justify-content:flex-start;margin-top:4px"><select data-impl="${i}"><option value="">¿qué línea?</option>${FB.LINEAS[q.s].map(L => `<option value="${L}">${L + 0.5}+</option>`).join("")}</select></div>` : ""}</div></li>` };
   return `<div class="glass imp">
-   <div class="imp-h"><b>${esc(r.casa)} · ${r.patas.length} pata${r.patas.length !== 1 ? "s" : ""}</b><span class="rc-q">@${fmtC(r.cuota)}</span></div>
+   ${IMP.total > 1 ? `<div class="sub" style="margin-bottom:4px">Ticket <b>${IMP.num} de ${IMP.total}</b> · cuando lo registres paso al siguiente</div>` : ""}
+   <div class="imp-h"><b>${esc(r.casa)} · ${r.patas.length} pata${r.patas.length !== 1 ? "s" : ""}${IMP.partes > 1 ? ` · ${IMP.partes} capturas` : ""}</b><span class="rc-q">@${fmtC(r.cuota)}</span></div>
+   ${r.cuota && r.stake ? "" : `<div class="sub" style="margin:-2px 0 6px">¿Ticket largo? <button class="lnk" data-act="impMas">＋ Sumar otra captura de este mismo ticket</button></div>`}
    <ol class="lgs">${r.patas.map((q, i) => (IMP.ed === i ? editorPata() : q.e ? filaOk(q) : filaNo(q))).join("")}${IMP.ed === "nuevo" ? editorPata() : ""}</ol>
    ${IMP.ed == null ? `<button class="lnk" data-act="impAdd" style="margin:2px 0 6px">＋ Agregar una pata que no leyó</button>` : ""}
    ${!r.patas.length ? '<div class="sub">No reconocí ninguna pata. Probá con una captura más nítida o pegando el texto.</div>' : ""}
@@ -1623,7 +1666,8 @@ $("main").addEventListener("click", e => {
   if (act === "impNuevo") { IMP = IMP ? null : { estado: "nuevo" }; rerender(); return }
   if (act === "impFoto") { IMP_TODOS = null; $("impF").click(); return }
   if (act === "impTxt") { IMP_TODOS = null; analizarTexto($("impT").value); return }
-  if (act === "impX") { IMP = null; rerender(); return }
+  if (act === "impX") { siguienteImp(); rerender(); return }
+  if (act === "impMas") { IMP.sumar = 1; $("impF").click(); return }
   if (act === "impEd" || act === "impAdd") {
     const i = act === "impAdd" ? "nuevo" : +b.dataset.i, q = i === "nuevo" ? null : IMP.r.patas[i];
     IMP.ed = i; IMP.edQ = q ? { bus: q.x ? q.x.j.n : (q.nom || ""), j: q.x ? q.x.j : null, p: q.x ? q.x.p : q.ctx || null, s: q.s, L: q.e ? q.e.L : q.N ? q.N - 0.5 : (FB.LINEAS[q.s] || [0.5])[0] } : { bus: "", j: null, p: null, s: "remates", L: 0.5 };
@@ -1646,7 +1690,7 @@ $("main").addEventListener("click", e => {
     const r = IMP.r, n = sumarMuestras(r);
     AJE.push({ id: ID(), ts: Date.now(), casa: r.casa, tipo: r.tipo, cuota: numC($("impC").value) || r.cuota, stake: num($("impS").value) || null, patas: r.patas.map(q => ({ jug: q.e ? q.e.j.n : pataManual(q).nom, s: q.s, L: q.e ? q.e.L : q.N ? q.N - 0.5 : null, bloque: q.bloque, cB: q.cBloque || null, b365: q.e ? q.e.b365 || null : null, betano: q.e ? q.e.betano || null : null })) });
     AJE = AJE.slice(-300); lsw("fb2_aje", AJE);
-    IMP = null; avisoTop(n ? `Guardado aparte: aprendí de ${n} bloque${n > 1 ? "s" : ""} de Crear Apuesta.` : "Guardado aparte. Este ticket no tenía bloques con todas las cuotas sueltas para comparar."); rerender(); return
+    siguienteImp(); avisoTop(n ? `Guardado aparte: aprendí de ${n} bloque${n > 1 ? "s" : ""} de Crear Apuesta.` : "Guardado aparte. Este ticket no tenía bloques con todas las cuotas sueltas para comparar."); rerender(); return
   }
   if (act === "impReg") { sumarMuestras(IMP.r);
     const todas = IMP.r.patas, ok = todas.filter(q => q.e), nok = todas.filter(q => !q.e), ps = [...new Set(ok.map(q => q.e.p))];
@@ -1661,7 +1705,7 @@ $("main").addEventListener("click", e => {
     nok.forEach(q => { const m = pataManual(q), c = q.x ? q.x.p : q.ctx; r.patas.push({ jug: q.x ? q.x.j.n : m.nom, eq: q.x ? eqDe({ p: q.x.p, j: q.x.j }).n : "", pid: q.x ? q.x.j.id : undefined, ...(c ? { mid: c.id, liga: c.liga, hora: c.hora, eqn: c.eq.map(e => e.n) } : {}), s: q.s, L: q.N ? q.N - 0.5 : 0.5, sel: m.sel, cuota: q.cuota || null, res: null, manual: 1 }) });
     { const a = r.patas.filter(p => !p.manual), b = r.patas.filter(p => p.manual); let i = 0, j = 0; r.patas = todas.map(q => q.e ? a[i++] : b[j++]).filter(Boolean).concat(a.slice(i), b.slice(j)) } // mismo orden que la captura
     guardarReg(r.id);
-    IMP = null; rerender(); return
+    siguienteImp(); rerender(); return
   }
   if (act === "copiar") { const o = OBJ[b.dataset.id]; if (!o) return; copiar(textoPatas(o.patas)).then(ok => { b.textContent = ok ? "✅ Copiado" : "No pude copiar"; setTimeout(() => { b.textContent = "📋 Copiar patas" }, 1800) }); return }
   if (act === "mas") { LIM[b.dataset.v] += 20; rerender(); return }
@@ -1690,7 +1734,7 @@ $("main").addEventListener("change", e => {
     q.N = L + 0.5; q.deducida = 0; if (!q.x) { rerender(); return }
     q.e = A.todos.find(y => y.p.id === q.x.p.id && y.j.id === q.x.j.id && y.s === q.s && y.L === L) || null; q.N = L + 0.5;
     const ok = IMP.r.patas.filter(z => z.e); IMP.r.prob = ok.length ? ok.reduce((a, z) => a * z.e.hit, 1) : null; IMP.r.edge = IMP.r.prob != null && IMP.r.cuota ? IMP.r.prob - 1 / IMP.r.cuota : null; rerender(); return }
-  if (t.id === "impF") { if (t.files && t.files[0]) leerFoto(t.files[0]); return }
+  if (t.id === "impF") { if (t.files && t.files.length) leerFotos([...t.files], IMP && IMP.sumar ? IMP : null); t.value = ""; return }
   if (t.dataset.casa) { const v = cuotaCasa(t.dataset.casa, t.value), c = $("cu-" + t.dataset.casa); if (c) { c.value = v; potTxt(t.dataset.casa) } return }
   if (t.dataset.orden) { ORD[t.dataset.orden] = t.value; lsw("fb2_orden", ORD); rerender(); return }
   if (t.classList.contains("miC")) { const v = numC(t.value); if (v > 1.01) MIS[t.dataset.k] = r2(v); else delete MIS[t.dataset.k]; lsw("fb_mis", MIS); rerender(); return }

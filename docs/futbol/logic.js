@@ -564,12 +564,26 @@
   }
   const GEN_EQ = new Set(["club", "futbol", "football", "olympique", "sporting", "real", "united", "city", "athletic", "atletico", "deportivo", "union", "racing", "borussia", "calcio", "sport", "clube", "esporte", "sociedad", "royal", "dynamo", "dinamo"]);
   const tokEq = n => normT(n).split(/[^a-z0-9]+/).filter(t => t.length >= 4 && !GEN_EQ.has(t));
+  // Primero con las fechas del ticket; si así reconoce menos jugadores (captura vieja con "Hoy"), sin fechas
   function leerTicket(txt, A) {
+    const r = leerTicket0(txt, A, true); if (!r.fechas || r.fechaExplicita) return r; // con fecha escrita (13/12, vie 11 dic) no la ignoro
+    const r2 = leerTicket0(txt, A, false), n = x => x.patas.filter(q => q.x).length;
+    return n(r2) > n(r) ? r2 : r;
+  }
+  function leerTicket0(txt, A, usarFechas) {
     const lineas = String(txt || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     const LN = lineas.map(normT), T = normT(txt);
     // Jugadores y partidos de los datos (uno por jugador y partido)
+    // Fechas que muestra el ticket ("13/12/2026", "Vie 11 dic", "Hoy", "Mañana"): solo busco en partidos de esos días
+    const fechas = new Set(), dia = d => new Date(d.getTime() - 3 * 3600e3).toISOString().slice(0, 10), hoyD = new Date();
+    for (const m of T.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(20\d\d)\b/g)) fechas.add(`${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`);
+    const MES = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, oct: 10, nov: 11, dic: 12 };
+    for (const m of T.matchAll(/\b(?:lun|mar|mie|jue|vie|sab|dom)\w*\.?\s+(\d{1,2})\s+(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\b/g)) fechas.add(`${hoyD.getFullYear()}-${String(MES[m[2]]).padStart(2, "0")}-${m[1].padStart(2, "0")}`);
+    const fechaExplicita = fechas.size > 0;
+    if (/\bhoy\b/.test(T)) fechas.add(dia(hoyD)); if (/\bmanana\b/.test(T)) fechas.add(dia(new Date(hoyD.getTime() + 864e5)));
+    const fechaOk = p => !usarFechas || !fechas.size || fechas.has(dia(new Date(p.hora)));
     const jugs = [], vistos = new Set(), parts = [];
-    for (const e of A.todos) { const k = e.p.id + "|" + e.j.id; if (!parts.includes(e.p)) parts.push(e.p); if (vistos.has(k)) continue; vistos.add(k); jugs.push({ p: e.p, j: e.j, tk: tokNom(e.j.n) }); }
+    for (const e of A.todos) { if (!fechaOk(e.p)) continue; const k = e.p.id + "|" + e.j.id; if (!parts.includes(e.p)) parts.push(e.p); if (vistos.has(k)) continue; vistos.add(k); jugs.push({ p: e.p, j: e.j, tk: tokNom(e.j.n) }); }
     // Partido de cada renglón: los equipos aparecen en el encabezado de cada bloque ("Olympique Marseille / RC Celta de Vigo")
     const eqTk = parts.map(p => p.eq.map(q => tokEq(q.n)));
     const esPata = t => MERCADOS.some(([re]) => re.test(t));
@@ -685,7 +699,7 @@
     // Un bloque de Creador con una sola pata: la cuota del bloque es la de esa pata
     for (const q of patas) if (!q.cuota && q.cBloque && patas.filter(z => z.bloque === q.bloque).length === 1) q.cuota = q.cBloque;
     const mids = [...new Set(patas.map(q => q.ctx && q.ctx.id).filter(Boolean))];
-    const nBloq = new Set(patas.map(q => q.bloque)).size, tipo = patas.length <= 1 ? "Simple" : mids.length > 1 || (mids.length <= 1 && nBloq > 1 && !mids.length) || /\b(doble|triple|combinada|multiple)\b/.test(T) ? "Combinada" : "Crear Apuesta";
+    const nBloq = new Set(patas.map(q => q.bloque).filter(b => b > 0)).size, tipo = patas.length <= 1 ? "Simple" : mids.length > 1 || nBloq > 1 || /\b(doble|triple|combinada|multiple)\b/.test(T) ? "Combinada" : "Crear Apuesta";
     // Monto, cuota total y ganancia potencial
     const aNum = x => +String(x).replace(/\./g, "").replace(",", ".");
     const plata = (re, mayor) => { for (let i = 0; i < lineas.length; i++) { const n = normT(lineas[i]); if (!re.test(n)) continue; const a = [...(lineas[i] + " " + (lineas[i + 1] || "")).matchAll(/\$\s*([\d.]+(?:,\d{1,2})?)/g)].map(m => m[1]); if (a.length) return mayor ? a.reduce((x, y) => aNum(y) > aNum(x) ? y : x) : a[0]; } return null; };
@@ -694,7 +708,7 @@
       const n = normT(lineas[i]);
       if (n.length < 45 && /^.{0,10}?\b(simple|doble|triple|cuadruple|multiple|combinada|\d+ selecciones|crear apuesta|creador de apuestas)/.test(n)) { const sin$ = x => String(x || "").replace(/\$\s*[\d.,]+/g, ""), t = sin$(lineas[i]), t2 = sin$(lineas[i + 1]); const a = t.match(/\b(\d{1,4}[.,]\d{2})\b/) || t.match(/\b(\d{3,5})\b(?!\s*selecciones)/) || t2.match(/^\W*(\d{1,4}[.,]\d{2})\W*$/); if (a) cuota = a[1].includes(".") || a[1].includes(",") ? +a[1].replace(",", ".") : +a[1] / 100; }
     }
-    const casa = /bet365|suplente\+|reutilizar selecciones|cerrar apuesta|apuesta asegurada|jugador\s*[-–]\s*remates|crear apuesta/.test(T) && !/creador de apuestas/.test(T) ? "bet365" : /betano|creador|ganancias potenciales|volver a apostar|tackles totales|faltas ganadas|remates totales|mantener/.test(T) ? "Betano" : "Otra";
+    const casa = /\bstake\b(?!\s*\$)|stake\.com|stake\.bet/.test(T) ? "Stake" : /bet365|suplente\+|reutilizar selecciones|cerrar apuesta|apuesta asegurada|jugador\s*[-–]\s*remates|crear apuesta/.test(T) && !/creador de apuestas/.test(T) ? "bet365" : /betano|creador|ganancias potenciales|volver a apostar|tackles totales|faltas ganadas|remates totales|mantener/.test(T) ? "Betano" : "Otra";
     const stake = plata(/^(simple|doble|triple|cuadruple|multiple|combinada|total|apuesta|importe|stake)/);
     let pot = plata(/ganancias? potencial|retorno potencial|pago potencial|ganancia posible/, 1);
     if (!pot && stake && /ganancias? netas?/.test(T)) { const neta = plata(/ganancias? netas?/, 1); if (neta && aNum(neta) > aNum(stake)) pot = String(Math.round((aNum(neta) + aNum(stake)) * 100) / 100).replace(".", ","); }
@@ -706,7 +720,7 @@
     if (stake && pot && aNum(stake) > 0) { const c = aNum(pot) / aNum(stake); if (c > 1.01 && c < 5000 && (!cuota || Math.abs(cuota / c - 1) > 0.001)) cuota = Math.floor(c * 100 + 1e-6) / 100; }
     const conE = patas.filter(q => q.e);
     const prob = conE.length ? conE.reduce((a, q) => a * q.e.hit, 1) : null;
-    return { casa, stake, pot, cuota, patas, prob, tipo, edge: prob != null && cuota ? prob - 1 / cuota : null };
+    return { fechas: usarFechas && fechas.size ? [...fechas] : null, fechaExplicita, casa, stake, pot, cuota, patas, prob, tipo, edge: prob != null && cuota ? prob - 1 / cuota : null };
   }
 
 
