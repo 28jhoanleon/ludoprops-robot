@@ -279,6 +279,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .posj{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.04em;padding:1px 5px;border-radius:5px;margin-right:5px;vertical-align:1px;color:#fff;background:#8a8f98}.posj.p-DEL{background:#e5484d}.posj.p-MED{background:#2f80ed}.posj.p-DEF{background:#2e9e6a}.posj.p-POR{background:#b7791f}
 .jb-ch{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.jb-ch .chip{padding:5px 11px;border-radius:999px;border:1px solid rgba(127,127,127,.25);background:transparent;color:inherit;font:inherit;font-size:13px}.jb-ch .chip.on{background:var(--tx);color:var(--bg,#fff);border-color:var(--tx)}.jb-t{width:100%;margin-top:8px;font-size:13px;border-collapse:collapse}.jb-t td,.jb-t th{padding:5px 4px;border-bottom:1px solid rgba(127,127,127,.15)}.jb-t tr.on td{font-weight:700}.jb-t .n{text-align:right}
 .xi-r{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.xi-b{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(245,158,11,.14);color:#b45309}.xi-b.ok{background:color-mix(in srgb,var(--g) 14%,transparent);color:var(--g)}.xi-b.mix{background:rgba(47,128,237,.12);color:#2f80ed}.xi-b.nuevo{background:#2f80ed;color:#fff}
+.casa-t{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.01em;padding:2px 7px;border-radius:6px;margin-right:4px;vertical-align:1px;background:#8a8f98;color:#fff}.casa-t.c-Betano{background:#ff5a00;color:#fff}.casa-t.c-bet365{background:#126e51;color:#ffe115}.casa-t.c-Stake{background:#0f212e;color:#fff}
 .co-b{grid-column:1/-1;justify-self:start;margin-top:2px}.co-h{grid-template-columns:1fr}.co-t{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin:2px 14px 10px;padding:9px 12px;border-radius:14px;background:rgba(127,127,127,.09)}.co-v{display:grid;line-height:1.2}.co-v b{font-size:17px}.co-v .sub{font-size:11px}.co-o{display:grid;justify-self:end;text-align:right;font-size:11px}.co-o input{width:110px;padding:6px 10px;border-radius:10px;text-align:right;font-size:15px}.co-r{grid-column:1/-1;font-size:12.5px}
 .bt-3{grid-column:1/-1;font-size:12px;color:var(--mu)}.bt-3 b{color:var(--tx)}
 .pl2{align-self:center;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--borde);color:var(--mu);white-space:nowrap}
@@ -378,9 +379,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612141625"></script>
-<script src="vivo.js?v=202612141625"></script>
-<script src="logic.js?v=202612141625"></script>
+<script src="../config.js?v=202612141653"></script>
+<script src="vivo.js?v=202612141653"></script>
+<script src="logic.js?v=202612141653"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -405,7 +406,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612141625";
+const VER = "202612141653";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1419,7 +1420,7 @@ function vImport() {
       ${q.s !== "tarjetas" && !q.N ? `<div class="lg-a" style="justify-content:flex-start;margin-top:4px"><select data-impl="${i}"><option value="">¿qué línea?</option>${FB.LINEAS[q.s].map(L => `<option value="${L}">${L + 0.5}+</option>`).join("")}</select></div>` : ""}</div></li>` };
   return `<div class="glass imp">
    ${IMP.total > 1 ? `<div class="sub" style="margin-bottom:4px">Ticket <b>${IMP.num} de ${IMP.total}</b> · cuando lo registres paso al siguiente</div>` : ""}
-   <div class="imp-h"><b>${esc(r.casa)} · ${r.patas.length} pata${r.patas.length !== 1 ? "s" : ""}${IMP.partes > 1 ? ` · ${IMP.partes} capturas` : ""}</b><span class="rc-q">@${fmtC(r.cuota)}</span></div>${r.boost ? `<div class="sub" style="margin:-4px 0 6px">🚀 Con ${r.boost > 1 ? r.boost + "% de " : ""}aumento de ganancias: tomo la cuota que te pagan de verdad (ganancia ÷ monto)</div>` : ""}
+   <div class="imp-h"><b>${casaTag(r.casa)} ${r.patas.length} pata${r.patas.length !== 1 ? "s" : ""}${IMP.partes > 1 ? ` · ${IMP.partes} capturas` : ""}</b><span class="rc-q">@${fmtC(r.cuota)}</span></div>${r.boost ? `<div class="sub" style="margin:-4px 0 6px">🚀 Con ${r.boost > 1 ? r.boost + "% de " : ""}aumento de ganancias: tomo la cuota que te pagan de verdad (ganancia ÷ monto)</div>` : ""}
    ${r.cuota && r.stake ? "" : `<div class="sub" style="margin:-2px 0 6px">¿Ticket largo? <button class="lnk" data-act="impMas">＋ Sumar otra captura de este mismo ticket</button></div>`}
    <ol class="lgs">${r.patas.map((q, i) => (IMP.ed === i ? editorPata() : q.e ? filaOk(q) : filaNo(q))).join("")}${IMP.ed === "nuevo" ? editorPata() : ""}</ol>
    ${IMP.ed == null ? `<button class="lnk" data-act="impAdd" style="margin:2px 0 6px">＋ Agregar una pata que no leyó</button>` : ""}
@@ -1590,6 +1591,8 @@ function barraTicket(sts) {
   const cay = vale.some(s => s.k === "mal"), lleno = vale.every(s => s.k === "ok"), p = Math.round(van / tot * 100);
   return `<span class="bt-pg ${cay ? "mal" : lleno ? "ok" : ""}"><span class="bt-pb"><i style="width:${p}%"></i></span><span class="bt-pt"><b>${van}</b> de ${tot}${cay ? " · se cayó una" : lleno ? " · ¡salieron todas!" : ""}</span></span>`;
 }
+// Casa con sus colores (sin usar sus logos): Betano naranja, bet365 verde con amarillo, Stake azul oscuro
+const casaTag = c => `<span class="casa-t c-${(c || "Otra").replace(/\W/g, "")}">${esc(c || "Otra")}</span>`;
 function filaApuesta(r) {
   const ab = ABIERTO.has("r" + r.id), ed = ABIERTO.has("e" + r.id), res = r.estado !== "pendiente";
   const sts = r.patas.map(estPata), ok = sts.filter(s => s.k === "ok").length, vivo = sts.some(s => s.k === "vivo");
@@ -1600,7 +1603,7 @@ function filaApuesta(r) {
      <span class="bt-1"><b class="bt-m">${r.stake ? plata(r.stake) : "—"}</b><span class="bt-tipo">${esc(r.tipo)}</span><span class="bt-pa">${esc(partidos)}</span></span>${pillEst(r)}
      ${(n => n && r.estado === "pendiente" ? `<span class="bt-xi">⚠ ${n === 1 ? esc(r.patas[sts.findIndex(s => s.pre)].jug.split(" ").slice(-1)[0]) + " no es titular" : n + " no son titulares"} · esa${n > 1 ? "s patas se anulan" : " pata se anula"}</span>` : "")(sts.filter(s => s.pre).length)}
      <span class="bt-2">${pts_}</span>
-     <span class="bt-3">${esc(r.casa || "bet365")} · @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? (ce => ce.n ? ` · <s>${plata(r.stake * r.cuota)}</s> ${ce.c ? `paga ~${plata(r.stake * ce.c)}` : "paga menos"}` : ` · paga ${plata(r.stake * r.cuota)}`)(cuotaEf(r, sts)) : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}${chance != null ? ` · chance <b>${pct(chance)}</b>` : ""}` : ""}</span>${vivo || res ? barraTicket(sts) : ""}</button>
+     <span class="bt-3">${casaTag(r.casa)} @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? (ce => ce.n ? ` · <s>${plata(r.stake * r.cuota)}</s> ${ce.c ? `paga ~${plata(r.stake * ce.c)}` : "paga menos"}` : ` · paga ${plata(r.stake * r.cuota)}`)(cuotaEf(r, sts)) : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}${chance != null ? ` · chance <b>${pct(chance)}</b>` : ""}` : ""}</span>${vivo || res ? barraTicket(sts) : ""}</button>
    ${r.estado === "cashout" && (vivo || r.sinCO) ? tiraCO(r, chance, sts) : ""}
    ${ab ? `<div class="bt-d"><ol class="lgs">${r.patas.map((pt, k) => filaPata(r, pt, k)).join("")}</ol>
      <div class="pms">${partidosDe(r)}</div>
@@ -1634,7 +1637,11 @@ function vRegistro() {
   }
   const vivo = r => r.patas.some(pt => enJuego(infoP(pt)) && new Date((infoP(pt) || {}).hora) <= Date.now());
   const prox = r => Math.min(...r.patas.map(pt => new Date((infoP(pt) || {}).hora || 0).getTime()));
-  const lista = abiertas.slice().sort((a, b) => (+vivo(b)) - (+vivo(a)) || prox(a) - prox(b));
+  // En vivo: arriba las que más chance tienen; las que ya se cayeron, al fondo. Después las que no empezaron, por horario.
+  const chanceT = r => { const sts = r.patas.map(estPata); if (sts.some(s => s.k === "mal")) return -1;
+    let c = 1; r.patas.forEach((pt, k) => { const s = sts[k]; c *= s.k === "ok" || s.k === "banco" || s.k === "nula" ? 1 : s.c != null ? s.c : pt.p40 != null ? pt.p40 : 0.5 }); return c };
+  const ord = new Map(abiertas.map(r => [r.id, vivo(r) ? chanceT(r) : null]));
+  const lista = abiertas.slice().sort((a, b) => (+vivo(b)) - (+vivo(a)) || (vivo(a) ? ord.get(b.id) - ord.get(a.id) : 0) || prox(a) - prox(b));
   return resumen + seg + imp + (lista.length ? `<ul class="bts">${lista.map(filaApuesta).join("")}</ul>` : `<div class="glass vacio">No tenés apuestas abiertas. Registrá una desde Simples o Tickets, o cargá la captura con 📷.</div>`);
 }
 function render() {
