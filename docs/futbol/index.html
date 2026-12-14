@@ -278,6 +278,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .imp-e{margin-left:auto;font-size:14px;padding:0 4px}.imp-ed{list-style:none;margin:6px 0;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.1)}.imp-ed input{width:100%}.imp-cands{display:grid;gap:4px;margin:6px 0;max-height:240px;overflow:auto}.imp-cand{display:grid;text-align:left;padding:7px 10px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.55);color:inherit;font:inherit}.imp-cand.on{border-color:var(--g);background:color-mix(in srgb,var(--g) 12%,transparent)}.imp-cand .sub{font-size:11.5px}.imp-ed-r{display:flex;gap:8px;margin:4px 0}
 .posj{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.04em;padding:1px 5px;border-radius:5px;margin-right:5px;vertical-align:1px;color:#fff;background:#8a8f98}.posj.p-DEL{background:#e5484d}.posj.p-MED{background:#2f80ed}.posj.p-DEF{background:#2e9e6a}.posj.p-POR{background:#b7791f}
 .jb-ch{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.jb-ch .chip{padding:5px 11px;border-radius:999px;border:1px solid rgba(127,127,127,.25);background:transparent;color:inherit;font:inherit;font-size:13px}.jb-ch .chip.on{background:var(--tx);color:var(--bg,#fff);border-color:var(--tx)}.jb-t{width:100%;margin-top:8px;font-size:13px;border-collapse:collapse}.jb-t td,.jb-t th{padding:5px 4px;border-bottom:1px solid rgba(127,127,127,.15)}.jb-t tr.on td{font-weight:700}.jb-t .n{text-align:right}
+.xi-r{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}.xi-b{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(245,158,11,.14);color:#b45309}.xi-b.ok{background:color-mix(in srgb,var(--g) 14%,transparent);color:var(--g)}.xi-b.mix{background:rgba(47,128,237,.12);color:#2f80ed}.xi-b.nuevo{background:#2f80ed;color:#fff}
 .co-b{grid-column:1/-1;justify-self:start;margin-top:2px}.co-h{grid-template-columns:1fr}.co-t{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin:2px 14px 10px;padding:9px 12px;border-radius:14px;background:rgba(127,127,127,.09)}.co-v{display:grid;line-height:1.2}.co-v b{font-size:17px}.co-v .sub{font-size:11px}.co-o{display:grid;justify-self:end;text-align:right;font-size:11px}.co-o input{width:110px;padding:6px 10px;border-radius:10px;text-align:right;font-size:15px}.co-r{grid-column:1/-1;font-size:12.5px}
 .bt-3{grid-column:1/-1;font-size:12px;color:var(--mu)}.bt-3 b{color:var(--tx)}
 .pl2{align-self:center;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--borde);color:var(--mu);white-space:nowrap}
@@ -377,9 +378,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612141610"></script>
-<script src="vivo.js?v=202612141610"></script>
-<script src="logic.js?v=202612141610"></script>
+<script src="../config.js?v=202612141612"></script>
+<script src="vivo.js?v=202612141612"></script>
+<script src="logic.js?v=202612141612"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -404,7 +405,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612141610";
+const VER = "202612141612";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -807,7 +808,7 @@ function casasHtml(patas) {
    <span class="sub">${mejor === "bt" ? `Betano paga ${dif}% más` : mejor === "b" ? `bet365 paga ${dif}% más` : mejor === "=" ? "pagan lo mismo" : sinBt.length && !bk ? `Betano no ofrece ${sinBt.length === patas.length ? "esta línea" : sinBt.map(e => e.j.n.split(" ").slice(-1)[0]).join(", ")}` : ""}</span></div>`;
 }
 function miniAcc(id, patas) {
-  return `${marcaReg(patas)}${casasHtml(patas)}<div class="mini">${btnBetano(patas, id)}<button class="btn s" data-act="copiar" data-id="${id}">📋 Copiar patas</button></div>`;
+  return `${estadoXI(patas)}${marcaReg(patas)}${casasHtml(patas)}<div class="mini">${btnBetano(patas, id)}<button class="btn s" data-act="copiar" data-id="${id}">📋 Copiar patas</button></div>`;
 }
 
 // Íconos propios por mercado (dibujos simples, en el color del texto)
@@ -955,6 +956,22 @@ function regDe(patas) {
   const usadas = ks.filter(k => rs.some(r => r.patas.some(p => clavePata(p.pid, p.mid, p.s, p.L) === k)));
   return usadas.length ? { n: usadas.length, de: ks.length } : null;
 }
+// Estado del XI de los partidos del ticket y si el ticket es nuevo (apareció en los últimos 40 min,
+// por ejemplo porque salió una formación y la app lo rearmó). La primera vez que abrís la app no marca nada como nuevo.
+let VISTOS = ls("fb2_vistos", null);
+function estadoXI(patas) {
+  const ps = [...new Map(patas.map(e => [e.p.id, e.p])).values()], ok = ps.filter(p => p.xi === "confirmed").length;
+  const k = patas.map(e => clavePata(e.j.id, e.p.id, e.s, e.L)).sort().join(","), ahora = Date.now();
+  let nuevo = false;
+  if (VISTOS) { if (!VISTOS[k]) { VISTOS[k] = ahora; GUARDAR_VISTOS = 1 } nuevo = ahora - VISTOS[k] < 40 * 60000 } else { VISTOS_SEMBRAR.push(k) }
+  const xi = ok === ps.length ? `<span class="xi-b ok">✅ XI oficial${ps.length > 1 ? ` en los ${ps.length}` : ""}</span>` : ok ? `<span class="xi-b mix">✅ XI oficial en ${ok} de ${ps.length} · ⏳ falta el resto</span>` : `<span class="xi-b">⏳ XI probable · puede cambiar</span>`;
+  return `<div class="xi-r">${nuevo ? '<span class="xi-b nuevo">🆕 Nuevo</span>' : ""}${xi}</div>`;
+}
+let GUARDAR_VISTOS = 0, VISTOS_SEMBRAR = [];
+function cerrarVistos() {
+  if (!VISTOS) { VISTOS = {}; const t = Date.now() - 864e5; VISTOS_SEMBRAR.forEach(k => VISTOS[k] = t); VISTOS_SEMBRAR = []; GUARDAR_VISTOS = 1 }
+  if (GUARDAR_VISTOS) { const lim = Date.now() - 3 * 864e5; for (const k in VISTOS) if (VISTOS[k] < lim) delete VISTOS[k]; lsw("fb2_vistos", VISTOS); GUARDAR_VISTOS = 0 }
+}
 function marcaReg(patas) {
   const x = regDe(patas); if (!x) return "";
   if (x.r) return `<div class="ya-reg">✅ <b>Ya lo registraste</b><span class="sub">${x.r.stake ? plata(x.r.stake) : ""}${x.r.cuota ? " @" + fmtC(x.r.cuota) : ""}${x.r.casa ? " · " + esc(x.r.casa) : ""}</span></div>`;
@@ -963,7 +980,7 @@ function marcaReg(patas) {
 // Pie de cada tarjeta: abrir en Betano (ticket armado), bet365, copiar patas, calculadora y registrar
 function acciones(id, patas) {
   const p = patas[0].p, bk = bkDe(patas), b365 = p.casas && p.casas.b365 && p.casas.b365.e === "ok" && p.casas.b365.u;
-  return `${marcaReg(patas)}${casasHtml(patas)}<div class="acciones">
+  return `${estadoXI(patas)}${marcaReg(patas)}${casasHtml(patas)}<div class="acciones">
    ${btnBetano(patas, id)}
    ${b365 ? `<a class="btn s" href="${esc(b365)}" target="_blank" rel="noopener">bet365 ↗</a>` : ""}
    <button class="btn s" data-act="copiar" data-id="${id}">📋 Copiar patas</button>
@@ -1639,6 +1656,7 @@ function render() {
   $("ligas").innerHTML = ["cashout", "registro"].includes(vista) ? "" : `<button class="chip ${!liga ? "on" : ""}" data-l="">Todas</button>` + Object.entries(ligas).map(([id, n]) => `<button class="chip ${liga === id ? "on" : ""}" data-l="${id}">${esc(n)}</button>`).join("");
   marcarTabs();
   $("main").innerHTML = ({ picks: vPicks, tickets: vTickets, arqueros: vArqueros, partidos: vPartidos, explorar: vExplorar, cashout: vCashout, registro: vRegistro }[vista])();
+  cerrarVistos();
 }
 // Busca en los datos de hoy la pata registrada (por id; las viejas, por nombre)
 function ubicar(pt) {
