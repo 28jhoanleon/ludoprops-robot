@@ -166,6 +166,17 @@
       x.putImageData(d, 0, 0); URL.revokeObjectURL(img.src); ok(c); }; img.onerror = () => no(new Error("no pude abrir la imagen")); img.src = URL.createObjectURL(file); });
   }
   const puntaje = r => r.patas.filter(p => !p.dudosa).length * 2 - r.patas.filter(p => p.dudosa).length + (r.cuota ? 1 : 0) + (r.monto ? 1 : 0);
+  /* Varias fotos: cada una se lee sola. Si tienen cuotas distintas son tickets distintos; si una no tiene cuota (o es la misma), es la continuación del anterior */
+  let COLA = [];
+  async function ocrVarios(files, msg) {
+    if (files.length == 1) return [await ocr(files, msg)];
+    const R = []; for (let i = 0; i < files.length; i++) { const r = await ocr([files[i]], t => msg("(" + (i + 1) + "/" + files.length + ") " + t)); R.push(r); }
+    const G = []; for (const r of R) { const u = G[G.length - 1];
+      const sigue = u && (!r.cuota || !u.cuota || Math.abs(r.cuota / u.cuota - 1) < .02) && !(u.monto && r.monto);
+      if (!sigue) { G.push(r); continue; }
+      r.patas.forEach(p => { if (!u.patas.some(q => q.n == p.n && q.pk == p.pk && q.l == p.l)) u.patas.push(p); }); u.cuota = u.cuota || r.cuota; u.monto = u.monto || r.monto; if (u.casa == "Otra") u.casa = r.casa; }
+    return G.filter(g => g.patas.length || G.length == 1);
+  }
   async function ocr(files, msg) {
     const T = await cargarTess(), pasada = async modo => { let texto = ""; for (let i = 0; i < files.length; i++) {
       msg("📸 " + (modo == "B" ? "Releo con más detalle" : "Leyendo") + " imagen " + (i + 1) + " de " + files.length + "…" + (modo == "A" && i == 0 ? " (la primera vez tarda un poco más)" : ""));
@@ -406,14 +417,17 @@
     e.innerHTML = h + '</div>'; bindSync();
     const msg = t => { const m = $("tkMsg"); if (m) m.textContent = t; };
     $("tkFile").onchange = async ev => { const f = [...ev.target.files]; if (!f.length) return;
-      try { const r = await ocr(f, msg); BORR = Object.assign({ fecha: hoy() }, r); if (!r.patas.length) { BORR.patas = [{ n: "", pk: "pts", l: 9.5, dudosa: true }]; msg("No reconocí jugadores: cargalos a mano abajo."); } else msg("Leí " + r.patas.length + " patas."); ticketsCard(); }
+      try { const G = await ocrVarios(f, msg); COLA = G.slice(1).map(r => Object.assign({ fecha: hoy() }, r)); BORR = Object.assign({ fecha: hoy() }, G[0]);
+        if (!BORR.patas.length) { BORR.patas = [{ n: "", pk: "pts", l: 9.5, dudosa: true }]; msg("No reconocí jugadores: cargalos a mano abajo."); }
+        else msg(G.length > 1 ? "Encontré " + G.length + " tickets distintos. Este es el 1 de " + G.length + ": guardalo y te muestro el siguiente." : "Leí " + BORR.patas.length + " patas."); ticketsCard(); }
       catch (x) { msg("No se pudo leer: " + x.message); } };
     $("tkManual").onclick = () => { BORR = { fecha: hoy(), casa: "", cuota: null, monto: null, patas: [{ n: "", pk: "pts", l: 9.5 }] }; ticketsCard(); };
     if (BORR) {
       $("tkAdd").onclick = () => { leerEditor(); BORR.patas.push({ n: "", pk: "pts", l: 9.5 }); ticketsCard(); };
-      $("tkCancel").onclick = () => { BORR = null; ticketsCard(); };
+      const siguiente = pre => { const tot = COLA.length; BORR = COLA.length ? COLA.shift() : null; ticketsCard(); if (BORR) msg((pre ? pre + " " : "") + "Siguiente ticket (quedan " + (tot - 1) + " después de este)."); else if (pre) msg(pre); };
+      $("tkCancel").onclick = () => siguiente("");
       $("tkSave").onclick = () => { leerEditor(); BORR.patas = BORR.patas.filter(p => p.n).map(p => Object.assign({ n: p.n, pk: p.pk, l: p.l }, p.anul ? { anul: 1 } : {}, p.u ? { u: 1 } : {})); if (!BORR.patas.length) { msg("Falta al menos una pata."); return; }
-        BORR.id = BORR.id || Date.now().toString(36); const otros = jugRepetidos(BORR); TK = TK.filter(x => x.id != BORR.id); TK.push(BORR); BORR = null; guardar(); ticketsCard(); msg("✅ Ticket guardado. Lo sigo en vivo cuando empiece." + (otros.length ? " Ojo: " + otros.join(", ") + (otros.length > 1 ? " ya están" : " ya está") + " en otro ticket tuyo." : "")); };
+        BORR.id = BORR.id || Date.now().toString(36); const otros = jugRepetidos(BORR); TK = TK.filter(x => x.id != BORR.id); TK.push(BORR); guardar(); siguiente("✅ Ticket guardado." + (otros.length ? " Ojo: " + otros.join(", ") + (otros.length > 1 ? " ya están" : " ya está") + " en otro ticket tuyo." : "")); };
       document.querySelectorAll("[data-tkdel]").forEach(b => b.onclick = () => { leerEditor(); BORR.patas.splice(+b.dataset.tkdel, 1); ticketsCard(); });
     }
     document.querySelectorAll("details.tkt,details.hist,details.hday").forEach(d => d.addEventListener("toggle", () => { OPN[d.dataset.tid] = d.open; if (d.classList.contains("hist")) { const x = d.querySelector(":scope>summary .sub"); if (x) x.textContent = d.open ? "ocultar" : "ver"; } const b = $("tkAll"); if (b) b.textContent = act.some(t => OPN[t.id]) ? "Contraer todo" : "Expandir todo"; }));
