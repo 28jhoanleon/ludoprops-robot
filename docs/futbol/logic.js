@@ -740,6 +740,6 @@
     return out;
   }
 
-  const FB = { calibracion, leerTicket, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+  const FB = { prep, calibracion, leerTicket, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();

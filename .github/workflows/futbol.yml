@@ -45,3 +45,9 @@ jobs:
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           NAVEGADOR: "1"
+      - name: Historial de jugadores (buscador)
+        if: always()
+        continue-on-error: true
+        run: node robot/futbol-jugadores.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}

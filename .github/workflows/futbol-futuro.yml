@@ -41,3 +41,8 @@ jobs:
       - run: node robot/futbol-futuro-indice.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+      - name: Historial de jugadores (buscador)
+        continue-on-error: true
+        run: node robot/futbol-jugadores.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}

@@ -377,9 +377,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612140505"></script>
-<script src="vivo.js?v=202612140505"></script>
-<script src="logic.js?v=202612140505"></script>
+<script src="../config.js?v=202612140509"></script>
+<script src="vivo.js?v=202612140509"></script>
+<script src="logic.js?v=202612140509"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -404,7 +404,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612140505";
+const VER = "202612140509";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1126,10 +1126,24 @@ function vPartidos() {
   }).join("") + "</div>";
 }
 /* ---------- Buscador de jugadores: ficha con el gráfico de cada mercado y línea (hoy y próximos días) ---------- */
-let JB = { q: "", k: null, s: null, L: null }, JB_TODOS = null, JB_CARGANDO = 0;
+let JB = { q: "", k: null, s: null, L: null }, JB_TODOS = null, JB_CARGANDO = 0, JB_IDX = null, JB_PARTES = {}, JB_H = {};
+// Historial de jugadores que juntó el robot (también los que hoy no tienen partido cargado)
+const gistRaw = f => fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/" + f + "?t=" + Math.floor(Date.now() / 6e5), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+const parteJug = pid => "0123456789abcdef"[Math.abs([...String(pid)].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)) % 16];
+async function jbHist(pid) {
+  const k = parteJug(pid); if (!JB_PARTES[k]) JB_PARTES[k] = (await gistRaw(`jug-${k}.json`)) || {};
+  const x = JB_PARTES[k][pid]; if (!x) return null;
+  const D = { partidos: [{ id: "h" + pid, hora: (x.prox && x.prox.hora) || new Date(x.ts).toISOString(), liga: x.liga, eq: [{ n: x.eq, id: x.eqId, loc: x.loc }, { n: (x.prox && x.prox.riv) || "—" }], j: [{ id: pid, n: x.n, pos: x.pos, eq: "0", tit: "1", min: x.min, ti: x.ti, s: x.s, v: x.v || {} }] }] };
+  FB.prep(D); const p = D.partidos[0], j = p.j[0], es = [];
+  for (const s of Object.keys(j._s)) for (const L of (FB.LINEAS[s] || [])) {
+    const t = j._s[s].filter(v => v != null), W = n => { const w = t.slice(0, n); return { h: w.filter(v => v > L).length, n: w.length, pct: w.length ? w.filter(v => v > L).length / w.length : 0 } };
+    es.push({ p, j, s, L, W: { 5: W(5), 10: W(10), 20: W(20), 40: W(40) }, hit: W(40).pct, n: t.length, hist: x.ts });
+  }
+  return JB_H[pid] = es;
+}
 async function jbTodos() {
   if (JB_TODOS || JB_CARGANDO) return; JB_CARGANDO = 1;
-  try { await traerFuturos(); const t = [...A.todos]; for (const f in FUT) { try { const Af = FB.analizar(FUT[f], MIS, FB.calibracion(AUD).f); if (Af) t.push(...Af.todos) } catch (e) { } } JB_TODOS = t } finally { JB_CARGANDO = 0 }
+  try { if (!JB_IDX) JB_IDX = (await gistRaw("jug-idx.json")) || {}; await traerFuturos(); const t = [...A.todos]; for (const f in FUT) { try { const Af = FB.analizar(FUT[f], MIS, FB.calibracion(AUD).f); if (Af) t.push(...Af.todos) } catch (e) { } } JB_TODOS = t } finally { JB_CARGANDO = 0 }
   const c = $("jbRes"); if (c) c.innerHTML = jbResultados();
 }
 function jbResultados() {
@@ -1137,24 +1151,27 @@ function jbResultados() {
   const vis = new Set(), xs = [];
   for (const e of (JB_TODOS || A.todos)) { const k = e.p.id + "|" + e.j.id; if (vis.has(k)) continue; const n = FB.normT(e.j.n + " " + eqDe(e).n); if (!tk.every(t => n.includes(t))) continue; vis.add(k); xs.push(e) }
   xs.sort((a, b) => new Date(a.p.hora) - new Date(b.p.hora));
+  const ya = new Set(xs.map(e => String(e.j.id))), hist = Object.entries(JB_IDX || {}).filter(([pid, v]) => !ya.has(pid) && tk.every(t => FB.normT(v[0] + " " + v[1]).includes(t))).slice(0, 10);
+  const hHtml = hist.map(([pid, v]) => `<button class="imp-cand" data-act="jbVer" data-k="h|${pid}"><b>${posP(v[2])}${esc(v[0])}</b><span class="sub">${esc(v[1])} · sin partido cargado · datos al ${new Date(v[4]).toLocaleDateString("es-AR", { day: "numeric", month: "short" })}</span></button>`).join("");
   return xs.slice(0, 10).map(e => `<button class="imp-cand" data-act="jbVer" data-k="${e.p.id}|${e.j.id}"><b>${posP(e.j.pos)}${esc(e.j.n)}</b><span class="sub">${esc(eqDe(e).n)} · ${esc(partidoTxt(e.p))} · ${new Date(e.p.hora).toDateString() === new Date().toDateString() ? hora(e.p.hora) : new Date(e.p.hora).toLocaleDateString("es-AR", { weekday: "short", day: "numeric" }) + " " + hora(e.p.hora)}</span></button>`).join("")
-    || `<span class="sub">${JB_TODOS ? "No lo encuentro en los partidos de hoy ni de los próximos días." : "Buscando también en los próximos días…"}</span>`;
+    + hHtml || `<span class="sub">${JB_TODOS ? "No lo encuentro. El historial se va llenando con cada lectura del robot: si nunca apareció en un partido leído, todavía no está." : "Buscando también en los próximos días y en el historial…"}</span>`;
 }
 function jbFicha() {
   if (!JB.k) return "";
-  const [mid, pid] = JB.k.split("|"), es = (JB_TODOS || A.todos).filter(e => String(e.p.id) === mid && String(e.j.id) === pid); if (!es.length) return "";
+  const [mid, pid] = JB.k.split("|"), es = mid === "h" ? (JB_H[pid] || []) : (JB_TODOS || A.todos).filter(e => String(e.p.id) === mid && String(e.j.id) === pid);
+  if (!es.length) { if (mid === "h") { jbHist(pid).then(() => rerender()); return `<div class="glass" style="padding:14px 16px;margin-top:10px"><span class="sub">Cargando historial…</span></div>` } return "" }
   const e0 = es[0], sts = [...new Set(es.map(e => e.s))];
   if (!sts.includes(JB.s)) { JB.s = sts.includes("remates") ? "remates" : sts[0]; JB.L = null }
   const ls = es.filter(e => e.s === JB.s).sort((a, b) => a.L - b.L);
   if (!ls.some(e => e.L === JB.L)) JB.L = (ls.find(e => e.clase === "valor") || ls.find(e => e.hit < 0.8) || ls[0]).L;
   const e = ls.find(x => x.L === JB.L);
   return `<div class="glass" style="padding:14px 16px;margin-top:10px">
-    <div style="display:flex;align-items:center;gap:10px">${escudo(eqDe(e0), "m")}<div style="flex:1;min-width:0"><b style="font-size:17px">${esc(e0.j.n)}</b> ${posP(e0.j.pos)}<div class="sub">${esc(eqDe(e0).n)} · vs ${esc(rivDe(e0).n)} · ${new Date(e0.p.hora).toLocaleDateString("es-AR", { weekday: "short", day: "numeric" })} ${hora(e0.p.hora)}${e0.j.tit ? "" : " · no es titular habitual"}</div></div><button class="lnk" data-act="jbX">✕</button></div>
+    <div style="display:flex;align-items:center;gap:10px">${escudo(eqDe(e0), "m")}<div style="flex:1;min-width:0"><b style="font-size:17px">${esc(e0.j.n)}</b> ${posP(e0.j.pos)}<div class="sub">${e0.hist ? `${esc(eqDe(e0).n)} · ${esc(e0.p.liga || "")} · sin partido cargado · últimos datos del ${new Date(e0.hist).toLocaleDateString("es-AR", { day: "numeric", month: "short" })}` : `${esc(eqDe(e0).n)} · vs ${esc(rivDe(e0).n)} · ${new Date(e0.p.hora).toLocaleDateString("es-AR", { weekday: "short", day: "numeric" })} ${hora(e0.p.hora)}${e0.j.tit ? "" : " · no es titular habitual"}`}</div></div><button class="lnk" data-act="jbX">✕</button></div>
     <div class="jb-ch">${sts.map(s => `<button class="chip ${s === JB.s ? "on" : ""}" data-act="jbS" data-s="${s}">${NOMBRE[s] || s}</button>`).join("")}</div>
     <div class="jb-ch">${ls.map(x => `<button class="chip ${x.L === JB.L ? "on" : ""}" data-act="jbL" data-l="${x.L}">${x.s === "tarjetas" ? "Recibe" : x.L + 0.5 + "+"}</button>`).join("")}</div>
     ${graficoJug(e)}
-    <table class="jb-t"><thead><tr><th>Línea</th><th class="n">Últ. 10</th><th class="n">Últ. 40</th><th class="n">bet365</th><th class="n">Betano</th><th></th></tr></thead><tbody>
-    ${ls.map(x => `<tr class="${x.L === JB.L ? "on" : ""}"><td>${x.s === "tarjetas" ? "Recibe" : x.L + 0.5 + "+"}</td><td class="n">${x.W[10].h}/${x.W[10].n}</td><td class="n">${pct(x.hit)}</td><td class="n">${x.b365 ? fmtC(x.b365) : "–"}</td><td class="n">${x.betano ? fmtC(x.betano) : "–"}</td><td class="sub">${{ valor: "✅", justa: "➖", floja: "⚠", mala: "❌" }[x.clase] || ""}</td></tr>`).join("")}</tbody></table></div>`;
+    <table class="jb-t"><thead><tr><th>Línea</th><th class="n">Últ. 10</th><th class="n">Últ. 40</th><th class="n">Justa</th><th class="n">bet365</th><th class="n">Betano</th><th></th></tr></thead><tbody>
+    ${ls.map(x => `<tr class="${x.L === JB.L ? "on" : ""}"><td>${x.s === "tarjetas" ? "Recibe" : x.L + 0.5 + "+"}</td><td class="n">${x.W[10].h}/${x.W[10].n}</td><td class="n">${pct(x.hit)}</td><td class="n">${x.hit > 0.01 ? "@" + fmtC(1 / x.hit) : "–"}</td><td class="n">${x.b365 ? fmtC(x.b365) : "–"}</td><td class="n">${x.betano ? fmtC(x.betano) : "–"}</td><td class="sub">${{ valor: "✅", justa: "➖", floja: "⚠", mala: "❌" }[x.clase] || ""}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function vExplorar() { return `<div class="glass" style="padding:12px 14px;margin-bottom:10px"><b>🔎 Buscar jugador</b><input id="jbQ" value="${esc(JB.q)}" placeholder="Nombre o equipo (hoy y próximos días)" autocomplete="off" style="width:100%;margin-top:6px"><div id="jbRes" class="imp-cands">${JB.k ? "" : jbResultados()}</div></div>${jbFicha()}` + vExplorar0() }
 function vExplorar0() {
