@@ -102,6 +102,11 @@ async function auditar(fecha) {
     const k = a.top ? "top" : a.k;
     if (a.k == "ok") { add(G, "ok", x, pr); if (a.top) add(G, "top", x, pr); }
     else if (a.k == "dud") { add(G, "dud", x, pr); if (/^1q_/.test(pk)) add(G, "dq1", x, pr); } else add(G, "no", x, pr);
+    /* Factores nuevos: cada uno con su propia fila, para ver si de verdad aciertan más (todas las líneas con ese rasgo, sean ✅ o no) */
+    const fo = LP.forma(p), sc = LP.sinComp(p), vv = p.v || []; let rch = 0; for (let k = vv.length - 1; k >= 0 && vv[k] > p.l; k--) rch++;
+    if (fo && fo.alta) add(G, "fAlta", x, pr); if (fo && fo.baja) add(G, "fBaja", x, pr);
+    if (sc && sc.pc >= 70 && sc.prom > p.l) add(G, "sube", x, pr); if (sc && sc.pc <= 35) add(G, "sinPeor", x, pr);
+    if (p.dvp && p.dvp <= 3 && p.u >= 60) add(G, "dvp3", x, pr); if (rch >= 5) add(G, "racha5", x, pr);
     if (a.k == "ok" || a.k == "dud") { add(Mk, pk, x, pr); L.push({ n: p.n, eq: p.eq, pk, l: p.l, v, hit: x.hit, q, pr: +pr.toFixed(3), k, cb: p.cb || 0, c3: p.c3 || 0, rv: p.rv }); }
     const u = LP.anU(p); if (u.k == "ok") { const xu = { hit: v < p.l ? 1 : 0, q: 0 }; add(G, "under", xu, u.pr); L.push({ n: p.n, eq: p.eq, pk, l: p.l, v, hit: xu.hit, q: 0, pr: +u.pr.toFixed(3), k: "under" }); }
   });
