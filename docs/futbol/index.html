@@ -377,9 +377,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612141502"></script>
-<script src="vivo.js?v=202612141502"></script>
-<script src="logic.js?v=202612141502"></script>
+<script src="../config.js?v=202612141607"></script>
+<script src="vivo.js?v=202612141607"></script>
+<script src="logic.js?v=202612141607"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -404,7 +404,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612141502";
+const VER = "202612141607";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -422,9 +422,9 @@ function reubicarManuales(Dx) {
   if (!Dx || !Dx.partidos) return 0; let n = 0;
   const tk = t => FB.normT(t).split(/[^a-z0-9]+/).filter(x => x.length > 2);
   for (const r of REG) for (const pt of r.patas) {
-    if (pt.pid || !pt.manual) continue; if (!tk(pt.jug).length) continue;
+    if (!pt.manual || (pt.pid && pt.mid)) continue; if (!tk(pt.jug).length) continue;
     let m = null;
-    for (const p of Dx.partidos) { if (pt.mid && p.id !== pt.mid) continue; for (const j of p.j || []) if (FB.mismoJugador(pt.jug, j.n)) { if (m) { m = "doble"; break } m = { p, j } } }
+    for (const p of Dx.partidos) { if (pt.mid && p.id !== pt.mid) continue; for (const j of p.j || []) if (pt.pid ? String(j.id) === String(pt.pid) : FB.mismoJugador(pt.jug, j.n)) { if (m) { m = "doble"; break } m = { p, j } } }
     if (!m || m === "doble") continue;
     const e = m.p.eq[m.j.eq] || m.p.eq[0];
     Object.assign(pt, { pid: m.j.id, mid: m.p.id, liga: m.p.liga, hora: m.p.hora, eqn: m.p.eq.map(q => q.n), jug: m.j.n, eq: e ? e.n : pt.eq, eqId: e ? e.id : null, manual: 0 }); n++;
@@ -1297,7 +1297,7 @@ function completarCon(r, o) {
   recalcImp(r);
 }
 function recalcImp(r) {
-  const ok = r.patas.filter(z => z.e); r.prob = ok.length ? ok.reduce((a, z) => a * z.e.hit, 1) : null;
+  const ok = r.patas.filter(z => z.e || z.hist); r.prob = ok.length ? ok.reduce((a, z) => a * (z.e || z.hist).hit, 1) : null;
   r.edge = r.prob != null && r.cuota ? r.prob - 1 / r.cuota : null;
   const mids = new Set(r.patas.map(q => (q.ctx || (q.x && q.x.p) || {}).id).filter(Boolean));
   if (!/combinada/i.test(r.tipo || "") || mids.size > 1) r.tipo = r.patas.length <= 1 ? "Simple" : mids.size > 1 ? "Combinada" : r.tipo === "Combinada" ? r.tipo : "Crear Apuesta";
@@ -1315,7 +1315,7 @@ async function prepImg(file, fuerte) {
       const r = px[i], gg = px[i + 1], b = px[i + 2]; let l = 0.299 * r + 0.587 * gg + 0.114 * b;
       if (oscuro) l = 255 - l;
       const sat = Math.max(r, gg, b) - Math.min(r, gg, b); if (sat > 60 && !oscuro) l = Math.min(l, 90); // texto de color → oscuro
-      l = fuerte ? (l < 170 ? 0 : 255) : l < 215 ? Math.max(0, (l - 40) * 0.7) : 255;
+      l = oscuro ? (fuerte ? (l > 150 ? 255 : 0) : l > 150 ? 255 : l * 0.8) : fuerte ? (l < 170 ? 0 : 255) : l < 215 ? Math.max(0, (l - 40) * 0.7) : 255;
       px[i] = px[i + 1] = px[i + 2] = l;
     }
     g.putImageData(d, 0, 0);
@@ -1326,7 +1326,22 @@ let IMP_TODOS = null;
 async function lecturaDe(t) {
   if (!A) throw new Error("Todavía no hay datos de hoy para comparar.");
   if (!IMP_TODOS) { await traerFuturos(); IMP_TODOS = [...A.todos]; for (const f in FUT) { try { const Af = FB.analizar(FUT[f], MIS, FB.calibracion(AUD).f); if (Af) IMP_TODOS.push(...Af.todos) } catch (e) { } } }
-  return FB.leerTicket(t, { ...A, todos: IMP_TODOS });
+  const r = FB.leerTicket(t, { ...A, todos: IMP_TODOS });
+  if (r.patas.some(q => !q.x)) { // jugador sin partido cargado: lo busco en el historial para saber quién es y cuánto acierta
+    if (!JB_IDX) JB_IDX = (await gistRaw("jug-idx.json")) || {};
+    const T = FB.normT(t);
+    for (const q of r.patas) {
+      if (q.x || !q.nom) continue;
+      let c = Object.entries(JB_IDX).filter(([pid, v]) => FB.mismoJugador(q.nom, v[0]));
+      if (c.length > 1) { const enT = c.filter(([pid, v]) => FB.normT(v[1]).split(/\s+/).some(w => w.length >= 4 && T.includes(w))); if (enT.length) c = enT }
+      if (c.length !== 1) continue;
+      const es = JB_H[c[0][0]] || await jbHist(c[0][0]); if (!es) continue;
+      const L = q.N != null ? q.N - 0.5 : null, h = es.find(e => e.s === q.s && (q.s === "tarjetas" || e.L === L));
+      q.x = { j: es[0].j, p: null, hist: 1 }; q.eqH = c[0][1][1]; q.hist = h || null;
+    }
+    recalcImp(r);
+  }
+  return r;
 }
 async function analizarTexto(t) {
   try { IMP = { estado: "leyendo", prog: 1 }; rerender(); const r = await lecturaDe(t); IMP = { estado: "listo", texto: t, r, todos: IMP_TODOS }; rerender() }
@@ -1381,7 +1396,7 @@ function vImport() {
       <div class="lg-s">${posP(e.j.pos)}${esc(eqDe(e).n)} · acierta ${pct(e.hit)} (últ. 10 ${e.W[10].h}/${e.W[10].n})${e.cuota ? ` · bet365 @${fmtC(e.cuota)}` : ""} · <b class="${cl === "ok" ? "pos" : cl === "mal" ? "neg" : ""}">${{ valor: "bien pagada", justa: "pago justo", floja: "pago flojo", mala: "mal pagada", sin: "sin cuota de bet365" }[e.clase] || e.clase}</b>${A.picks.includes(e) || A.tickets.some(t => t.patas.includes(e)) ? " · estaba en la app" : ""}</div>${q.deducida ? `<div class="lg-s" style="color:#b45309">línea deducida por la cuota del Creador (el OCR no leyó el "3+") · revisala</div><div class="lg-a" style="justify-content:flex-start;margin-top:4px"><select data-impl="${r.patas.indexOf(q)}">${FB.LINEAS[q.s].map(L => `<option value="${L}" ${L === e.L ? "selected" : ""}>${L + 0.5}+</option>`).join("")}</select></div>` : ""}</div></li>` };
   const filaNo = q => { const m = pataManual(q), i = r.patas.indexOf(q);
     return `<li class="lg"><span class="lg-i">${ICO_EST.pend}</span><div class="lg-b"><div class="lg-t"><b>${esc(q.x ? q.x.j.n : m.nom)}: ${esc(m.sel)}</b><button class="lnk imp-e" data-act="impEd" data-i="${i}">✏️</button></div>
-      <div class="lg-s">${q.x ? (q.N ? `sin datos de ${q.N}+` : "no pude leer la línea") : `no está en la app (no es titular ni habitual)${q.ctx ? " · " + esc(partidoTxt(q.ctx)) : ""}`}${q.cuota ? ` · @${fmtC(q.cuota)}` : ""} · se registra igual y la marcás vos${!q.N && q.s !== "tarjetas" ? " · elegí la línea" : ""}</div>
+      <div class="lg-s">${q.x && q.x.hist ? `${posP(q.x.j.pos)}${esc(q.eqH || "")} · su partido todavía no está cargado${q.hist ? ` · acierta ${pct(q.hist.hit)} (últ. 10 ${q.hist.W[10].h}/${q.hist.W[10].n}) · justa @${q.hist.hit > 0.01 ? fmtC(1 / q.hist.hit) : "–"}` : ""} · se conecta solo cuando entre el partido` : q.x ? (q.N ? `sin datos de ${q.N}+` : "no pude leer la línea") : `${r.fechas && r.fechas.every(f => f > new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)) ? "su partido todavía no está cargado y no lo tengo en el historial" : "no está en la app (no es titular ni habitual)"}${q.ctx ? " · " + esc(partidoTxt(q.ctx)) : ""}`}${q.cuota ? ` · @${fmtC(q.cuota)}` : ""} · se registra igual y la marcás vos${!q.N && q.s !== "tarjetas" ? " · elegí la línea" : ""}</div>
       ${q.s !== "tarjetas" && !q.N ? `<div class="lg-a" style="justify-content:flex-start;margin-top:4px"><select data-impl="${i}"><option value="">¿qué línea?</option>${FB.LINEAS[q.s].map(L => `<option value="${L}">${L + 0.5}+</option>`).join("")}</select></div>` : ""}</div></li>` };
   return `<div class="glass imp">
    ${IMP.total > 1 ? `<div class="sub" style="margin-bottom:4px">Ticket <b>${IMP.num} de ${IMP.total}</b> · cuando lo registres paso al siguiente</div>` : ""}
@@ -1756,7 +1771,7 @@ $("main").addEventListener("click", e => {
     if (ps.length > 1 || cx.length > 1) { const ps = cx.length > 1 ? cx : [...new Set(ok.map(q => q.e.p))]; r.partido = ps.map(partidoTxt).join(" + "); r.eqs = ps.flatMap(p => p.eq.map(q => q.id)).slice(0, 4) }
     r.tipo = tipo; ok.forEach((q, i) => { if (q.cuota) r.patas[i].cuota = q.cuota });
     // Las patas que la app no tiene también se guardan: se ven en el ticket y las marcás vos
-    nok.forEach(q => { const m = pataManual(q), c = q.x ? q.x.p : q.ctx; r.patas.push({ jug: q.x ? q.x.j.n : m.nom, eq: q.x ? eqDe({ p: q.x.p, j: q.x.j }).n : "", pid: q.x ? q.x.j.id : undefined, ...(c ? { mid: c.id, liga: c.liga, hora: c.hora, eqn: c.eq.map(e => e.n) } : {}), s: q.s, L: q.N ? q.N - 0.5 : 0.5, sel: m.sel, cuota: q.cuota || null, res: null, manual: 1 }) });
+    nok.forEach(q => { const m = pataManual(q), c = q.x ? q.x.p : q.ctx; r.patas.push({ jug: q.x ? q.x.j.n : m.nom, eq: q.x && q.x.hist ? q.eqH || "" : q.x ? eqDe({ p: q.x.p, j: q.x.j }).n : "", pos: q.x ? q.x.j.pos : undefined, p40: q.hist ? q.hist.hit : undefined, pid: q.x ? q.x.j.id : undefined, ...(c ? { mid: c.id, liga: c.liga, hora: c.hora, eqn: c.eq.map(e => e.n) } : {}), s: q.s, L: q.N ? q.N - 0.5 : 0.5, sel: m.sel, cuota: q.cuota || null, res: null, manual: 1 }) });
     { const a = r.patas.filter(p => !p.manual), b = r.patas.filter(p => p.manual); let i = 0, j = 0; r.patas = todas.map(q => q.e ? a[i++] : b[j++]).filter(Boolean).concat(a.slice(i), b.slice(j)) } // mismo orden que la captura
     guardarReg(r.id);
     siguienteImp(); rerender(); return
