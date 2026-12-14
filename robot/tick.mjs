@@ -82,8 +82,11 @@ if (data.fecha && state.rendOk !== data.fecha && ok.length && (data.fecha < fech
     try {
       await page.goto(URL_LP, { waitUntil: "domcontentloaded", timeout: 90000 });
       await page.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 90000 });
+      for (const sel of ['#mercados button[data-m="todos"]', '#tablero-n button[data-n="20"]']) { const b = await page.$(sel); if (b) { await b.click().catch(() => {}); await page.waitForTimeout(1500); } }
+      await page.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 30000 });
       const r = await Promise.race([page.evaluate(extraer, { FICHAS: 0, LIMITE: 100000, MAXLINEAS: 600 }), new Promise((_, no) => setTimeout(() => no(new Error("tardó demasiado")), 160000))]);
       const mnDe = {}; (r.r || []).forEach(p => { if (p.mn && eqs.has(p.eq)) mnDe[p.n] = p.mn; });
+      console.log("Titulares: leí " + (r.r || []).length + " filas; equipos en la tabla: " + [...new Set((r.r || []).map(p => p.eq))].slice(0, 12).join(","));
       const fresco = (await leer(id, "data.json")) || data; let n = 0;
       if (fresco.fecha === data.fecha) fresco.r.forEach(p => { const nv = mnDe[p.n]; if (nv && nv !== p.mn) { p.mn = nv; n++; } });
       if (n) { fresco.tit = { ts: Date.now(), eq: [...eqs] }; await escribir(id, { "data.json": fresco }); }
