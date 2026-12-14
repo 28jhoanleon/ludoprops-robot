@@ -312,7 +312,7 @@
       // Una pata por jugador y mercado: su mejor escalón con valor (remates o atajadas), titular y sin baja
       const porJug = {};
       for (const e of todos) {
-        if (e.p.id !== p.id || !STATS_TICKET.includes(e.s) || e.clase !== "valor" || !e.j.tit || e.j.baja || e.n < MIN_N) continue;
+        if (e.p.id !== p.id || !STATS_TICKET.includes(e.s) || e.clase !== "valor" || !e.j.tit || e.j.baja || e.n < MIN_N || !posTiro(e)) continue;
         const k = e.j.id + "|" + e.s;
         if (!porJug[k] || e.edge > porJug[k].edge) porJug[k] = e;
       }
@@ -346,12 +346,17 @@
     pr *= f; if (e.alineada) pr *= 1.08;
     return Math.min(0.95, pr);
   }
+  // Remates y al arco en tickets: solo delanteros y mediocampistas. Auditoría 8-11/12: al arco en tickets salió
+  // 60% en delanteros (prometía 67%), 27% en medios (43%) y 0 de 6 en defensores (27%).
+  const posTiro = e => !(e.s === "remates" || e.s === "al_arco") || e.j.pos === "DEL" || e.j.pos === "MED" || !e.j.pos;
+  // Medios en remates/al arco: la auditoría los muestra muy por debajo de lo prometido; los penalizo al elegir
+  const pesoPos = e => (e.s === "remates" || e.s === "al_arco") && e.j.pos === "MED" ? 0.85 : 1;
   function candTecho(todos, filtro) {
     const porJug = {};
     for (const e of todos) {
-      if (!filtro(e) || !e.j.tit || e.j.baja || e.n < MIN_N) continue;
+      if (!filtro(e) || !e.j.tit || e.j.baja || e.n < MIN_N || !posTiro(e)) continue;
       const c = e.betano || e.b365; if (!c || c < 1.6 || c > 9) continue;
-      const pr = probTecho(e); if (pr == null || pr < 0.12) continue;
+      const pr0 = probTecho(e), pr = pr0 == null ? null : pr0 * pesoPos(e); if (pr == null || pr < 0.12) continue;
       if (e.W[10].pct < e.W[40].pct - 0.05) continue;          // en baja: afuera
       if (e.cr && e.cr.lado === "under") continue;              // el rival lo frena
       const valor = pr * c;                                     // ≥ 1 = la casa paga más de lo que estimo
@@ -415,7 +420,7 @@
     // Hasta 3 candidatas por partido (las de mejor puntaje); cada combinada usa partidos distintos
     const porP = {};
     for (const e of picks) {
-      if (!COMB_ST.includes(e.s) || e.hit < 0.55 || e.clase !== "valor" || !e.j.tit || e.j.baja || !e.cuota || e.cuota < 1.25) continue;
+      if (!COMB_ST.includes(e.s) || e.hit * pesoPos(e) < 0.55 || e.clase !== "valor" || !e.j.tit || e.j.baja || !e.cuota || e.cuota < 1.25 || !posTiro(e)) continue;
       (porP[e.p.id] = porP[e.p.id] || []).push(e);
     }
     const legs = Object.values(porP).flatMap(l => l.sort((a, b) => b.pj.v - a.pj.v).slice(0, 3)).sort((a, b) => b.pj.v - a.pj.v).slice(0, 24);
