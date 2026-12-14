@@ -75,11 +75,17 @@ try {
   const data = { ...res, r, fecha, ts: Date.now(), mx, sx };
   let txt = JSON.stringify(data);
   // Si queda muy pesado, saca las líneas con peor acierto (no sirven para apostar igual)
-  for (const piso of [30, 40, 50]) {
-    if (txt.length < 900000) break;
-    data.r = data.r.filter(p => p.u >= piso || p.u <= 30 || p.cb || p.c3);
+  // Los gists cortan los archivos de más de 1 MB: si pasa de ~880 KB la web no lo puede leer. Recorto de a poco lo que menos sirve.
+  const esUnder = p => p.u <= 30 && p.t <= 35 && p.tn >= 10;
+  data.r = data.r.filter(p => p.u > 30 || esUnder(p) || p.cb || p.c3);
+  txt = JSON.stringify(data);
+  for (const piso of [35, 40, 45, 50, 55, 60]) {
+    if (txt.length < 880000) break;
+    data.r = data.r.filter(p => p.u >= piso || esUnder(p) || p.cb || p.c3);
     txt = JSON.stringify(data);
   }
+  for (const tope of [20, 15, 10]) { if (txt.length < 880000) break; data.r = data.r.filter(p => !(p.u <= 30) || p.u <= tope || p.cb || p.c3); txt = JSON.stringify(data); }
+  while (txt.length >= 880000 && data.r.length > 500) { data.r.sort((a, b) => (b.cb || b.c3 ? 1 : 0) - (a.cb || a.c3 ? 1 : 0) || b.u - a.u); data.r = data.r.slice(0, Math.floor(data.r.length * .93)); txt = JSON.stringify(data); }
   /* Nunca pisar una jornada buena con una lectura vacía (LudoProps a veces responde sin la tabla) */
   if (data.r.length < 100) {
     let prev = null; try { prev = await leer(id, "data.json"); } catch (e) { }
