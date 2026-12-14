@@ -1,0 +1,22 @@
+name: Fútbol · historial de jugadores (carga inicial)
+on:
+  workflow_dispatch:
+    inputs:
+      dias: { description: "Cuántos días para atrás", default: "21" }
+      desde: { description: "Empezar hace N días", default: "1" }
+concurrency: { group: futbol-historial, cancel-in-progress: false }
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/futbol-historial.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          DIAS: ${{ inputs.dias }}
+          DESDE: ${{ inputs.desde }}

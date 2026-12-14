@@ -24,7 +24,8 @@ export const enc = a => a.map(x => x == null ? "." : Math.max(0, Math.min(35, Ma
 export const encMin = a => a.map(m => m == null ? ".." : Math.max(0, Math.min(1295, Math.round(m))).toString(36).padStart(2, "0")).join("");
 
 export async function recolectar(get, opciones = {}) {
-  const { log = console.log, maxPartidos = 70, pausa = 120, ahora = Date.now(), soloLigas = null, ultimos = 60 } = opciones;
+  const { log = console.log, maxPartidos = 70, pausa = 120, ahora = Date.now(), soloLigas = null, ultimos = 60, historial = false } = opciones;
+  // historial: para el buscador de jugadores. Lee también partidos ya jugados, todos los jugadores con datos y sin cuotas.
   const dormir = ms => new Promise(r => setTimeout(r, ms));
   const pedir = async ruta => { const d = await get(ruta); if (pausa) await dormir(pausa); return d; };
 
@@ -34,7 +35,7 @@ export async function recolectar(get, opciones = {}) {
 
   let lista = [];
   for (const l of dia.ligas || []) for (const p of l.partidos || []) lista.push({ ...p, ligaId: l.id, liga: l.nombre });
-  lista = lista.filter(p => p.estado === "pendiente" && new Date(p.fecha).getTime() > ahora - 15 * 60000);
+  if (!historial) lista = lista.filter(p => p.estado === "pendiente" && new Date(p.fecha).getTime() > ahora - 15 * 60000);
   if (soloLigas) lista = lista.filter(p => soloLigas.includes(p.ligaId));
   const prioridad = p => { const i = ligasInfo[p.ligaId] || {}; return i.destacada ? 0 : i.principal ? 1 : 2; };
   lista.sort((a, b) => prioridad(a) - prioridad(b) || new Date(a.fecha) - new Date(b.fecha));
@@ -69,8 +70,9 @@ export async function recolectar(get, opciones = {}) {
           const celdas = j.celdas || [];
           const arranco = celdas.slice(0, 10).filter(c => c && c.tit).length;
           // Titulares del XI (probable o confirmado) y habituales (5+ titularidades en los últimos 10 del equipo)
-          if (!j.titular && (esArq || arranco < 5)) continue;
-          if (j.baja && !j.titular) continue;
+          if (!historial && !j.titular && (esArq || arranco < 5)) continue;
+          if (!historial && j.baja && !j.titular) continue;
+          if (historial && !celdas.some(c => c && c.min)) continue; // sin ningún partido jugado: nada que mostrar
           const k = String(j.id);
           if (!jug[k]) {
             jug[k] = {
@@ -94,7 +96,7 @@ export async function recolectar(get, opciones = {}) {
 
     // Cuotas de bet365 y Betano por línea (LudoProps no publica atajadas). Primero una prueba.
     const q = {}, casas = {}, sel = {}; // sel: identificadores de Betano por línea (solo para reservar tickets; no se guardan)
-    const prueba = await pedir(`cuotas?id=${p.id}&stat=remates&linea=1.5`).catch(() => null);
+    const prueba = historial ? null : await pedir(`cuotas?id=${p.id}&stat=remates&linea=1.5`).catch(() => null);
     const casaOk = c => c && c.casas && Object.values(c.casas).some(x => x && x.estado === "ok");
     if (prueba && prueba.casas) for (const [k, c] of Object.entries(prueba.casas)) casas[k] = { e: c.estado, u: c.url || null, ev: c.ev || undefined };
     if (prueba && prueba.soporta && casaOk(prueba)) {
