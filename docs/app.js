@@ -16,7 +16,7 @@ tema(ls("tema","auto"));$("tema").onclick=e=>{const b=e.target.closest("button")
 /* ---- Datos ---- */
 function ficha(p,F){const f=F&&F[p.id];if(!f)return null;const o={decl:f.decl,les:f.les,ritmo:f.ritmo,desc:f.desc,minp:f.minp};if(f.pk==p.pk){o.reco=f.reco;o.lect=f.lect;o.cuotas=f.cuotas}return o}
 const key=p=>(p.fecha||"")+"|"+[p.eq||"?",p.rv||"?"].sort().join(" vs ");
-function armar(){const base=REM&&REM.r?expandir(REM.r).map(p=>Object.assign({},p,{rv:TM[p.rv]||p.rv,fecha:REM.fecha,un:REM.un,f:ficha(p,REM.f),mx:(REM.mx||{})[p.n]})):[];
+function armar(){const base=REM&&REM.r?expandir(REM.r).map(p=>Object.assign({},p,{rv:TM[p.rv]||p.rv,fecha:REM.fecha,un:REM.un,f:ficha(p,REM.f),mx:(REM.mx||{})[p.n],sx:(REM.sx||{})[p.n]})):[];
 const usar=base.length&&(!MAN.length||(MAN[0].fecha||"")<=REM.fecha)?base:MAN;
 TT={};GS=[];if(usar===base)(REM.g||[]).forEach(g=>{const k=key({fecha:REM.fecha,eq:g[0],rv:g[1]});if(/^\d{1,2}:\d{2}$/.test(g[2]))TT[k]=("0"+g[2]).slice(-5);GS.push({k,a:g[0],b:g[1],hora:g[2],id:g[3]})});
 Object.assign(TT,ls("pt",{}));GS.sort((a,b)=>{const x=startOf(REM&&REM.fecha,TT[a.k]),y=startOf(REM&&REM.fecha,TT[b.k]);return(x?+x:9e15)-(y?+y:9e15)});
@@ -78,6 +78,26 @@ if(a=="cp"){const q=c.L.reduce((s,x)=>s*oc(x.p),1),txt=c.t+" · cuota "+ap(c)+St
 if(window.TK&&window.TK.guardarSilencioso)window.TK.guardarSilencioso({casa:CN,cuota:+q.toFixed(2),patas:c.L.map(x=>({n:x.p.n,pk:pkOf(x.p),l:x.p.l}))});
 if(navigator.share){navigator.share({title:"Combinada "+c.t,text:txt}).then(()=>{b.textContent="✓ Compartida y guardada en Tickets"}).catch(()=>{b.textContent="✓ Guardada en Tickets"})}else{try{navigator.clipboard.writeText(txt).then(()=>{b.textContent="✓ Copiada y guardada en Tickets"})}catch(e){}}return}
 if(a=="tk"&&window.TK&&window.TK.nuevo){window.TK.nuevo({casa:CN,cuota:+c.L.reduce((s,x)=>s*oc(x.p),1).toFixed(2),patas:c.L.map(x=>({n:x.p.n,pk:pkOf(x.p),l:x.p.l}))});irTab("tk")}})}
+/* ---- 🧭 Radar del día: En racha · Defensas para atacar · En alza · Suben su rol (filtrado por los criterios de la app) ---- */
+let RADo=ls("radOpen",1);
+function radarCard(){const e=$("radar");if(!e)return;const L=window.LP,now=Date.now();
+const C=data.map((p,i)=>({p,a:AN[i]})).filter(x=>x.a&&x.a.k!="no"&&isCasa(x.p,CS,CASA)&&(()=>{const t=startOf(x.p.fecha,TT[key(x.p)]);return!t||now<+t})());
+const uno=(arr,f,max)=>{const vis=new Set(),o=[];arr.sort(f).forEach(x=>{if(o.length>=max||vis.has(x.p.n))return;vis.add(x.p.n);o.push(x)});return o};
+const racha=p=>{const v=p.v||[];let n=0;for(let i=v.length-1;i>=0&&v[i]>p.l;i--)n++;return n};
+const R1=uno(C.filter(x=>racha(x.p)>=5),(a,b)=>racha(b.p)-racha(a.p)||b.a.cons-a.a.cons,5);
+const R2=uno(C.filter(x=>x.p.dvp&&x.p.dvp<=3&&x.p.u>=60),(a,b)=>b.p.u-a.p.u||a.p.dvp-b.p.dvp,5);
+const R3=uno(C.filter(x=>{const f=L.forma(x.p);return f&&f.alta}),(a,b)=>L.forma(b.p).d-L.forma(a.p).d,5);
+const R4=uno(C.filter(x=>{const s=L.sinComp(x.p);return s&&s.sube&&s.pc>=60}),(a,b)=>L.sinComp(b.p).pc-L.sinComp(a.p).pc,5);
+const fila=(x,der)=>{const p=x.p;return'<div class="cbl">'+logo(p.eq,"s")+'<span class="in"><b>'+esc(p.n)+' <span class="sub">('+esc(L.corto(p.eq))+')</span> '+(x.a.top?"💎":x.a.k=="ok"?"✅":"🟡")+'</b><span class="sub">'+(TT[key(p)]?'🕘 '+TT[key(p)]+' · ':'')+(Math.floor(p.l)+1)+'+ '+esc(mName(p).toLowerCase())+'</span></span><span class="c" style="font-size:12.5px;text-align:right">'+der+'</span></div>'};
+const sec=(t,L2,f,vacio)=>'<div class="sec" style="margin-top:10px">'+t+'</div>'+(L2.length?L2.map(f).join(""):'<div class="sub">'+vacio+'</div>');
+if(!C.length){e.innerHTML="";return}
+e.innerHTML='<details class="glass card cmb"'+(RADo?" open":"")+'><summary><span>🧭 Radar del día</span><span class="sub">solo ✅ y 🟡</span></summary>'+
+sec("🔥 EN RACHA",R1,x=>fila(x,'<b style="color:#30d158">'+racha(x.p)+' seguidos</b>'),"Nadie con 5+ seguidos arriba de su línea.")+
+sec("🎯 DEFENSAS PARA ATACAR",R2,x=>fila(x,'vs '+esc(L.corto(x.p.rv))+'<br><b style="color:#30d158">'+x.p.u+'%</b> · '+x.p.dvp+'º'),"Ningún rival top-3 en contra con 60%+.")+
+sec("📈 EN ALZA",R3,x=>{const f=L.forma(x.p);return fila(x,'<b style="color:#30d158">+'+f.d+'%</b><br><span class="sub">'+f.a5+' vs '+f.aH+'</span>')},"Nadie muy por encima de lo habitual.")+
+sec("🔼 SUBEN SU ROL",R4,x=>{const s=L.sinComp(x.p);return fila(x,'sin '+esc(s.x.split(" ").pop())+'<br><b style="color:#30d158">'+s.sup+'/'+s.n+'</b>'+(s.dm>=1?' · +'+s.dm+' min':''))},"Hoy no hay bajas importantes con efecto claro.")+
+'<div class="sub" style="margin-top:8px">Todo esto ya cuenta en ✅/💎: la racha y la defensa vía acierto y rival; "en alza" suma y "en baja" frena una ✅; si falta un compañero importante, se mira cómo rindió en los partidos sin él.</div></details>';
+const d=e.querySelector("details");d.addEventListener("toggle",()=>{RADo=d.open?1:0;lsw("radOpen",RADo)})}
 /* ---- ⬇️ Unders: líneas que casi nunca se superan ---- */
 let UNDo=ls("undOpen",0);
 function undersCard(){const e=$("unders");if(!e)return;const now=Date.now(),L=window.LP;
@@ -176,7 +196,7 @@ escHtml(p)+(p.lt?'<div class="box"><b>🚑 Lesión</b>'+esc(p.lt)+'</div>':"")+(
 '<div class="cq"><input data-cq="'+i+'" inputmode="decimal" placeholder="cuota" value="'+(p.c||"")+'"><span class="sub">tu cuota</span></div>'+
 '<button class="btn s" data-a="s">'+(sel[k]?'Quitar de la combinada':'➕ Sumar a la combinada')+'</button>'+(AI?'<button class="btn s ai" data-a="ia">🧠 Analizar</button>':'<button class="btn s" data-a="cp">📋 Copiar para Claude</button>')+'</div>':"")+'</div>'}
 function visible(){return data.map((p,i)=>({p,i,a:AN[i]})).filter(x=>(!flt||key(x.p)==flt)&&(!mf||mGrp(x.p)==mf)&&vf[x.a.k]&&(!soloTop||x.a.top)&&(rare||isCasa(x.p,CS,CASA)))}
-function render(){armar();estado();gamesHtml();try{combosCard()}catch(e){console.log(e)}try{undersCard()}catch(e){console.log(e)}try{if(!registroCard())rendCard()}catch(e){console.log(e);try{rendCard()}catch(x){}}
+function render(){armar();estado();gamesHtml();try{combosCard()}catch(e){console.log(e)}try{undersCard()}catch(e){console.log(e)}try{radarCard()}catch(e){console.log(e)}try{if(!registroCard())rendCard()}catch(e){console.log(e);try{rendCard()}catch(x){}}
 const nr=data.filter(p=>!isCasa(p,CS,CASA)).length,L=visible().sort((x,y)=>(ORD[x.a.k]-ORD[y.a.k])||((y.a.top?1:0)-(x.a.top?1:0))||((y.a.k=="up"?y.a.up:y.a.cons)-(x.a.k=="up"?x.a.up:x.a.cons)));
 let h='<div class="chips">'+GRP.map(m=>chip("m",m,mf==m,m||"Todos los mercados")).join("")+'</div>';
 h+='<div class="chips">'+chip("top","1",soloTop,"💎 Solo top")+Object.keys(VE).map(v=>chip("v",v,vf[v],VE[v]+" "+VN[v])).join("")+chip("gr","g",gr=="g","Por partido")+chip("gr","m",gr=="m","Por mercado")+(nr?chip("rare","1",rare,"Mercados raros ("+nr+")"):"")+'</div>';

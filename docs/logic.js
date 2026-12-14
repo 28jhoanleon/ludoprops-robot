@@ -44,7 +44,17 @@ const MAIN={pts:1,reb:1,ast:1,fg3m:1,pa:1,pr:1,pra:1,ra:1};
 const dvpAj=p=>{const d=p.dvp;return!d?0:d<=5?4:d<=10?2:d>=26?-6:d>=21?-3:0};
 /* ⚙️ Calibración automática (audit.json): por mercado, cuánto sale de verdad vs lo que la app prometía */
 const CAL={};
-const prob=p=>Math.max(0,Math.min(.99,(((p.u||0)+(p.t||0)+((p.mod||p.u)||0))/300)*(CAL[pkOf(p)]||1)+dvpAj(p)/100));
+const prob=p=>Math.max(0,Math.min(.99,(((p.u||0)+(p.t||0)+((p.mod||p.u)||0))/300)*(CAL[pkOf(p)]||1)+dvpAj(p)/100+fAj(p)/100));
+/* 📈 Forma reciente: promedio de sus últimos 5 contra su habitual (últimos 20 que trae LudoProps; v va del más viejo al más nuevo) */
+function forma(p){const v=(p.v||[]).filter(x=>x!=null&&!isNaN(x));if(v.length<10)return null;const a5=v.slice(-5).reduce((s,x)=>s+x,0)/5,aH=v.reduce((s,x)=>s+x,0)/v.length;if(aH<=0)return null;
+const r=a5/aH,dif=a5-aH,lim=Math.max(1,p.l*.1),alta=r>=1.2&&dif>=lim&&a5>p.l,baja=r<=.8&&-dif>=lim&&a5<p.l;return{a5:+a5.toFixed(1),aH:+aH.toFixed(1),d:Math.round((r-1)*100),alta,baja}}
+/* 🔼 Sin un compañero importante (data.sx): cómo rindió en los partidos sin él */
+const SXK={pts:["pts"],reb:["reb"],ast:["ast"],fg3m:["fg3m"],pa:["pts","ast"],pr:["pts","reb"],ra:["reb","ast"],pra:["pts","reb","ast"]};
+function sinComp(p){const s=p.sx,k=SXK[pkOf(p)];if(!s||!k||!s[k[0]])return null;const vals=s[k[0]].map((_,i)=>k.reduce((t,m)=>t+((s[m]||[])[i]||0),0)),n=vals.length;if(n<3)return null;
+const sup=vals.filter(x=>x>p.l).length,prom=+(vals.reduce((a,b)=>a+b,0)/n).toFixed(1),con=+k.reduce((t,m)=>t+((s.c||{})[m]||0),0).toFixed(1);
+return{x:s.x,n,sup,pc:Math.round(sup/n*100),prom,con,dm:+(s.sm-s.cm).toFixed(1),sube:s.sm-s.cm>=3||prom>=con*1.15}}
+function fAj(p){const f=forma(p),s=sinComp(p);let a=0;if(f&&f.alta)a+=2;if(f&&f.baja)a-=3;if(s&&s.pc>=70&&s.prom>p.l)a+=3;if(s&&s.pc<=35)a-=3;return a}
+function adjuntar(R,d){const mx=(d&&d.mx)||{},sx=(d&&d.sx)||{};return R.map(p=>(mx[p.n]||sx[p.n])?Object.assign({},p,mx[p.n]?{mx:mx[p.n]}:{},sx[p.n]?{sx:sx[p.n]}:{}):p)}
 function an(p,casa){casa=casa||"todas";const al=[],pro=[],cr=CR[p.cr]||0,tw=p.tn>=8?.25:.1,mod=p.mod||p.u,ia=p.ia,pk=pkOf(p);
 let cons=(p.u*.4+p.t*tw+mod*.25+cr*1.5)/(.4+tw+.25)+cr-(p.b2b?6:0)-(p.rot?6:0)-(p.les?8:0)+(p.h2n>=5?(p.h2-50)*.08:0)+dvpAj(p);
 if(ia)cons+=Math.max(-15,Math.min(15,ia.ajuste||0));
@@ -54,6 +64,9 @@ const mx=p.mx,vuelve=mx&&mx.aus>=2&&mx.vu<=2,fuera=mx&&mx.vu==0&&mx.aus>=2,baja=
 if(vuelve)al.push("Vuelve de lesión ("+mx.aus+" afuera, "+mx.vu+" jugado"+(mx.vu==1?"":"s")+")");if(fuera)al.push("No jugó los últimos "+mx.aus);if(baja)al.push("Minutos en baja ("+mx.m3+" vs "+mx.ms+")");
 if(p.b2b)al.push("B2B ayer");if(p.les)al.push("Lesión: "+p.les);if(p.rot)al.push("Rol de rotación");if(p.dvp>=21)al.push("Rival defiende bien ("+p.dvp+"º de 30)");
 if(ia&&ia.impacto=="desfavorable")al.push("Claude: contexto en contra");
+const FO=forma(p),SC=sinComp(p);cons+=(FO&&FO.alta?3:0)-(FO&&FO.baja?4:0)+(SC&&SC.pc>=70&&SC.prom>p.l?4:0)-(SC&&SC.pc<=35?4:0);
+if(FO&&FO.baja)al.push("Forma en baja ("+FO.a5+" en sus últimos 5 vs "+FO.aH+")");if(FO&&FO.alta)pro.push("📈 en alza: "+FO.a5+" en sus últimos 5 vs "+FO.aH+" habitual");
+if(SC&&SC.sube)pro.push("🔼 sube su rol: falta "+SC.x+(SC.dm>=1?" (+"+SC.dm+" min)":""));if(SC&&SC.pc>=70&&SC.prom>p.l)pro.push("sin "+SC.x+": superó en "+SC.sup+" de "+SC.n+" (promedia "+SC.prom+")");if(SC&&SC.pc<=35)al.push("Sin "+SC.x+" rinde menos ("+SC.sup+" de "+SC.n+")");
 const st=!p.mn||/titular/i.test(p.mn),mi=p.mn?num(p.mn):99;if(mi<20)al.push("Pocos minutos ("+mi+")");
 if(p.u>=65)pro.push("acierta "+p.u+"% en sus últimos "+(p.un||10));if(p.dvp&&p.dvp<=10)pro.push("rival defiende mal ("+p.dvp+"º)");if(p.b3==3)pro.push("superó la línea en sus últimas 3");if(p.mod>=60)pro.push("modelo "+p.mod+"%");
 if(p.h2n>=5&&p.h2>=65)pro.push("vs este rival "+p.h2+"% ("+p.h2n+")");if(ia&&ia.impacto=="favorable")pro.push("Claude: contexto a favor");
@@ -66,7 +79,7 @@ if(p.t<60||p.tn<10)no.push("temporada "+p.t+"% en "+p.tn+" (pide 60% en 10+)");
 if(p.mod&&p.mod<50)no.push("modelo "+p.mod+"% (pide 50%)");
 if(!p.mod)no.push("LudoProps no da modelo para esta línea");
 if(VOL[pk]&&(p.u<80||p.t<75))no.push("mercado volátil (números chicos): pide 80% últimos y 75% temporada");
-if(cr<3)no.push("cruce "+p.cr);
+if(cr<3)no.push("cruce "+p.cr);if(FO&&FO.baja)no.push("viene en baja: promedia "+FO.a5+" en sus últimos 5 vs "+FO.aH+" habitual");if(SC&&SC.pc<=35)no.push("falta "+SC.x+" y sin él superó solo "+SC.sup+" de "+SC.n);
 if(!st||mi<28)no.push(mi<99&&mi<28?"juega "+mi+" min (pide 28+)":"minutos o rol inciertos");
 if(p.les)no.push("lesión");if(p.dvp>=26&&p.u<85)no.push("el rival es de los 5 que mejor defienden ese mercado ("+p.dvp+"º): pide 85% últimos");if(vuelve)no.push("vuelve de lesión: la racha es de antes");if(fuera)no.push("se perdió los últimos "+mx.aus+" partidos");if(baja)no.push("minutos en baja ("+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio)");
 if(p.l<1&&!q&&(p.u<80||p.t<70))no.push("línea 0,5 sin cuota: pide 80% últimos y 70% temporada");
@@ -114,7 +127,7 @@ if(mm)c=+mm[1]+ +mm[2]/60;else if(ss)c=+ss[1]/60;if(po)return 48+(po-1)*5+(5-Mat
 function anU(p){const pk=pkOf(p),pu=100-(p.u||0),pt=100-(p.t||0),pm=p.mod?100-p.mod:pu,mx=p.mx,baja=mx&&((mx.ms>=20&&mx.vu>=1&&mx.m3<mx.ms*.8)||(mx.aus>=2&&mx.vu<=2));
 let pr=(pu+pt+pm)/300-dvpAj(p)/100+(baja?.03:0);pr=Math.max(0,Math.min(.97,pr));
 const no=[],pro=[];if(pu<70)no.push("últimos "+pu+"% (pide 70%)");if(pt<65||p.tn<10)no.push("temporada "+pt+"% en "+p.tn+" (pide 65% en 10+)");if(p.mod&&pm<55)no.push("modelo "+pm+"% (pide 55%)");
-if(p.l<1&&pu<85)no.push("menos de 0,5 = cero: pide 85%");if(p.les)no.push("lesión: puede no jugar");if(p.dvp&&p.dvp<=5)no.push("el rival es de los que peor defienden ese mercado ("+p.dvp+"º)");if(/^1q_/.test(pk)&&pu<75)no.push("1º cuarto: pide 75%");
+if(p.l<1&&pu<85)no.push("menos de 0,5 = cero: pide 85%");if(p.les)no.push("lesión: puede no jugar");if(p.dvp&&p.dvp<=5)no.push("el rival es de los que peor defienden ese mercado ("+p.dvp+"º)");if(/^1q_/.test(pk)&&pu<75)no.push("1º cuarto: pide 75%");const FO=forma(p),SC=sinComp(p);if(FO&&FO.alta)no.push("viene en alza ("+FO.a5+" en sus últimos 5)");if(FO&&FO.baja){pro.push("📉 en baja: "+FO.a5+" vs "+FO.aH);pr=Math.min(.97,pr+.02)}if(SC&&SC.pc>=65)no.push("falta "+SC.x+" y sin él la superó "+SC.sup+" de "+SC.n);if(SC&&SC.pc<=25&&SC.n>=4){pro.push("sin "+SC.x+" quedó debajo "+(SC.n-SC.sup)+" de "+SC.n);pr=Math.min(.97,pr+.02)}
 if(pu>=70)pro.push("no la superó en "+pu+"% de sus últimos "+(p.un||10));if(p.dvp>=21)pro.push("rival defiende bien ("+p.dvp+"º)");if(baja)pro.push("viene con minutos en baja");if(p.mod&&pm>=60)pro.push("modelo "+pm+"%");
 return{k:no.length?"no":"ok",pr,no,pro}}
 /* ⚡ Ideas en vivo: proyección de cada jugador con lo que lleva (la usan la web y el robot, que las anota para el Registro) */
@@ -147,5 +160,5 @@ function q1Find(p,games){for(const g of games||[]){if(!g.q1)continue;const k=Obj
 const fin=(g.per||0)>1||/final|entretiempo/i.test(g.cabeza||"");return{v,fin,gm:g}}return null}
 function rival(p){const d=p.dvp;if(!d)return null;return d<=10?{t:"defiende mal ese mercado ("+d+"º de 30)",e:"🟢",c:"#30d158"}:d>=21?{t:"defiende bien ese mercado ("+d+"º de 30)",e:"🔴",c:"#ff453a"}:{t:"defensa normal ("+d+"º de 30)",e:"⚪",c:""}}
 function avisoMin(p){const mx=p.mx;if(!mx)return null;if(mx.vu==0&&mx.aus==1)return"No jugó el último partido (¿descanso o molestia?)";if(mx.vu==0&&mx.aus>=2)return"No jugó los últimos "+mx.aus+" partidos: si juega hoy, vuelve de lesión";if(mx.aus>=2&&mx.vu<=3)return"Vuelve de lesión: se perdió "+mx.aus+" partidos y lleva "+mx.vu+" desde que volvió ("+mx.m3+" min promedio)";if(mx.ms>=20&&mx.m3<mx.ms*.8)return"Minutos en baja: "+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio";return null}
-G.LP={q1De,q1Find,CAL,ideasJuego,Phi,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

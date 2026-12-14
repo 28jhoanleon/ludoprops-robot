@@ -72,13 +72,13 @@ async function lineasDelDia(fecha) {
   }
   if (!snaps.length) return null;
   snaps.sort((a, b) => a.ts - b.ts);
-  const M = new Map(), mx = {}, g = snaps[snaps.length - 1].g || [], hora = {};
+  const M = new Map(), mx = {}, sx = {}, g = snaps[snaps.length - 1].g || [], hora = {};
   snaps.forEach(s => (s.g || []).forEach(x => { hora[x[0]] = hora[x[1]] = x[2]; }));
   for (const s of snaps) {
-    Object.assign(mx, s.mx || {});
+    Object.assign(mx, s.mx || {}); Object.assign(sx, s.sx || {});
     for (const p of s.r) { const st = LP.startOf(fecha, hora[p.eq]); if (st && s.ts >= +st) continue; M.set(p.n + "|" + p.pk + "|" + p.l, p); }
   }
-  return { r: [...M.values()], mx, g, un: snaps[snaps.length - 1].un, n: snaps.length };
+  return { r: [...M.values()], mx, sx, g, un: snaps[snaps.length - 1].un, n: snaps.length };
 }
 
 /* ---------- Combinadas armadas (mismas reglas que la web) ---------- */
@@ -91,7 +91,7 @@ function suma(A, x, pr) { A.n++; A.g += x.hit; A.sp += pr; if (x.q > 1) { A.nq++
 async function auditar(fecha) {
   const P = await resultados(fecha); if (!P) { console.log(fecha, "→ los partidos no terminaron (o ESPN no responde)"); return null; }
   const D = await lineasDelDia(fecha); if (!D) { console.log(fecha, "→ no encontré líneas guardadas de ese día en el historial"); return null; }
-  const R = LP.expandir(D.r).map(p => Object.assign({}, p, { fecha, un: D.un }, D.mx[p.n] ? { mx: D.mx[p.n] } : {}));
+  const R = LP.adjuntar(LP.expandir(D.r).map(p => Object.assign({}, p, { fecha, un: D.un })), D);
   const AN = LP.clasificar(R, "todas");
   const G = {}, Mk = {}, L = [];
   const add = (obj, k, x, pr) => { (obj[k] = obj[k] || vacio()); suma(obj[k], x, pr); };

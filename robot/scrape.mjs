@@ -65,13 +65,14 @@ try {
   const cs = LP.casaSet(res.r);
   let r = res.r.filter(p => LP.isCasa(p, cs, "todas"));
   /* ⚠️ Quién vuelve de lesión o viene con minutos recortados (ESPN). Solo se guardan los que tienen aviso */
-  const mx = {};
+  const mx = {}; let sx = {};
   try {
     const todo = await Promise.race([minutos(r), new Promise((_, j) => setTimeout(() => j(new Error("tardó más de 120 s")), 120000))]);
     for (const [n, v] of Object.entries(todo)) if (LP.avisoMin({ mx: v })) mx[n] = v;
+    sx = todo.__sx || {};
     console.log("⚠️ Minutos/lesión:", Object.entries(mx).map(([n, v]) => n + " " + JSON.stringify(v)).join(" | ") || "nadie");
   } catch (e) { console.log("Minutos ESPN no disponible (" + e.message + "). Sigo sin ese dato."); }
-  const data = { ...res, r, fecha, ts: Date.now(), mx };
+  const data = { ...res, r, fecha, ts: Date.now(), mx, sx };
   let txt = JSON.stringify(data);
   // Si queda muy pesado, saca las líneas con peor acierto (no sirven para apostar igual)
   for (const piso of [30, 40, 50]) {
@@ -88,7 +89,7 @@ try {
     }
   }
   await escribir(id, { "data.json": data });
-  const R = LP.expandir(data.r).map(p => mx[p.n] ? { ...p, mx: mx[p.n] } : p), cs2 = LP.casaSet(R), AN = LP.clasificar(R, "todas"), en = R.map(p => LP.isCasa(p, cs2, "todas"));
+  const R = LP.adjuntar(LP.expandir(data.r), data), cs2 = LP.casaSet(R), AN = LP.clasificar(R, "todas"), en = R.map(p => LP.isCasa(p, cs2, "todas"));
   const ok = AN.filter((a, i) => a.k === "ok" && en[i]).length;
   // Diagnóstico: qué frena a las que están cerca de ✅
   const cerca = AN.filter((a, i) => en[i] && a.k !== "ok" && a.cons >= 65), motivos = {};

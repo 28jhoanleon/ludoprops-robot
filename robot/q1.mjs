@@ -1,6 +1,6 @@
 import { LP, gistId, leer } from "./lib.mjs";
 const d = await leer(await gistId(), "data.json"), mx = d.mx || {};
-const R = LP.expandir(d.r).map(p => mx[p.n] ? { ...p, mx: mx[p.n] } : p), A = LP.clasificar(R, "todas");
+const R = LP.adjuntar(LP.expandir(d.r), d), A = LP.clasificar(R, "todas");
 const tt = {}; (d.g || []).forEach(g => { tt[JSON.stringify(g).slice(0, 0)] = 0; });
 console.log("G", JSON.stringify((d.g || []).slice(0, 2)).slice(0, 600));
 const L = R.map((p, i) => ({ p, a: A[i] })).filter(x => /^1q_/.test(LP.pkOf(x.p)));

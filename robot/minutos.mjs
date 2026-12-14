@@ -26,11 +26,13 @@ async function calendario(tri) {
     .map(e => ({ id: String(e.id), d: e.date })).sort((a, b) => a.d < b.d ? -1 : 1);
 }
 
-/* Minutos por partido de un jugador en la temporada */
+/* Partido por partido de un jugador en la temporada: minutos (gl[ev]) y stats (ST[aid][ev]) */
+const ST = {};
 async function gamelog(aid) {
   const j = await js(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${aid}/gamelog`); if (!j) return null;
-  const iM = (j.labels || []).indexOf("MIN"), out = {};
-  const ver = cs => (cs || []).forEach(c => { (c.events || []).forEach(ev => { if (ev && ev.eventId && ev.stats) out[String(ev.eventId)] = mins(ev.stats[iM < 0 ? 0 : iM]); }); ver(c.categories); });
+  const Lb = j.labels || [], ix = k => Lb.indexOf(k), iM = ix("MIN"), out = {}, st = ST[aid] = {};
+  const ver = cs => (cs || []).forEach(c => { (c.events || []).forEach(ev => { if (!ev || !ev.eventId || !ev.stats) return; const S = ev.stats, e = String(ev.eventId);
+    out[e] = mins(S[iM < 0 ? 0 : iM]); st[e] = { min: out[e], pts: +S[ix("PTS")] || 0, reb: +S[ix("REB")] || 0, ast: +S[ix("AST")] || 0, fg3m: +(String(S[ix("3PT")] || "0").split("-")[0]) || 0 }; }); ver(c.categories); });
   (j.seasonTypes || []).forEach(st => ver(st.categories));
   return out;
 }
@@ -38,7 +40,7 @@ async function gamelog(aid) {
 export async function minutos(lineas, log = console.log) {
   const porEq = {};
   lineas.forEach(p => { if (p && p.eq && p.n) (porEq[p.eq] = porEq[p.eq] || new Set()).add(p.n); });
-  const eqs = Object.keys(porEq), res = {};
+  const eqs = Object.keys(porEq), res = {}, EQ = {}, SX = {};
   await lotes(eqs, 6, async tri => {
     const [ro, cal] = await Promise.all([js(`${B}/teams/${esp(tri)}/roster`), calendario(tri)]);
     if (!ro || !cal.length) { log("⚠️ ESPN sin plantel/calendario de " + tri); return; }
@@ -56,9 +58,33 @@ export async function minutos(lineas, log = console.log) {
       while (i >= 0 && marca[i]) { vu++; i--; }
       while (i >= 0 && !marca[i]) { aus++; i--; }
       res[n] = { m3, ms, aus, vu, ult: marca.filter(Boolean).length };
+      (EQ[tri] = EQ[tri] || { cal, ath, gl: {} }).gl[n] = { id: a.id, gl };
     });
+    EQ[tri] = EQ[tri] || { cal, ath, gl: {} };
   });
-  log("Minutos ESPN: " + Object.keys(res).length + " jugadores de " + eqs.length + " equipos");
+  /* 🔼 Bajas: si falta un jugador importante, cómo rinden sus compañeros en los partidos SIN él (como "Compañeros" de LudoProps) */
+  try {
+    const inj = await js(`${B}/injuries`), outs = {};
+    for (const t of (inj && inj.injuries) || []) for (const x of t.injuries || []) {
+      if (!/^out$/i.test(x.status || "")) continue; const nm = x.athlete && x.athlete.displayName; if (!nm) continue;
+      const tri = Object.keys(EQ).find(k => EQ[k].ath.some(a => mismo(a.n, nm))); if (tri) (outs[tri] = outs[tri] || []).push(nm); }
+    for (const [tri, lista] of Object.entries(outs)) {
+      const E = EQ[tri], ult15 = E.cal.slice(-15); let mejor = null;
+      for (const nm of lista) { const a = E.ath.find(x => mismo(x.n, nm)); if (!a) continue; const gl = await gamelog(a.id); if (!gl) continue;
+        const jug = ult15.filter(g => gl[g.id] > 0), ms = jug.length ? jug.reduce((s, g) => s + gl[g.id], 0) / jug.length : 0;
+        if (jug.length >= 4 && ms >= 24 && (!mejor || ms > mejor.ms)) mejor = { n: a.n, gl, ms: Math.round(ms) }; }
+      if (!mejor) continue;
+      for (const [yn, Y] of Object.entries(E.gl)) { if (mismo(yn, mejor.n)) continue; const S = ST[Y.id] || {};
+        const sin = E.cal.filter(g => !(mejor.gl[g.id] > 0) && Y.gl[g.id] > 0).slice(-15), con = E.cal.filter(g => mejor.gl[g.id] > 0 && Y.gl[g.id] > 0).slice(-20);
+        if (sin.length < 3 || con.length < 3) continue;
+        const arr = (G, k) => G.map(g => (S[g.id] || {})[k] ?? 0), prom = a => +(a.reduce((s, x) => s + x, 0) / a.length).toFixed(1);
+        SX[yn] = { x: mejor.n, xm: mejor.ms, n: sin.length, cm: prom(arr(con, "min")), sm: prom(arr(sin, "min")), pts: arr(sin, "pts"), reb: arr(sin, "reb"), ast: arr(sin, "ast"), fg3m: arr(sin, "fg3m"),
+          c: { pts: prom(arr(con, "pts")), reb: prom(arr(con, "reb")), ast: prom(arr(con, "ast")), fg3m: prom(arr(con, "fg3m")) } }; }
+      log("🔼 Baja " + tri + ": " + mejor.n + " (" + mejor.ms + " min) → " + Object.entries(SX).filter(([k, v]) => v.x === mejor.n).map(([k, v]) => k + " " + v.cm + "→" + v.sm + " min").join(", "));
+    }
+  } catch (e) { log("Bajas: " + e.message); }
+  log("Minutos ESPN: " + Object.keys(res).length + " jugadores de " + eqs.length + " equipos · bajas con efecto en " + Object.keys(SX).length);
+  Object.defineProperty(res, "__sx", { value: SX, enumerable: false });
   return res;
 }
 
