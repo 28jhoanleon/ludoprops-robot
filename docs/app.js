@@ -175,8 +175,8 @@ const chip=(a,v,on,h)=>'<button class="chip'+(on?' on':'')+'" data-'+a+'="'+esc(
 function cdTxt(k){const st=startOf(k.split("|")[0],TT[k]);if(!st)return"";const n=new Date(),cf=new Date(st-1800000),t=m=>{m=Math.abs(m);return(m>=60?Math.floor(m/60)+" h ":"")+(m%60)+" min"};
 if(n>=st)return"en juego o terminado";
 const eq=(k.split("|")[1]||"").split(" vs "),L=data.filter(p=>eq.includes(p.eq)&&p.mn),conf=L.some(p=>/confirmado/i.test(p.mn)),prob=L.some(p=>/probable/i.test(p.mn));
-if(conf&&!prob)return"✅ titulares confirmados"+(REM&&REM.tit&&REM.tit.ts?" ("+hace(REM.tit.ts)+")":"");
-return n>=new Date(st-2700000)?(conf?"✅ titulares confirmados en parte · el robot relee cada 15 min":"⏳ titulares sin confirmar todavía · el robot relee cada 15 min"):"titulares se confirman en ~"+t(Math.round((cf-n)/60000))}
+if(conf&&!prob)return"✅ titulares confirmados";
+return n>=new Date(st-2700000)?(conf?"🟡 titulares en parte":"⏳ titulares sin confirmar"):"titulares en ~"+t(Math.round((cf-n)/60000))}
 function gamesHtml(){if(!GS.length){$("games").innerHTML="";return}
 const lv=liveActivo()?LIVE.games:[];
 $("games").innerHTML='<button class="gm todos'+(!flt?' on':'')+'" data-f=""><b>Todos</b><span class="sub">'+GS.length+' partidos</span></button>'+GS.map(g=>{const L=lv.find(x=>x.id&&x.id==g.id);
