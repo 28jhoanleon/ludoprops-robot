@@ -20,11 +20,16 @@ const get = async ruta => {
   throw new Error("Sin respuesta de " + ruta.split("?")[0]);
 };
 const id = await gistId(), B = await base(id);
+// Cada equipo juega una vez por semana y su serie ya trae los últimos 40: si ya leí a los dos equipos
+// en un partido más nuevo, ese partido no suma nada y lo salteo
+const vistos = new Set(), idEq = x => x && (x.id || x.nombre);
+const saltar = p => vistos.has(idEq(p.local)) && vistos.has(idEq(p.visita));
 const dia = k => new Date(Date.now() - 3 * 3600e3 - k * 864e5).toISOString().slice(0, 10);
 for (let k = DESDE; k < DESDE + DIAS; k++) {
   const f = dia(k);
   try {
-    const D = await recolectar(get, { fecha: f, historial: true, maxPartidos: 250, pausa: 150, ultimos: 40, log: () => {} });
+    const D = await recolectar(get, { fecha: f, historial: true, maxPartidos: +(process.env.MAX_DIA || 120), pausa: 120, ultimos: 40, saltar, log: () => {} });
+    for (const p of D.partidos) for (const e of p.eq) vistos.add(e.id);
     await B.mezclar(D, "hora");
     console.log(`${f}: ${D.partidos.length} partidos, ${D.partidos.reduce((a, p) => a + p.j.length, 0)} jugadores`);
   } catch (e) { console.log(`${f}: no pude leer (${e.message})`) }
