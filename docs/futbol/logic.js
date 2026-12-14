@@ -719,12 +719,17 @@
     const cBl = [...new Map(patas.filter(q => q.cBloque).map(q => [q.bloque, q.cBloque])).values()];
     if (cBl.length > 1 && (!cuota || cBl.includes(cuota))) cuota = Math.round(cBl.reduce((a, c) => a * c, 1) * 100) / 100;
     // Sin cuota legible: la saco de ganancia potencial / monto
+    // Ticket ya terminado: bet365 "GANADOR"/"Ganancias $X", Betano "Ganada"/"Perdida"; lo registro con su resultado
+    const estado = /\bganador\b|\bganada\b|\bcobrad[ao]\b/.test(T) ? "ganada" : /\bperdedor\b|\bperdida\b/.test(T) ? "perdida" : null;
+    const cobro = estado === "ganada" ? plata(/^\W*ganancias\b|\bganancias\s*$|^\W*pago\b|cobrad/, 1) : null;
+    if (estado && !pot && cobro) pot = cobro;
     // Con monto y ganancia, la cuota real es ganancia / monto: corrige lecturas como "145.2" → 1.45
-    if (stake && pot && aNum(stake) > 0) { const c = aNum(pot) / aNum(stake); if (c > 1.01 && c < 5000 && (!cuota || Math.abs(cuota / c - 1) > 0.001)) cuota = Math.floor(c * 100 + 0.01) / 100; }
+    if (estado && cBl.length === 1) cuota = cBl[0];
+    if (stake && pot && aNum(stake) > 0 && !(estado && cBl.length === 1 && cuota))  { /* ganada con patas anuladas: la cuota del bloque queda, lo cobrado va aparte */ const c = aNum(pot) / aNum(stake); if (c > 1.01 && c < 5000 && (!cuota || Math.abs(cuota / c - 1) > 0.001)) cuota = Math.floor(c * 100 + 0.01) / 100; }
     const conE = patas.filter(q => q.e);
     const prob = conE.length ? conE.reduce((a, q) => a * q.e.hit, 1) : null;
     const boost = (m => m ? +m[1] : /aumento de (beneficios|ganancias)|super ?aumento|boost/.test(T) ? 1 : 0)(T.match(/(\d{1,3})\s*% de .?aumento/));
-    return { boost, fechas: usarFechas && fechas.size ? [...fechas] : null, fechaExplicita, casa, stake, pot, cuota, patas, prob, tipo, edge: prob != null && cuota ? prob - 1 / cuota : null };
+    return { estado, cobro, boost, fechas: usarFechas && fechas.size ? [...fechas] : null, fechaExplicita, casa, stake, pot, cuota, patas, prob, tipo, edge: prob != null && cuota ? prob - 1 / cuota : null };
   }
 
 

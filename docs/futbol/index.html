@@ -379,9 +379,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612141743"></script>
-<script src="vivo.js?v=202612141743"></script>
-<script src="logic.js?v=202612141743"></script>
+<script src="../config.js?v=202612141829"></script>
+<script src="vivo.js?v=202612141829"></script>
+<script src="logic.js?v=202612141829"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -406,7 +406,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612141743";
+const VER = "202612141829";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1273,7 +1273,9 @@ function unirTextos(ts) {
   return out.join("\n");
 }
 // ¿Esta captura cierra un ticket? (tiene el monto apostado y la ganancia / pago)
-const cierraTicket = t => /ganancias?\s*(potenciales|netas)|pago potencial|cash ?out|cerrar apuesta|retorno/.test(FB.normT(t)) && /\$\s*\d/.test(t);
+const cierraTicket = t => /ganancias?|pago potencial|cash ?out|cerrar apuesta|retorno|ganador|perdedor/.test(FB.normT(t)) && /\$\s*\d/.test(t);
+// ¿Esta captura empieza un ticket? (arriba tiene "$X Crear apuesta", "Simple $X", "GANADOR"...)
+const abreTicket = t => FB.normT(t.split("\n").filter(l => l.trim()).slice(0, 4).join(" ")).match(/\$\s*[\d.,]+\s*(crear apuesta|simple|combinada|doble|triple|multiple)|(simple|combinada|doble|triple|multiple|crear apuesta)\s*\$\s*[\d.,]+|ganador|perdedor/);
 async function leerFotos(files, sumarA) {
   const prev = sumarA ? { textos: sumarA.textos || [sumarA.texto], casas: sumarA.casas || [] } : null;
   IMP = { estado: "leyendo", prog: 0, n: files.length }; rerender();
@@ -1286,7 +1288,7 @@ async function leerFotos(files, sumarA) {
     for (let i = 0; i < files.length; i++) { PB.b = i / files.length; lect.push({ t: (await w.recognize(await prepImg(files[i], 0))).data.text, casa: await casaColor(files[i]), f: files[i] }) }
     // Agrupo: una captura sin pie (sin monto ni ganancia) sigue en la próxima; con pie, ahí termina ese ticket
     const grupos = []; let cur = prev ? { textos: [...prev.textos], casas: [...prev.casas], fs: [] } : null;
-    for (const l of lect) { if (!cur) cur = { textos: [], casas: [], fs: [] }; cur.textos.push(l.t); cur.casas.push(l.casa); cur.fs.push(l.f); if (cierraTicket(l.t)) { grupos.push(cur); cur = null } }
+    for (const l of lect) { if (cur && cur.textos.length && abreTicket(l.t)) { grupos.push(cur); cur = null } if (!cur) cur = { textos: [], casas: [], fs: [] }; cur.textos.push(l.t); cur.casas.push(l.casa); cur.fs.push(l.f); if (cierraTicket(l.t)) { grupos.push(cur); cur = null } }
     if (cur) grupos.push(cur);
     const listos = [];
     for (const g of grupos) {
@@ -1420,7 +1422,7 @@ function vImport() {
       ${q.s !== "tarjetas" && !q.N ? `<div class="lg-a" style="justify-content:flex-start;margin-top:4px"><select data-impl="${i}"><option value="">¿qué línea?</option>${FB.LINEAS[q.s].map(L => `<option value="${L}">${L + 0.5}+</option>`).join("")}</select></div>` : ""}</div></li>` };
   return `<div class="glass imp">
    ${IMP.total > 1 ? `<div class="sub" style="margin-bottom:4px">Ticket <b>${IMP.num} de ${IMP.total}</b> · cuando lo registres paso al siguiente</div>` : ""}
-   <div class="imp-h"><b>${casaTag(r.casa)} ${r.patas.length} pata${r.patas.length !== 1 ? "s" : ""}${IMP.partes > 1 ? ` · ${IMP.partes} capturas` : ""}</b><span class="rc-q">@${fmtC(r.cuota)}</span></div>${r.boost ? `<div class="sub" style="margin:-4px 0 6px">🚀 Con ${r.boost > 1 ? r.boost + "% de " : ""}aumento de ganancias: tomo la cuota que te pagan de verdad (ganancia ÷ monto)</div>` : ""}
+   <div class="imp-h"><b>${casaTag(r.casa)} ${r.patas.length} pata${r.patas.length !== 1 ? "s" : ""}${IMP.partes > 1 ? ` · ${IMP.partes} capturas` : ""}</b><span class="rc-q">@${fmtC(r.cuota)}</span></div>${r.estado ? `<div class="sub" style="margin:-4px 0 6px">${r.estado === "ganada" ? `✅ Ticket ganado${r.cobro ? " · cobraste $" + esc(r.cobro) : ""}` : "❌ Ticket perdido"} · se registra ya liquidado</div>` : ""}${r.boost ? `<div class="sub" style="margin:-4px 0 6px">🚀 Con ${r.boost > 1 ? r.boost + "% de " : ""}aumento de ganancias: tomo la cuota que te pagan de verdad (ganancia ÷ monto)</div>` : ""}
    ${r.cuota && r.stake ? "" : `<div class="sub" style="margin:-2px 0 6px">¿Ticket largo? <button class="lnk" data-act="impMas">＋ Sumar otra captura de este mismo ticket</button></div>`}
    <ol class="lgs">${r.patas.map((q, i) => (IMP.ed === i ? editorPata() : q.e ? filaOk(q) : filaNo(q))).join("")}${IMP.ed === "nuevo" ? editorPata() : ""}</ol>
    ${IMP.ed == null ? `<button class="lnk" data-act="impAdd" style="margin:2px 0 6px">＋ Agregar una pata que no leyó</button>` : ""}
@@ -1805,6 +1807,7 @@ $("main").addEventListener("click", e => {
     // Las patas que la app no tiene también se guardan: se ven en el ticket y las marcás vos
     nok.forEach(q => { const m = pataManual(q), c = q.x ? q.x.p : q.ctx; r.patas.push({ jug: q.x ? q.x.j.n : m.nom, eq: q.x && q.x.hist ? q.eqH || "" : q.x ? eqDe({ p: q.x.p, j: q.x.j }).n : "", pos: q.x ? q.x.j.pos : undefined, p40: q.hist ? q.hist.hit : undefined, pid: q.x ? q.x.j.id : undefined, ...(c ? { mid: c.id, liga: c.liga, hora: c.hora, eqn: c.eq.map(e => e.n) } : {}), s: q.s, L: q.N ? q.N - 0.5 : 0.5, sel: m.sel, cuota: q.cuota || null, res: null, manual: 1 }) });
     { const a = r.patas.filter(p => !p.manual), b = r.patas.filter(p => p.manual); let i = 0, j = 0; r.patas = todas.map(q => q.e ? a[i++] : b[j++]).filter(Boolean).concat(a.slice(i), b.slice(j)) } // mismo orden que la captura
+    if (IMP.r.estado) { r.estado = IMP.r.estado; r.autoEst = 0; if (IMP.r.cobro) r.cobro = IMP.r.cobro } // ticket ya terminado: entra liquidado
     guardarReg(r.id);
     siguienteImp(); rerender(); return
   }
