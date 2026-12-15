@@ -1,0 +1,21 @@
+name: futbol-leer-aviso
+run-name: "Aviso de lectura ${{ inputs.lote }}"
+on:
+  workflow_dispatch:
+    inputs:
+      lote: { description: "Lote", required: true }
+jobs:
+  aviso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/futbol-leer-aviso.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          LOTE: ${{ inputs.lote }}

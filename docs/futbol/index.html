@@ -380,9 +380,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612151140"></script>
-<script src="vivo.js?v=202612151140"></script>
-<script src="logic.js?v=202612151140"></script>
+<script src="../config.js?v=202612151146"></script>
+<script src="vivo.js?v=202612151146"></script>
+<script src="logic.js?v=202612151146"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -407,7 +407,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612151140";
+const VER = "202612151146";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1412,24 +1412,61 @@ async function leerConClaude(files) {
       if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "GitHub rechazó el token (le falta el permiso Actions: Read and write)." : "No pude mandar la captura (" + r.status + ").");
       IMP.prog = (IMP.video ? 0.15 : 0.05) + 0.1 * (k + 1) / files.length; IMP.paso = IMP.video ? `Mandando pantalla ${k + 1} de ${files.length}…` : IMP.paso; rerender();
     }
-    const t0 = Date.now(); let lec = null; if (!A) throw new Error("Todavía no hay datos de hoy para comparar.");
+    // Ya está todo en el robot: desde acá la lectura sigue aunque salgas de la app (la retomo al volver)
+    lsw("fb2_lec", { lote, n: files.length, t0: Date.now(), video: IMP.video ? 1 : 0 });
+    IMP.paso = "Claude está leyendo" + (files.length > 1 ? " las " + files.length + " pantallas" : "") + "… (≈ 1 minuto). Podés salir de la app: te aviso cuando esté."; rerender();
+    if (document.visibilityState === "hidden") pedirAvisoLectura();
+    await esperarLectura();
+  } catch (e) { lsw("fb2_lec", null); (IMP && IMP.mini || []).forEach(u => URL.revokeObjectURL(u)); IMP = { estado: "error", msg: e.message || String(e) }; rerender() }
+}
+let ESPERANDO = 0;
+async function esperarLectura() {
+  const L = ls("fb2_lec", null); if (!L || ESPERANDO) return; ESPERANDO = 1;
+  try {
+    if (!IMP || IMP.estado !== "leyendo") { IMP = { estado: "leyendo", prog: 0.3, n: L.n, claude: 1, video: !!L.video, paso: "Claude está leyendo… (sigue en el robot aunque salgas de la app)" }; rerender() }
+    if (!A) throw new Error("Todavía no hay datos de hoy para comparar.");
     const prepTodos = (async () => { if (!IMP_TODOS) { await traerFuturos(); IMP_TODOS = [...A.todos]; for (const f in FUT) { try { const Af = FB.analizar(FUT[f], MIS, FB.calibracion(AUD).f); if (Af) IMP_TODOS.push(...Af.todos) } catch (e) { } } } })();
-    IMP.paso = "Claude está leyendo" + (files.length > 1 ? " las " + files.length + " pantallas" : "") + "… (≈ 1 minuto)"; { const s2 = $("impPaso"); if (s2) s2.textContent = IMP.paso }
-    while (Date.now() - t0 < 360000 + files.length * 8000) {
+    let lec = null;
+    while (Date.now() - L.t0 < 30 * 60000) {
+      lec = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/lec-" + L.lote + ".json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (lec || !ls("fb2_lec", null)) break;
+      if (IMP && IMP.estado === "leyendo") { IMP.prog = Math.min(0.95, (L.video ? 0.25 : 0.15) + (Date.now() - L.t0) / (60000 + L.n * 6000)); const el = $("impProg"); if (el) el.textContent = Math.round(IMP.prog * 100) + "%"; { const br = $("impBar"); if (br) br.style.width = Math.round(IMP.prog * 100) + "%" } }
       await new Promise(ok => setTimeout(ok, 5000));
-      if (IMP) { IMP.prog = Math.min(0.95, (IMP.video ? 0.25 : 0.15) + (Date.now() - t0) / (60000 + files.length * 6000)); const el = $("impProg"); if (el) el.textContent = Math.round(IMP.prog * 100) + "%"; { const br = $("impBar"); if (br) br.style.width = Math.round(IMP.prog * 100) + "%" } }
-      lec = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/lec-" + lote + ".json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
-      if (lec) break;
     }
+    if (!ls("fb2_lec", null)) return; // la cancelaste
     if (!lec) throw new Error("Claude tardó demasiado. Probá de nuevo en un rato.");
     if (lec.error) throw new Error(lec.error);
     await prepTodos;
     const listos = [];
-    for (const t of lec.tickets) { const r = FB.desdeClaude(t, { ...A, todos: IMP_TODOS }); await completarHist(r, ""); listos.push({ estado: "listo", texto: "Leído por Claude (" + (lec.modelo || "") + ")\n\n" + JSON.stringify(t, null, 1), r, todos: IMP_TODOS, partes: files.length }) }
+    for (const t of lec.tickets) { const r = FB.desdeClaude(t, { ...A, todos: IMP_TODOS }); await completarHist(r, ""); listos.push({ estado: "listo", texto: "Leído por Claude (" + (lec.modelo || "") + ")\n\n" + JSON.stringify(t, null, 1), r, todos: IMP_TODOS, partes: L.n }) }
     if (!listos.length) throw new Error("Claude no encontró ningún ticket en las capturas.");
+    (IMP && IMP.mini || []).forEach(u => URL.revokeObjectURL(u));
+    lsw("fb2_lec", null); if (vista !== "registro") { vista = "registro"; lsw("fb2_vista", vista) }
     IMP = { ...listos[0], cola: listos.slice(1), total: listos.length, num: 1 }; rerender();
-  } catch (e) { IMP = { estado: "error", msg: e.message || String(e) }; rerender() }
+  } catch (e) { lsw("fb2_lec", null); (IMP && IMP.mini || []).forEach(u => URL.revokeObjectURL(u)); IMP = { estado: "error", msg: e.message || String(e) }; rerender() }
+  finally { ESPERANDO = 0 }
 }
+/* Aviso al celu cuando la lectura está lista, solo si saliste de la app: al irte pido el aviso al robot,
+   y si volvés antes de que termine lo cancelo (ya lo vas a ver acá). */
+function pedirAvisoLectura() {
+  const L = ls("fb2_lec", null), tok = ls("ghTok", ""); if (!L || L.aviso || !tok) return;
+  L.aviso = 1; lsw("fb2_lec", L);
+  try { fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/futbol-leer-aviso.yml/dispatches", { method: "POST", keepalive: true, headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { lote: L.lote } }) }) } catch (e) { }
+}
+async function cancelarAvisoLectura() {
+  const L = ls("fb2_lec", null), tok = ls("ghTok", ""); if (!L || !L.aviso || !tok) return;
+  L.aviso = 0; lsw("fb2_lec", L);
+  try {
+    const base = "https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions", h = { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" };
+    const j = await fetch(base + "/workflows/futbol-leer-aviso.yml/runs?per_page=10", { headers: h }).then(r => r.json());
+    for (const run of j.workflow_runs || []) if ((run.display_title || "").includes(L.lote) && run.status !== "completed") await fetch(base + "/runs/" + run.id + "/cancel", { method: "POST", headers: h });
+  } catch (e) { }
+}
+document.addEventListener("visibilitychange", () => {
+  if (!ls("fb2_lec", null)) return;
+  if (document.visibilityState === "hidden") pedirAvisoLectura();
+  else { cancelarAvisoLectura(); esperarLectura() }
+});
 // Después de registrar, guardar aparte o descartar: si quedan tickets en la cola, paso al siguiente
 function siguienteImp() { const c = IMP && IMP.cola, n = IMP ? IMP.num : 0, tot = IMP ? IMP.total : 0; IMP = c && c.length ? { ...c[0], cola: c.slice(1), total: tot, num: n + 1 } : null }
 const puntaje = r => r.patas.reduce((a, q) => a + (q.e ? 4 : q.x ? 2 : 0) + (q.N != null ? 1 : 0), 0) + (r.cuota ? 2 : 0) + (r.stake ? 1 : 0) - r.patas.filter(q => !q.x && !q.ctx).length;
@@ -1533,7 +1570,7 @@ function vImport() {
     <div class="acc"><button class="btn" data-act="impClaude">🤖 Leer con Claude</button><button class="btn s" data-act="impFoto">Leer en el celu</button></div>
     <div class="sub" style="margin-top:6px"><b>Leer con Claude</b> es la más precisa (≈ 1 minuto, entiende modo oscuro, tachados y tickets largos) y acepta <b>videos</b>: grabá la pantalla deslizando el ticket despacio de arriba a abajo, y si querés pasá por varios tickets en el mismo video. <b>Leer en el celu</b> es al instante pero se equivoca más. Podés elegir varias a la vez: si son partes de un ticket largo (bet365) las junto en uno; si cada una es un ticket distinto, te las muestro de a una.</div>${pie}
     <details class="ayuda" style="margin-top:6px"><summary>o pegá el texto</summary><textarea id="impT" rows="4" style="width:100%;margin-top:6px"></textarea><button class="btn s" data-act="impTxt" style="margin-top:6px">Analizar</button></details></div>`;
-  if (IMP.estado === "leyendo") return `<div class="glass imp"><div class="imp-h"><b>${IMP.claude ? "🤖 Claude está leyendo" : "📷 Leyendo"} ${IMP.video ? "el video" : IMP.n > 1 ? IMP.n + " capturas" : "la captura"}…</b><b id="impProg">${Math.round((IMP.prog || 0) * 100)}%</b></div><div class="bar" style="margin:8px 0 6px"><i id="impBar" style="width:${Math.round((IMP.prog || 0) * 100)}%"></i></div><div class="sub" id="impPaso">${esc(IMP.paso || (IMP.claude ? "Preparando…" : "La primera vez tarda un poco más."))}</div>${IMP.mini ? `<div class="frames">${IMP.mini.map((u, k) => `<img src="${u}" alt="pantalla ${k + 1}">`).join("")}</div><div class="sub" style="margin-top:4px">Estas son las ${IMP.mini.length} pantallas que saqué del video.</div>` : ""}</div>`;
+  if (IMP.estado === "leyendo") return `<div class="glass imp"><div class="imp-h"><b>${IMP.claude ? "🤖 Claude está leyendo" : "📷 Leyendo"} ${IMP.video ? "el video" : IMP.n > 1 ? IMP.n + " capturas" : "la captura"}…</b><span><b id="impProg">${Math.round((IMP.prog || 0) * 100)}%</b>${IMP.claude && ls("fb2_lec", null) ? ` <button class="lnk" data-act="impX">Cancelar</button>` : ""}</span></div><div class="bar" style="margin:8px 0 6px"><i id="impBar" style="width:${Math.round((IMP.prog || 0) * 100)}%"></i></div><div class="sub" id="impPaso">${esc(IMP.paso || (IMP.claude ? "Preparando…" : "La primera vez tarda un poco más."))}</div>${IMP.mini ? `<div class="frames">${IMP.mini.map((u, k) => `<img src="${u}" alt="pantalla ${k + 1}">`).join("")}</div><div class="sub" style="margin-top:4px">Estas son las ${IMP.mini.length} pantallas que saqué del video.</div>` : ""}</div>`;
   if (IMP.estado === "error") return `<div class="glass imp"><div class="imp-h"><b>📷 No pude leerla</b><button class="lnk" data-act="impX">Cerrar</button></div><div class="sub">${esc(IMP.msg)}${/video/i.test(IMP.msg || "") ? "<br><br>Tip: grabá la pantalla deslizando despacio, que cada parte del ticket quede quieta un instante." : ""}</div><div class="acc"><button class="btn s" data-act="impFoto">Probar otra</button></div>${pie}</div>`;
   const r = IMP.r, ok = r.patas.filter(q => q.e), nok = r.patas.filter(q => !q.e);
   // Las del historial cuentan como conocidas (tengo su %); las "sin datos" son solo las que no sé nada
@@ -1893,7 +1930,7 @@ $("main").addEventListener("click", e => {
   if (act === "impNuevo") { IMP = IMP ? null : { estado: "nuevo" }; rerender(); return }
   if (act === "impFoto") { IMP_TODOS = null; IMP_CLAUDE = 0; const f = $("impF"); f.accept = "image/*"; f.click(); return }
   if (act === "impTxt") { IMP_TODOS = null; analizarTexto($("impT").value); return }
-  if (act === "impX") { siguienteImp(); rerender(); return }
+  if (act === "impX") { if (IMP && IMP.estado === "leyendo" && IMP.claude) { cancelarAvisoLectura(); lsw("fb2_lec", null); IMP = null } else siguienteImp(); rerender(); return }
   if (act === "impClaude") { IMP_CLAUDE = 1; const f = $("impF"); f.accept = "image/*,video/*"; f.click(); return }
   if (act === "impMas") { IMP.sumar = 1; $("impF").click(); return }
   if (act === "jbVer") { JB.k = b.dataset.k; JB.s = null; JB.L = null; rerender(); return }
@@ -2036,6 +2073,8 @@ $("claudeBtn").onclick = async () => {
 
 render();
 cargar();
+// Si quedó una lectura de Claude en curso (saliste de la app o se cerró), la retomo apenas haya datos
+(function retomar(k) { if (!ls("fb2_lec", null)) return; if (A) { esperarLectura(); return } if (k < 60) setTimeout(() => retomar(k + 1), 1000) })(0);
 }
 </script>
 </body></html>
