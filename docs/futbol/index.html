@@ -380,9 +380,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612150705"></script>
-<script src="vivo.js?v=202612150705"></script>
-<script src="logic.js?v=202612150705"></script>
+<script src="../config.js?v=202612150708"></script>
+<script src="vivo.js?v=202612150708"></script>
+<script src="logic.js?v=202612150708"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -407,7 +407,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612150705";
+const VER = "202612150708";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -427,7 +427,12 @@ function reubicarManuales(Dx) {
   for (const r of REG) for (const pt of r.patas) {
     if (!pt.manual || (pt.pid && pt.mid)) continue; if (!tk(pt.jug).length) continue;
     let m = null;
-    for (const p of Dx.partidos) { if (pt.mid && p.id !== pt.mid) continue; for (const j of p.j || []) if (pt.pid ? String(j.id) === String(pt.pid) : FB.mismoJugador(pt.jug, j.n)) { if (m) { m = "doble"; break } m = { p, j } } }
+    // Si la pata sabe su equipo y la fecha del partido, el jugador tiene que ser de ese equipo y ese día; "Michel Adopo" nunca es un "Michael"
+    const eqT = tk(pt.eq || ""), dos = tk(pt.jug).length >= 2;
+    const mismoEq = n => !eqT.length || tk(n).some(w => eqT.some(v => v === w || (v.length >= 5 && w.length >= 5 && (v.startsWith(w) || w.startsWith(v)))));
+    const enFecha = p => !pt.fj || Math.abs(new Date(new Date(new Date(p.hora).getTime() - 3 * 3600e3).toISOString().slice(0, 10)) - new Date(pt.fj)) <= 864e5;
+    for (const p of Dx.partidos) { if (pt.mid && p.id !== pt.mid) continue; if (!pt.pid && !enFecha(p)) continue;
+      for (const j of p.j || []) if (pt.pid ? String(j.id) === String(pt.pid) : (!(dos && !/\s/.test(j.n.trim())) && mismoEq((p.eq[j.eq] || {}).n || "") && FB.mismoJugador(pt.jug, j.n))) { if (m) { m = "doble"; break } m = { p, j } } }
     if (!m || m === "doble") continue;
     const e = m.p.eq[m.j.eq] || m.p.eq[0];
     Object.assign(pt, { pid: m.j.id, mid: m.p.id, liga: m.p.liga, hora: m.p.hora, eqn: m.p.eq.map(q => q.n), jug: m.j.n, eq: e ? e.n : pt.eq, eqId: e ? e.id : null, manual: 0 }); n++;
@@ -1929,7 +1934,7 @@ $("main").addEventListener("click", e => {
     if (ps.length > 1 || cx.length > 1) { const ps = cx.length > 1 ? cx : [...new Set(ok.map(q => q.e.p))]; r.partido = ps.map(partidoTxt).join(" + "); r.eqs = ps.flatMap(p => p.eq.map(q => q.id)).slice(0, 4) }
     r.tipo = tipo; ok.forEach((q, i) => { if (q.cuota) r.patas[i].cuota = q.cuota });
     // Las patas que la app no tiene también se guardan: se ven en el ticket y las marcás vos
-    nok.forEach(q => { const m = pataManual(q), c = q.x ? q.x.p : q.ctx; r.patas.push({ jug: q.x ? q.x.j.n : m.nom, eq: q.x && q.x.hist ? q.eqH || "" : q.x ? eqDe({ p: q.x.p, j: q.x.j }).n : "", pos: q.x ? q.x.j.pos : undefined, p40: q.hist ? q.hist.hit : undefined, pid: q.x ? q.x.j.id : undefined, ...(c ? { mid: c.id, liga: c.liga, hora: c.hora, eqn: c.eq.map(e => e.n) } : {}), s: q.s, L: q.N ? q.N - 0.5 : 0.5, sel: m.sel, cuota: q.cuota || null, res: null, manual: 1 }) });
+    nok.forEach(q => { const m = pataManual(q), c = q.x ? q.x.p : q.ctx; r.patas.push({ jug: q.x ? q.x.j.n : q.claude && q.txt ? q.txt : m.nom, eq: q.x && q.x.hist ? q.eqH || q.eqJug || "" : q.x ? eqDe({ p: q.x.p, j: q.x.j }).n : q.eqJug || "", fj: q.fecha || undefined, pos: q.x ? q.x.j.pos : undefined, p40: q.hist ? q.hist.hit : undefined, pid: q.x ? q.x.j.id : undefined, ...(c ? { mid: c.id, liga: c.liga, hora: c.hora, eqn: c.eq.map(e => e.n) } : {}), s: q.s, L: q.N ? q.N - 0.5 : 0.5, sel: m.sel, cuota: q.cuota || null, res: null, manual: 1 }) });
     { const a = r.patas.filter(p => !p.manual), b = r.patas.filter(p => p.manual); let i = 0, j = 0; r.patas = todas.map(q => q.e ? a[i++] : b[j++]).filter(Boolean).concat(a.slice(i), b.slice(j)) } // mismo orden que la captura
     todas.forEach((q, k) => { if (q.anulada && r.patas[k]) Object.assign(r.patas[k], { nulo: 1, res: null, auto: 0 }) }); // pata anulada por la casa
     if (IMP.r.estado) { r.estado = IMP.r.estado; r.autoEst = 0; if (IMP.r.cobro) r.cobro = IMP.r.cobro } // ticket ya terminado: entra liquidado
