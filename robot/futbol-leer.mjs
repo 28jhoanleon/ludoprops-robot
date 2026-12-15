@@ -1,30 +1,47 @@
 // Lee capturas de tickets con Claude (API de Anthropic) y deja el resultado en el gist para la app.
-// La app manda cada captura en un disparo (LOTE, I de N, IMG en base64). Cada disparo guarda su parte;
-// el último espera a tener todas, se las pasa juntas a Claude y escribe lec-LOTE.json.
-import { gistId, leer, escribir, borrar } from "./lib.mjs";
+// La app manda cada captura en un disparo del workflow (LOTE, I de N, IMG en base64); cada disparo la sube como
+// artefacto temporal de GitHub Actions (se borra solo en un día). El disparo de la última captura junta todas,
+// se las pasa juntas a Claude y escribe lec-LOTE.json en el gist. Sin dependencias de npm: arranca en segundos.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+const { LOTE, N, CASAS = "", VIDEO = "", GITHUB_REPOSITORY, GITHUB_TOKEN, GIST_TOKEN } = process.env, n = +N;
 const dormir = ms => new Promise(r => setTimeout(r, ms));
-const { LOTE, I, N, IMG, CASAS = "", VIDEO = "" } = process.env, i = +I, n = +N;
-const id = await gistId();
-if (!/^[a-z0-9]{6,20}$/.test(LOTE || "")) throw new Error("LOTE inválido");
-// Varias partes escriben el gist casi a la vez: reintento si GitHub rechaza una escritura
-for (let k = 0; ; k++) { try { await escribir(id, { [`cap-${LOTE}-${i}.json`]: { img: IMG, casa: CASAS } }); break } catch (e) { if (k >= 4) throw e; await dormir(1500 + Math.random() * 2500) } }
-if (i < n - 1) process.exit(0);
-// Espero las otras partes (cada una llega en su propio disparo)
-let caps = [];
-for (let t = 0; t < 60; t++) {
-  caps = await Promise.all(Array.from({ length: n }, (_, k) => leer(id, `cap-${LOTE}-${k}.json`)));
-  if (caps.every(Boolean)) break; await dormir(4000);
+const GH = "https://api.github.com", HG = t => ({ Authorization: "Bearer " + t, Accept: "application/vnd.github+json", "User-Agent": "ludoprops-robot" });
+if (!/^[a-z0-9]{6,20}$/.test(LOTE || "") || !(n >= 1 && n <= 40)) throw new Error("Lote inválido");
+async function gistId() {
+  if (process.env.GIST_ID) return process.env.GIST_ID;
+  for (let page = 1; page <= 5; page++) { const l = await (await fetch(`${GH}/gists?per_page=100&page=${page}`, { headers: HG(GIST_TOKEN) })).json(); const g = l.find(x => x.description === "ludoprops-robot-datos"); if (g) return g.id; if (l.length < 100) break }
+  throw new Error("No encontré el gist del robot");
 }
+const id = await gistId();
 const fin = async r => {
-  await escribir(id, { [`lec-${LOTE}.json`]: { ...r, ts: Date.now() } });
-  // Las capturas no quedan guardadas; y borro lecturas viejas (de más de un día) para no llenar el gist
-  let viejas = [];
-  try { const g = await (await fetch(`https://api.github.com/gists/${id}`, { headers: { Authorization: "Bearer " + process.env.GIST_TOKEN } })).json();
-    for (const [k, f] of Object.entries(g.files || {})) if (/^lec-/.test(k) && k !== `lec-${LOTE}.json`) { try { if (Date.now() - JSON.parse(f.content).ts > 864e5) viejas.push(k) } catch { viejas.push(k) } } } catch { }
-  await borrar(id, [...Array.from({ length: n }, (_, k) => `cap-${LOTE}-${k}.json`), ...viejas]).catch(() => {});
+  const files = { [`lec-${LOTE}.json`]: { content: JSON.stringify({ ...r, ts: Date.now() }) } };
+  // Borro lecturas viejas (más de un día) para no llenar el gist
+  try { const g = await (await fetch(`${GH}/gists/${id}`, { headers: HG(GIST_TOKEN) })).json();
+    for (const [k, f] of Object.entries(g.files || {})) if (/^(lec|cap)-/.test(k) && k !== `lec-${LOTE}.json`) { let ts = 0; try { ts = JSON.parse(f.content).ts || 0 } catch { } if (Date.now() - ts > 864e5) files[k] = null } } catch { }
+  for (let k = 0; k < 5; k++) { const r2 = await fetch(`${GH}/gists/${id}`, { method: "PATCH", headers: HG(GIST_TOKEN), body: JSON.stringify({ files }) }); if (r2.ok) return; await dormir(2000) }
+  throw new Error("No pude guardar el resultado en el gist");
 };
-if (!caps.every(Boolean)) { await fin({ error: "No llegaron todas las capturas. Probá de nuevo." }); process.exit(0) }
-if (!process.env.ANTHROPIC_API_KEY) { await fin({ error: "Falta la clave ANTHROPIC_API_KEY en los secretos del repositorio." }); process.exit(0) }
+// Junto las capturas (artefactos cap-LOTE-0 … cap-LOTE-(N-1)); las de otros disparos pueden tardar en aparecer
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cap-")), caps = new Array(n).fill(null);
+const propia = path.join(process.cwd(), "cap");
+for (const f of fs.existsSync(propia) ? fs.readdirSync(propia) : []) { const m = f.match(/^cap-(\d+)\.b64$/); if (m) caps[+m[1]] = fs.readFileSync(path.join(propia, f), "utf8").trim() }
+for (let t = 0; t < 80 && caps.some(c => !c); t++) {
+  for (let k = 0; k < n; k++) if (!caps[k]) {
+    const l = await (await fetch(`${GH}/repos/${GITHUB_REPOSITORY}/actions/artifacts?name=cap-${LOTE}-${k}`, { headers: HG(GITHUB_TOKEN) })).json().catch(() => ({}));
+    const a = (l.artifacts || [])[0]; if (!a) continue;
+    const z = await fetch(a.archive_download_url, { headers: HG(GITHUB_TOKEN) }); if (!z.ok) continue;
+    const zf = path.join(tmp, `${k}.zip`), dir = path.join(tmp, String(k)); fs.writeFileSync(zf, Buffer.from(await z.arrayBuffer()));
+    execFileSync("unzip", ["-o", "-q", zf, "-d", dir]); const f = fs.readdirSync(dir).find(x => x.endsWith(".b64")); if (f) caps[k] = fs.readFileSync(path.join(dir, f), "utf8").trim();
+  }
+  if (caps.some(c => !c)) await dormir(5000);
+}
+// Borro los artefactos de este lote (las capturas no quedan guardadas)
+const borrarArtefactos = async () => { for (let k = 0; k < n; k++) { try { const l = await (await fetch(`${GH}/repos/${GITHUB_REPOSITORY}/actions/artifacts?name=cap-${LOTE}-${k}`, { headers: HG(GITHUB_TOKEN) })).json(); for (const a of l.artifacts || []) await fetch(`${GH}/repos/${GITHUB_REPOSITORY}/actions/artifacts/${a.id}`, { method: "DELETE", headers: HG(GITHUB_TOKEN) }) } catch { } } };
+if (caps.some(c => !c)) { await fin({ error: `Llegaron ${caps.filter(Boolean).length} de ${n} pantallas. Probá de nuevo en un rato.` }); await borrarArtefactos(); process.exit(0) }
+if (!process.env.ANTHROPIC_API_KEY) { await fin({ error: "Falta la clave ANTHROPIC_API_KEY en los secretos del repositorio." }); await borrarArtefactos(); process.exit(0) }
 const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 const PROMPT = `Sos un lector de tickets de apuestas deportivas (fútbol, mercados de jugadores). Te paso ${n} ${VIDEO ? "cuadros sacados de una grabación de pantalla, en orden: la persona fue deslizando por uno o varios tickets, así que los cuadros SE SUPERPONEN y la misma pata puede verse en 2 o 3 cuadros. Contá cada pata UNA sola vez (es la misma si coincide jugador, mercado y línea dentro del mismo ticket y bloque; ojo, el mismo jugador sí puede repetirse en tickets distintos). Algunos cuadros pueden mostrar otra pantalla (centro de control, lista de apuestas): ignoralos" : "captura(s) de pantalla"} de Betano, bet365 o Stake, en orden. Hoy es ${hoy} (hora Argentina).
 Puede ser un solo ticket partido en varias capturas (ticket largo) o varios tickets distintos: cada ticket tiene su propio monto apostado y su pie (ganancias / cash out). Devolvé SOLO un JSON, sin texto alrededor:
@@ -40,13 +57,14 @@ Reglas:
 - estado: "ganada" si dice GANADOR/Ganada (cobro = lo que muestra como ganancias cobradas), "perdida" si dice Perdedor/Perdida, null si sigue abierto.
 - Montos sin símbolo ni separador de miles, con punto decimal (5000.00, 1451250).
 - Si un ticket aparece cortado y no se ven su monto o su cuota, igual devolvelo con lo que se vea (null en lo que falte).
+- En la lista de "Mis apuestas" hay tickets cerrados (una sola línea con el monto, sin las patas): ignoralos; devolvé solo los que se ven abiertos con sus patas. Si el mismo ticket aparece abierto en varios cuadros, devolvelo una sola vez.
 ${CASAS ? "Pista por el color de cada captura: " + CASAS + "." : ""}`;
-const contenido = [...caps.map(c => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: c.img } })), { type: "text", text: PROMPT }];
+const contenido = [...caps.map(c => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: c } })), { type: "text", text: PROMPT }];
 let r, err;
 for (const modelo of [process.env.MODELO || "claude-sonnet-5-5", "claude-opus-5-5"]) {
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: modelo, max_tokens: 8000, messages: [{ role: "user", content: contenido }] }) });
+      body: JSON.stringify({ model: modelo, max_tokens: 16000, messages: [{ role: "user", content: contenido }] }) });
     const j = await res.json();
     if (!res.ok) { err = (j.error && j.error.message) || res.status; if (res.status === 401 || res.status === 403) break; continue }
     const txt = j.content.map(c => c.text || "").join(""), m = txt.match(/\{[\s\S]*\}/);
@@ -54,4 +72,5 @@ for (const modelo of [process.env.MODELO || "claude-sonnet-5-5", "claude-opus-5-
   } catch (e) { err = e.message }
 }
 await fin(r && r.tickets ? r : { error: "Claude no pudo leerlo: " + (err || "respuesta sin tickets") });
+await borrarArtefactos();
 console.log(r ? `Leídos ${r.tickets.length} ticket(s)` : "Error: " + err);

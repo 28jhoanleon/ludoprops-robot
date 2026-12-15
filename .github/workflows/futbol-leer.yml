@@ -1,5 +1,5 @@
 name: futbol-leer
-run-name: "Leer ticket con Claude (${{ inputs.i }}/${{ inputs.n }})"
+run-name: "Leer ticket con Claude (${{ inputs.i }} de ${{ inputs.n }})"
 on:
   workflow_dispatch:
     inputs:
@@ -9,23 +9,33 @@ on:
       img: { description: "Captura (JPEG base64)", required: true }
       casas: { description: "Pistas de casa por color", required: false, default: "" }
       video: { description: "1 si son cuadros de un video", required: false, default: "" }
+permissions:
+  actions: write
+  contents: read
 jobs:
   leer:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
+      - name: Guardar la captura
+        env: { IMG: "${{ inputs.img }}", I: "${{ inputs.i }}", LOTE: "${{ inputs.lote }}" }
+        run: |
+          [[ "$I" =~ ^[0-9]+$ && "$LOTE" =~ ^[a-z0-9]{6,20}$ ]] || { echo "datos inválidos"; exit 1; }
+          mkdir -p cap && printenv IMG > "cap/cap-$I.b64"
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(inputs.i) < fromJSON(inputs.n) - 1 }}
+        with: { name: "cap-${{ inputs.lote }}-${{ inputs.i }}", path: cap/, retention-days: 1 }
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
-      - run: npm ci --ignore-scripts
-        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
-      - run: node robot/futbol-leer.mjs
+        if: ${{ fromJSON(inputs.i) == fromJSON(inputs.n) - 1 }}
+        with: { sparse-checkout: robot, path: repo }
+      - name: Leer con Claude
+        if: ${{ fromJSON(inputs.i) == fromJSON(inputs.n) - 1 }}
+        run: node repo/robot/futbol-leer.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
           LOTE: ${{ inputs.lote }}
-          I: ${{ inputs.i }}
           N: ${{ inputs.n }}
-          IMG: ${{ inputs.img }}
           CASAS: ${{ inputs.casas }}
           VIDEO: ${{ inputs.video }}
