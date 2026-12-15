@@ -8,10 +8,11 @@ on:
       n: { description: "Cantidad de capturas", required: true }
       img: { description: "Captura (JPEG base64)", required: true }
       casas: { description: "Pistas de casa por color", required: false, default: "" }
+      video: { description: "1 si son cuadros de un video", required: false, default: "" }
 jobs:
   leer:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,3 +28,4 @@ jobs:
           N: ${{ inputs.n }}
           IMG: ${{ inputs.img }}
           CASAS: ${{ inputs.casas }}
+          VIDEO: ${{ inputs.video }}

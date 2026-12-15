@@ -196,6 +196,7 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}.kpis.k3 .kpi b{font-size:21px}
 .res-l{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--glass2);border:1px solid var(--borde)}.res-l b{font-size:15.5px}.res-l .q{font-size:19px;font-weight:760;font-variant-numeric:tabular-nums}
 .res-p{font-size:13px;color:var(--mu);margin-top:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.frames{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px}.frames img{height:120px;border-radius:8px;border:1px solid rgba(127,127,127,.3);flex:none}
 .mini{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.mini .btn{flex:1 1 auto}
 .tog{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;padding:9px;border-radius:12px;border:1px solid var(--borde);background:transparent;color:var(--mu);font:inherit;font-size:13.5px;font-weight:620;cursor:pointer}
 .tog i{display:inline-block;transition:transform .2s;font-style:normal}.tog.on i{transform:rotate(180deg)}
@@ -379,9 +380,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612150407"></script>
-<script src="vivo.js?v=202612150407"></script>
-<script src="logic.js?v=202612150407"></script>
+<script src="../config.js?v=202612150518"></script>
+<script src="vivo.js?v=202612150518"></script>
+<script src="logic.js?v=202612150518"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -406,7 +407,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612150407";
+const VER = "202612150518";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1282,7 +1283,7 @@ async function leerFotos(files, sumarA) {
   try {
     await cargarTesseract();
     const PB = { b: 0, p: 1 / files.length };
-    const w = await Tesseract.createWorker("spa", 1, { logger: m => { if (m.status === "recognizing text" && IMP) { IMP.prog = PB.b + m.progress * PB.p; const el = $("impProg"); if (el) el.textContent = Math.round(IMP.prog * 100) + "%" } } });
+    const w = await Tesseract.createWorker("spa", 1, { logger: m => { if (m.status === "recognizing text" && IMP) { IMP.prog = PB.b + m.progress * PB.p; const el = $("impProg"); if (el) el.textContent = Math.round(IMP.prog * 100) + "%"; { const br = $("impBar"); if (br) br.style.width = Math.round(IMP.prog * 100) + "%" } } } });
     await w.setParameters({ tessedit_pageseg_mode: "4", preserve_interword_spaces: "1" });
     const lect = [];
     for (let i = 0; i < files.length; i++) { PB.b = i / files.length; lect.push({ t: (await w.recognize(await prepImg(files[i], 0))).data.text, casa: await casaColor(files[i]), f: files[i] }) }
@@ -1304,8 +1305,9 @@ async function leerFotos(files, sumarA) {
       } else listos.push({ estado: "listo", texto: texto, textos: g.textos, casas: g.casas, r, todos: IMP_TODOS, partes: g.textos.length });
     }
     await w.terminate();
+    (IMP.mini || []).forEach(u => URL.revokeObjectURL(u));
     IMP = { ...listos[0], cola: listos.slice(1), total: listos.length, num: 1 }; rerender();
-  } catch (e) { IMP = { estado: "error", msg: e.message || String(e) }; rerender() }
+  } catch (e) { (IMP && IMP.mini || []).forEach(u => URL.revokeObjectURL(u)); IMP = { estado: "error", msg: e.message || String(e) }; rerender() }
 }
 /* ---------- Leer con Claude: las capturas van al robot, Claude las lee y la app arma los tickets ---------- */
 async function jpegChico(file) { // JPEG en gris que entre en un disparo de GitHub (≈ 58 mil caracteres en base64)
@@ -1318,22 +1320,86 @@ async function jpegChico(file) { // JPEG en gris que entre en un disparo de GitH
   }
   throw new Error("La captura es demasiado larga: cortala en dos y mandá las dos juntas.");
 }
+/* Video de pantalla → cuadros: muestreo cada 0.4 s, mido cuánto se deslizó la pantalla entre muestras
+   (perfil de filas) y me quedo con un cuadro quieto cada ~55% de pantalla, más uno por cada cambio de ticket. */
+async function cuadrosDeVideo(file, alProg) {
+  const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto";
+  const url = URL.createObjectURL(file); v.src = url;
+  try {
+    await new Promise((ok, mal) => { v.onloadedmetadata = ok; v.onerror = () => mal(new Error("No pude abrir el video. Si estás en la PC, probá desde el iPhone (los videos del iPhone vienen en un formato que algunos navegadores no abren).")); setTimeout(() => mal(new Error("El video tardó demasiado en abrir.")), 20000) });
+    try { await v.play(); v.pause() } catch (e) { }
+    const dur = v.duration; if (!isFinite(dur) || dur <= 0) throw new Error("No pude leer la duración del video.");
+    if (dur > 180) throw new Error("El video es muy largo (más de 3 minutos). Grabá solo el ticket deslizando despacio.");
+    const W = v.videoWidth, H = v.videoHeight, pw = 90, ph = Math.round(H * pw / W);
+    const ini = dur > 4 ? 0.7 : 0, fin = dur > 4 ? dur - 0.6 : dur - 0.05, paso = Math.max(0.25, (fin - ini) / 240);
+    const chico = document.createElement("canvas"); chico.width = pw; chico.height = ph; const gc = chico.getContext("2d", { willReadFrequently: true });
+    const ir = t => new Promise(ok => { const f = () => { v.removeEventListener("seeked", f); ok() }; v.addEventListener("seeked", f); v.currentTime = Math.min(t, dur - 0.01); setTimeout(f, 1500) });
+    const M = []; // muestras: {t, perfil, img}
+    for (let t = ini; t <= fin + 1e-6; t += paso) {
+      await ir(t); gc.drawImage(v, 0, 0, pw, ph); const px = gc.getImageData(0, 0, pw, ph).data;
+      const pr = new Float32Array(ph), col = new Float32Array(ph);
+      for (let y = 0; y < ph; y++) { let a = 0, b = 0; for (let x = 0; x < pw; x++) { const i = (y * pw + x) * 4, l = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; a += l; if (x % 3 === 0) b += Math.abs(px[i] - px[i + 2]) } pr[y] = a / pw; col[y] = b }
+      M.push({ t, pr }); alProg && alProg(0.6 * (t - ini) / Math.max(0.01, fin - ini));
+    }
+    if (!M.length) throw new Error("El video está vacío.");
+    // Desplazamiento entre muestras: el corrimiento vertical que mejor encaja los dos perfiles
+    const margen = Math.round(ph * 0.08), zona = [margen, ph - margen]; // ignoro barra de estado y barra de abajo
+    const corr = (a, b) => { let mejor = { d: 0, e: 1e9 };
+      for (let d = -Math.round(ph * 0.85); d <= Math.round(ph * 0.85); d++) { let e = 0, n = 0;
+        for (let y = zona[0]; y < zona[1]; y += 1) { const z = y + d; if (z < zona[0] || z >= zona[1]) continue; e += Math.abs(a[z] - b[y]); n++ }
+        if (n < ph * 0.12) continue; e = e / n + Math.abs(d) * 0.0005; if (e < mejor.e) mejor = { d, e } }
+      return mejor };
+    for (let i = 1; i < M.length; i++) { const c = corr(M[i - 1].pr, M[i].pr); M[i].d = c.d; M[i].e = c.e; M[i].cambio = c.e > 9 }
+    M[0].d = 0;
+    const quieto = i => Math.abs(M[i].d || 0) + Math.abs((M[i + 1] || {}).d || 0);
+    const elegidos = [0]; let acc = 0, cand = [];
+    for (let i = 1; i < M.length; i++) {
+      if (M[i].cambio) { const u = elegidos[elegidos.length - 1]; if (i - 1 > u && acc > ph * 0.12) elegidos.push(i - 1); elegidos.push(i); acc = 0; cand = []; continue }
+      if (acc + Math.abs(M[i].d) > ph * 0.8 && elegidos[elegidos.length - 1] !== i - 1) { const b = cand.length ? cand.reduce((x, y) => quieto(y) < quieto(x) ? y : x) : i - 1; elegidos.push(b); acc = 0; for (let k = b + 1; k < i; k++) acc += Math.abs(M[k].d); cand = [] } // nunca dejar un hueco sin superposición
+      acc += Math.abs(M[i].d); if (acc >= ph * 0.3) cand.push(i);
+      if (acc >= ph * 0.55) { const b = cand.reduce((x, y) => quieto(y) < quieto(x) ? y : x, i); elegidos.push(b); acc = 0; for (let k = b + 1; k <= i; k++) acc += Math.abs(M[k].d); cand = [] }
+    }
+    if (acc > ph * 0.12 && elegidos[elegidos.length - 1] !== M.length - 1) { const tail = []; for (let k = M.length - 1; k > elegidos[elegidos.length - 1] && tail.length < 3; k--) tail.push(k); elegidos.push(tail.reduce((x, y) => quieto(y) < quieto(x) ? y : x)) }
+    let ts = [...new Set(elegidos)].sort((a, b) => a - b).map(i => M[i].t);
+    if (ts.length > 14) throw new Error(`El video tiene demasiado contenido (${ts.length} pantallas). Partilo en videos más cortos o grabá menos tickets por video.`);
+    // Cuadros a resolución completa (achicados a 1000 px de ancho)
+    const out = [], cw = Math.min(1000, W), chh = Math.round(H * cw / W);
+    for (let k = 0; k < ts.length; k++) {
+      await ir(ts[k]); const c = document.createElement("canvas"); c.width = cw; c.height = chh; c.getContext("2d").drawImage(v, 0, 0, cw, chh);
+      out.push(await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.9))); alProg && alProg(0.6 + 0.4 * (k + 1) / ts.length);
+    }
+    return out;
+  } finally { URL.revokeObjectURL(url); v.removeAttribute("src"); try { v.load() } catch (e) { } }
+}
+const esVideo = f => /^video\//.test(f.type) || /\.(mov|mp4|m4v|webm)$/i.test(f.name || "");
 async function leerConClaude(files) {
   const tok = ls("ghTok", ""); if (!tok) { IMP = { estado: "error", msg: "Para leer con Claude, conectá el robot: tocá 🤖 arriba y pegá tu token de GitHub." }; rerender(); return }
-  const lote = Math.random().toString(36).slice(2, 12); IMP = { estado: "leyendo", prog: 0.02, n: files.length, claude: 1 }; rerender();
+  const lote = Math.random().toString(36).slice(2, 12); IMP = { estado: "leyendo", prog: 0.02, n: files.length, claude: 1, video: files.some(esVideo) }; rerender();
   try {
+    if (IMP.video) { // los videos se convierten en cuadros
+      const todos = [], nv = files.filter(esVideo).length; let kv = 0;
+      for (const f of files) {
+        if (!esVideo(f)) { todos.push(f); continue }
+        const cs = await cuadrosDeVideo(f, x => { IMP.paso = "Sacando cuadros del video" + (nv > 1 ? ` ${kv + 1} de ${nv}` : "") + "…"; IMP.prog = 0.02 + 0.13 * (kv + x) / nv; const el = $("impProg"); if (el) el.textContent = Math.round(IMP.prog * 100) + "%"; { const br = $("impBar"); if (br) br.style.width = Math.round(IMP.prog * 100) + "%" }; const s2 = $("impPaso"); if (s2) s2.textContent = IMP.paso });
+        todos.push(...cs); kv++;
+      }
+      if (todos.length > 16) throw new Error("Son demasiadas pantallas juntas (" + todos.length + "). Mandá menos videos o capturas por vez.");
+      files = todos; IMP.n = files.length; IMP.mini = files.map(f => URL.createObjectURL(f)); IMP.paso = "Mandando " + files.length + " pantallas a Claude…"; rerender();
+    }
     const casas = (await Promise.all(files.map(casaColor))).map((c, k) => `captura ${k + 1}: ${c || "?"}`).join(", ");
     for (let k = 0; k < files.length; k++) {
       const img = await jpegChico(files[k]);
-      const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/futbol-leer.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { lote, i: String(k), n: String(files.length), img, casas } }) });
+      const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/futbol-leer.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { lote, i: String(k), n: String(files.length), img, casas, video: IMP.video ? "1" : "" } }) });
+      if (!r.ok && r.status === 422) throw new Error("Una pantalla quedó demasiado pesada para mandarla. Probá con un video más corto.");
       if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "GitHub rechazó el token (le falta el permiso Actions: Read and write)." : "No pude mandar la captura (" + r.status + ").");
-      IMP.prog = 0.05 + 0.1 * (k + 1) / files.length; rerender();
+      IMP.prog = (IMP.video ? 0.15 : 0.05) + 0.1 * (k + 1) / files.length; IMP.paso = IMP.video ? `Mandando pantalla ${k + 1} de ${files.length}…` : IMP.paso; rerender();
     }
     const t0 = Date.now(); let lec = null; if (!A) throw new Error("Todavía no hay datos de hoy para comparar.");
     const prepTodos = (async () => { if (!IMP_TODOS) { await traerFuturos(); IMP_TODOS = [...A.todos]; for (const f in FUT) { try { const Af = FB.analizar(FUT[f], MIS, FB.calibracion(AUD).f); if (Af) IMP_TODOS.push(...Af.todos) } catch (e) { } } } })();
-    while (Date.now() - t0 < 240000) {
+    IMP.paso = "Claude está leyendo" + (files.length > 1 ? " las " + files.length + " pantallas" : "") + "… (≈ 1 minuto)"; { const s2 = $("impPaso"); if (s2) s2.textContent = IMP.paso }
+    while (Date.now() - t0 < 300000) {
       await new Promise(ok => setTimeout(ok, 5000));
-      if (IMP) { IMP.prog = Math.min(0.95, 0.15 + (Date.now() - t0) / 90000); const el = $("impProg"); if (el) el.textContent = Math.round(IMP.prog * 100) + "%" }
+      if (IMP) { IMP.prog = Math.min(0.95, (IMP.video ? 0.25 : 0.15) + (Date.now() - t0) / (60000 + files.length * 6000)); const el = $("impProg"); if (el) el.textContent = Math.round(IMP.prog * 100) + "%"; { const br = $("impBar"); if (br) br.style.width = Math.round(IMP.prog * 100) + "%" } }
       lec = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/lec-" + lote + ".json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
       if (lec) break;
     }
@@ -1441,14 +1507,14 @@ function editorPata() {
     <div class="acc"><button class="btn s" data-act="impEdOk" ${q.j ? "" : "disabled"}>Listo</button>${IMP.ed === "nuevo" ? "" : `<button class="lnk" data-act="impEdQuitar" style="color:#e5484d">Quitar pata</button>`}<button class="lnk" data-act="impEdX">Cancelar</button></div></li>`;
 }
 function vImport() {
-  const pie = `<input type="file" id="impF" accept="image/*" multiple hidden>`;
+  const pie = `<input type="file" id="impF" accept="${IMP_CLAUDE ? "image/*,video/*" : "image/*"}" multiple hidden>`;
   if (!IMP || IMP.estado === "nuevo") return `<div class="glass imp"><div class="imp-h"><b>📷 Cargar un ticket</b><button class="lnk" data-act="impX">Cancelar</button></div>
     <div class="sub">Captura de Betano o bet365: reconoce las patas, te dice si valía la pena y lo registra.</div>
     <div class="acc"><button class="btn" data-act="impClaude">🤖 Leer con Claude</button><button class="btn s" data-act="impFoto">Leer en el celu</button></div>
-    <div class="sub" style="margin-top:6px"><b>Leer con Claude</b> es la más precisa (≈ 1 minuto, entiende modo oscuro, tachados y tickets largos). <b>Leer en el celu</b> es al instante pero se equivoca más. Podés elegir varias a la vez: si son partes de un ticket largo (bet365) las junto en uno; si cada una es un ticket distinto, te las muestro de a una.</div>${pie}
+    <div class="sub" style="margin-top:6px"><b>Leer con Claude</b> es la más precisa (≈ 1 minuto, entiende modo oscuro, tachados y tickets largos) y acepta <b>videos</b>: grabá la pantalla deslizando el ticket despacio de arriba a abajo, y si querés pasá por varios tickets en el mismo video. <b>Leer en el celu</b> es al instante pero se equivoca más. Podés elegir varias a la vez: si son partes de un ticket largo (bet365) las junto en uno; si cada una es un ticket distinto, te las muestro de a una.</div>${pie}
     <details class="ayuda" style="margin-top:6px"><summary>o pegá el texto</summary><textarea id="impT" rows="4" style="width:100%;margin-top:6px"></textarea><button class="btn s" data-act="impTxt" style="margin-top:6px">Analizar</button></details></div>`;
-  if (IMP.estado === "leyendo") return `<div class="glass imp"><div class="imp-h"><b>${IMP.claude ? "🤖 Claude está leyendo" : "📷 Leyendo"} ${IMP.n > 1 ? IMP.n + " capturas" : "la captura"}…</b><b id="impProg">${Math.round((IMP.prog || 0) * 100)}%</b></div><div class="sub">La primera vez tarda un poco más.</div></div>`;
-  if (IMP.estado === "error") return `<div class="glass imp"><div class="imp-h"><b>📷 No pude leerla</b><button class="lnk" data-act="impX">Cerrar</button></div><div class="sub">${esc(IMP.msg)}</div><div class="acc"><button class="btn s" data-act="impFoto">Probar otra</button></div>${pie}</div>`;
+  if (IMP.estado === "leyendo") return `<div class="glass imp"><div class="imp-h"><b>${IMP.claude ? "🤖 Claude está leyendo" : "📷 Leyendo"} ${IMP.video ? "el video" : IMP.n > 1 ? IMP.n + " capturas" : "la captura"}…</b><b id="impProg">${Math.round((IMP.prog || 0) * 100)}%</b></div><div class="bar" style="margin:8px 0 6px"><i id="impBar" style="width:${Math.round((IMP.prog || 0) * 100)}%"></i></div><div class="sub" id="impPaso">${esc(IMP.paso || (IMP.claude ? "Preparando…" : "La primera vez tarda un poco más."))}</div>${IMP.mini ? `<div class="frames">${IMP.mini.map((u, k) => `<img src="${u}" alt="pantalla ${k + 1}">`).join("")}</div><div class="sub" style="margin-top:4px">Estas son las ${IMP.mini.length} pantallas que saqué del video.</div>` : ""}</div>`;
+  if (IMP.estado === "error") return `<div class="glass imp"><div class="imp-h"><b>📷 No pude leerla</b><button class="lnk" data-act="impX">Cerrar</button></div><div class="sub">${esc(IMP.msg)}${/video/i.test(IMP.msg || "") ? "<br><br>Tip: grabá la pantalla deslizando despacio, que cada parte del ticket quede quieta un instante." : ""}</div><div class="acc"><button class="btn s" data-act="impFoto">Probar otra</button></div>${pie}</div>`;
   const r = IMP.r, ok = r.patas.filter(q => q.e), nok = r.patas.filter(q => !q.e);
   // Las del historial cuentan como conocidas (tengo su %); las "sin datos" son solo las que no sé nada
   const sinC = nok.filter(q => !q.cuota && !q.hist), conoc = r.patas.filter(q => q.e || q.hist).length, cAj = r.cuota && !sinC.length ? nok.filter(q => !q.hist).reduce((c, q) => c / q.cuota, r.cuota) : null;
@@ -1805,10 +1871,10 @@ $("main").addEventListener("click", e => {
   if (act === "grp") { const k = b.dataset.k; GRP[k] = b.getAttribute("aria-expanded") !== "true"; rerender(); return }
   if (act === "tog") { const k = b.dataset.k; ABIERTO.has(k) ? ABIERTO.delete(k) : ABIERTO.add(k); rerender(); return }
   if (act === "impNuevo") { IMP = IMP ? null : { estado: "nuevo" }; rerender(); return }
-  if (act === "impFoto") { IMP_TODOS = null; $("impF").click(); return }
+  if (act === "impFoto") { IMP_TODOS = null; IMP_CLAUDE = 0; const f = $("impF"); f.accept = "image/*"; f.click(); return }
   if (act === "impTxt") { IMP_TODOS = null; analizarTexto($("impT").value); return }
   if (act === "impX") { siguienteImp(); rerender(); return }
-  if (act === "impClaude") { IMP_CLAUDE = 1; $("impF").click(); return }
+  if (act === "impClaude") { IMP_CLAUDE = 1; const f = $("impF"); f.accept = "image/*,video/*"; f.click(); return }
   if (act === "impMas") { IMP.sumar = 1; $("impF").click(); return }
   if (act === "jbVer") { JB.k = b.dataset.k; JB.s = null; JB.L = null; rerender(); return }
   if (act === "jbX") { JB.k = null; rerender(); return }
@@ -1883,7 +1949,7 @@ $("main").addEventListener("change", e => {
     q.N = L + 0.5; q.deducida = 0; if (!q.x) { rerender(); return }
     q.e = A.todos.find(y => y.p.id === q.x.p.id && y.j.id === q.x.j.id && y.s === q.s && y.L === L) || null; q.N = L + 0.5;
     const ok = IMP.r.patas.filter(z => z.e); IMP.r.prob = ok.length ? ok.reduce((a, z) => a * z.e.hit, 1) : null; IMP.r.edge = IMP.r.prob != null && IMP.r.cuota ? IMP.r.prob - 1 / IMP.r.cuota : null; rerender(); return }
-  if (t.id === "impF") { if (t.files && t.files.length) { if (IMP_CLAUDE) leerConClaude([...t.files]); else leerFotos([...t.files], IMP && IMP.sumar ? IMP : null) } IMP_CLAUDE = 0; t.value = ""; return }
+  if (t.id === "impF") { if (t.files && t.files.length) { const fs = [...t.files]; if (IMP_CLAUDE) leerConClaude(fs); else if (fs.some(esVideo)) { IMP = { estado: "error", msg: "Los videos solo se pueden leer con 🤖 Leer con Claude." }; rerender() } else leerFotos(fs, IMP && IMP.sumar ? IMP : null) } IMP_CLAUDE = 0; t.value = ""; return }
   if (t.dataset.casa) { const v = cuotaCasa(t.dataset.casa, t.value), c = $("cu-" + t.dataset.casa); if (c) { c.value = v; potTxt(t.dataset.casa) } return }
   if (t.dataset.orden) { ORD[t.dataset.orden] = t.value; lsw("fb2_orden", ORD); rerender(); return }
   if (t.classList.contains("miC")) { const v = numC(t.value); if (v > 1.01) MIS[t.dataset.k] = r2(v); else delete MIS[t.dataset.k]; lsw("fb_mis", MIS); rerender(); return }
