@@ -380,9 +380,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612150637"></script>
-<script src="vivo.js?v=202612150637"></script>
-<script src="logic.js?v=202612150637"></script>
+<script src="../config.js?v=202612150648"></script>
+<script src="vivo.js?v=202612150648"></script>
+<script src="logic.js?v=202612150648"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -407,7 +407,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612150637";
+const VER = "202612150648";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1403,7 +1403,7 @@ async function leerConClaude(files) {
     for (let k = 0; k < files.length; k++) {
       const img = await jpegChico(files[k]);
       const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/futbol-leer.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { lote, i: String(k), n: String(files.length), img, casas, video: IMP.video ? "1" : "" } }) });
-      if (!r.ok && r.status === 422) throw new Error("Una pantalla quedó demasiado pesada para mandarla. Probá con un video más corto.");
+      if (!r.ok && r.status === 422) { const m = await r.json().then(j => j.message || "").catch(() => ""); throw new Error("GitHub no aceptó la pantalla " + (k + 1) + (m ? ": " + m : "") + ". Probá de nuevo en un rato.") }
       if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "GitHub rechazó el token (le falta el permiso Actions: Read and write)." : "No pude mandar la captura (" + r.status + ").");
       IMP.prog = (IMP.video ? 0.15 : 0.05) + 0.1 * (k + 1) / files.length; IMP.paso = IMP.video ? `Mandando pantalla ${k + 1} de ${files.length}…` : IMP.paso; rerender();
     }

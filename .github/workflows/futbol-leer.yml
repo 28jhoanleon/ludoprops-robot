@@ -18,18 +18,20 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Guardar la captura
-        env: { IMG: "${{ inputs.img }}", I: "${{ inputs.i }}", LOTE: "${{ inputs.lote }}" }
+        id: cap
+        env: { IMG: "${{ inputs.img }}", I: "${{ inputs.i }}", N: "${{ inputs.n }}", LOTE: "${{ inputs.lote }}" }
         run: |
-          [[ "$I" =~ ^[0-9]+$ && "$LOTE" =~ ^[a-z0-9]{6,20}$ ]] || { echo "datos inválidos"; exit 1; }
+          [[ "$I" =~ ^[0-9]+$ && "$N" =~ ^[0-9]+$ && "$LOTE" =~ ^[a-z0-9]{6,20}$ ]] || { echo "datos inválidos"; exit 1; }
           mkdir -p cap && printenv IMG > "cap/cap-$I.b64"
+          if [ "$I" -eq $((N - 1)) ]; then echo "ultima=1" >> "$GITHUB_OUTPUT"; else echo "ultima=0" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@v4
-        if: ${{ fromJSON(inputs.i) < fromJSON(inputs.n) - 1 }}
+        if: steps.cap.outputs.ultima == '0'
         with: { name: "cap-${{ inputs.lote }}-${{ inputs.i }}", path: cap/, retention-days: 1 }
       - uses: actions/checkout@v4
-        if: ${{ fromJSON(inputs.i) == fromJSON(inputs.n) - 1 }}
+        if: steps.cap.outputs.ultima == '1'
         with: { sparse-checkout: robot, path: repo }
       - name: Leer con Claude
-        if: ${{ fromJSON(inputs.i) == fromJSON(inputs.n) - 1 }}
+        if: steps.cap.outputs.ultima == '1'
         run: node repo/robot/futbol-leer.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
