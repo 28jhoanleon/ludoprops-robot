@@ -380,9 +380,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612150648"></script>
-<script src="vivo.js?v=202612150648"></script>
-<script src="logic.js?v=202612150648"></script>
+<script src="../config.js?v=202612150705"></script>
+<script src="vivo.js?v=202612150705"></script>
+<script src="logic.js?v=202612150705"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -407,7 +407,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612150648";
+const VER = "202612150705";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1475,8 +1475,10 @@ async function completarHist(r, t) {
     const T = FB.normT(t + " " + r.patas.map(q => q.eqTxt || "").join(" "));
     for (const q of r.patas) {
       if (q.x || !q.nom) continue;
-      let c = Object.entries(JB_IDX).filter(([pid, v]) => FB.mismoJugador(q.nom, v[0]));
+      const dos = q.nom.trim().split(/\s+/).length >= 2;
+      let c = Object.entries(JB_IDX).filter(([pid, v]) => FB.mismoJugador(q.nom, v[0]) && !(dos && !/\s/.test(v[0].trim()))); // "Michel Adopo" no es "Michael"
       if (c.length > 1) { const enT = c.filter(([pid, v]) => FB.normT(v[1]).split(/\s+/).some(w => w.length >= 4 && T.includes(w))); if (enT.length) c = enT }
+      if (c.length > 1) { const ex = c.filter(([pid, v]) => FB.normT(v[0]) === q.nom); if (ex.length === 1) c = ex } // nombre exacto
       if (c.length !== 1) continue;
       const es = JB_H[c[0][0]] || await jbHist(c[0][0]); if (!es) continue;
       const L = q.N != null ? q.N - 0.5 : null, h = es.find(e => e.s === q.s && (q.s === "tarjetas" || e.L === L));

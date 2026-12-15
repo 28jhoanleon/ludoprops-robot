@@ -572,27 +572,36 @@
     for (const e of A.todos) { const k = e.p.id + "|" + e.j.id; if (!parts.includes(e.p)) parts.push(e.p); if (vistos.has(k)) continue; vistos.add(k); jugs.push({ p: e.p, j: e.j, tk: tokNom(e.j.n) }); }
     const dia = d => new Date(new Date(d).getTime() - 3 * 3600e3).toISOString().slice(0, 10);
     const eqIg = (a, b) => { const x = tokEq(a), y = tokEq(b); return x.some(w => y.some(z => w === z || (w.length >= 6 && z.length >= 6 && dist(w, z) <= 1))) };
+    // Fecha del ticket: si la sé, el partido tiene que ser ese día (±1 por el horario); un "Paris FC" no es el PSG de otra fecha
+    const cerca = (p, f) => !f || Math.abs(new Date(dia(p.hora)) - new Date(f)) <= 864e5;
     const partidoDe = bq => { if (!bq) return null;
-      let c = parts.filter(p => (bq.local && eqIg(bq.local, p.eq[0].n)) + (bq.visitante && eqIg(bq.visitante, p.eq[1].n)) + (bq.local && eqIg(bq.local, p.eq[1].n)) + (bq.visitante && eqIg(bq.visitante, p.eq[0].n)) >= 2);
-      if (!c.length) c = parts.filter(p => [bq.local, bq.visitante].filter(Boolean).some(n => p.eq.some(e => eqIg(n, e.n))));
-      if (bq.fecha && c.length > 1) { const f = c.filter(p => dia(p.hora) === bq.fecha); if (f.length) c = f }
+      const ns = [bq.local, bq.visitante].filter(Boolean);
+      let c = parts.filter(p => cerca(p, bq.fecha) && ns.filter(n => p.eq.some(e => eqIg(n, e.n))).length >= Math.min(2, ns.length));
+      if (!c.length && bq.fecha) c = parts.filter(p => cerca(p, bq.fecha) && ns.some(n => p.eq.some(e => eqIg(n, e.n)))); // un solo equipo reconocido, pero el mismo día
       return c.length === 1 ? c[0] : c.length ? c.sort((a, b) => Math.abs(new Date(a.hora) - Date.now()) - Math.abs(new Date(b.hora) - Date.now()))[0] : null };
-    const buscar = (nom, p, eqNom) => { const tk = tokNom(nom); let mejor = null, emp = false;
-      for (const x of jugs) { if (p && x.p !== p) continue; if (eqNom && !p && !eqIg(eqNom, x.p.eq[+x.j.eq].n)) continue;
+    // Sin partido reconocido solo busco entre jugadores de los equipos que nombra el ticket (y de esa fecha): nunca en toda la base
+    const buscar = (nom, p, eqs, fecha) => { const tk = tokNom(nom); let mejor = null, emp = false;
+      for (const x of jugs) { if (p && x.p !== p) continue; if (!p && (!eqs.length || !eqs.some(n => eqIg(n, x.p.eq[+x.j.eq].n)) || !cerca(x.p, fecha))) continue;
+        if (x.tk.length === 1 && !p) continue; // un nombre solo ("Michael", "Matheus") únicamente dentro de su partido
         const sc = mismoJugador(tk, x.tk); if (!sc) continue;
         if (!mejor || sc > mejor.sc + 0.01) { mejor = { ...x, sc }; emp = false } else if (Math.abs(sc - mejor.sc) <= 0.01 && x.j.id !== mejor.j.id) emp = true }
       return mejor && !emp ? mejor : null };
     const bls = (t.bloques || []).map(b => ({ ...b, p: partidoDe(b) }));
     const patas = (t.patas || []).map(z => {
       const s = CORTO[z.mercado] ? z.mercado : z.mercado === "tarjeta" ? "tarjetas" : "remates", bq = bls[z.bloque || 0] || bls[0], p = bq && bq.p;
-      const x = buscar(z.jugador, p, null) || buscar(z.jugador, null, z.equipo) || (!p ? buscar(z.jugador, null, null) : null);
+      const eqs = [z.equipo, bq && bq.local, bq && bq.visitante].filter(Boolean);
+      const x = (p && buscar(z.jugador, p, [])) || buscar(z.jugador, null, eqs, bq && bq.fecha);
       const N = s === "tarjetas" ? 1 : z.linea ? +z.linea : null;
       const e = x ? A.todos.find(y => y.p.id === x.p.id && y.j.id === x.j.id && y.s === s && (s === "tarjetas" || y.L === N - 0.5)) || null : null;
-      return { txt: z.jugador, nom: normT(z.jugador || ""), s, N, x, e, cuota: num(z.cuota), ctx: (x && x.p) || p || null, bloque: (z.bloque || 0) + 1, cBloque: bq ? num(bq.cuota) : null, anulada: !!z.anulada, eqTxt: z.equipo || "", claude: 1 };
+      return { txt: z.jugador, nom: normT(z.jugador || ""), s, N, x, e, cuota: num(z.cuota), ctx: (x && x.p) || p || null, bloque: (z.bloque || 0) + 1, cBloque: bq ? num(bq.cuota) : null, anulada: !!z.anulada, eqTxt: eqs.join(" "), claude: 1 };
     });
     const stake = t.stake != null ? String(t.stake) : null, pot = t.pot != null ? String(t.pot) : null;
     let cuota = num(t.cuota);
     if (!cuota && stake && pot && num(pot) > num(stake)) cuota = Math.floor(num(pot) / num(stake) * 100 + 0.01) / 100;
+    // Sin cuota total en lo que se vio: producto de los bloques (Crear Apuesta) o de las selecciones (dobles, triples)
+    if (!cuota) { const bc = bls.map(b => num(b.cuota)), pc = patas.map(q => q.cuota);
+      if (bc.length && bc.every(v => v > 1)) cuota = Math.round(bc.reduce((a, v) => a * v, 1) * 100) / 100;
+      else if (patas.length && pc.every(v => v > 1)) cuota = Math.round(pc.reduce((a, v) => a * v, 1) * 100) / 100; }
     const ok = patas.filter(q => q.e && !q.anulada), prob = ok.length ? ok.reduce((a, q) => a * q.e.hit, 1) : null;
     const mids = new Set(patas.map(q => q.ctx && q.ctx.id).filter(Boolean));
     const tipo = t.tipo || (patas.length <= 1 ? "Simple" : bls.length > 1 || mids.size > 1 ? "Combinada" : "Crear Apuesta");
