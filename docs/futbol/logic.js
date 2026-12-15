@@ -564,6 +564,40 @@
   }
   const GEN_EQ = new Set(["club", "futbol", "football", "olympique", "sporting", "real", "united", "city", "athletic", "atletico", "deportivo", "union", "racing", "borussia", "calcio", "sport", "clube", "esporte", "sociedad", "royal", "dynamo", "dinamo"]);
   const tokEq = n => normT(n).split(/[^a-z0-9]+/).filter(t => t.length >= 4 && !GEN_EQ.has(t));
+  // Ticket leído por Claude (JSON ordenado): misma salida que leerTicket, sin depender del OCR.
+  // t = { casa, tipo, stake, cuota, pot, estado, cobro, boost, bloques:[{cuota, local, visitante, fecha}], patas:[{jugador, equipo, mercado, linea, bloque, anulada}] }
+  function desdeClaude(t, A) {
+    const num = v => v == null || v === "" ? null : +String(v).replace(/[^\d.,-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+    const jugs = [], vistos = new Set(), parts = [];
+    for (const e of A.todos) { const k = e.p.id + "|" + e.j.id; if (!parts.includes(e.p)) parts.push(e.p); if (vistos.has(k)) continue; vistos.add(k); jugs.push({ p: e.p, j: e.j, tk: tokNom(e.j.n) }); }
+    const dia = d => new Date(new Date(d).getTime() - 3 * 3600e3).toISOString().slice(0, 10);
+    const eqIg = (a, b) => { const x = tokEq(a), y = tokEq(b); return x.some(w => y.some(z => w === z || (w.length >= 6 && z.length >= 6 && dist(w, z) <= 1))) };
+    const partidoDe = bq => { if (!bq) return null;
+      let c = parts.filter(p => (bq.local && eqIg(bq.local, p.eq[0].n)) + (bq.visitante && eqIg(bq.visitante, p.eq[1].n)) + (bq.local && eqIg(bq.local, p.eq[1].n)) + (bq.visitante && eqIg(bq.visitante, p.eq[0].n)) >= 2);
+      if (!c.length) c = parts.filter(p => [bq.local, bq.visitante].filter(Boolean).some(n => p.eq.some(e => eqIg(n, e.n))));
+      if (bq.fecha && c.length > 1) { const f = c.filter(p => dia(p.hora) === bq.fecha); if (f.length) c = f }
+      return c.length === 1 ? c[0] : c.length ? c.sort((a, b) => Math.abs(new Date(a.hora) - Date.now()) - Math.abs(new Date(b.hora) - Date.now()))[0] : null };
+    const buscar = (nom, p, eqNom) => { const tk = tokNom(nom); let mejor = null, emp = false;
+      for (const x of jugs) { if (p && x.p !== p) continue; if (eqNom && !p && !eqIg(eqNom, x.p.eq[+x.j.eq].n)) continue;
+        const sc = mismoJugador(tk, x.tk); if (!sc) continue;
+        if (!mejor || sc > mejor.sc + 0.01) { mejor = { ...x, sc }; emp = false } else if (Math.abs(sc - mejor.sc) <= 0.01 && x.j.id !== mejor.j.id) emp = true }
+      return mejor && !emp ? mejor : null };
+    const bls = (t.bloques || []).map(b => ({ ...b, p: partidoDe(b) }));
+    const patas = (t.patas || []).map(z => {
+      const s = CORTO[z.mercado] ? z.mercado : z.mercado === "tarjeta" ? "tarjetas" : "remates", bq = bls[z.bloque || 0] || bls[0], p = bq && bq.p;
+      const x = buscar(z.jugador, p, null) || buscar(z.jugador, null, z.equipo) || (!p ? buscar(z.jugador, null, null) : null);
+      const N = s === "tarjetas" ? 1 : z.linea ? +z.linea : null;
+      const e = x ? A.todos.find(y => y.p.id === x.p.id && y.j.id === x.j.id && y.s === s && (s === "tarjetas" || y.L === N - 0.5)) || null : null;
+      return { txt: z.jugador, nom: normT(z.jugador || ""), s, N, x, e, cuota: num(z.cuota), ctx: (x && x.p) || p || null, bloque: (z.bloque || 0) + 1, cBloque: bq ? num(bq.cuota) : null, anulada: !!z.anulada, eqTxt: z.equipo || "", claude: 1 };
+    });
+    const stake = t.stake != null ? String(t.stake) : null, pot = t.pot != null ? String(t.pot) : null;
+    let cuota = num(t.cuota);
+    if (!cuota && stake && pot && num(pot) > num(stake)) cuota = Math.floor(num(pot) / num(stake) * 100 + 0.01) / 100;
+    const ok = patas.filter(q => q.e && !q.anulada), prob = ok.length ? ok.reduce((a, q) => a * q.e.hit, 1) : null;
+    const mids = new Set(patas.map(q => q.ctx && q.ctx.id).filter(Boolean));
+    const tipo = t.tipo || (patas.length <= 1 ? "Simple" : bls.length > 1 || mids.size > 1 ? "Combinada" : "Crear Apuesta");
+    return { claude: 1, estado: t.estado || null, cobro: t.cobro != null ? String(t.cobro) : null, boost: t.boost || 0, fechas: bls.map(b => b.fecha).filter(Boolean), casa: t.casa || "Otra", stake, pot, cuota, patas, prob, tipo, edge: prob != null && cuota ? prob - 1 / cuota : null };
+  }
   // Primero con las fechas del ticket; si así reconoce menos jugadores (captura vieja con "Hoy"), sin fechas
   function leerTicket(txt, A) {
     const r = leerTicket0(txt, A, true); if (!r.fechas || r.fechaExplicita) return r; // con fecha escrita (13/12, vie 11 dic) no la ignoro
@@ -749,6 +783,6 @@
     return out;
   }
 
-  const FB = { prep, calibracion, leerTicket, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+  const FB = { prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();

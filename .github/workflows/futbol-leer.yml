@@ -1,0 +1,29 @@
+name: futbol-leer
+run-name: "Leer ticket con Claude (${{ inputs.i }}/${{ inputs.n }})"
+on:
+  workflow_dispatch:
+    inputs:
+      lote: { description: "Lote", required: true }
+      i: { description: "Número de captura (desde 0)", required: true }
+      n: { description: "Cantidad de capturas", required: true }
+      img: { description: "Captura (JPEG base64)", required: true }
+      casas: { description: "Pistas de casa por color", required: false, default: "" }
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/futbol-leer.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          LOTE: ${{ inputs.lote }}
+          I: ${{ inputs.i }}
+          N: ${{ inputs.n }}
+          IMG: ${{ inputs.img }}
+          CASAS: ${{ inputs.casas }}
