@@ -75,9 +75,9 @@ if (data.fecha && state.rendOk !== data.fecha && ok.length && (data.fecha < fech
 {
   const pronto = games.filter(g => g.st && (g.st - now) / 60000 <= 45 && (g.st - now) / 60000 >= -5);
   const eqs = new Set(pronto.filter(g => data.r.some(p => (p.eq === g.a || p.eq === g.b) && /probable/i.test(p.mn || ""))).flatMap(g => [g.a, g.b]));
-  if (pronto.length) console.log(`Titulares: ${pronto.length} partido(s) en ventana (${pronto.map(g => g.a + "-" + g.b).join(", ")}) · con "probable": ${[...eqs].join(",") || "ninguno"} · última relectura hace ${Math.round((now - (state.titTs || 0)) / 60000)} min`);
-  if (eqs.size && now - (state.titTs || 0) > 14 * 60000) {
-    state.titTs = now; cambio = true;
+  if (pronto.length) console.log(`Titulares: ${pronto.length} partido(s) en ventana (${pronto.map(g => g.a + "-" + g.b).join(", ")}) · con "probable": ${[...eqs].join(",") || "ninguno"} · última relectura hace ${Math.round((Date.now() - (+state.titTs || 0)) / 60000)} min`);
+  if (eqs.size && Date.now() - (+state.titTs || 0) > 14 * 60000) {
+    state.titTs = Date.now(); cambio = true;
     if (process.env.CI) execSync("npx playwright install --with-deps chromium", { stdio: "inherit" });
     const { browser, page } = await navegador();
     try {
