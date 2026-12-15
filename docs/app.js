@@ -277,7 +277,7 @@ function liveCard(){const e=$("live");if(!liveActivo()){e.innerHTML='<div class=
 const G=LIVE.games,fin=g=>/final/i.test((marcador(g).est||"")+" "+(g.cabeza||""));
 let g=G.find(x=>x.id==LSEL)||G.find(x=>!fin(x))||G[0];
 const mine=selRows().length>0,S=mine?selRows():data.filter((p,i)=>AN[i].k=="ok");
-const chips='<div class="lgsel">'+G.map(x=>{const m=marcador(x);return'<button class="lgc'+(x===g?' on':'')+'" data-lsel="'+esc(x.id)+'"><span class="r">'+logo(m.a||x.a,"s")+'<b>'+esc(m.pa)+'</b><span class="vs">-</span><b>'+esc(m.pb)+'</b>'+logo(m.b||x.b,"s")+'</span><span class="d">'+(fin(x)?'Final':'<i class="rd"></i>'+esc(String(m.det||"").replace(/º cuarto · /,"º C ").replace("Entretiempo","Entret.")))+'</span></button>'}).join("")+'</div>';
+const chips='<div class="lgsel">'+G.map(x=>{const m=marcador(x);return'<button class="lgc'+(x===g?' on':'')+'" data-lsel="'+esc(x.id)+'"><span class="r">'+logo(m.a||x.a,"s")+'<b>'+esc(m.pa)+'</b><span class="vs">-</span><b>'+esc(m.pb)+'</b>'+logo(m.b||x.b,"s")+'</span><span class="d"><span class="t">'+esc(window.LP.corto(m.a||x.a))+'</span><span class="e">'+(fin(x)?'Final':'<i class="rd"></i>'+esc(String(m.det||"").replace(/º cuarto · /,"º C ").replace("Entretiempo","Entret.")))+'</span><span class="t">'+esc(window.LP.corto(m.b||x.b))+'</span></span></button>'}).join("")+'</div>';
 const m=marcador(g),f=fin(g);
 const ritmo=paceTxt(m,f);
 const sb='<div class="sb">'+'<span class="tm">'+logo(m.a||g.a,"s")+esc(m.a||g.a)+'</span><span class="pts">'+m.pa+'</span><span class="mid">'+(f?'<b style="color:var(--mu)">FINAL</b>':'<b>● EN VIVO</b>')+'<br>'+esc(m.det||"")+'</span><span class="pts">'+m.pb+'</span><span class="tm">'+esc(m.b||g.b)+logo(m.b||g.b,"s")+'</span></div>';
