@@ -426,8 +426,10 @@
       $("tkAdd").onclick = () => { leerEditor(); BORR.patas.push({ n: "", pk: "pts", l: 9.5 }); ticketsCard(); };
       const siguiente = pre => { const tot = COLA.length; BORR = COLA.length ? COLA.shift() : null; ticketsCard(); if (BORR) msg((pre ? pre + " " : "") + "Siguiente ticket (quedan " + (tot - 1) + " después de este)."); else if (pre) msg(pre); };
       $("tkCancel").onclick = () => siguiente("");
-      $("tkSave").onclick = () => { leerEditor(); BORR.patas = BORR.patas.filter(p => p.n).map(p => Object.assign({ n: p.n, pk: p.pk, l: p.l }, p.anul ? { anul: 1 } : {}, p.u ? { u: 1 } : {})); if (!BORR.patas.length) { msg("Falta al menos una pata."); return; }
-        BORR.id = BORR.id || Date.now().toString(36); const otros = jugRepetidos(BORR); TK = TK.filter(x => x.id != BORR.id); TK.push(BORR); guardar(); siguiente("✅ Ticket guardado." + (otros.length ? " Ojo: " + otros.join(", ") + (otros.length > 1 ? " ya están" : " ya está") + " en otro ticket tuyo." : "")); };
+      $("tkSave").onclick = () => { leerEditor(); const prev = TK.find(x => x.id == BORR.id);
+      BORR.patas = BORR.patas.filter(p => p.n).map(p => { const q = prev && prev.patas.find(x => x.n == p.n && x.pk == p.pk && x.l == p.l && !!x.u == !!p.u); // si la pata no cambió, conserva su resultado
+        return Object.assign({ n: p.n, pk: p.pk, l: p.l }, p.anul ? { anul: 1 } : {}, p.u ? { u: 1 } : {}, q && q.res ? { res: q.res, fin: q.fin } : {}, q && q.dnp ? { dnp: 1 } : {}); }); if (!BORR.patas.length) { msg("Falta al menos una pata."); return; }
+        BORR.id = BORR.id || Date.now().toString(36); const otros = jugRepetidos(BORR); TK = TK.filter(x => x.id != BORR.id); TK.push(BORR); guardar(); setTimeout(() => liquidar().catch(() => {}), 300); siguiente("✅ Ticket guardado." + (otros.length ? " Ojo: " + otros.join(", ") + (otros.length > 1 ? " ya están" : " ya está") + " en otro ticket tuyo." : "")); };
       document.querySelectorAll("[data-tkdel]").forEach(b => b.onclick = () => { leerEditor(); BORR.patas.splice(+b.dataset.tkdel, 1); ticketsCard(); });
     }
     document.querySelectorAll("details.tkt,details.hist,details.hday").forEach(d => d.addEventListener("toggle", () => { OPN[d.dataset.tid] = d.open; if (d.classList.contains("hist")) { const x = d.querySelector(":scope>summary .sub"); if (x) x.textContent = d.open ? "ocultar" : "ver"; } const b = $("tkAll"); if (b) b.textContent = act.some(t => OPN[t.id]) ? "Contraer todo" : "Expandir todo"; }));
