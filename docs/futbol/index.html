@@ -380,9 +380,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612150518"></script>
-<script src="vivo.js?v=202612150518"></script>
-<script src="logic.js?v=202612150518"></script>
+<script src="../config.js?v=202612150605"></script>
+<script src="vivo.js?v=202612150605"></script>
+<script src="logic.js?v=202612150605"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -407,7 +407,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612150518";
+const VER = "202612150605";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -640,12 +640,16 @@ const infoP = pt => { const p = D && D.partidos && D.partidos.find(q => q.id ===
 const empezo = i => i && new Date(i.hora).getTime() <= Date.now() && Date.now() <= new Date(i.hora).getTime() + 150 * 60000 && !(RES[i.mid] && RES[i.mid].e);
 const enJuego = i => { if (!i) return false; const t = new Date(i.hora).getTime(), n = Date.now(); return n >= t - 5 * 60000 && n <= t + 150 * 60000 && !(RES[i.mid] && RES[i.mid].e) };
 const sinPidAbierta = (pt, i) => !pt.pid && pt.res == null && !pt.nulo && i && new Date(i.hora).getTime() < Date.now() && Date.now() - new Date(i.hora).getTime() < 30 * 3600e3; /* la liquido con el final de ESPN */
-function midsVivos() { const m = {}; REG.filter(r => r.estado === "pendiente" || r.estado === "cashout").forEach(r => r.patas.forEach(pt => { const i = infoP(pt); if (enJuego(i) || sinPidAbierta(pt, i)) { m[i.mid] = m[i.mid] || i; if (pt.s === "entradas") m[i.mid].sofa = true } })); return m }
+/* Pata de un partido que ya terminó hace rato y sigue sin resultado (p. ej. res.json ya no lo tiene): busco el final en ESPN.
+   Solo una vez cada 10 minutos por partido, y hasta 3 semanas para atrás. */
+const sinLiquidar = (pt, i) => pt.res == null && !pt.nulo && i && (t => Date.now() - t > 110 * 60000 && Date.now() - t < 21 * 864e5)(new Date(i.hora).getTime()) && !(VIV[i.mid] && Date.now() - (VIV[i.mid].ts || 0) < 600000);
+function midsVivos() { const m = {}; REG.filter(r => r.estado === "pendiente" || r.estado === "cashout").forEach(r => r.patas.forEach(pt => { const i = infoP(pt); if (enJuego(i) || sinPidAbierta(pt, i) || sinLiquidar(pt, i)) { m[i.mid] = m[i.mid] || i; if (pt.s === "entradas") m[i.mid].sofa = true } })); return m }
 async function actualizarVivo() {
   const M = midsVivos(); if ((vivoCorriendo && Date.now() - vivoCorriendo < 30000) || !Object.keys(M).length || !window.VIVO) return;
   vivoCorriendo = Date.now();
-  try { await Promise.all(Object.values(M).map(async i => { try { VIV[i.mid] = await VIVO.partido(i) } catch (e) { if (VIV[i.mid]) VIV[i.mid].error = e.message } })) }
+  try { await Promise.all(Object.values(M).map(async i => { try { VIV[i.mid] = await VIVO.partido(i); VIV[i.mid].ts = VIV[i.mid].ts || Date.now() } catch (e) { VIV[i.mid] = { ...(VIV[i.mid] || {}), error: e.message, ts: Date.now() } } })) }
   finally { vivoCorriendo = 0 }
+  liquidar();
   if (vista === "registro") rerender(); else misJugadas();
 }
 setInterval(() => { if (document.visibilityState === "visible") actualizarVivo() }, 40000);
