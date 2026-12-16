@@ -100,7 +100,7 @@ async function auditar(fecha) {
     if (!j || j.dnp || j[pk] == null || isNaN(j[pk])) return;
     const v = j[pk], a = AN[i], q = p.cb || p.c3 || p.c || 0, pr = LP.prob(p), x = { hit: v > p.l ? 1 : 0, q };
     const k = a.top ? "top" : a.k;
-    if (a.k == "ok") { add(G, "ok", x, pr); if (a.top) add(G, "top", x, pr); }
+    if (a.k == "ok") { add(G, "ok", x, pr); if (a.top) add(G, "top", x, pr); if (/^1q_/.test(pk)) add(G, "q1ok", x, pr); }
     else if (a.k == "dud") { add(G, "dud", x, pr); if (/^1q_/.test(pk)) add(G, "dq1", x, pr); } else add(G, "no", x, pr);
     /* Factores nuevos: cada uno con su propia fila, para ver si de verdad aciertan más (todas las líneas con ese rasgo, sean ✅ o no) */
     const fo = LP.forma(p), sc = LP.sinComp(p), vv = p.v || []; let rch = 0; for (let k = vv.length - 1; k >= 0 && vv[k] > p.l; k--) rch++;

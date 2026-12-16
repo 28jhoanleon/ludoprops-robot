@@ -83,6 +83,9 @@ if(cr<3)no.push("cruce "+p.cr);if(FO&&FO.baja)no.push("viene en baja: promedia "
 if(!st||mi<28)no.push(mi<99&&mi<28?"juega "+mi+" min (pide 28+)":"minutos o rol inciertos");
 if(p.les)no.push("lesión");if(p.dvp>=26&&p.u<85)no.push("el rival es de los 5 que mejor defienden ese mercado ("+p.dvp+"º): pide 85% últimos");if(vuelve)no.push("vuelve de lesión: la racha es de antes");if(fuera)no.push("se perdió los últimos "+mx.aus+" partidos");if(baja)no.push("minutos en baja ("+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio)");
 if(p.l<1&&!q&&(p.u<80||p.t<70))no.push("línea 0,5 sin cuota: pide 80% últimos y 70% temporada");
+/* ⏱️ 1º cuarto: LudoProps no da modelo ni cuotas, así que tiene su propia regla (medida en el Registro: con 70%+ salió 72%, 21 de 29) */
+if(/^1q_/.test(pk)){no.length=0;if(pr<.70)no.push("1º cuarto: la app le da "+Math.round(pr*100)+"% (pide 70%)");if(p.u<70)no.push("últimos "+p.u+"% (pide 70%)");if(p.t<60||p.tn<10)no.push("temporada "+p.t+"% en "+p.tn+" (pide 60% en 10+)");
+if(p.les)no.push("lesión");if(vuelve)no.push("vuelve de lesión");if(fuera)no.push("se perdió los últimos "+mx.aus);if(baja)no.push("minutos en baja");if(FO&&FO.baja)no.push("viene en baja");if(p.dvp>=26)no.push("rival top-5 defendiendo ese mercado");}
 if(casa=="bet365"){const b=b365(p);if(!b.exact)no.push("bet365 no ofrece "+b.N+"+ (mirá la alternativa)")}
 if(casa=="betano"&&!p.cb&&!MAIN[pk])no.push("Betano no publicó esta línea");
 if(ev!=null&&ev<0)no.push("la cuota "+q+" no paga lo que vale ("+Math.round(pr*100)+"% estimado)");
