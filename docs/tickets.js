@@ -332,6 +332,10 @@
     if (!g && live) for (const lg of live.games) if ((lg.tablas || []).some(tb => (tb.rows || []).some(r => window.LP.sameName(r[0], n)))) { g = G.find(x => x.id == lg.id) || { k: lg.id, a: lg.a, b: lg.b, id: lg.id }; break; }
     return g || null;
   }
+  // Etiqueta de la casa con sus colores (como en la app de fútbol)
+  function casaTag(c) { c = c || "Ticket"; const k = c.toLowerCase().replace(/\W/g, "");
+    const txt = k == "bet365" ? 'bet<span style="color:#ffe115">365</span>' : k == "betsson" ? "betsson" : k == "stake" ? "Stake" : esc(c);
+    return '<span class="casa-t c-' + k + '">' + txt + '</span>'; }
   function cajaJuego(g) {
     if (!g) return "";
     const live = liveDe(A().st()), lg0 = live && live.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)), mm = lg0 && A().marcador(lg0), lg = lg0 && (!mm || !mm.a || [g.a, g.b].includes(mm.a) || [g.a, g.b].includes(mm.b)) ? lg0 : null;
@@ -386,8 +390,13 @@
         return '<div class="tkbar">' + (hay ? '<span class="sub">' + (rt ? '<b style="color:#30d158">⚡ Tiempo real</b> · ESPN · cada 20 s' : 'Datos en vivo del robot (' + A().hace(L.ts) + ')') + '</span>' : '<span></span>') +
           (act.length ? '<button class="btn s" id="tkAll">' + (act.some(t => OPN[t.id]) ? "Contraer todo" : "Expandir todo") + '</button>' : "") + '</div>'; })();
     if (BORR) h += editor();
-    const grupo = t => 0;
-    const orden = act.slice().sort((a, b) => (ST[b.id].ch - ST[a.id].ch) || (ST[a.id].tot - ST[a.id].g) - (ST[b.id].tot - ST[b.id].g) || (b.id > a.id ? 1 : -1));
+    // ¿Algún partido del ticket se está jugando ahora? → arriba, en "En vivo"
+    const LV = liveDe(A().st()), juegaAhora = t => t.patas.some(p => { if (p.res || p.anul) return false; const g = juegoDe(p.n); if (!g || !LV) return false;
+      const lg = LV.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)); if (!lg) return false; const m = A().marcador(lg); return !/final/i.test(m.est || lg.cabeza || "") && !/previa/i.test(m.est || ""); });
+    const hora = t => { const hs = t.patas.map(p => (juegoDe(p.n) || {}).hora).filter(Boolean).sort(); return hs[0] || "99"; };
+    const porCh = (a, b) => (ST[b.id].ch - ST[a.id].ch) || (ST[a.id].tot - ST[a.id].g) - (ST[b.id].tot - ST[b.id].g) || (b.id > a.id ? 1 : -1);
+    const VIV = act.filter(juegaAhora).sort(porCh), PRX = act.filter(t => !juegaAhora(t)).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0) || (hora(a) < hora(b) ? -1 : hora(a) > hora(b) ? 1 : 0) || porCh(a, b));
+    const orden = VIV.concat(PRX), vivoSet = new Set(VIV.map(t => t.id));
     const tkHtml = t => { const s = ST[t.id];
       const pago = t.monto && t.cuota ? "$" + Math.round(t.monto * t.cuota).toLocaleString("es-AR") : "";
       const col = s.fin == "cash" ? "#30d158" : s.fin == "perdido" ? "#ff453a" : s.fin == "ganado" ? "#30d158" : "var(--mu)";
@@ -396,9 +405,9 @@
       const dots = s.E.map(e => '<i class="dt ' + (e.anul ? "an" : e.e == "✅" ? "ok" : e.e == "❌" ? "ko" : e.v != null ? "on" : "") + '"></i>').join("");
       const pend = t.cash == null && !s.fin ? t.patas.map((p, i) => [p, s.E[i]]).filter(([p, e]) => e.v != null && e.e != "✅" && e.e != "❌" && !e.anul).map(([p, e]) => esc(p.n.split(" ").slice(-1)[0].replace(/^(Jr\.?|III|II)$/, p.n.split(" ").slice(-2)[0])) + " " + e.v + "/" + e.n).slice(0, 4).join(" · ") : "";
       const chTxt = !s.fin && t.cash == null ? '<span class="chp" style="color:' + (s.ch >= .5 ? "#30d158" : s.ch >= .2 ? "#ffd60a" : "#ff453a") + '">≈' + Math.round(s.ch * 100) + '% de salir</span>' : "";
-      return '<details class="tkt" data-tid="' + t.id + '"' + (OPN[t.id] ? " open" : "") + '><summary><div class="tkh"><span><span class="chev">›</span><b>' + esc(t.casa || "Ticket") + '</b>' + (t.aj ? ' <span class="sub">👥 ajeno</span>' : '') + '</span><span class="q">' + (t.cuota ? coma(t.cuota) : "—") + '</span></div>' +
+      return '<details class="tkt' + (vivoSet.has(t.id) ? " vivo" : "") + '" data-tid="' + t.id + '"' + (OPN[t.id] ? " open" : "") + '><summary><div class="tkh"><span><span class="chev">›</span>' + casaTag(t.casa) + (vivoSet.has(t.id) ? '<span class="envivo"><i class="rd"></i>EN VIVO</span>' : '') + (t.aj ? ' <span class="sub">👥 ajeno</span>' : '') + '</span><span class="q">' + (t.cuota ? coma(t.cuota) : "—") + '</span></div>' +
         '<div class="dts">' + dots + chTxt + (pago && t.cash == null ? '<span class="sub">cobrás ' + pago + '</span>' : '') + '</div>' + (pend ? '<div class="sub pend">' + pend + '</div>' : '') +
-        '<div class="tks"><span style="color:' + col + ';font-weight:700">' + s.txt + (s.fin == "cash" ? ' <span class="sub" style="font-weight:500">· si seguía: ' + s.base.replace(/^\S+ /, "") + '</span>' : "") + '</span><span class="sub">' + t.fecha.slice(8) + "/" + t.fecha.slice(5, 7) + '</span></div></summary>' +
+        '<div class="tks"><span style="color:' + col + ';font-weight:700">' + (!vivoSet.has(t.id) && !s.fin && t.cash == null && !s.E.some(e => e.v != null) && hora(t) != "99" ? "🕘 Empieza " + esc(hora(t)) : s.txt) + (s.fin == "cash" ? ' <span class="sub" style="font-weight:500">· si seguía: ' + s.base.replace(/^\S+ /, "") + '</span>' : "") + '</span><span class="sub">' + t.fecha.slice(8) + "/" + t.fecha.slice(5, 7) + '</span></div></summary>' +
         grupos.map(G => '<div class="blk">' + G.patas.map(([p, E]) => pataHtml(p, E)).join("") + cajaJuego(G.g) + '</div>').join("") +
         (t.monto ? '<div class="tkm"><span><span class="sub">Apuesta</span><br><b>$' + t.monto.toLocaleString("es-AR") + '</b></span><span style="text-align:right"><span class="sub">Ganancias potenciales</span><br><b>' + (pago || "—") + '</b></span></div>' : "") +
         (t.cash != null ? '<div class="tkm"><span class="sub">Cobraste con cash out</span><b style="color:#30d158">$' + Math.round(t.cash).toLocaleString("es-AR") + (t.monto ? ' (' + (t.cash >= t.monto ? "+" : "−") + '$' + Math.abs(Math.round(t.cash - t.monto)).toLocaleString("es-AR") + ')' : "") + '</b></div>' : "") +
@@ -406,7 +415,8 @@
         (t.cash != null ? '<button class="btn s" data-cashx="' + t.id + '">↩️ Quitar cash out</button>' : CASHED == t.id ? "" : '<button class="btn s" data-cash="' + t.id + '">💵 Cash out</button>') +
         '<button class="btn s" data-tke="' + t.id + '">✏️ Editar</button><button class="btn s" data-tkx="' + t.id + '">🗑 Borrar</button></details>';
     };
-    h += orden.length ? orden.map(tkHtml).join("") : '<div class="sub vacio">No tenés tickets en juego.</div>';
+    const secT = (t, n) => '<div class="sec tksec">' + t + ' <span class="cnt">' + n + '</span></div>';
+    h += orden.length ? (VIV.length ? secT('<i class="rd"></i> En vivo', VIV.length) + VIV.map(tkHtml).join("") : "") + (PRX.length ? secT("⏳ Próximos", PRX.length) + PRX.map(tkHtml).join("") : "") : '<div class="sub vacio">No tenés tickets en juego.</div>';
     if (hist.length) { const dias = {}; hist.forEach(t => (dias[t.fecha] = dias[t.fecha] || []).push(t));
       const F = Object.keys(dias).sort().reverse().slice(0, 30), DN = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
       h += '<details class="hist"' + (OPN.__hist ? " open" : "") + ' data-tid="__hist"><summary class="sec" style="display:flex"><span>📚 Historial <span class="cnt">' + hist.length + '</span></span><span class="sub">' + (OPN.__hist ? "ocultar" : "ver") + '</span></summary>' +

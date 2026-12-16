@@ -156,3 +156,15 @@ body[data-tab=tk] #fl,body[data-tab=tk] #combos,body[data-tab=tk] #unders,body[d
 .rg{display:grid;grid-template-columns:1.6fr .6fr .8fr .9fr .9fr .9fr;gap:4px;font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--edge);align-items:center}.rg span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.rg.rh{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.7}.rnd .sec{font-size:11px;font-weight:800;letter-spacing:.08em;opacity:.7}
 
 .sb .nm{display:flex;flex-direction:column;line-height:1.1}.sb .nm.r{align-items:flex-end}.sb .nm small{font-size:10.5px;font-weight:600;color:var(--mu);max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Casas con sus colores y secciones En vivo / Próximos */
+.casa-t{text-transform:none!important;display:inline-block;font-size:12.5px;font-weight:800;letter-spacing:.01em;padding:3px 9px;border-radius:7px;background:#8a8f98;color:#fff;line-height:1.25;vertical-align:1px}
+.casa-t.c-betano{background:#ff5a00;color:#fff}
+.casa-t.c-bet365{background:#126e51;color:#fff;font-style:italic}
+.casa-t.c-stake{background:#0f212e;color:#fff;font-style:italic;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.casa-t.c-betsson{background:#1b1b1b;color:#ff6600;text-transform:lowercase;box-shadow:inset 0 0 0 1px rgba(255,102,0,.35)}
+.envivo{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-size:11px;font-weight:800;color:#ff453a;letter-spacing:.04em}
+.tkt.vivo{box-shadow:inset 3px 0 0 #ff453a,var(--hl)}
+.tksec{display:flex;align-items:center;gap:6px;margin:14px 2px 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.tksec .rd{width:8px;height:8px}
+.envivo .rd,.tksec .rd{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff453a;animation:lat 1.6s ease-in-out infinite}
