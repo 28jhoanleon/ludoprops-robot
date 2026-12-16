@@ -382,9 +382,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612161913"></script>
-<script src="vivo.js?v=202612161913"></script>
-<script src="logic.js?v=202612161913"></script>
+<script src="../config.js?v=202612161917"></script>
+<script src="vivo.js?v=202612161917"></script>
+<script src="logic.js?v=202612161917"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -409,7 +409,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612161913";
+const VER = "202612161917";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1117,16 +1117,31 @@ function vTickets() {
   if (MODO_TK === "techo") {
     const hs = (A.techo || []).filter(t => t.ps.every(okP));
     return seg + ayuda("Tickets de cuota alta armados con un guion de partido. Son loterías con lógica: stake chico y fijo.", "Cada ticket junta 4 a 6 patas que <b>vienen en alza</b> (últimos 10 ≥ últimos 40), que el rival <b>no frena</b> y que dependen del <b>mismo guion</b>: un equipo que ataca (sus remates + atajadas del arquero rival), un partido abierto, un partido con roce (faltas, barridas, tarjetas) o arqueros que van a trabajar. Por eso tienden a salir juntas, y las casas a veces pagan más de lo que valen.<br><br><b>1 en N</b> es mi estimación de la probabilidad: no es una promesa. Los tickets ganadores que circulan son los que salieron; por cada uno hay muchos que no.") +
-      (hs.length ? barra("techo", "Techo", hs.length, hs.length) + listaReg(hs, t => t.patas, tarjetaTecho, t => t.emoji + " " + t.titulo, "techo") : `<div class="glass vacio">Hoy ningún guion junta 4 patas en alza con cuotas que den 40–600.</div>`);
+      (hs.length ? barra("techo", "Techo", hs.length, hs.length) + listaReg(hs, t => t.patas, tarjetaTecho, t => t.emoji + " " + t.titulo, "techo") : `<div class="glass vacio">Hoy ningún guion junta 4 patas en alza con cuotas que den 40–600.</div>`) + arqAltaHtml();
   }
   const ts = ordenar(A.tickets.filter(t => okP(t.p)), "tickets");
   return seg + xiAviso() + ayuda("3 patas de remates o atajadas del mismo partido, todas con edge, cuota entre 8 y 30.", "La probabilidad multiplica el acierto de las 3 patas y no ajusta la correlación (si el partido se abre, las patas de remates suben juntas). Sacar la pata más débil siempre sube la probabilidad; sumar una pata justa solo sube la cuota y baja la probabilidad en la misma proporción.<br><br><b>Abrir en Betano</b> trae el ticket ya armado en Betano PBA con la cuota real de su Crear Apuesta. En bet365 no se puede armar desde afuera: usá 📋 Copiar patas y cargalas en el partido.<br><br>Las atajadas entran cuando cargás su cuota en Arqueros.") +
     (ts.length ? barra("tickets", "Tickets", ts.length, ts.length) + listaReg(ts, t => t.patas, tarjetaTicket, t => partidoTxt(t.p), "valor") : `<div class="glass vacio">Ningún partido junta 3 patas con edge que den cuota 8–30. Cargá cuotas de atajadas en Arqueros para sumar patas.</div>`);
 }
+/* Arqueros para cuota alta: sin cuotas de atajadas en LudoProps, digo el escalón y desde qué cuota conviene.
+   El usuario compara con bet365 ("Atajadas alternativas") a ojo. */
+function arqAltaHtml() {
+  const X = A.arqAlta; if (!X) return "";
+  const l = X.lista.filter(x => okP(x.e.p)), cs = X.combos.filter(c => c.patas.every(x => okP(x.e.p)));
+  if (!l.length) return "";
+  const nom = x => `🧤 <b>${esc(x.e.j.n)}</b> <span class="sub">(${esc(x.e.p.eq[x.e.j.eq].n)})</span> ${x.e.L + 0.5}+`;
+  return `<article class="glass card arq-alta"><div class="quien">🧤 Arqueros para la alta</div>
+    <div class="sub" style="margin:4px 0 8px">Atajadas alternativas de bet365 (3+, 4+, 5+). No tengo esas cuotas: te digo <b>desde qué cuota conviene</b>. Si la casa paga más, hay valor.</div>
+    <div class="scroll"><table><thead><tr><th>Arquero</th><th class="n">Línea</th><th class="n">Chance</th><th class="n hm">Últ. 10</th><th class="n">Conviene desde</th></tr></thead><tbody>
+    ${l.slice(0, 10).map(x => `<tr><td>${esc(x.e.j.n)}<div class="sub">${esc(x.e.p.eq[x.e.j.eq].n)} vs ${esc(x.e.p.eq[1 - x.e.j.eq].n)} · ${hora(x.e.p.hora)}${x.e.j.tit ? "" : " · XI sin confirmar"}</div></td><td class="n"><b>${x.e.L + 0.5}+</b></td><td class="n">${pct(x.pr)}</td><td class="n hm">${x.e.W[10].h}/${x.e.W[10].n}</td><td class="n"><b>@${fmtC(x.minC)}</b></td></tr>`).join("")}
+    </tbody></table></div>
+    ${cs.map(c => `<div class="dato" style="margin-top:8px;display:block">${c.patas.length === 2 ? "Doble" : "Triple"}: ${c.patas.map(nom).join(" + ")}<br><span class="sub">Sale ~1 en ${Math.round(1 / c.prob)} · conviene si bet365 paga <b>@${fmtC(c.minC)}</b> o más</span></div>`).join("")}
+  </article>`;
+}
 function vArqueros() {
   const gs = A.arq.filter(g => okP(g.p));
   if (!gs.length) return `<div class="glass vacio">Sin arqueros titulares en los partidos que quedan.</div>`;
-  return ayuda("Cargá la cuota de bet365 en la línea que te interese y se calcula el edge.", "LudoProps no publica cuotas de atajadas. <b>Valor ≥</b> es la cuota mínima para tener +3 pts de edge. Un gol no cuenta como atajada: el partido ideal es el que el rival ataca mucho y no la mete.") + `<div class="grid">` + gs.map(g => {
+  return arqAltaHtml() + ayuda("Cargá la cuota de bet365 en la línea que te interese y se calcula el edge.", "LudoProps no publica cuotas de atajadas. <b>Valor ≥</b> es la cuota mínima para tener +3 pts de edge. Un gol no cuenta como atajada: el partido ideal es el que el rival ataca mucho y no la mete.") + `<div class="grid">` + gs.map(g => {
     const T = g.p.eq[g.j.eq], R = g.p.eq[1 - g.j.eq], e0 = g.evs[0];
     const filas = g.evs.map(x => { const k = FB.clave(x.p, x.j, x.s, x.L); return `<tr class="${x.mejorEscalon ? "mejor" : ""}"><td><b>${x.L + 0.5}+</b>${x.mejorEscalon ? " ★" : ""}</td><td class="n hm">${x.W[10].h}/${x.W[10].n}</td><td class="n">${x.W[40].h}/${x.W[40].n} <span class="sub">${pct(x.hit)}</span></td><td class="n hm">${x.sede.h}/${x.sede.n}</td><td class="n">${x.desde ? fmtC(x.desde) : "–"}</td><td class="n"><input class="miC" data-k="${esc(k)}" inputmode="decimal" placeholder="cuota" value="${x.fuente === "tuya" ? x.cuota : ""}" aria-label="Cuota ${x.L + 0.5}+ atajadas"></td><td class="n">${x.cuota ? edgeTxt(x) : ""}</td></tr>` }).join("");
     return `<article class="glass card"><div class="cab"><div class="tit"><div class="quien">🧤 ${esc(g.j.n)}</div><div class="club">${escudo(T)}${esc(T.n)} <span class="sub">· Arquero</span></div><div class="donde">vs ${escudo(R, "m")}${esc(R.n)} (${T.local ? "local" : "visitante"}) · ${hora(g.p.hora)} · ${esc(g.p.liga)}</div><div class="chips-c">${xiChip(g.p, g.j)}${g.mejor ? claseB(g.mejor.clase) : '<span class="badge c-sin">Cargá cuotas</span>'}</div></div>${anillo(g.mejor && g.mejor.pj ? g.mejor.pj.v : null, g.mejor ? porQue(g.mejor) : "")}</div>
@@ -1814,6 +1829,9 @@ function vRegistro() {
        ${(() => { const pe = resueltas.filter(r => r.estado === "perdida" || (r.estado === "cashout" && r.sinCO === "perdida")); if (!pe.length) return "";
          const una = pe.filter(r => r.patas.filter(p => p.res === 0 && !p.nulo).length === 1), pelo = una.filter(r => { const p = r.patas.find(p => p.res === 0 && !p.nulo); return p.val != null && (p.s === "tarjetas" ? 1 : p.L + 0.5) - p.val === 1 });
          return `<div class="sub" style="margin-top:4px">Perdidas: ${pe.length} · <b>${una.length}</b> se cayeron por una sola pata${pelo.length ? ` (<b>${pelo.length}</b> por un solo evento)` : ""}</div>` })()}
+       ${(() => { const g = {}; RG.forEach(r => r.patas.forEach(p => { if (p.avg == null || p.val == null || p.nulo) return; (g[p.s] = g[p.s] || []).push(p) }));
+         const f = Object.entries(g).filter(([, l]) => l.length >= 5); if (!f.length) return "";
+         return `<div class="sub" style="margin-top:4px">Esperado vs real (promedio por pata): ${f.map(([k, l]) => { const e = l.reduce((a, p) => a + p.avg, 0) / l.length, v = l.reduce((a, p) => a + p.val, 0) / l.length; return `${esc(FB.CORTO[k] || k)} <b>${r1(e)}</b> → <b class="${v >= e ? "pos" : "neg"}">${r1(v)}</b> (${l.length})` }).join(" · ")}</div>` })()}
        <div class="sub" style="margin-top:4px">Patas con edge: ${conE.length ? `salieron <b>${pct(hE / conE.length)}</b> de ${conE.length} (break-even ${pct(beE)})` : "todavía ninguna cerrada"}</div>
        <div class="acc"><button class="btn s" data-act="csv">📋 Copiar CSV</button></div></div>`;
   }
@@ -1892,7 +1910,7 @@ function rerender() { if (rr) return; rr = 1; setTimeout(() => { rr = 0; const y
 function aRegistro(o, stake, cuota, casa) {
   const p0 = o.patas[0].p;
   REG.push({ id: ID(), ts: Date.now(), fecha: new Date().toLocaleDateString("es-AR"), tipo: o.tipo, partido: partidoTxt(p0), eqs: p0.eq.map(q => q.id), cuota: cuota > 1 ? r2(cuota) : o.cuota ? r2(o.cuota) : null, casa: casa || "bet365", stake: stake || null, estado: "pendiente", cobro: null,
-    patas: o.patas.map(e => ({ pid: e.j.id, mid: e.p.id, liga: e.p.liga, hora: e.p.hora, eqn: e.p.eq.map(q => q.n), jug: e.j.n, pos: e.j.pos, eq: eqDe(e).n, eqId: eqDe(e).id, rival: rivDe(e).n, s: e.s, L: e.L, sel: sel(e.s, e.L), cuota: e.cuota, edge: e.edge, l10: e.W[10].h + "/" + e.W[10].n, p40: e.hit, res: null })) });
+    patas: o.patas.map(e => ({ pid: e.j.id, mid: e.p.id, liga: e.p.liga, hora: e.p.hora, eqn: e.p.eq.map(q => q.n), jug: e.j.n, pos: e.j.pos, eq: eqDe(e).n, eqId: eqDe(e).id, rival: rivDe(e).n, s: e.s, L: e.L, sel: sel(e.s, e.L), cuota: e.cuota, edge: e.edge, l10: e.W[10].h + "/" + e.W[10].n, p40: e.hit, avg: e.avg != null ? Math.round(e.avg * 100) / 100 : null, res: null })) });
   guardarReg(REG[REG.length - 1].id);
 }
 function aCalc(o) {

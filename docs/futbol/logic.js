@@ -302,7 +302,7 @@
     }
     picks.sort((a, b) => b.pj.v - a.pj.v || b.edge - a.edge);
     arq.sort((a, b) => ((b.mejor && b.mejor.clase === "valor") ? 1 : 0) - ((a.mejor && a.mejor.clase === "valor") ? 1 : 0) || b.cr.f * b.evs[0].avg - a.cr.f * a.evs[0].avg);
-    return { C, todos, picks, arq, tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
+    return { C, todos, picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
   }
 
   /* ---------- Modo ticket ---------- */
@@ -351,6 +351,39 @@
   const posTiro = e => !(e.s === "remates" || e.s === "al_arco") || e.j.pos === "DEL" || e.j.pos === "MED" || !e.j.pos;
   // Medios en remates/al arco: la auditoría los muestra muy por debajo de lo prometido; los penalizo al elegir
   const pesoPos = e => (e.s === "remates" || e.s === "al_arco") && e.j.pos === "MED" ? 0.85 : 1;
+  /* Arqueros para cuota alta. Las casas tienen atajadas alternativas (3+, 4+, 5+ a @3–@9) pero LudoProps no publica
+     esas cuotas, así que no pueden entrar al Techo normal (que compara contra la cuota). Acá elijo por arquero el
+     escalón más alto con chance razonable y digo desde qué cuota conviene; las combinadas, entre partidos distintos. */
+  function arqAlta(arq, lecturas) {
+    const lista = [];
+    for (const g of arq) {
+      if (g.j.baja) continue;
+      let best = null;
+      for (const e of g.evs) {
+        if (e.L < 2 || e.L > 5 || e.n < MIN_N) continue;              // 3+, 4+ y 5+ (las alternativas que ofrece bet365)
+        if (e.W[10].pct != null && e.W[40].pct != null && e.W[10].pct < e.W[40].pct - 0.08) continue; // en baja
+        if (e.cr && e.cr.lado === "under") continue;                    // el rival casi no patea
+        let pr = probTecho(e); if (pr == null) continue;
+        const lec = lecturas[g.p.id]; if (lec && lec.asedio != null && lec.asedio !== e.j.eq) pr = Math.min(0.95, pr * 1.1); // el rival lo va a bombardear
+        if (e.W[40].pct != null) pr = Math.min(pr, e.W[40].pct * 1.25 + 0.02);  // sin inflar demasiado lo que ya muestra la historia
+        const umbral = e.L >= 4 ? 0.14 : e.L >= 3 ? 0.22 : 0.35;         // 5+ alcanza con ~14%; 3+ tiene que ser bastante probable
+        if (pr < umbral) continue;
+        if (!best || e.L > best.e.L) best = { e, pr, minC: 1 / pr * 1.05 };  // el escalón más alto que pasa
+      }
+      if (best) lista.push(best);
+    }
+    lista.sort((a, b) => b.e.L - a.e.L || b.pr - a.pr);
+    const porPr = lista.slice().sort((a, b) => b.pr * (b.e.L + 0.5) - a.pr * (a.e.L + 0.5));
+    const combos = [];
+    for (const n of [2, 3]) {
+      const ps = [], vistos = new Set();
+      for (const x of porPr) { if (vistos.has(x.e.p.id)) continue; vistos.add(x.e.p.id); ps.push(x); if (ps.length === n) break }
+      if (ps.length < n) continue;
+      const prob = ps.reduce((a, x) => a * x.pr, 1);
+      combos.push({ patas: ps, prob, minC: 1 / prob * 1.05 });
+    }
+    return { lista, combos };
+  }
   function candTecho(todos, filtro) {
     const porJug = {};
     for (const e of todos) {
