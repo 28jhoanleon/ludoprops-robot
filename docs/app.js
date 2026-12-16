@@ -255,12 +255,13 @@ return{id,a,b,rt:1,per,pausa,q1:window.LP.q1De(S),m:{a,pa:String(away.score||0),
 let PAUSAS={};
 function avisoPausa(g){if(!g)return;if(!g.pausa){delete PAUSAS[g.id];return}if(PAUSAS[g.id]==g.pausa)return;PAUSAS[g.id]=g.pausa;
 const e=$("pausaAv");if(!e)return;e.innerHTML='<b>'+esc(g.pausa)+'</b> · '+esc(window.LP.corto(g.a))+' vs '+esc(window.LP.corto(g.b))+' <span class="sub">— buen momento para mirar las ideas en vivo</span>';e.hidden=false;
-try{navigator.vibrate&&navigator.vibrate(120)}catch(x){}clearTimeout(avisoPausa.t);avisoPausa.t=setTimeout(()=>{e.hidden=true},60000)}
+try{navigator.vibrate&&navigator.vibrate(120)}catch(x){}try{if(document.hidden&&window.Notification&&Notification.permission=="granted"&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(g.pausa+" · "+window.LP.corto(g.a)+" vs "+window.LP.corto(g.b),{body:"Buen momento para mirar las ideas en vivo",tag:"pausa-"+g.id,icon:"icon-192.png"}))}catch(x){}clearTimeout(avisoPausa.t);avisoPausa.t=setTimeout(()=>{e.hidden=true},60000)}
 function aplicarRT(){const ids=Object.keys(RTG).filter(k=>Date.now()-RTG[k].ts<90000);if(!ids.length)return;
 if(!LIVE||!LIVE.games)LIVE={ts:Date.now(),games:[]};LIVE=Object.assign({},LIVE,{games:LIVE.games.slice()});
 ids.forEach(id=>{const g=RTG[id].g;try{avisoPausa(g)}catch(x){}const i=LIVE.games.findIndex(x=>x.id==id||(x.a==g.a&&x.b==g.b));if(i>=0)LIVE.games[i]=g;else LIVE.games.push(g)});
 LIVE.ts=Math.max(...ids.map(id=>RTG[id].ts));LIVE.rt=1}
-async function tiempoReal(){if(document.hidden||Date.now()<RTfail||!REM||!REM.g)return;const now=Date.now();
+const PCX=!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+async function tiempoReal(){if((document.hidden&&!PCX)||Date.now()<RTfail||!REM||!REM.g)return;const now=Date.now();
 const vivos=(REM.g||[]).filter(g=>{const t=window.LP.startOf(REM.fecha,g[2]);return t&&now>=+t-5*60000&&now<=+t+3.5*3600000});if(!vivos.length)return;
 let ok=0;try{const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates="+String(REM.fecha).replace(/-/g,""),{cache:"no-store"});if(!r.ok)throw 0;const sb=await r.json();
 await Promise.all((sb.events||[]).map(async ev=>{const comp=(ev.competitions||[])[0]||{},ty=((comp.status||{}).type)||{};if(ty.state=="pre")return;
