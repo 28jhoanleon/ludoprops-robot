@@ -298,7 +298,7 @@
   }
   setTimeout(bajar, 2000); setInterval(bajar, 3 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(bajar, 500); });
-  (function migrar() { let c = 0; TK.forEach(t => { const ts = parseInt(t.id, 36); if (!(ts > 1.7e12 && ts < 2.2e12)) return; const d = new Date(ts - 6 * 3600000), f = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); if (t.fecha != f) { t.fecha = f; c++; } }); if (c) guardar(); })();
+  (function migrar() { let c = 0; TK.forEach(t => { if (t.fecha) return; const ts = parseInt(t.id, 36); if (!(ts > 1.7e12 && ts < 2.2e12)) return; // solo si no tiene jornada: nunca pisar una fecha puesta a mano const d = new Date(ts - 6 * 3600000), f = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); if (t.fecha != f) { t.fecha = f; c++; } }); if (c) guardar(); })();
   const hoy = () => { const d = new Date(Date.now() - 6 * 3600000); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
 
   /* ---------- Pantalla: Mis tickets ---------- */
