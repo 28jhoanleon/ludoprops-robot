@@ -382,9 +382,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612161920"></script>
-<script src="vivo.js?v=202612161920"></script>
-<script src="logic.js?v=202612161920"></script>
+<script src="../config.js?v=202612161924"></script>
+<script src="vivo.js?v=202612161924"></script>
+<script src="logic.js?v=202612161924"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -409,7 +409,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612161920";
+const VER = "202612161924";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1440,6 +1440,19 @@ async function leerConClaude(files) {
   } catch (e) { lsw("fb2_lec", null); (IMP && IMP.mini || []).forEach(u => URL.revokeObjectURL(u)); IMP = { estado: "error", msg: e.message || String(e) }; rerender() }
 }
 let ESPERANDO = 0;
+// ¿Este ticket leído ya está en tu registro? Mismo monto (±1%) y la mayoría de las patas iguales (apellido + línea)
+const apellido = n => FB.normT(n || "").split(/\s+/).filter(Boolean).slice(-1)[0] || "";
+function yaRegistrado(r) {
+  const st = num(r.stake); if (!st || !r.patas.length) return null;
+  let mejor = null, mx = 0;
+  for (const m of REG) {
+    if (!m.stake || Math.abs(m.stake - st) > st * 0.01 || Math.abs(m.patas.length - r.patas.length) > 1) continue;
+    if (r.casa && m.casa && r.casa !== "Otra" && m.casa !== "Otra" && r.casa !== m.casa) continue;
+    const igual = r.patas.filter(q => m.patas.some(p => apellido(p.jug) === apellido(q.txt || "") && (q.s === "tarjetas" || p.L + 0.5 === q.N))).length;
+    if (igual >= Math.ceil(r.patas.length * 0.6) && igual > mx) { mx = igual; mejor = m }
+  }
+  return mejor;
+}
 async function esperarLectura() {
   const L = ls("fb2_lec", null); if (!L || ESPERANDO) return; ESPERANDO = 1;
   try {
@@ -1460,7 +1473,18 @@ async function esperarLectura() {
     const listos = [];
     for (const t of lec.tickets) { const r = FB.desdeClaude(t, { ...A, todos: IMP_TODOS }); await completarHist(r, ""); listos.push({ estado: "listo", texto: "Leído por Claude (" + (lec.modelo || "") + ")\n\n" + JSON.stringify(t, null, 1), r, todos: IMP_TODOS, partes: L.n }) }
     if (!listos.length) throw new Error("Claude no encontró ningún ticket en las capturas.");
+    // Los que ya tenías registrados no se duplican: si vienen terminados o con cash out, actualizo el tuyo con el resultado
+    let act = 0, co = 0, ya = 0; const nuevos = [];
+    for (const x of listos) { const m = yaRegistrado(x.r); if (!m) { nuevos.push(x); continue }
+      if (x.r.estado && m.estado === "pendiente") { m.estado = x.r.estado; m.autoEst = 0; if (x.r.cobro) m.cobro = num(x.r.cobro) || x.r.cobro; if (x.r.estado === "cashout") { co++; m.coTs = m.coTs || Date.now() } act++ }
+      else if (x.r.estado === "cashout" && m.estado === "cashout" && !num(m.cobro) && x.r.cobro) { m.cobro = num(x.r.cobro) || x.r.cobro; act++; co++ }
+      else ya++;
+      x.r.patas.forEach(q => { const pt = m.patas.find(p => p.res == null && !p.nulo && apellido(p.jug) === apellido(q.txt || "") && (p.s === "tarjetas" || p.L + 0.5 === q.N)); if (!pt) return; if (q.nulC) Object.assign(pt, { nulo: 1 }); else if (q.resC != null) Object.assign(pt, { res: q.resC, val: q.valC != null ? q.valC : pt.val, auto: 0, cap: 1 }) });
+      guardarReg(m.id) }
+    if (act || ya) { lsw("fb2_reg", REG); liquidar(); NOTA_IMP = [act ? `Actualicé ${act} ticket${act > 1 ? "s" : ""} que ya tenías${co ? ` (${co} con cash out)` : ""}` : "", ya ? `${ya} ya estaba${ya > 1 ? "n" : ""} registrado${ya > 1 ? "s" : ""} y no los dupliqué` : ""].filter(Boolean).join(" · ") }
     (IMP && IMP.mini || []).forEach(u => URL.revokeObjectURL(u));
+    if (!nuevos.length) { lsw("fb2_lec", null); IMP = null; if (vista !== "registro") { vista = "registro"; lsw("fb2_vista", vista) } rerender(); return }
+    listos.length = 0; listos.push(...nuevos);
     lsw("fb2_lec", null); if (vista !== "registro") { vista = "registro"; lsw("fb2_vista", vista) }
     IMP = { ...listos[0], cola: listos.slice(1), total: listos.length, num: 1 }; rerender();
   } catch (e) { lsw("fb2_lec", null); (IMP && IMP.mini || []).forEach(u => URL.revokeObjectURL(u)); IMP = { estado: "error", msg: e.message || String(e) }; rerender() }
@@ -2037,8 +2061,10 @@ $("main").addEventListener("click", e => {
     nok.forEach(q => { const m = pataManual(q), c = q.x ? q.x.p : q.ctx; r.patas.push({ jug: q.x ? q.x.j.n : q.claude && q.txt ? q.txt : m.nom, eq: q.x && q.x.hist ? q.eqH || q.eqJug || "" : q.x ? eqDe({ p: q.x.p, j: q.x.j }).n : q.eqJug || "", fj: q.fecha || undefined, pos: q.x ? q.x.j.pos : undefined, p40: q.hist ? q.hist.hit : undefined, pid: q.x ? q.x.j.id : undefined, ...(c ? { mid: c.id, liga: c.liga, hora: c.hora, eqn: c.eq.map(e => e.n) } : {}), s: q.s, L: q.N ? q.N - 0.5 : 0.5, sel: m.sel, cuota: q.cuota || null, res: null, manual: 1 }) });
     { const a = r.patas.filter(p => !p.manual), b = r.patas.filter(p => p.manual); let i = 0, j = 0; r.patas = todas.map(q => q.e ? a[i++] : b[j++]).filter(Boolean).concat(a.slice(i), b.slice(j)) } // mismo orden que la captura
     todas.forEach((q, k) => { if (q.anulada && r.patas[k]) Object.assign(r.patas[k], { nulo: 1, res: null, auto: 0 }) }); // pata anulada por la casa
+    // Resultado de cada pata leído de la captura (ticket ya terminado o cerrado): sirve para saber qué hubiera pasado sin el cash out
+    todas.forEach((q, k) => { const pt = r.patas[k]; if (!pt || pt.res != null || pt.nulo) return; if (q.nulC) Object.assign(pt, { nulo: 1, res: null }); else if (q.resC != null) Object.assign(pt, { res: q.resC, val: q.valC != null ? q.valC : pt.val, auto: 0, cap: 1 }) });
     if (IMP.r.estado) { r.estado = IMP.r.estado; r.autoEst = 0; if (IMP.r.cobro) r.cobro = IMP.r.cobro } // ticket ya terminado: entra liquidado
-    guardarReg(r.id);
+    guardarReg(r.id); liquidar();
     siguienteImp(); rerender(); return
   }
   if (act === "copiar") { const o = OBJ[b.dataset.id]; if (!o) return; copiar(textoPatas(o.patas)).then(ok => { b.textContent = ok ? "✅ Copiado" : "No pude copiar"; setTimeout(() => { b.textContent = "📋 Copiar patas" }, 1800) }); return }
