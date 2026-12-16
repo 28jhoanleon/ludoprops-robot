@@ -74,7 +74,7 @@ if (data.fecha && state.rendOk !== data.fecha && ok.length && (data.fecha < fech
 // 6) Vigía: si hay partidos en juego y tickets tuyos abiertos, arranca el que avisa los tiempos muertos al celular
 try {
   const enVentana = games.some(g => g.st && now >= g.st - 5 * 60000 && now <= g.st + 3.2 * 3600000);
-  if (enVentana && process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) {
+  if (process.env.VIGIA === "1" && enVentana && process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) { // apagado: Jhoan prefiere verlo en la app, sin notificaciones
     const tk = (await leer(id, "tk.json")) || { t: {} };
     const hay = Object.values(tk.t || {}).some(t => !t.aj && t.cash == null && t.patas.some(p => !p.res && !p.anul) && (t.fecha === data.fecha || t.patas.some(p => p.f === data.fecha)));
     if (hay) {

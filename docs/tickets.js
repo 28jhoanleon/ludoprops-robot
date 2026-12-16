@@ -341,7 +341,7 @@
     const live = liveDe(A().st()), lg0 = live && live.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)), mm = lg0 && A().marcador(lg0), lg = lg0 && (!mm || !mm.a || [g.a, g.b].includes(mm.a) || [g.a, g.b].includes(mm.b)) ? lg0 : null;
     const T = window.LP.TEAM || {}, nom = x => esc(x) + ' <span class="sub">' + esc(window.LP.corto ? window.LP.corto(x) : "") + '</span>';
     if (lg) { const m = A().marcador(lg), fin = /final/i.test(m.est || lg.cabeza || ""), det = String(m.det || "").replace(/º cuarto · /, "º C ").replace(/cuarto/, "C");
-      return '<div class="gbox"><span class="gd">' + (fin ? "Final" : '<i class="rd"></i>' + esc(det)) + '</span><span class="gt">' + nom(m.a || g.a) + '</span><b>' + esc(m.pa) + '</b><span class="gt">' + nom(m.b || g.b) + '</span><b>' + esc(m.pb) + '</b></div>'; }
+      return '<div class="gbox"><span class="gd">' + (fin ? "Final" : lg.pausa ? '<span class="pausa">' + esc(lg.pausa) + '</span>' : '<i class="rd"></i>' + esc(det)) + '</span><span class="gt">' + nom(m.a || g.a) + '</span><b>' + esc(m.pa) + '</b><span class="gt">' + nom(m.b || g.b) + '</span><b>' + esc(m.pb) + '</b></div>'; }
     return '<div class="gbox"><span class="gd">' + esc(g.hora || "") + '</span><span class="gt">' + nom(g.a) + '</span><b></b><span class="gt">' + nom(g.b) + '</span><b></b></div>';
   }
   function slider(n, v, est, lineaTxt) {
@@ -397,6 +397,7 @@
     const porCh = (a, b) => (ST[b.id].ch - ST[a.id].ch) || (ST[a.id].tot - ST[a.id].g) - (ST[b.id].tot - ST[b.id].g) || (b.id > a.id ? 1 : -1);
     const VIV = act.filter(juegaAhora).sort(porCh), PRX = act.filter(t => !juegaAhora(t)).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0) || (hora(a) < hora(b) ? -1 : hora(a) > hora(b) ? 1 : 0) || porCh(a, b));
     const orden = VIV.concat(PRX), vivoSet = new Set(VIV.map(t => t.id));
+    const pausaDe = t => { for (const p of t.patas) { if (p.res || p.anul) continue; const g = juegoDe(p.n); const lg = g && LV && LV.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)); if (lg && lg.pausa) return lg.pausa; } return ""; };
     const tkHtml = t => { const s = ST[t.id];
       const pago = t.monto && t.cuota ? "$" + Math.round(t.monto * t.cuota).toLocaleString("es-AR") : "";
       const col = s.fin == "cash" ? "#30d158" : s.fin == "perdido" ? "#ff453a" : s.fin == "ganado" ? "#30d158" : "var(--mu)";
@@ -405,7 +406,7 @@
       const dots = s.E.map(e => '<i class="dt ' + (e.anul ? "an" : e.e == "✅" ? "ok" : e.e == "❌" ? "ko" : e.v != null ? "on" : "") + '"></i>').join("");
       const pend = t.cash == null && !s.fin ? t.patas.map((p, i) => [p, s.E[i]]).filter(([p, e]) => e.v != null && e.e != "✅" && e.e != "❌" && !e.anul).map(([p, e]) => esc(p.n.split(" ").slice(-1)[0].replace(/^(Jr\.?|III|II)$/, p.n.split(" ").slice(-2)[0])) + " " + e.v + "/" + e.n).slice(0, 4).join(" · ") : "";
       const chTxt = !s.fin && t.cash == null ? '<span class="chp" style="color:' + (s.ch >= .5 ? "#30d158" : s.ch >= .2 ? "#ffd60a" : "#ff453a") + '">≈' + Math.round(s.ch * 100) + '% de salir</span>' : "";
-      return '<details class="tkt' + (vivoSet.has(t.id) ? " vivo" : "") + '" data-tid="' + t.id + '"' + (OPN[t.id] ? " open" : "") + '><summary><div class="tkh"><span><span class="chev">›</span>' + casaTag(t.casa) + (vivoSet.has(t.id) ? '<span class="envivo"><i class="rd"></i>EN VIVO</span>' : '') + (t.aj ? ' <span class="sub">👥 ajeno</span>' : '') + '</span><span class="q">' + (t.cuota ? coma(t.cuota) : "—") + '</span></div>' +
+      return '<details class="tkt' + (vivoSet.has(t.id) ? " vivo" : "") + '" data-tid="' + t.id + '"' + (OPN[t.id] ? " open" : "") + '><summary><div class="tkh"><span><span class="chev">›</span>' + casaTag(t.casa) + (vivoSet.has(t.id) ? (pausaDe(t) ? '<span class="envivo pz">' + esc(pausaDe(t).toUpperCase()) + '</span>' : '<span class="envivo"><i class="rd"></i>EN VIVO</span>') : '') + (t.aj ? ' <span class="sub">👥 ajeno</span>' : '') + '</span><span class="q">' + (t.cuota ? coma(t.cuota) : "—") + '</span></div>' +
         '<div class="dts">' + dots + chTxt + (pago && t.cash == null ? '<span class="sub">cobrás ' + pago + '</span>' : '') + '</div>' + (pend ? '<div class="sub pend">' + pend + '</div>' : '') +
         '<div class="tks"><span style="color:' + col + ';font-weight:700">' + (!vivoSet.has(t.id) && !s.fin && t.cash == null && !s.E.some(e => e.v != null) && hora(t) != "99" ? "🕘 Empieza " + esc(hora(t)) : s.txt) + (s.fin == "cash" ? ' <span class="sub" style="font-weight:500">· si seguía: ' + s.base.replace(/^\S+ /, "") + '</span>' : "") + '</span><span class="sub">' + t.fecha.slice(8) + "/" + t.fecha.slice(5, 7) + '</span></div></summary>' +
         grupos.map(G => '<div class="blk">' + G.patas.map(([p, E]) => pataHtml(p, E)).join("") + cajaJuego(G.g) + '</div>').join("") +

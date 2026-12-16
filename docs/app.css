@@ -171,3 +171,4 @@ body[data-tab=tk] #fl,body[data-tab=tk] #combos,body[data-tab=tk] #unders,body[d
 
 .pausa{color:#ff9f0a;font-weight:800}.pausaAv{position:sticky;top:8px;z-index:30;margin:8px 0;padding:10px 14px;border-radius:14px;font-size:13.5px;border:1px solid rgba(255,159,10,.45);box-shadow:0 0 0 3px rgba(255,159,10,.12),var(--hl)}.pausaAv b{color:#ff9f0a}.pausaAv[hidden]{display:none}
 body[data-tab=jug] #pausaAv,body[data-tab=rg] #pausaAv{display:none!important}
+.envivo.pz{color:#ff9f0a}
