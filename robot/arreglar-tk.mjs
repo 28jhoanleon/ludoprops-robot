@@ -1,9 +1,7 @@
-// Tickets de Queta/Gafford del 16/12: la app les había cambiado la fecha al 15/12 y anulado las patas
 import { gistId, leer, escribir } from "./lib.mjs";
-const id = await gistId(), T = await leer(id, "tk.json"); let n = 0;
-for (const t of Object.values(T.t || {})) {
-  if (!["mxpdag4x", "mxpjakqt", "mxpjakqu"].includes(t.id)) continue;
-  t.fecha = "2026-12-16"; t.patas.forEach(p => { delete p.anul; delete p.dnp; delete p.res; delete p.fin; }); t.mod = Date.now() + 60000; n++;
-  console.log("Arreglado", t.id, t.casa, t.cuota, t.patas.map(p => p.n + " " + p.pk).join(", "));
-}
-T.ts = Date.now(); await escribir(id, { "tk.json": T }); console.log("Total arreglados", n);
+const id = await gistId(), T = (await leer(id, "tk.json")) || { t: {} }, tid = Date.now().toString(36);
+T.t[tid] = { id: tid, fecha: "2026-12-16", casa: "bet365", cuota: 55.75, monto: 7500, mod: Date.now(), patas: [
+  { n: "Miles Bridges", pk: "1q_reb", l: .5 }, { n: "Brandin Podziemski", pk: "1q_ast", l: .5 }, { n: "Aaron Nesmith", pk: "1q_ast", l: .5 }, { n: "Pascal Siakam", pk: "1q_ast", l: .5 },
+  { n: "Desmond Bane", pk: "1q_ast", l: .5 }, { n: "Jeremiah Fears", pk: "1q_ast", l: .5 }, { n: "Landry Shamet", pk: "1q_pts", l: 2.5 }, { n: "Zion Williamson", pk: "1q_reb", l: .5 },
+  { n: "Jabari Smith Jr.", pk: "1q_reb", l: .5 }, { n: "Kevin Durant", pk: "1q_pts", l: 4.5 }] };
+T.ts = Date.now(); await escribir(id, { "tk.json": T }); console.log("Agregado", tid);
