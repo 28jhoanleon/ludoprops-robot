@@ -30,7 +30,8 @@ for (const pk of ["1q_pts", "1q_reb", "1q_ast"]) T(pk + " u≥80 t≥80 titular 
 // Calibración: lo que prometía la app vs lo que salió
 for (const [a, b] of [[.85, 1], [.8, .85], [.75, .8], [.7, .75], [.65, .7], [.6, .65]]) { const S = filas.filter(x => x.pr >= a && x.pr < b); if (S.length) console.log("C prometía", Math.round(a * 100) + "-" + Math.round(b * 100) + "%", "salió", pc(S)); }
 // Combinadas que se podían armar: cada día, las 2 / 3 / 4 mejores 1Q (regla u≥80 t≥80 titular min≥28), un jugador por pata
-const REG = x => x.u >= 80 && x.t >= 80 && x.tn >= 10 && x.tit && x.min >= 28;
+const REG = x => x.pr >= .70;
+filas.filter(REG).forEach(x => console.log("A", x.f.slice(5), x.hit ? "✓" : "✗", x.n, "(" + x.eq + ")", (x.l + .5) + "+", x.pk, "hizo", x.v, "u" + x.u, "t" + x.t + "/" + x.tn, "dvp" + x.dvp, Math.round(x.pr * 100) + "%", x.mn));
 for (const k of [2, 3, 4]) { let g = 0, n = 0; const det = [];
   for (const f of DIAS) { const C = filas.filter(x => x.f == f && REG(x)).sort((a, b) => b.pr - a.pr), vis = new Set(), L = [];
     for (const x of C) { if (vis.has(x.n) || L.length >= k) continue; vis.add(x.n); L.push(x); } if (L.length < k) continue; n++; const ok = L.every(x => x.hit); g += ok;
