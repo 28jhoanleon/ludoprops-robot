@@ -92,7 +92,7 @@ if(ev!=null&&ev<0)no.push("la cuota "+q+" no paga lo que vale ("+Math.round(pr*1
 if(ia&&ia.impacto=="desfavorable")no.push("Claude ve el contexto en contra");
 if(ev!=null&&ev>=0.05)pro.push("cuota con valor (+"+Math.round(ev*100)+"%)");
 if(!pro.length)pro.push("sin señales fuertes");
-const k=!no.length&&al.length<=1?"ok":cons>=55&&al.length<=2?"dud":up>=45?"up":"no";
+const k=!no.length&&(al.length<=1||(/^1q_/.test(pk)&&al.length<=2))?"ok":cons>=55&&al.length<=2?"dud":up>=45?"up":"no";
 /* 💎 Top: además pasa el criterio súper estricto */
 const top=k=="ok"&&!!CORE[pk]&&p.u>=70&&p.mod>=55&&!(p.dvp>=21);
 return{cons,up,al,pro,no,k,pr,ev,top}}
