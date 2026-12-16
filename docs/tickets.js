@@ -126,7 +126,7 @@
       if (junto) i++;
     }
     const tx = norm(texto);
-    const casa = /betano|bet builder|creador de apuestas/.test(tx) ? "Betano" : /stake|same game multi|multi apuesta del mismo/.test(tx) ? "Stake" : /bet ?365|crear apuesta|apuesta realizada|reutilizar|cerrar apuesta|realizar apuesta|mostrar opciones|aprecod/.test(tx) ? "bet365" : "Otra";
+    const casa = /betsson|nro\.? de cupon|cuotas totales|pago potencial|combi ?[x×] ?\d/.test(tx) ? "Betsson" : /betano|bet builder|creador de apuestas/.test(tx) ? "Betano" : /stake|same game multi|multi apuesta del mismo/.test(tx) ? "Stake" : /bet ?365|crear apuesta|apuesta realizada|reutilizar|cerrar apuesta|realizar apuesta|mostrar opciones|aprecod/.test(tx) ? "bet365" : "Otra";
     // Plata: monto apostado y ganancia (castellano / inglés). Nunca el saldo de la cuenta.
     let monto = null, gan = null;
     const RG = /ganancias? potencial|pago potencial|ganancia|retorno|cobro|\bpago\b|payout|potential (win|return)|to return|returns?/, RA = /^apuesta\b|apuesta total|realizar apuesta|importe|monto|\bstake\b(?!\.)|wager|^bet\b/;
