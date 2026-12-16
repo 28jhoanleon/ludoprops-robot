@@ -1,4 +1,5 @@
-import { gistId, leer } from "./lib.mjs";
-const T = await leer(await gistId(), "tk.json");
-for (const t of Object.values(T.t || {}).sort((a, b) => (a.fecha + a.id < b.fecha + b.id ? -1 : 1))) if (t.fecha >= "2026-12-13")
-  console.log("TK", t.id, t.fecha, t.casa, "@" + t.cuota, "|", t.patas.map(p => p.n + " " + p.pk + " " + p.l + (p.res ? "[" + p.res + ":" + p.fin + "]" : "") + (p.anul ? "[anul]" : "")).join(" ; "));
+// El ticket de Stake del 13/12 tiene patas del 12/12: les pongo su fecha y las desanulo
+import { gistId, leer, escribir } from "./lib.mjs";
+const id = await gistId(), T = await leer(id, "tk.json"), t = T.t["mxmz59p5"];
+if (t) { t.patas.forEach(p => { if (p.anul && ["Cedric Coward", "Cam Spencer", "Draymond Green", "LeBron James", "Tristan da Silva", "Karl-Anthony Towns"].includes(p.n)) { delete p.anul; delete p.dnp; p.f = "2026-12-12"; } }); t.mod = Date.now(); }
+T.ts = Date.now(); await escribir(id, { "tk.json": T }); console.log("ok", JSON.stringify(t && t.patas));

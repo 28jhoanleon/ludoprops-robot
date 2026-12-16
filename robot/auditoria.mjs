@@ -135,9 +135,9 @@ async function auditar(fecha) {
     const r = { hit: j[x.pk] >= x.N ? 1 : 0, q: 0 }; add(G, "vivo", r, x.pr); add(G, x.tipo == "seg" ? "vivoS" : "vivoV", r, x.pr); }
   /* 🎟️ Tickets (tuyos y ajenos): corrige patas pendientes (también 1º cuarto) y arma estadísticas */
   const TKD = {}, TKM = {};
-  for (const t of Object.values((TKS && TKS.t) || {})) { if (t.fecha !== fecha) continue; const who = t.aj ? "aj" : "mio";
+  for (const t of Object.values((TKS && TKS.t) || {})) { if (t.fecha !== fecha && !t.patas.some(p => p.f === fecha)) continue; const who = t.aj ? "aj" : "mio";
     let falla = false, desc = false, alguna = false;
-    t.patas.forEach((p, i) => { if (p.anul) return; const j = jug(p.n);
+    t.patas.forEach((p, i) => { if (p.anul || (p.f || t.fecha) !== fecha) return; const j = jug(p.n);
       if (!j) { desc = true; return; } // nombre que no encuentro: no la toco
       if (j.dnp) { if (!p.res) PARCHES.push({ id: t.id, i, anul: 1, dnp: 1 }); return; }
       const v = j[p.pk]; if (v == null || isNaN(v)) { desc = true; return; }

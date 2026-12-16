@@ -492,7 +492,7 @@
   async function liquidar(forzar) {
     if (!forzar && Date.now() - LIQ < 5 * 60000) return; LIQ = Date.now();
     const pend = TK.filter(t => t.cash == null && t.patas.some(p => !p.res && !p.anul));
-    const fechas = [...new Set(pend.map(t => t.fecha))].filter(f => f <= hoy()); if (!fechas.length) return;
+    const fechas = [...new Set(pend.flatMap(t => t.patas.filter(p => !p.res && !p.anul).map(p => p.f || t.fecha)))].filter(f => f <= hoy()); if (!fechas.length) return; // una pata puede ser de otro día (p.f)
     let cambio = 0;
     for (const f of fechas) {
       try {
@@ -501,8 +501,8 @@
         const G = [];
         for (const ev of fin) { try { const S = await (await fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=" + ev.id, { cache: "no-store" })).json(); G.push(A().espn(ev.id, ev, S)); } catch (e) {} }
         if (!G.length) continue;
-        pend.filter(t => t.fecha == f).forEach(t => t.patas.forEach(p => {
-          if (p.res || p.anul) return;
+        pend.forEach(t => t.patas.forEach(p => {
+          if (p.res || p.anul || (p.f || t.fecha) != f) return;
           if (/^1q_/.test(p.pk)) { const f = window.LP.q1Find(p, G); if (f) { p.res = (p.u ? f.v < p.l : f.v > p.l) ? "g" : "p"; p.fin = f.v; cambio++; } return; }
           const s = window.LP.liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: G });
           if (s && s.v != null) { p.res = (p.u ? s.v < p.l : s.v > p.l) ? "g" : "p"; p.fin = s.v; cambio++; }
