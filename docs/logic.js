@@ -105,7 +105,9 @@ const COLS={min:/^(min|mins|minutos)$/i,pts:/^(pts|puntos|pt)$/i,reb:/^(reb|rebo
 function colIdx(h){const o={};h.forEach((x,i)=>{const t=String(x).trim();for(const k in COLS){if(o[k]==null&&COLS[k].test(t))o[k]=i}});return o}
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim();
 function sameName(a,b){a=norm(a);b=norm(b);if(!a||!b)return false;if(a==b||a.indexOf(b)==0||b.indexOf(a)==0)return true;const A=a.split(" "),B=b.split(" "),la=A[A.length-1],lb=B[B.length-1];
-const sa=A.filter(w=>!/^(jr|sr|ii|iii|iv)$/.test(w)),sb=B.filter(w=>!/^(jr|sr|ii|iii|iv)$/.test(w));const ua=sa[sa.length-1],ub=sb[sb.length-1];return ua==ub&&sa[0][0]==sb[0][0]}
+const sa=A.filter(w=>!/^(jr|sr|ii|iii|iv)$/.test(w)),sb=B.filter(w=>!/^(jr|sr|ii|iii|iv)$/.test(w));const ua=sa[sa.length-1],ub=sb[sb.length-1];if(ua!=ub||sa[0][0]!=sb[0][0])return false;
+/* Si los dos tienen el nombre completo, tiene que coincidir (Amen ≠ Ausar Thompson, Aaron ≠ Andrew Wiggins, Miles ≠ Mikal Bridges) */
+const fa=sa[0].replace(/\./g,""),fb=sb[0].replace(/\./g,"");if(fa.length>2&&fb.length>2&&sa.length>1&&sb.length>1)return fa.slice(0,3)==fb.slice(0,3);return true}
 function splitMA(v){const m=String(v).match(/(\d+)\s*[-/]\s*(\d+)/);return m?[+m[1],+m[2]]:[num(v),null]}
 function liveStat(row,ci,pk){const g=k=>ci[k]!=null?row[ci[k]]:null;const n=k=>num(g(k));
 const fg3=g("fg3")!=null?splitMA(g("fg3")):[0,null],fg=g("fg")!=null?splitMA(g("fg")):[0,null],ft=g("ft")!=null?splitMA(g("ft")):[0,null];
@@ -113,8 +115,8 @@ const S={pts:n("pts"),reb:n("reb"),ast:n("ast"),stl:n("stl"),blk:n("blk"),tov:n(
 S.dd=[S.pts,S.reb,S.ast,S.stl,S.blk].filter(x=>x>=10).length>=2?1:0;S.pa=S.pts+S.ast;S.pr=S.pts+S.reb;S.pra=S.pts+S.reb+S.ast;S.ra=S.reb+S.ast;S.fg2m=S.fgm-S.fg3m;S.fg2a=S.fga!=null&&S.fg3a!=null?S.fga-S.fg3a:null;
 const mv=String(g("min")||"");const mm=mv.match(/(\d+):(\d+)/);S.min=mm?+mm[1]+(+mm[2])/60:num(mv);
 return pk in S?{v:S[pk],min:S.min,pf:S.pf}:null}
-function liveFind(p,live){if(!live||!live.games)return null;for(const gm of live.games){if(gm.m&&gm.m.a&&gm.a&&![gm.a,gm.b].includes(gm.m.a)&&![gm.a,gm.b].includes(gm.m.b))continue;for(const tb of gm.tablas||[]){const ci=colIdx(tb.h||[]);if(ci.pts==null&&ci.reb==null&&ci.ast==null)continue;
-const R=tb.rows||[];for(let ri=0;ri<R.length;ri++){const r=R[ri];if(sameName(r[0],p.n)){const s=liveStat(r,ci,pkOf(p));if(s)return Object.assign(s,{gm,enc:tb.enc?tb.enc[ri]:null})}}}}return null}
+function liveFind(p,live){if(!live||!live.games)return null;for(const pasada of [1,2])for(const gm of live.games){if(gm.m&&gm.m.a&&gm.a&&![gm.a,gm.b].includes(gm.m.a)&&![gm.a,gm.b].includes(gm.m.b))continue;for(const tb of gm.tablas||[]){const ci=colIdx(tb.h||[]);if(ci.pts==null&&ci.reb==null&&ci.ast==null)continue;
+const R=tb.rows||[];for(let ri=0;ri<R.length;ri++){const r=R[ri];if(pasada==1?norm(String(r[0]).replace(/\s+(PG|SG|SF|PF|C|G|F)$/,""))==norm(p.n):sameName(r[0],p.n)){const s=liveStat(r,ci,pkOf(p));if(s)return Object.assign(s,{gm,enc:tb.enc?tb.enc[ri]:null})}}}}return null}
 function liveEstado(p,s){if(!s||s.v==null)return{e:"⚪",t:"sin datos"};const fin=/final/i.test(s.gm.cabeza||"");const exp=num(p.mn)||32;
 const w=Math.min(1,(s.min||0)/24),rest=Math.max(0,exp-(s.min||0)),proj=s.min>0?s.v+rest*(w*s.v/s.min+(1-w)*p.l/exp):null;
 if(s.v>p.l)return{e:"✅",t:"cumplida ("+s.v+")",proj};if(fin)return{e:"❌",t:"no llegó ("+s.v+")",proj};

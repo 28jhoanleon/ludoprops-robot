@@ -1,5 +1,5 @@
-import { gistId, leer } from "./lib.mjs";
-const T = await leer(await gistId(), "tk.json");
-console.log("tickets", Object.keys(T.t || {}).length, "borr", JSON.stringify(Object.keys(T.del || T.b || {}).length));
-for (const t of Object.values(T.t || {}).sort((a, b) => (a.fecha + a.id < b.fecha + b.id ? -1 : 1)))
-  console.log("TK", t.id, t.fecha, t.casa, "@" + t.cuota, "$" + t.monto, t.cash != null ? "CASH " + t.cash : "", t.bono ? "BONO" : "", t.aj ? "AJ" : "", t.vivo ? "VIVO" : "", "|", t.patas.map(p => p.n + " " + p.pk + " " + p.l + (p.u ? "U" : "") + (p.res ? "[" + p.res + (p.fin != null ? ":" + p.fin : "") + "]" : "") + (p.anul ? "[anul]" : "")).join(" ; "));
+// Vuelve a calcular todas las patas (había un error que confundía jugadores con el mismo apellido e inicial)
+import { gistId, leer, escribir } from "./lib.mjs";
+const id = await gistId(), T = await leer(id, "tk.json"); let n = 0;
+for (const t of Object.values(T.t || {})) { let c = 0; t.patas.forEach(p => { if (p.res && !p.anul) { delete p.res; delete p.fin; c++; } }); if (c) { t.mod = Date.now(); n += c; } }
+T.ts = Date.now(); await escribir(id, { "tk.json": T }); console.log("Patas para recalcular:", n);
