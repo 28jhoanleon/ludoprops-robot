@@ -1,9 +1,5 @@
-// Agrega tickets a mano (uso puntual)
-import { gistId, leer, escribir } from "./lib.mjs";
-const id = await gistId(), T = (await leer(id, "tk.json")) || { t: {} }; T.t = T.t || {};
-const nuevos = [
-  { fecha: "2026-12-15", casa: "bet365", cuota: 9.5, monto: 20000, vivo: 1, patas: [{ n: "Tobias Harris", pk: "reb", l: 6.5 }, { n: "Meleek Thomas", pk: "pa", l: 14.5 }, { n: "Stephon Castle", pk: "pa", l: 39.5 }] },
-  { fecha: "2026-12-16", casa: "Betsson", cuota: 2.37, monto: 41482, patas: [{ n: "Neemias Queta", pk: "fg3a", l: 0.5 }, { n: "Daniel Gafford", pk: "fg3a", l: 0.5 }] },
-  { fecha: "2026-12-16", casa: "bet365", cuota: 26.25, monto: 50000, patas: [{ n: "Neemias Queta", pk: "fg3m", l: 0.5 }, { n: "Daniel Gafford", pk: "fg3m", l: 0.5 }] }];
-nuevos.forEach((t, i) => { const tid = (Date.now() + i).toString(36); T.t[tid] = Object.assign({ id: tid, mod: Date.now() }, t); console.log("Agregado", tid, t.casa, t.cuota); });
-T.ts = Date.now(); await escribir(id, { "tk.json": T }); console.log("Total", Object.keys(T.t).length);
+import { gistId, leer } from "./lib.mjs";
+const T = await leer(await gistId(), "tk.json");
+console.log("tickets", Object.keys(T.t || {}).length, "borr", JSON.stringify(Object.keys(T.del || T.b || {}).length));
+for (const t of Object.values(T.t || {}).sort((a, b) => (a.fecha + a.id < b.fecha + b.id ? -1 : 1)))
+  console.log("TK", t.id, t.fecha, t.casa, "@" + t.cuota, "$" + t.monto, t.cash != null ? "CASH " + t.cash : "", t.bono ? "BONO" : "", t.aj ? "AJ" : "", t.vivo ? "VIVO" : "", "|", t.patas.map(p => p.n + " " + p.pk + " " + p.l + (p.u ? "U" : "") + (p.res ? "[" + p.res + (p.fin != null ? ":" + p.fin : "") + "]" : "") + (p.anul ? "[anul]" : "")).join(" ; "));
