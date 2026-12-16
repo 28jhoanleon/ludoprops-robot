@@ -247,10 +247,18 @@ const est=ty.state=="post"?"Final":ty.name=="STATUS_HALFTIME"?"Entretiempo":ty.s
 const det=est=="Final"?"Final":est=="Entretiempo"?"Entretiempo":per?(per>4?"Prórroga "+(per-4):per+"º cuarto")+(clk?" · "+clk:""):"";
 const tablas=((S.boxscore&&S.boxscore.players)||[]).map(t=>{const x=(t.statistics||[])[0]||{},A=(x.athletes||[]).filter(p=>!p.didNotPlay&&p.stats&&p.stats.length);
 return{h:["Jugador"].concat(x.labels||[]),rows:A.map(p=>[p.athlete.displayName].concat(p.stats)),enc:A.map(p=>p.active?1:0)}}).filter(t=>t.rows.length);
-return{id,a,b,rt:1,per,q1:window.LP.q1De(S),m:{a,pa:String(away.score||0),b,pb:String(home.score||0),est,det},cabeza:a+" "+(away.score||0)+" "+est+" "+det+" "+b+" "+(home.score||0),tablas}}
+/* ⏸ Pausa: último evento de la jugada a jugada (tiempo muerto, fin de cuarto) o entretiempo */
+const PL=S.plays||[],ul=PL[PL.length-1]||{},ut=((ul.type||{}).text||"")+" "+(ul.text||"");let pausa="";
+if(est=="Entretiempo")pausa="⏸ Entretiempo";else if(est=="En vivo"){if(/timeout/i.test(ut))pausa=/official|tv/i.test(ut)?"⏸ Tiempo muerto (TV)":"⏸ Tiempo muerto";
+else if(/end of (the )?(\d|1st|2nd|3rd|4th|quarter|period)|end period/i.test(ut)||((clk=="0.0"||clk=="0:00")&&per<4))pausa="⏸ Fin del "+per+"º cuarto";}
+return{id,a,b,rt:1,per,pausa,q1:window.LP.q1De(S),m:{a,pa:String(away.score||0),b,pb:String(home.score||0),est,det},cabeza:a+" "+(away.score||0)+" "+est+" "+det+" "+b+" "+(home.score||0),tablas}}
+let PAUSAS={};
+function avisoPausa(g){if(!g)return;if(!g.pausa){delete PAUSAS[g.id];return}if(PAUSAS[g.id]==g.pausa)return;PAUSAS[g.id]=g.pausa;
+const e=$("pausaAv");if(!e)return;e.innerHTML='<b>'+esc(g.pausa)+'</b> · '+esc(window.LP.corto(g.a))+' vs '+esc(window.LP.corto(g.b))+' <span class="sub">— buen momento para mirar las ideas en vivo</span>';e.hidden=false;
+try{navigator.vibrate&&navigator.vibrate(120)}catch(x){}clearTimeout(avisoPausa.t);avisoPausa.t=setTimeout(()=>{e.hidden=true},60000)}
 function aplicarRT(){const ids=Object.keys(RTG).filter(k=>Date.now()-RTG[k].ts<90000);if(!ids.length)return;
 if(!LIVE||!LIVE.games)LIVE={ts:Date.now(),games:[]};LIVE=Object.assign({},LIVE,{games:LIVE.games.slice()});
-ids.forEach(id=>{const g=RTG[id].g,i=LIVE.games.findIndex(x=>x.id==id||(x.a==g.a&&x.b==g.b));if(i>=0)LIVE.games[i]=g;else LIVE.games.push(g)});
+ids.forEach(id=>{const g=RTG[id].g;try{avisoPausa(g)}catch(x){}const i=LIVE.games.findIndex(x=>x.id==id||(x.a==g.a&&x.b==g.b));if(i>=0)LIVE.games[i]=g;else LIVE.games.push(g)});
 LIVE.ts=Math.max(...ids.map(id=>RTG[id].ts));LIVE.rt=1}
 async function tiempoReal(){if(document.hidden||Date.now()<RTfail||!REM||!REM.g)return;const now=Date.now();
 const vivos=(REM.g||[]).filter(g=>{const t=window.LP.startOf(REM.fecha,g[2]);return t&&now>=+t-5*60000&&now<=+t+3.5*3600000});if(!vivos.length)return;
@@ -277,10 +285,10 @@ function liveCard(){const e=$("live");if(!liveActivo()){e.innerHTML='<div class=
 const G=LIVE.games,fin=g=>/final/i.test((marcador(g).est||"")+" "+(g.cabeza||""));
 let g=G.find(x=>x.id==LSEL)||G.find(x=>!fin(x))||G[0];
 const mine=selRows().length>0,S=mine?selRows():data.filter((p,i)=>AN[i].k=="ok");
-const chips='<div class="lgsel">'+G.map(x=>{const m=marcador(x);return'<button class="lgc'+(x===g?' on':'')+'" data-lsel="'+esc(x.id)+'"><span class="r">'+logo(m.a||x.a,"s")+'<b>'+esc(m.pa)+'</b><span class="vs">-</span><b>'+esc(m.pb)+'</b>'+logo(m.b||x.b,"s")+'</span><span class="d"><span class="t">'+esc(window.LP.corto(m.a||x.a))+'</span><span class="e">'+(fin(x)?'Final':'<i class="rd"></i>'+esc(String(m.det||"").replace(/º cuarto · /,"º C ").replace("Entretiempo","Entret.")))+'</span><span class="t">'+esc(window.LP.corto(m.b||x.b))+'</span></span></button>'}).join("")+'</div>';
+const chips='<div class="lgsel">'+G.map(x=>{const m=marcador(x);return'<button class="lgc'+(x===g?' on':'')+'" data-lsel="'+esc(x.id)+'"><span class="r">'+logo(m.a||x.a,"s")+'<b>'+esc(m.pa)+'</b><span class="vs">-</span><b>'+esc(m.pb)+'</b>'+logo(m.b||x.b,"s")+'</span><span class="d"><span class="t">'+esc(window.LP.corto(m.a||x.a))+'</span><span class="e">'+(fin(x)?'Final':x.pausa?'<span class="pausa">'+esc(/Fin del/.test(x.pausa)?x.pausa.replace("Fin del ","Fin ").replace("º cuarto","ºC"):/Entretiempo/.test(x.pausa)?"⏸ Entret.":"⏸ T. muerto")+'</span>':'<i class="rd"></i>'+esc(String(m.det||"").replace(/º cuarto · /,"º C ").replace("Entretiempo","Entret.")))+'</span><span class="t">'+esc(window.LP.corto(m.b||x.b))+'</span></span></button>'}).join("")+'</div>';
 const m=marcador(g),f=fin(g);
 const ritmo=paceTxt(m,f);
-const sb='<div class="sb">'+'<span class="tm">'+logo(m.a||g.a,"s")+'<span class="nm"><b>'+esc(m.a||g.a)+'</b><small>'+esc(window.LP.corto(m.a||g.a))+'</small></span></span><span class="pts">'+m.pa+'</span><span class="mid">'+(f?'<b style="color:var(--mu)">FINAL</b>':'<b>● EN VIVO</b>')+'<br>'+esc(m.det||"")+'</span><span class="pts">'+m.pb+'</span><span class="tm"><span class="nm r"><b>'+esc(m.b||g.b)+'</b><small>'+esc(window.LP.corto(m.b||g.b))+'</small></span>'+logo(m.b||g.b,"s")+'</span></div>';
+const sb='<div class="sb">'+'<span class="tm">'+logo(m.a||g.a,"s")+'<span class="nm"><b>'+esc(m.a||g.a)+'</b><small>'+esc(window.LP.corto(m.a||g.a))+'</small></span></span><span class="pts">'+m.pa+'</span><span class="mid">'+(f?'<b style="color:var(--mu)">FINAL</b>':'<b>● EN VIVO</b>')+'<br>'+esc(m.det||"")+(g.pausa&&!f?'<br><span class="pausa">'+esc(g.pausa)+'</span>':'')+'</span><span class="pts">'+m.pb+'</span><span class="tm"><span class="nm r"><b>'+esc(m.b||g.b)+'</b><small>'+esc(window.LP.corto(m.b||g.b))+'</small></span>'+logo(m.b||g.b,"s")+'</span></div>';
 const mias=S.map(p=>({p,s:liveFind(p,{games:[g]})})).filter(x=>x.s);
 const sec=(ic,t,n,body,info)=>'<div class="sec"><span>'+ic+' '+t+(n?' <span class="cnt">'+n+'</span>':'')+'</span>'+(info?'<details class="inf"><summary>ℹ️</summary><div class="sub">'+info+'</div></details>':'')+'</div>'+body;
 let h=chips+'<div class="glass card lvc">'+sb+(ritmo?'<div class="pace">'+ritmo+'</div>':'')+'<div class="sub upd">'+(g.rt&&Date.now()-LIVE.ts<90000?'<b style="color:#30d158">⚡ Tiempo real</b> · ESPN · se actualiza cada 20 s':'Datos del robot de '+hace(LIVE.ts)+' · cada ~10 min')+'</div>';

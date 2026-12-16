@@ -168,3 +168,6 @@ body[data-tab=tk] #fl,body[data-tab=tk] #combos,body[data-tab=tk] #unders,body[d
 .tksec{display:flex;align-items:center;gap:6px;margin:14px 2px 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
 .tksec .rd{width:8px;height:8px}
 .envivo .rd,.tksec .rd{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff453a;animation:lat 1.6s ease-in-out infinite}
+
+.pausa{color:#ff9f0a;font-weight:800}.pausaAv{position:sticky;top:8px;z-index:30;margin:8px 0;padding:10px 14px;border-radius:14px;font-size:13.5px;border:1px solid rgba(255,159,10,.45);box-shadow:0 0 0 3px rgba(255,159,10,.12),var(--hl)}.pausaAv b{color:#ff9f0a}.pausaAv[hidden]{display:none}
+body[data-tab=jug] #pausaAv,body[data-tab=rg] #pausaAv{display:none!important}
