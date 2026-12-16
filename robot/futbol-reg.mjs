@@ -9,6 +9,26 @@ const R = (await leer(id, "reg.json")) || { r: {}, del: {} };
 R.r = R.r || {}; R.del = R.del || {};
 let n = 0;
 for (const x of C.up || []) { if (!x || !x.id || R.del[x.id]) continue; if (!R.r[x.id] || (x.mod || 0) >= (R.r[x.id].mod || 0)) { R.r[x.id] = x; n++; } }
+// Fusión: tickets leídos de capturas (por ejemplo, cash outs que no estaban registrados). Si ya existe uno con el mismo
+// monto y la mayoría de las patas iguales (apellido + línea), se actualiza con el resultado; si no, se agrega.
+const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").trim();
+const ape = n => norm(n).split(/\s+/).filter(Boolean).slice(-1)[0] || "";
+const mismaPata = (p, q) => ape(p.jug) === ape(q.jug) && p.s === q.s && (p.s === "tarjetas" || p.L === q.L);
+const rep = [];
+for (const x of C.fusion || []) {
+  const m = Object.values(R.r).find(t => t.stake && x.stake && Math.abs(t.stake - x.stake) <= x.stake * 0.01 && (!t.casa || !x.casa || t.casa === x.casa || t.casa === "Otra")
+    && (!t.cuota || !x.cuota || Math.abs(t.cuota - x.cuota) <= x.cuota * 0.03)
+    && Math.abs((t.patas || []).length - x.patas.length) <= 1 && x.patas.filter(q => (t.patas || []).some(p => mismaPata(p, q))).length >= (x.patas.length <= 3 ? x.patas.length : Math.ceil(x.patas.length * 0.8)));
+  if (!m) { if (!x.id || R.del[x.id]) continue; R.r[x.id] = { ...x, mod: Date.now() }; n++; rep.push(`NUEVO ${x.casa} $${x.stake} → ${x.estado} ${x.cobro || ""}`); continue; }
+  let c = 0;
+  if (x.estado && (m.estado === "pendiente" || (m.estado === "cashout" && !m.cobro))) { m.estado = x.estado; m.autoEst = 0; c++; }
+  if (x.cobro && !m.cobro) { m.cobro = x.cobro; c++; }
+  for (const q of x.patas) { const p = (m.patas || []).find(p => mismaPata(p, q)); if (!p || p.res != null || p.nulo) continue;
+    if (q.nulo) { p.nulo = 1; c++; } else if (q.res != null) { p.res = q.res; if (q.val != null) p.val = q.val; p.auto = 0; p.cap = 1; c++; } }
+  if (c) { m.mod = Date.now(); n++; }
+  rep.push(`${c ? "ACTUALIZADO" : "YA ESTABA"} ${m.id} ${m.casa} $${m.stake} → ${m.estado} ${m.cobro || ""}`);
+}
+if (rep.length) console.log(rep.join("\n"));
 for (const d of C.del || []) { R.del[d] = Date.now(); delete R.r[d]; n++; }
 // Borrados de más de 30 días ya no hacen falta
 for (const [k, t] of Object.entries(R.del)) if (Date.now() - t > 30 * 86400e3) delete R.del[k];

@@ -382,9 +382,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612161924"></script>
-<script src="vivo.js?v=202612161924"></script>
-<script src="logic.js?v=202612161924"></script>
+<script src="../config.js?v=202612161940"></script>
+<script src="vivo.js?v=202612161940"></script>
+<script src="logic.js?v=202612161940"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -409,7 +409,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612161924";
+const VER = "202612161940";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1440,7 +1440,7 @@ async function leerConClaude(files) {
   } catch (e) { lsw("fb2_lec", null); (IMP && IMP.mini || []).forEach(u => URL.revokeObjectURL(u)); IMP = { estado: "error", msg: e.message || String(e) }; rerender() }
 }
 let ESPERANDO = 0;
-// ¿Este ticket leído ya está en tu registro? Mismo monto (±1%) y la mayoría de las patas iguales (apellido + línea)
+// ¿Este ticket leído ya está en tu registro? Mismo monto (±1%), misma cuota (±3%) y las patas iguales (apellido + línea; con 4+ patas alcanza el 80%)
 const apellido = n => FB.normT(n || "").split(/\s+/).filter(Boolean).slice(-1)[0] || "";
 function yaRegistrado(r) {
   const st = num(r.stake); if (!st || !r.patas.length) return null;
@@ -1448,8 +1448,9 @@ function yaRegistrado(r) {
   for (const m of REG) {
     if (!m.stake || Math.abs(m.stake - st) > st * 0.01 || Math.abs(m.patas.length - r.patas.length) > 1) continue;
     if (r.casa && m.casa && r.casa !== "Otra" && m.casa !== "Otra" && r.casa !== m.casa) continue;
+    if (r.cuota && m.cuota && Math.abs(m.cuota - r.cuota) > r.cuota * 0.03) continue; // otra cuota: otro ticket
     const igual = r.patas.filter(q => m.patas.some(p => apellido(p.jug) === apellido(q.txt || "") && (q.s === "tarjetas" || p.L + 0.5 === q.N))).length;
-    if (igual >= Math.ceil(r.patas.length * 0.6) && igual > mx) { mx = igual; mejor = m }
+    if (igual >= (r.patas.length <= 3 ? r.patas.length : Math.ceil(r.patas.length * 0.8)) && igual > mx) { mx = igual; mejor = m }
   }
   return mejor;
 }
