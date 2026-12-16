@@ -382,9 +382,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612161917"></script>
-<script src="vivo.js?v=202612161917"></script>
-<script src="logic.js?v=202612161917"></script>
+<script src="../config.js?v=202612161920"></script>
+<script src="vivo.js?v=202612161920"></script>
+<script src="logic.js?v=202612161920"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -409,7 +409,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612161917";
+const VER = "202612161920";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -566,8 +566,8 @@ async function cargarAUD() {
     const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/auditoria.json?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) return;
     const x = await r.json(); if (AUD && x.ts === AUD.ts) return;
-    const antes = JSON.stringify(FB.calibracion(AUD).f);
-    AUD = x; lsw("fb_aud", AUD); if ((vista === "registro" && REG_TAB === "app") || JSON.stringify(FB.calibracion(AUD).f) !== antes) rerender();
+    const antes = JSON.stringify(calK().f);
+    AUD = x; lsw("fb_aud", AUD); if ((vista === "registro" && REG_TAB === "app") || JSON.stringify(calK().f) !== antes) rerender();
   } catch (e) { }
 }
 const MERC = { remates: "Remates", al_arco: "Al arco", recibidas: "Faltas recibidas", faltas: "Faltas cometidas", entradas: "Barridas", atajadas: "Atajadas", tarjetas: "Tarjetas" };
@@ -583,6 +583,9 @@ const tablaG = filas => `<div class="scroll"><table class="aud"><thead><tr><th><
    Cada ticket cargado (tuyo o ajeno) trae la cuota real de cada bloque. La comparo con las cuotas sueltas de esas
    mismas patas en esa casa: así aprendo cuánto paga de verdad un Crear Apuesta. Se guarda en este dispositivo. */
 let CAB = ls("fb2_cab", []), AJE = ls("fb2_aje", []), NOTA_IMP = "";
+// Todas las patas cerradas que la app puede usar para calibrar: tus tickets y los ajenos (retroactivo, sin límite de fecha)
+const legsCal = () => [...(typeof REG !== "undefined" ? REG : []), ...AJE].flatMap(r => (r.patas || []).map(p => ({ s: p.s, p40: p.p40r != null ? p.p40r : p.p40, res: p.res, nulo: p.nulo, val: p.val, L: p.L, avg: p.avg })));
+const calK = () => FB.calibracion(AUD, legsCal());
 function avisoTop(m) { NOTA_IMP = m; setTimeout(() => { NOTA_IMP = ""; rerender() }, 9000) }
 function muestrasDe(r) { // r = lectura del ticket (FB.leerTicket)
   const casa = r.casa, campo = casa === "Betano" ? "betano" : casa === "bet365" ? "b365" : null; if (!campo) return [];
@@ -616,7 +619,7 @@ function cardDescuento() {
 function vApp() { return vApp0() + cardDescuento() }
 function vApp0() {
   const dias = AUD && AUD.dias ? Object.keys(AUD.dias).sort().reverse() : [];
-  if (!dias.length) return `<div class="glass vacio">Todavía no hay auditorías. Cada mañana el robot compara lo que la app recomendó el día anterior con lo que pasó, y lo muestra acá.</div>`;
+  if (!dias.length) return `<div class="glass vacio">Todavía no hay auditorías. Cada mañana el robot compara lo que la app recomendó el día anterior con lo que pasó, y lo muestra acá.</div>` + calHtml();
   const dia = AUD_DIA && AUD.dias[AUD_DIA] ? AUD_DIA : dias[0], X = AUD.dias[dia];
   const ult = n => dias.slice(0, n).map(d => AUD.dias[d]);
   const acum = n => { const ds = ult(n); const st = {}; for (const k of Object.keys(MERC)) st[k] = sumar(ds.map(d => d.st && d.st[k])); return { d: ds.length, simples: sumar(ds.map(d => d.simples)), top10: sumar(ds.map(d => d.top10)), st, tk: ds.reduce((a, d) => [a[0] + d.tickets.h, a[1] + d.tickets.n], [0, 0]), cb: ds.reduce((a, d) => [a[0] + (d.comb ? d.comb.h : 0), a[1] + (d.comb ? d.comb.n : 0), a[2] + (d.comb ? d.comb.u : 0), a[3] + (d.combSueltas ? d.combSueltas.u : 0)], [0, 0, 0, 0]), te: ds.reduce((a, d) => [a[0] + (d.techo ? d.techo.h : 0), a[1] + (d.techo ? d.techo.n : 0)], [0, 0]) } };
@@ -638,7 +641,7 @@ function vApp0() {
   <article class="glass card"><div class="quien">📈 ${S.d > 1 ? `Últimos ${S.d} días` : "Acumulado (1 día)"}</div>
    <div class="sub" style="margin-top:6px">${S.simples.n ? `La app prometió ${pct(S.simples.esp / S.simples.n)} y salió <b>${pct(S.simples.h / S.simples.n)}</b>: ${Math.abs(opt) < 0.02 ? "está bien calibrada." : opt > 0 ? `es optimista por ${Math.round(opt * 100)} puntos.` : `es pesimista por ${Math.round(-opt * 100)} puntos.`}` : ""} Tickets ${S.tk[0]}/${S.tk[1]} · Techo ${S.te[0]}/${S.te[1]}.${S.cb[1] ? ` Combinadas ${S.cb[0]}/${S.cb[1]} → ${uTxt(S.cb[2])} (sueltas ${uTxt(S.cb[3])}).` : ""}</div>
    ${tablaG([filaG("<b>Todas</b>", S.simples), filaG("Top 10", S.top10), ...Object.keys(MERC).map(k => filaG(MERC[k], S.st[k]))])}
-   ${(() => { const K = FB.calibracion(AUD), fs = Object.entries(K.f); return `<div class="sub" style="margin-top:8px">⚙️ <b>Calibración automática:</b> ${!K.activa ? `se activa sola con 10 días de auditoría (faltan ${K.faltan}). Desde ahí, en cada mercado con 60+ simples, la app ajusta su probabilidad a lo que sale de verdad.` : fs.length ? "activa — " + fs.map(([k, f]) => `${MERC[k]} ×${f.toFixed(2)}`).join(" · ") + ". Las probabilidades, el edge y las listas ya usan estos ajustes." : "activa, pero ningún mercado juntó 60 simples todavía."}</div>` })()}
+   ${calHtml()}
    ${S.d < 7 ? `<div class="sub">Con ${S.d} día${S.d > 1 ? "s" : ""} todavía es poca muestra: a partir de 1–2 semanas los números por mercado empiezan a ser firmes.</div>` : ""}</article>`;
 }
 /* ---------- En vivo (ESPN) ---------- */
@@ -1189,7 +1192,7 @@ async function jbHist(pid) {
 }
 async function jbTodos() {
   if (JB_TODOS || JB_CARGANDO) return; JB_CARGANDO = 1;
-  try { if (!JB_IDX) JB_IDX = (await gistRaw("jug-idx.json")) || {}; await traerFuturos(); const t = [...A.todos]; for (const f in FUT) { try { const Af = FB.analizar(FUT[f], MIS, FB.calibracion(AUD).f); if (Af) t.push(...Af.todos) } catch (e) { } } JB_TODOS = t } finally { JB_CARGANDO = 0 }
+  try { if (!JB_IDX) JB_IDX = (await gistRaw("jug-idx.json")) || {}; await traerFuturos(); const t = [...A.todos]; for (const f in FUT) { try { const Af = FB.analizar(FUT[f], MIS, calK().f); if (Af) t.push(...Af.todos) } catch (e) { } } JB_TODOS = t } finally { JB_CARGANDO = 0 }
   const c = $("jbRes"); if (c) c.innerHTML = jbResultados();
 }
 function jbResultados() {
@@ -1442,7 +1445,7 @@ async function esperarLectura() {
   try {
     if (!IMP || IMP.estado !== "leyendo") { IMP = { estado: "leyendo", prog: 0.3, n: L.n, claude: 1, video: !!L.video, paso: "Claude está leyendo… (sigue en el robot aunque salgas de la app)" }; rerender() }
     if (!A) throw new Error("Todavía no hay datos de hoy para comparar.");
-    const prepTodos = (async () => { if (!IMP_TODOS) { await traerFuturos(); IMP_TODOS = [...A.todos]; for (const f in FUT) { try { const Af = FB.analizar(FUT[f], MIS, FB.calibracion(AUD).f); if (Af) IMP_TODOS.push(...Af.todos) } catch (e) { } } } })();
+    const prepTodos = (async () => { if (!IMP_TODOS) { await traerFuturos(); IMP_TODOS = [...A.todos]; for (const f in FUT) { try { const Af = FB.analizar(FUT[f], MIS, calK().f); if (Af) IMP_TODOS.push(...Af.todos) } catch (e) { } } } })();
     let lec = null;
     while (Date.now() - L.t0 < 30 * 60000) {
       lec = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/lec-" + L.lote + ".json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -1523,7 +1526,7 @@ async function prepImg(file, fuerte) {
 let IMP_TODOS = null, IMP_CLAUDE = 0;
 async function lecturaDe(t) {
   if (!A) throw new Error("Todavía no hay datos de hoy para comparar.");
-  if (!IMP_TODOS) { await traerFuturos(); IMP_TODOS = [...A.todos]; for (const f in FUT) { try { const Af = FB.analizar(FUT[f], MIS, FB.calibracion(AUD).f); if (Af) IMP_TODOS.push(...Af.todos) } catch (e) { } } }
+  if (!IMP_TODOS) { await traerFuturos(); IMP_TODOS = [...A.todos]; for (const f in FUT) { try { const Af = FB.analizar(FUT[f], MIS, calK().f); if (Af) IMP_TODOS.push(...Af.todos) } catch (e) { } } }
   const r = FB.leerTicket(t, { ...A, todos: IMP_TODOS });
   await completarHist(r, t);
   return r;
@@ -1804,6 +1807,32 @@ function filaApuesta(r) {
      ${ed ? editar(r) : ""}
      <div class="bt-acts">${!res ? `<button class="lnk" data-act="hiceCO" data-r="${r.id}">💰 Hice cash out</button><button class="lnk" data-act="calcReg" data-r="${r.id}" data-m="${(r.patas.map(infoP).find(i => i && VIV[i.mid]) || {}).mid || ""}">🧮 Cashout</button>` : ""}<button class="lnk" data-act="tog" data-k="e${r.id}">${ed ? "Listo" : "✏️ Editar"}</button><button class="lnk neg" data-act="borrar" data-r="${r.id}">Borrar</button></div></div>` : ""}</li>`;
 }
+/* Calibración con todo, retroactiva: robot + tus tickets + ajenos. Qué tan cerca quedan las patas, cómo salen tus
+   tickets contra lo que estimaba la app y qué te dejan los cash out. */
+function calHtml() {
+  const K = calK(), fs = Object.entries(K.f);
+  const filas = Object.entries(K.det).filter(([, d]) => d.n).map(([k, d]) => `<tr><td>${esc(MERC[k] || k)}</td><td class="n">${d.robot.n ? `${pct(d.robot.h / d.robot.n)} <span class="sub">vs ${pct(d.robot.esp / d.robot.n)} · ${d.robot.n}</span>` : "–"}</td><td class="n">${d.tuyas.n ? `${pct(d.tuyas.h / d.tuyas.n)} <span class="sub">vs ${pct(d.tuyas.esp / d.tuyas.n)} · ${d.tuyas.n}</span>` : "–"}</td><td class="n"><b>${K.f[k] ? "×" + K.f[k].toFixed(2) : d.n < 60 ? `<span class="sub">${d.n}/60</span>` : "×1.00"}</b></td></tr>`).join("");
+  // Qué tan cerca: patas cerradas con número final, por mercado (cuánto sobró o faltó respecto de la línea)
+  const L = legsCal().filter(p => p.val != null && !p.nulo && p.L != null), g = {};
+  L.forEach(p => (g[p.s] = g[p.s] || []).push(p));
+  const cerca = Object.entries(g).filter(([, l]) => l.length >= 3).map(([k, l]) => { const mal = l.filter(p => p.res === 0), por1 = mal.filter(p => (p.s === "tarjetas" ? 1 : p.L + 0.5) - p.val === 1).length, conA = l.filter(p => p.avg != null);
+    return `<tr><td>${esc(MERC[k] || k)}</td><td class="n">${l.filter(p => p.res === 1).length}/${l.length}</td><td class="n">${mal.length ? `${por1}/${mal.length}` : "–"}</td><td class="n">${conA.length >= 3 ? `${r1(conA.reduce((a, p) => a + p.avg, 0) / conA.length)} → ${r1(conA.reduce((a, p) => a + p.val, 0) / conA.length)}` : "–"}</td></tr>` }).join("");
+  // Tus tickets: cuántos esperaba la app que salieran (producto de las probabilidades de cada pata) contra cuántos salieron
+  const tk = REG.filter(r => ["ganada", "perdida"].includes(r.estado) || (r.estado === "cashout" && ["ganada", "perdida"].includes(r.sinCO))).filter(r => r.patas.every(p => p.p40 != null || p.nulo));
+  const espT = tk.reduce((a, r) => a + r.patas.filter(p => !p.nulo).reduce((b, p) => b * (p.p40r != null ? p.p40r : p.p40), 1), 0), salT = tk.filter(r => r.estado === "ganada" || r.sinCO === "ganada").length;
+  // Cash out: según cuánto del potencial cobraste, qué hubiera pasado sin cerrar
+  const co = REG.filter(r => r.estado === "cashout" && r.sinCO && r.stake && r.cuota && num(r.cobro));
+  const tramo = r => { const x = num(r.cobro) / (r.stake * r.cuota); return x < 0.2 ? "menos del 20%" : x < 0.4 ? "20–40%" : x < 0.6 ? "40–60%" : "más del 60%" };
+  const T = {}; co.forEach(r => { const t = tramo(r), sin = r.sinCO === "ganada" ? r.stake * r.cuota : r.sinCO === "anulada" ? r.stake : 0; (T[t] = T[t] || { n: 0, d: 0, g: 0 }); T[t].n++; T[t].d += num(r.cobro) - sin; if (r.sinCO === "ganada") T[t].g++ });
+  const dTot = co.reduce((a, r) => a + num(r.cobro) - (r.sinCO === "ganada" ? r.stake * r.cuota : r.sinCO === "anulada" ? r.stake : 0), 0);
+  return `<div class="glass card" style="margin-top:10px"><div class="quien">⚙️ Calibración con todo</div>
+    <div class="sub" style="margin:4px 0 8px">Junta la auditoría del robot (30 días) con <b>todas</b> las patas cerradas de tus tickets y de los ajenos, desde el primero (${K.tuyas} patas tuyas con la probabilidad que les daba la app). Por mercado, con 60+ patas, la app ajusta su probabilidad a lo que sale de verdad: <b>${!K.activa ? `todavía no (faltan ${K.faltan} días de auditoría o 60 patas tuyas)` : fs.length ? "activa en " + fs.map(([k, f]) => `${MERC[k]} ×${f.toFixed(2)}`).join(" · ") : "activa, ningún mercado llegó a 60"}</b>.</div>
+    ${filas ? `<div class="scroll"><table><thead><tr><th>Mercado</th><th class="n">Robot: salió vs esperaba</th><th class="n">Tus patas</th><th class="n">Ajuste</th></tr></thead><tbody>${filas}</tbody></table></div>` : ""}
+    ${cerca ? `<div class="sub" style="margin:10px 0 4px"><b>Qué tan cerca quedan</b> (tus patas cerradas)</div><div class="scroll"><table><thead><tr><th>Mercado</th><th class="n">Salieron</th><th class="n">Perdidas por 1</th><th class="n">Esperado → real</th></tr></thead><tbody>${cerca}</tbody></table></div><div class="sub">"Perdidas por 1": de las que no salieron, cuántas quedaron a un solo evento. Muchas por 1 = el modelo está cerca y la línea es fina; pocas = la estimación está pasada.</div>` : ""}
+    ${tk.length >= 3 ? `<div class="sub" style="margin-top:10px"><b>Tus tickets:</b> la app esperaba que salieran <b>${r1(espT)}</b> de ${tk.length}; salieron <b>${salT}</b>${salT > espT * 1.2 ? " — tus tickets rinden más de lo que estimo (las patas se mueven juntas)" : salT < espT * 0.8 ? " — salen menos de lo que estimo" : ""}.</div>` : ""}
+    ${co.length ? `<div class="sub" style="margin:10px 0 4px"><b>Cash out</b> (${co.length}) contra no cerrar: <b class="${dTot >= 0 ? "pos" : "neg"}">${dTot >= 0 ? "+" : "−"}${plata(Math.abs(dTot))}</b></div><div class="scroll"><table><thead><tr><th>Cerraste cobrando</th><th class="n">Veces</th><th class="n">Hubieran salido</th><th class="n">Te dejó</th></tr></thead><tbody>${["menos del 20%", "20–40%", "40–60%", "más del 60%"].filter(t => T[t]).map(t => `<tr><td>${t} del potencial</td><td class="n">${T[t].n}</td><td class="n">${T[t].g}</td><td class="n"><b class="${T[t].d >= 0 ? "pos" : "neg"}">${T[t].d >= 0 ? "+" : "−"}${plata(Math.abs(T[t].d))}</b></td></tr>`).join("")}</tbody></table></div><div class="sub">Con más cash outs registrados, esta tabla dice desde qué porcentaje del potencial te conviene cerrar.</div>` : ""}
+  </div>`;
+}
 function vRegistro() {
   const sigue = r => r.estado === "cashout" && !r.sinCO && r.patas.some(p => p.res == null && !p.nulo);
   const casas = [...new Set(REG.map(r => r.casa || "Otra"))], RG = REG_CASA === "todas" || !casas.includes(REG_CASA) ? REG : REG.filter(r => (r.casa || "Otra") === REG_CASA);
@@ -1853,7 +1882,7 @@ function render() {
   for (const k of Object.keys(OBJ)) delete OBJ[k];
   if (!D || D.v !== 2) { $("kpis").innerHTML = ""; $("est").textContent = D ? "Datos en formato viejo: esperando la próxima lectura del robot." : "Todavía no hay datos del robot."; $("main").innerHTML = vista === "cashout" ? vCashout() : vista === "registro" ? vRegistro() : `<div class="glass vacio">Tocá 🤖 Pedir datos nuevos para que el robot lea LudoProps.</div>`; marcarTabs(); return }
   FB.aplicarXI(D, XIS);
-  A = FB.analizar(D, MIS, FB.calibracion(AUD).f);
+  A = FB.analizar(D, MIS, calK().f);
   liquidar();
   misJugadas();
   const t = D.fecha ? new Date(D.fecha + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" }) : "";
@@ -1910,7 +1939,7 @@ function rerender() { if (rr) return; rr = 1; setTimeout(() => { rr = 0; const y
 function aRegistro(o, stake, cuota, casa) {
   const p0 = o.patas[0].p;
   REG.push({ id: ID(), ts: Date.now(), fecha: new Date().toLocaleDateString("es-AR"), tipo: o.tipo, partido: partidoTxt(p0), eqs: p0.eq.map(q => q.id), cuota: cuota > 1 ? r2(cuota) : o.cuota ? r2(o.cuota) : null, casa: casa || "bet365", stake: stake || null, estado: "pendiente", cobro: null,
-    patas: o.patas.map(e => ({ pid: e.j.id, mid: e.p.id, liga: e.p.liga, hora: e.p.hora, eqn: e.p.eq.map(q => q.n), jug: e.j.n, pos: e.j.pos, eq: eqDe(e).n, eqId: eqDe(e).id, rival: rivDe(e).n, s: e.s, L: e.L, sel: sel(e.s, e.L), cuota: e.cuota, edge: e.edge, l10: e.W[10].h + "/" + e.W[10].n, p40: e.hit, avg: e.avg != null ? Math.round(e.avg * 100) / 100 : null, res: null })) });
+    patas: o.patas.map(e => ({ pid: e.j.id, mid: e.p.id, liga: e.p.liga, hora: e.p.hora, eqn: e.p.eq.map(q => q.n), jug: e.j.n, pos: e.j.pos, eq: eqDe(e).n, eqId: eqDe(e).id, rival: rivDe(e).n, s: e.s, L: e.L, sel: sel(e.s, e.L), cuota: e.cuota, edge: e.edge, l10: e.W[10].h + "/" + e.W[10].n, p40: e.hit, p40r: e.hitRaw, avg: e.avg != null ? Math.round(e.avg * 100) / 100 : null, res: null })) });
   guardarReg(REG[REG.length - 1].id);
 }
 function aCalc(o) {

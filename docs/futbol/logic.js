@@ -813,14 +813,19 @@
      Por mercado, en los últimos 30 días auditados: cuánto salió de verdad contra lo que prometía la app.
      Se activa sola con 10 días y 60 simples del mercado; el factor queda entre 0.70 y 1.05. */
   const CAL_DIAS = 10, CAL_N = 60;
-  function calibracion(AUD) {
+  /* Calibración con todo, retroactiva: la auditoría del robot (últimos 30 días) más TODAS las patas cerradas de tus
+     tickets registrados y de los ajenos que cargaste (cada una con la probabilidad que la app le daba). Por mercado:
+     factor = lo que salió / lo que esperaba, acotado a 0.70–1.05, cuando el mercado junta 60+ patas. */
+  function calibracion(AUD, extra) {
     const dias = AUD && AUD.dias ? Object.keys(AUD.dias).sort().slice(-30) : [];
-    const out = { activa: dias.length >= CAL_DIAS, dias: dias.length, faltan: Math.max(0, CAL_DIAS - dias.length), f: {}, det: {} };
+    const ex = (extra || []).filter(p => p && p.p40 != null && (p.res === 0 || p.res === 1) && !p.nulo);
+    const out = { activa: dias.length >= CAL_DIAS || ex.length >= CAL_N, dias: dias.length, faltan: Math.max(0, CAL_DIAS - dias.length), f: {}, det: {}, tuyas: ex.length };
     for (const s of STATS_JUG.concat(["atajadas"])) {
       let n = 0, h = 0, esp = 0;
       for (const d of dias) { const g = AUD.dias[d].st && AUD.dias[d].st[s]; if (g) { n += g.n; h += g.h; esp += g.espRaw != null ? g.espRaw : g.esp; } }
-      out.det[s] = { n, h, esp };
-      if (out.activa && n >= CAL_N && esp > 0) out.f[s] = Math.round(Math.min(1.05, Math.max(0.7, h / esp)) * 100) / 100;
+      const mis = ex.filter(p => p.s === s), mn = mis.length, mh = mis.filter(p => p.res === 1).length, me = mis.reduce((a, p) => a + p.p40, 0);
+      out.det[s] = { n: n + mn, h: h + mh, esp: esp + me, robot: { n, h, esp }, tuyas: { n: mn, h: mh, esp: me } };
+      if (out.activa && n + mn >= CAL_N && esp + me > 0) out.f[s] = Math.round(Math.min(1.05, Math.max(0.7, (h + mh) / (esp + me))) * 100) / 100;
     }
     return out;
   }

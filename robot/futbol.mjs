@@ -54,7 +54,10 @@ async function conNavegador() {
 // y la cuota real que Betano le pone al Crear Apuesta. Los identificadores de Betano no se guardan.
 async function reservarBetano(data, get) {
   const limpio = JSON.parse(JSON.stringify(data, (k, v) => k === "_sel" ? undefined : v));
-  let cal = {}; try { cal = FB.calibracion(await leer(await gistId(), "auditoria.json")).f; } catch (e) { }
+  // Calibración con todo: auditoría + todas las patas cerradas de los tickets registrados (retroactivo)
+  let cal = {}; try { const gid = await gistId(), [au, rg] = await Promise.all([leer(gid, "auditoria.json"), leer(gid, "reg.json").catch(() => null)]);
+    const legs = Object.values((rg && rg.r) || {}).flatMap(r => (r.patas || []).map(p => ({ s: p.s, p40: p.p40r != null ? p.p40r : p.p40, res: p.res, nulo: p.nulo })));
+    cal = FB.calibracion(au, legs).f; } catch (e) { }
   const A = FB.analizar(limpio, {}, cal);
   if (!A) return {};
   const porId = Object.fromEntries(data.partidos.map(p => [p.id, p]));

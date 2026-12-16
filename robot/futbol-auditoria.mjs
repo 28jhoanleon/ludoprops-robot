@@ -17,6 +17,8 @@ const hoyAR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)
 
 const id = await gistId();
 const AU = (await leer(id, "auditoria.json")) || { dias: {} };
+// Calibración con todo: también las patas cerradas de los tickets registrados (retroactivo)
+const RG = await leer(id, "reg.json").catch(() => null), LEGS = Object.values((RG && RG.r) || {}).flatMap(r => (r.patas || []).map(p => ({ s: p.s, p40: p.p40r != null ? p.p40r : p.p40, res: p.res, nulo: p.nulo })));
 const F = (await leer(id, "fotos.json")) || {};
 const RES = ((await leer(id, "res.json")) || {}).p || {};
 const SEG = ((await leer(id, "res.json")) || {}).seg || {};
@@ -48,7 +50,7 @@ async function desdeHistorial(fecha) {
 
 function auditar(D) {
   FB.aplicarXI(D, XI);
-  const A = FB.analizar(D, {}, FB.calibracion(AU).f);
+  const A = FB.analizar(D, {}, FB.calibracion(AU, LEGS).f);
   const val = e => { const r = RES[e.p.id]; if (!r || r.e !== "terminado") return null; const j = r.j && r.j[e.j.id]; if (!j) return "nj"; const v = j.s && j.s[e.s]; return v ? v[0] : 0; };
   const salio = e => { const v = val(e); return v == null ? null : v === "nj" ? "nj" : v > e.L; };
   const cuota = e => e.cuota || e.betano;
