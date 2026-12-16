@@ -11,7 +11,7 @@ const js = async (u, h) => { for (let i = 0; i < 3; i++) { try { const r = await
 const id = await gistId();
 
 /* ---------- Resultados reales: box score + 1º cuarto (jugada a jugada) ---------- */
-async function resultados(fecha) {
+export async function resultados(fecha) {
   const sb = await js(`${B}/scoreboard?dates=${fecha.replace(/-/g, "")}`); const ev = (sb && sb.events) || [];
   const st = e => ((((e.competitions || [])[0] || {}).status || {}).type) || {}, susp = e => /postpon|cancel|suspend/i.test(st(e).name || "");
   const jugados = ev.filter(e => !susp(e)), listo = jugados.length > 0 && jugados.every(e => st(e).state === "post");
@@ -62,7 +62,7 @@ async function version(v) {
   try { return JSON.parse(txt); } catch { return null; }
 }
 const artUTC = (fecha, hh, mm) => Date.parse(`${fecha}T${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:00-03:00`);
-async function lineasDelDia(fecha) {
+export async function lineasDelDia(fecha) {
   const C = await commits(artUTC(fecha, 0, 0) - 864e5), vistos = new Set(), snaps = [];
   for (const hh of [10, 12, 14, 16, 18, 20, 22, 23]) {
     const tope = artUTC(fecha, hh, hh == 23 ? 55 : 45); let c = null;
@@ -153,6 +153,7 @@ async function auditar(fecha) {
   return { G, M: Mk, L: L.filter(x => x.k != "no"), cmb, ts: Date.now(), nl: R.length, TK: TKD, TKM };
 }
 
+if (!process.env.SOLO_FUNCS) {
 const IDEAS = (await leer(id, "ideas.json")) || {}, TKS = (await leer(id, "tk.json")) || { t: {} }, PARCHES = [];
 /* ---------- Qué días auditar ---------- */
 const aud = (await leer(id, "audit.json")) || { dias: {} };
@@ -182,3 +183,5 @@ if (cambios) {
 }
 
 try { await plantillas(false); } catch (e) { console.log("Planteles: " + e.message); }
+
+}
