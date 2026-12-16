@@ -71,6 +71,21 @@ if (data.fecha && state.rendOk !== data.fecha && ok.length && (data.fecha < fech
   } catch (e) { console.log("Rendimiento: no pude leer ESPN", e.message); }
 }
 
+// 6) Vigía: si hay partidos en juego y tickets tuyos abiertos, arranca el que avisa los tiempos muertos al celular
+try {
+  const enVentana = games.some(g => g.st && now >= g.st - 5 * 60000 && now <= g.st + 3.2 * 3600000);
+  if (enVentana && process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) {
+    const tk = (await leer(id, "tk.json")) || { t: {} };
+    const hay = Object.values(tk.t || {}).some(t => !t.aj && t.cash == null && t.patas.some(p => !p.res && !p.anul) && (t.fecha === data.fecha || t.patas.some(p => p.f === data.fecha)));
+    if (hay) {
+      const H = { Authorization: "Bearer " + process.env.GITHUB_TOKEN, Accept: "application/vnd.github+json" }, base = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/actions/workflows/vigia.yml`;
+      const corr = await (await fetch(base + "/runs?per_page=5", { headers: H })).json();
+      const activo = (corr.workflow_runs || []).some(r => r.status != "completed");
+      if (!activo) { const r = await fetch(base + "/dispatches", { method: "POST", headers: H, body: JSON.stringify({ ref: "main" }) }); console.log("Vigía:", r.status == 204 ? "arrancado" : "no pude arrancarlo (" + r.status + ")"); }
+    }
+  }
+} catch (e) { console.log("Vigía: " + e.message); }
+
 // 5) Titulares: LudoProps pasa de "titular probable" a "titular confirmado" ~30 min antes. Releo la tabla (liviana) cada 15 min en esa ventana
 {
   const pronto = games.filter(g => g.st && (g.st - now) / 60000 <= 45 && (g.st - now) / 60000 >= -5);

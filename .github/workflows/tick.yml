@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: tick
@@ -33,6 +34,7 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           PUSH_SUB: ${{ secrets.PUSH_SUB }}
+          GITHUB_TOKEN: ${{ github.token }}
 
   # Fútbol: alineaciones (aparte, para que un error acá no frene el robot de NBA)
   futbol-xi:
