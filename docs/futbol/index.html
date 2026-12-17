@@ -29,8 +29,8 @@
  --sombra:0 1px 1px rgba(0,0,0,.3),0 16px 40px -10px rgba(0,0,0,.65);
  --tx:#ecf3ef;--mu:#93a29b;--g:#34d399;--o:#fbbf24;--r:#f87171;--b:#60a5fa;--ring:rgba(96,165,250,.6)}}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--bg);-webkit-text-size-adjust:100%;overflow-x:hidden;touch-action:pan-y}
-body{overflow-x:hidden;max-width:100vw}
+html{background:var(--bg);-webkit-text-size-adjust:100%;overflow-x:clip}
+body{overflow-x:clip;max-width:100vw}
 .card,.glass{max-width:100%;min-width:0}table.proy{table-layout:fixed;width:100%}.proy th,.proy td{overflow:hidden;text-overflow:ellipsis}
 .proy th .nom{display:inline-block;max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 body{margin:0;color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
@@ -390,9 +390,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612170651"></script>
-<script src="vivo.js?v=202612170651"></script>
-<script src="logic.js?v=202612170651"></script>
+<script src="../config.js?v=202612170654"></script>
+<script src="vivo.js?v=202612170654"></script>
+<script src="logic.js?v=202612170654"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -417,7 +417,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612170651";
+const VER = "202612170654";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
