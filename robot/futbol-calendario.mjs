@@ -41,7 +41,7 @@ for (const [id, q] of Object.entries(equipos)) {
 console.log(`Planteles: ${Object.keys(R).length} equipos con jugadores`);
 P.sort((a, b) => a.h.localeCompare(b.h));
 const id = await gistId(), CALX = { v: 1, ts: Date.now(), p: P, r: R };
-await escribir(id, { "calendario.json": CALX });
+for (let k = 0; ; k++) { try { await escribir(id, { "calendario.json": CALX }); break } catch (e) { if (k >= 4) throw e; console.log("reintento:", e.message); await dormir(4000) } }
 // Lo aplico ya mismo al registro en la nube (la web hace lo mismo al abrir): cada pata sin partido queda atada al suyo
 const fArt = h => new Date(new Date(h).getTime() - 3 * 3600e3).toISOString().slice(0, 10);
 const RUIDO_EQ = new Set(["fc", "cf", "sc", "afc", "ssc", "club", "de", "ac", "as", "sv", "fk", "sk", "bk", "cd", "ud", "rc", "rcd", "sd", "ca", "the", "calcio", "sporting", "united", "city", "town"]);
@@ -76,5 +76,5 @@ const RG = await leer(id, "reg.json");
 if (RG && RG.r) {
   const lista = Object.values(RG.r).filter(t => !RG.del || !RG.del[t.id]);
   const n = enlazarCal(CALX, lista, x => console.log("ATO", x));
-  if (n) { await escribir(id, { "reg.json": RG }); console.log(`Registro: ${n} patas atadas a su partido del calendario`); } else console.log("Registro: nada para atar");
+  if (n) { for (let k = 0; ; k++) { try { await escribir(id, { "reg.json": RG }); break } catch (e) { if (k >= 4) throw e; console.log("reintento:", e.message); await dormir(4000) } } console.log(`Registro: ${n} patas atadas a su partido del calendario`); } else console.log("Registro: nada para atar");
 }
