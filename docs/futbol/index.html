@@ -93,7 +93,7 @@ h2{font-size:18px;margin:22px 6px 10px;letter-spacing:-.015em}
 .botones{display:flex;flex-wrap:wrap;gap:8px}
 /* ===== Pestañas: barra flotante abajo en el celular, arriba en la PC ===== */
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;width:min(calc(100% - 20px),560px);
- display:grid;grid-template-columns:repeat(6,1fr);padding:6px;border-radius:30px}
+ display:grid;grid-template-columns:repeat(7,1fr);padding:6px;border-radius:30px}
 .tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;border-radius:22px;background:none;color:var(--mu);font-size:10px;font-weight:600;letter-spacing:-.01em}
 .tabbar button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar button.on{color:var(--acc2);background:var(--glass2);box-shadow:inset 0 1px 0 var(--hl1),0 4px 14px -6px rgba(16,185,129,.55)}
@@ -197,6 +197,10 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .res-l{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--glass2);border:1px solid var(--borde)}.res-l b{font-size:15.5px}.res-l .q{font-size:19px;font-weight:760;font-variant-numeric:tabular-nums}
 .res-p{font-size:13px;color:var(--mu);margin-top:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .frames{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px}.frames img{height:120px;border-radius:8px;border:1px solid rgba(127,127,127,.3);flex:none}
+.cancha{background:linear-gradient(180deg,rgba(16,185,129,.16),rgba(16,185,129,.06));border:1px solid rgba(16,185,129,.35);border-radius:16px;padding:10px 6px}
+.cancha .fila{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin:5px 0}.cancha .medio{border-top:1px dashed rgba(127,127,127,.5);margin:8px 0}
+.fj{font-size:11.5px;padding:3px 7px;border-radius:999px;background:var(--glass2);border:1px solid rgba(127,127,127,.25)}.fj.mio{background:#f5a623;color:#111;font-weight:700;border-color:#f5a623}
+.prev-it{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;text-align:left;gap:8px}
 .fil-casa{margin-bottom:6px}.fil-casa button{display:inline-flex;align-items:center;gap:4px}.fil-casa .casa-t{font-size:12px}
 .bt-falto{display:block;font-size:13px;margin-top:4px;opacity:.85}
 .mini{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.mini .btn{flex:1 1 auto}
@@ -373,6 +377,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
  <button data-v="tickets" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v1.5a2 2 0 0 0 0 4v1.5a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2V14a2 2 0 0 0 0-4z"/><path d="M14 7v1.5M14 11v2M14 15.5V17"/></svg><span>Tickets</span></button>
  <button data-v="arqueros" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.4 8.6-7 10-3.6-1.4-7-5-7-10V6z"/></svg><span>Arqueros</span></button>
  <button data-v="partidos" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.6"/></svg><span>Partidos</span></button>
+ <button data-v="previa" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="15" r="3.5"/><circle cx="17" cy="15" r="3.5"/><path d="M10.5 15h3M5 11.5 7 5h2.5l1 4M19 11.5 17 5h-2.5l-1 4"/></svg><span>Previa</span></button>
  <button data-v="explorar" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Explorar</span></button>
  <button data-v="registro" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9.5 11h6M9.5 14.5h6M9.5 18h3.5"/></svg><span>Registro</span></button>
 </nav>
@@ -382,9 +387,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612162303"></script>
-<script src="vivo.js?v=202612162303"></script>
-<script src="logic.js?v=202612162303"></script>
+<script src="../config.js?v=202612170558"></script>
+<script src="vivo.js?v=202612170558"></script>
+<script src="logic.js?v=202612170558"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -409,7 +414,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612162303";
+const VER = "202612170558";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -423,9 +428,30 @@ revisarVersion();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") revisarVersion() });
 let D = ls("fb_datos", null), A = null, MIS = ls("fb_mis", {}), CA = ls("fb_ca", {}), vista = ls("fb2_vista", "picks"), liga = ls("fb_liga", ""), soloPend = 1;
 // Patas que no estaban en los datos (otro día, jugador nuevo): las busco por nombre en hoy y en los próximos días
+// Equipos que nombra un texto (tokens de 3+ letras) y si un nombre de equipo coincide con alguno
+const tkEq = t => FB.normT(t || "").split(/[^a-z0-9]+/).filter(x => x.length > 2);
+const eqCoincide = (a, b) => { const A1 = tkEq(a), B1 = tkEq(b); return A1.length && B1.length && A1.some(w => B1.some(v => v === w || (v.length >= 5 && w.length >= 5 && (v.startsWith(w) || w.startsWith(v))))) };
+// Crear Apuesta = un solo partido: si una pata quedó atada a un partido que no incluye el equipo de otra pata (Ndoye es del
+// Forest y quedó en Fleetwood–Everton), ese partido está mal: suelto las patas sin resultado para que se vuelvan a ubicar.
+function revisarCrearApuesta() {
+  let n = 0;
+  for (const r of REG) {
+    if (!/crear/i.test(r.tipo || "") || r.estado !== "pendiente") continue;
+    const mids = [...new Set(r.patas.filter(p => p.mid).map(p => p.mid))];
+    for (const mid of mids) {
+      const enM = r.patas.find(p => p.mid === mid), eqs = enM.eqn || [];
+      const choca = r.patas.some(p => p.eq && p.mid !== mid && !eqs.some(n2 => eqCoincide(p.eq, n2)));
+      if (!choca) continue;
+      r.patas.forEach(p => { if (p.mid === mid && p.res == null) { delete p.pid; delete p.mid; delete p.hora; delete p.eqn; delete p.liga; p.manual = 1; n++ } });
+      if (r.partido && !r.patas.some(p => p.mid)) r.partido = null;
+    }
+  }
+  if (n) { lsw("fb2_reg", REG); REG.forEach(r => /crear/i.test(r.tipo || "") && guardarReg(r.id)) }
+  return n;
+}
 function reubicarManuales(Dx) {
   if (!Dx || !Dx.partidos) return 0; let n = 0;
-  const tk = t => FB.normT(t).split(/[^a-z0-9]+/).filter(x => x.length > 2);
+  const tk = tkEq;
   for (const r of REG) for (const pt of r.patas) {
     if (!pt.manual || (pt.pid && pt.mid)) continue; if (!tk(pt.jug).length) continue;
     let m = null;
@@ -433,7 +459,10 @@ function reubicarManuales(Dx) {
     const eqT = tk(pt.eq || ""), dos = tk(pt.jug).length >= 2;
     const mismoEq = n => !eqT.length || tk(n).some(w => eqT.some(v => v === w || (v.length >= 5 && w.length >= 5 && (v.startsWith(w) || w.startsWith(v)))));
     const enFecha = p => !pt.fj || Math.abs(new Date(new Date(new Date(p.hora).getTime() - 3 * 3600e3).toISOString().slice(0, 10)) - new Date(pt.fj)) <= 864e5;
+    // En un Crear Apuesta, el partido tiene que incluir el equipo de cada pata que lo conoce (y el de las que ya están ubicadas)
+    const una = /crear/i.test(r.tipo || ""), otrosEq = una ? r.patas.filter(o => o !== pt && o.eq).map(o => o.eq) : [], otroMid = una ? (r.patas.find(o => o !== pt && o.mid) || {}).mid : null;
     for (const p of Dx.partidos) { if (pt.mid && p.id !== pt.mid) continue; if (!pt.pid && !enFecha(p)) continue;
+      if (otroMid && p.id !== otroMid) continue; if (otrosEq.some(o => !p.eq.some(e => eqCoincide(o, e.n)))) continue;
       for (const j of p.j || []) if (pt.pid ? String(j.id) === String(pt.pid) : (!(dos && !/\s/.test(j.n.trim())) && mismoEq((p.eq[j.eq] || {}).n || "") && FB.mismoJugador(pt.jug, j.n))) { if (m) { m = "doble"; break } m = { p, j } } }
     if (!m || m === "doble") continue;
     const e = m.p.eq[m.j.eq] || m.p.eq[0];
@@ -449,7 +478,7 @@ async function traerFuturos() {
     try { const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/futuro-" + f + ".json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) FUT[f] = await r.json() } catch (e) { } }
 }
 async function reubicarTodo() {
-  let n = reubicarManuales(D_HOY);
+  let n = revisarCrearApuesta(); n += reubicarManuales(D_HOY);
   if (REG.some(r => r.patas.some(p => p.manual && !p.mid))) { await traerFuturos(); for (const f in FUT) n += reubicarManuales(FUT[f]) }
   if (n) rerender();
 }
@@ -516,7 +545,7 @@ async function bajarReg() {
     if (Object.keys(SYNC.pend).length || SYNC.del.length) subirReg();
   } catch (e) { }
 }
-const VISTAS = ["picks", "tickets", "arqueros", "partidos", "explorar", "cashout", "registro"];
+const VISTAS = ["picks", "tickets", "arqueros", "partidos", "previa", "explorar", "cashout", "registro"];
 if (!VISTAS.includes(vista)) vista = "picks";
 
 /* ---------- Tema ---------- */
@@ -1174,15 +1203,17 @@ function campCands() {
 async function campActivos(forzar) {
   const tok = ls("ghTok", ""); if (!tok || (!forzar && Date.now() - CAMP.ts < 60e3)) return; CAMP.ts = Date.now();
   try { const j = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/futbol-campeo.yml/runs?per_page=30", { headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" } }).then(r => r.json());
-    const vis = new Set(); CAMP.act = [];
-    for (const r of j.workflow_runs || []) { const m = (r.display_title || "").match(/^Campeo (\d+) · (.*)$/); if (!m || vis.has(m[1])) continue; vis.add(m[1]); if (r.status !== "completed") CAMP.act.push({ mid: m[1], txt: m[2], run: r.id }) }
+    const vis = new Set(), oc = ls("fb2_campOc", []); CAMP.act = [];
+    for (const r of j.workflow_runs || []) { const m = (r.display_title || "").match(/^Campeo (\d+) · (.*)$/); if (!m || vis.has(m[1])) continue; vis.add(m[1]);
+      if (r.status !== "completed") CAMP.act.push({ mid: m[1], txt: m[2], run: r.id });
+      else if (m[1] !== "0" && r.conclusion === "success" && Date.now() - Date.parse(r.created_at) < 36 * 3600e3 && !oc.includes(String(r.id))) CAMP.act.push({ mid: m[1], txt: m[2], run: r.id, listo: 1 }) } // ya avisó: queda con sus links hasta que lo quites
     const c = $("campAct"); if (c) c.innerHTML = campActHtml() } catch (e) { }
 }
 // Links del partido en cada casa: el que pegaste de Betano y los que trae la app (LudoProps)
 const campLinks = (mid, txt) => { const g = ls("fb2_campL", {})[mid === "0" ? "t:" + txt : mid] || {}, p = [...(D ? D.partidos : []), ...Object.values(FUT || {}).flatMap(x => (x && x.partidos) || [])].find(x => String(x.id) === String(mid)), c = (p && p.casas) || {};
   return { betano: g.betano || (c.betano && c.betano.u) || "", b365: g.b365 || (c.b365 && c.b365.u) || "" } };
 const linksHtml = (mid, txt) => { const L = campLinks(mid, txt); return [L.betano ? `<a class="btn s" href="${esc(L.betano)}" target="_blank" rel="noopener">Betano ↗</a>` : "", L.b365 ? `<a class="btn s" href="${esc(L.b365)}" target="_blank" rel="noopener">bet365 ↗</a>` : ""].join("") };
-const campActHtml = () => CAMP.act.length ? CAMP.act.map(a => `<div class="dato" style="margin-top:6px"><div style="display:flex;justify-content:space-between;align-items:center"><span>🔔 ${esc(a.txt)} <span class="sub">· ${a.mid === "0" ? "esperando que LudoProps cargue el partido" : "mirando remates y al arco"}</span></span><button class="lnk" data-act="campStop" data-run="${a.run}">Dejar de mirar</button></div>${linksHtml(a.mid, a.txt) ? `<div class="acciones" style="margin-top:6px">${linksHtml(a.mid, a.txt)}</div>` : ""}</div>`).join("") : "";
+const campActHtml = () => CAMP.act.length ? CAMP.act.map(a => `<div class="dato" style="margin-top:6px"><div style="display:flex;justify-content:space-between;align-items:center"><span>🔔 ${esc(a.txt)} <span class="sub">· ${a.listo ? "✅ ya te avisé" : a.mid === "0" ? "esperando que LudoProps cargue el partido" : "mirando remates y al arco"}</span></span><button class="lnk" data-act="${a.listo ? "campOc" : "campStop"}" data-run="${a.run}">${a.listo ? "Quitar" : "Dejar de mirar"}</button></div><div class="acciones" style="margin-top:6px">${a.mid !== "0" ? `<button class="btn s" data-act="prevAbrir" data-mid="${a.mid}">🔭 Previa</button>` : ""}${linksHtml(a.mid, a.txt)}</div></div>`).join("") : "";
 // Título legible desde el link de Betano: "feyenoord-rotterdam-fc-twente-enschede-eredivisie" → "Feyenoord Rotterdam Fc Twente Enschede"
 const campTitulo = q => String(q).replace(/^.*cuotas-de-partido\//, "").replace(/\/.*$/, "").replace(/-(eredivisie|premier-league|laliga|serie-a|bundesliga|ligue-1|liga-profesional|copa|champions-league|europa-league|conference-league)$/, "").split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 const campIgual = () => /betano\.bet\.ar\/cuotas-de-partido\//.test(CAMP.q) ? `<div class="dato" style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px"><span>${esc(campTitulo(CAMP.q))}<br><span class="sub">El robot lo busca en LudoProps cada hora y, cuando aparece, lo mira igual</span></span>${CAMP.act.some(a => a.mid === "0" && a.txt === campTitulo(CAMP.q)) ? `<span class="sub">🔔 ya lo espero</span>` : `<button class="btn s" data-act="campeo" data-mid="0" data-txt="${esc(campTitulo(CAMP.q))}" data-hora="">🔔 Avisame igual</button>`}</div>` : "";
@@ -1194,12 +1225,62 @@ function campeoHtml() {
     <input id="campQ" value="${esc(CAMP.q)}" placeholder="Link de Betano o equipo" autocomplete="off" style="width:100%">
     <div id="campRes">${campResHtml()}</div><div id="campAct">${campActHtml()}</div></div>`;
 }
+/* ---------- Previa (vista extendida de un partido): tus patas, formación probable u oficial, gráficos y lo mejor ---------- */
+const sigueReg = r => r.estado === "cashout" && !r.sinCO && r.patas.some(p => p.res == null && !p.nulo);
+let PREV = { mid: ls("fb2_prev", null) }, PREV_A = {};
+function prevDatos(mid) {
+  for (const Dx of [D, ...Object.values(FUT || {})]) { const p = Dx && (Dx.partidos || []).find(x => String(x.id) === String(mid)); if (!p) continue;
+    const Ax = Dx === D ? A : (PREV_A[Dx.fecha] = PREV_A[Dx.fecha] || (() => { try { return FB.analizar(Dx, MIS, calK().f) } catch (e) { return null } })());
+    return { Dx, Ax, p } }
+  return null;
+}
+function misPatasEn(mid) { const out = []; REG.filter(r => r.estado === "pendiente" || sigueReg(r)).forEach(r => r.patas.forEach(pt => { if (String(pt.mid) === String(mid)) out.push({ r, pt }) })); return out }
+function formacionHtml(p, mios) {
+  const conf = p.xi === "confirmed", POS = ["POR", "DEF", "MED", "DEL"];
+  const eqHtml = k => {
+    let js = (p.j || []).filter(j => j.eq === k && j.tit && !j.baja);
+    if (js.length < 9) js = (p.j || []).filter(j => j.eq === k && !j.baja).map(j => [j, ((j.ti || "").slice(0, 5).match(/1/g) || []).length]).sort((a, b) => b[1] - a[1]).slice(0, 11).map(x => x[0]); // sin XI: los que más arrancaron últimamente
+    const filas = POS.map(pos => js.filter(j => (j.pos || "MED") === pos)).filter(f => f.length);
+    const chip = j => `<span class="fj${mios.has(String(j.id)) ? " mio" : ""}">${esc(j.n.split(" ").slice(-1)[0])}</span>`;
+    return `<div class="cancha-eq"><div class="sub" style="margin-bottom:4px">${escudo(p.eq[k], "m")}<b>${esc(p.eq[k].n)}</b></div>${(k ? filas.slice().reverse() : filas).map(f => `<div class="fila">${f.map(chip).join("")}</div>`).join("")}</div>`;
+  };
+  const fuera = conf ? [...mios].filter(id => { const j = (p.j || []).find(x => String(x.id) === id); return !j || !j.tit }) : [];
+  return `<div class="glass card"><div class="quien">${conf ? "✅ Formación oficial" : "🟡 Formación probable"}</div><div class="sub" style="margin:2px 0 8px">${conf ? "Confirmada por el robot." : "Según los últimos partidos (se actualiza sola cuando salen los titulares)."} Tus jugadores van resaltados.</div>
+    <div class="cancha">${eqHtml(0)}<div class="medio"></div>${eqHtml(1)}</div>
+    ${fuera.length ? alertasHtml(fuera.map(id => { const x = misPatasEn(p.id).find(m => String(m.pt.pid) === id); return `${x ? x.pt.jug : "Un jugador tuyo"} no está en el XI oficial` })) : ""}</div>`;
+}
+function vPrevia() {
+  if (!PREV.mid) {
+    const mids = {}; REG.filter(r => r.estado === "pendiente" || sigueReg(r)).forEach(r => r.patas.forEach(pt => { if (pt.mid) (mids[pt.mid] = mids[pt.mid] || { n: 0, hora: pt.hora, txt: (pt.eqn || []).join(" vs ") }).n++ }));
+    const tuyos = Object.entries(mids).sort((a, b) => Date.parse(a[1].hora || 0) - Date.parse(b[1].hora || 0));
+    const hoy = (D ? D.partidos : []).filter(p => Date.parse(p.hora) > Date.now() - 2 * 3600e3 && !mids[p.id]).slice(0, 30);
+    return campeoHtml() + `<div class="glass card"><div class="quien">🔭 Tus partidos</div><div class="sub" style="margin:2px 0 6px">Los de tus tickets abiertos. Tocá uno para ver la previa: tus patas, la formación, los gráficos y lo mejor del partido.</div>
+      ${tuyos.length ? tuyos.map(([mid, x]) => `<button class="dato prev-it" data-act="prevAbrir" data-mid="${mid}"><span>${esc(x.txt || "Partido")}</span><span class="sub">${x.hora ? hora(x.hora) : ""} · ${x.n} pata${x.n > 1 ? "s" : ""}</span></button>`).join("") : `<div class="sub">No tenés tickets abiertos con partidos cargados.</div>`}</div>
+      ${hoy.length ? `<div class="glass card"><div class="quien">Partidos de hoy</div>${hoy.map(p => `<button class="dato prev-it" data-act="prevAbrir" data-mid="${p.id}"><span>${esc(partidoTxt(p))}</span><span class="sub">${hora(p.hora)} · ${esc(p.liga)}</span></button>`).join("")}</div>` : ""}`;
+  }
+  const X = prevDatos(PREV.mid), volver = `<button class="lnk" data-act="prevVolver" style="margin:0 0 8px">← Todos los partidos</button>`;
+  if (!X) return volver + `<div class="glass vacio">Ese partido todavía no está cargado en la app (trae hoy y los próximos días). Cuando el robot lo lea, aparece acá.</div>`;
+  const { Ax, p } = X, mias = misPatasEn(p.id), mios = new Set(mias.map(m => String(m.pt.pid)).filter(x => x !== "undefined"));
+  const L = campLinks(String(p.id), partidoTxt(p)), xi = p.xi === "confirmed" ? '<span class="xi xi-ok" style="margin:0">✅ XI confirmado</span>' : p.xi === "predicted" ? '<span class="xi xi-prob" style="margin:0">🟡 XI probable</span>' : '<span class="xi xi-ult" style="margin:0">XI sin confirmar</span>';
+  const camp = CAMP.act.find(a => a.mid === String(p.id));
+  const cab = `<div class="glass card"><div class="quien">${vsHtml(p)}</div><div class="donde">${hora(p.hora)} · ${esc(p.liga)}${p.arb ? " · Árbitro " + esc(p.arb.n) : ""}</div><div class="chips-c">${xi}</div>
+    <div class="acciones" style="margin-top:8px">${L.betano ? `<a class="btn s" href="${esc(L.betano)}" target="_blank" rel="noopener">Betano ↗</a>` : ""}${L.b365 ? `<a class="btn s" href="${esc(L.b365)}" target="_blank" rel="noopener">bet365 ↗</a>` : ""}${camp ? `<span class="sub">🔔 ${camp.listo ? "ya te avisé" : "mirando remates y al arco"}</span>` : Date.parse(p.hora) > Date.now() ? `<button class="btn s" data-act="campeo" data-mid="${p.id}" data-txt="${esc(partidoTxt(p))}" data-hora="${esc(p.hora)}">🔔 Avisame cuando abran</button>` : ""}</div></div>`;
+  const tus = mias.length ? `<div class="glass card"><div class="quien">🎟️ Tus patas en este partido</div>${[...new Set(mias.map(m => m.r))].map(r => `<div class="dato" style="display:block;margin-top:6px"><b>${plata(r.stake)}</b> ${esc(r.tipo || "")} ${casaTag(r.casa || "Otra")} <span class="sub">@${fmtC(r.cuota)}</span><br>${mias.filter(m => m.r === r).map(m => `${esc(m.pt.jug)} <b>${esc(m.pt.sel)}</b>`).join(" · ")}</div>`).join("")}</div>` : "";
+  // Gráfico de cada jugador tuyo en su mercado y línea
+  const graf = Ax ? mias.map(m => { const es = Ax.todos.filter(e => String(e.j.id) === String(m.pt.pid) && e.p.id === p.id && e.s === m.pt.s); const e = es.find(x => x.L === m.pt.L) || es[0]; return e ? `<div class="glass card"><div class="quien">${escudo(eqDe(e), "m")}${esc(e.j.n)} <span class="sub">${posP(e.j.pos)} ${esc(m.pt.sel)} · acierta ${pct(e.hit)}</span></div>${graficoJug(e)}</div>` : "" }).join("") : "";
+  // Lo mejor del partido
+  const top = Ax ? Ax.picks.filter(e => e.p.id === p.id).slice(0, 6) : [], arq = Ax && Ax.arqAlta ? Ax.arqAlta.lista.filter(x => x.e.p.id === p.id) : [];
+  const mejor = top.length || arq.length ? `<div class="glass card"><div class="quien">⭐ Lo mejor de este partido</div>
+    ${top.map(e => `<div class="pata lente"><div class="pata-cab"><b>${escudo(eqDe(e), "m")}${esc(e.j.n)}</b><span>${selI(e.s, e.L)} <b>@${fmtC(e.cuota)}</b></span></div><div class="sub">${posP(e.j.pos)} ${esc(eqDe(e).n)} · ${pct(e.hit)} en los últ. 40 · edge ${pts(e.edge)}</div></div>`).join("")}
+    ${arq.map(x => `<div class="pata lente"><div class="pata-cab"><b>🧤 ${esc(x.e.j.n)}</b><span>${x.e.L + 0.5}+ atajadas</span></div><div class="sub">${esc(eqDe(x.e).n)} · chance ${pct(x.pr)} · conviene desde <b>@${fmtC(x.minC)}</b></div></div>`).join("")}</div>` : "";
+  return volver + cab + tus + formacionHtml(p, mios) + graf + mejor;
+}
 function vPartidos() {
   const ps = A.equipos.filter(q => okP(q.p));
-  if (!ps.length) return campeoHtml() + `<div class="glass vacio">No quedan partidos con datos.</div>`;
+  if (!ps.length) return `<div class="glass vacio">No quedan partidos con datos.</div>`;
   const N = { remates: "Remates", al_arco: "Al arco", corners: "Córners", faltas: "Faltas", tarjetas: "Tarjetas" };
   const xiTxt = p => p.xi === "confirmed" ? '<span class="xi xi-ok" style="margin:0">✅ XI confirmado' + (p.xiTs ? " " + new Date(p.xiTs).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : "") + (p.xiSrc === "espn" ? " · ESPN" : "") + "</span>" : p.xi === "predicted" ? '<span class="xi xi-prob" style="margin:0">🟡 XI probable</span>' : '<span class="xi xi-ult" style="margin:0">⚪ Sin XI probable</span>';
-  return campeoHtml() + ayuda("Proyección por equipo, lectura del partido y patas con edge.", "Proyección = promedio de lo que genera cada equipo y lo que concede el rival (últimos 10 mezclados con su condición de local o visitante). Comparala con la línea de bet365.") + '<div class="grid">' + ps.map(q => {
+  return ayuda("Proyección por equipo, lectura del partido y patas con edge.", "Proyección = promedio de lo que genera cada equipo y lo que concede el rival (últimos 10 mezclados con su condición de local o visitante). Comparala con la línea de bet365.") + '<div class="grid">' + ps.map(q => {
     const p = q.p, top = A.picks.filter(e => e.p.id === p.id).slice(0, 4);
     const bajas = p.eq.flatMap(e => (e.bajas || []).map(b => e.n + ": " + b.n + (b.v ? " (" + b.v + ")" : "")));
     const b365 = p.casas && p.casas.b365 && p.casas.b365.e === "ok" && p.casas.b365.u;
@@ -1208,7 +1289,7 @@ function vPartidos() {
     <table style="margin-top:10px"><thead><tr><th>Proyección</th><th class="n">${escudo(q.A, "m")}${esc(q.A.n)}</th><th class="n">${escudo(q.B, "m")}${esc(q.B.n)}</th><th class="n">Total</th></tr></thead><tbody>${q.filas.map(f => `<tr><td>${N[f.s]}</td><td class="n">${f.pa}</td><td class="n">${f.pb}</td><td class="n"><b>${f.tot}</b></td></tr>`).join("")}</tbody></table>
     ${bajas.length ? alertasHtml(["Bajas: " + bajas.join(" · ")]) : ""}
     ${top.length ? `<div class="blq"><h3>Patas con edge</h3>${top.map(e => `<div class="pata lente"><div class="pata-cab"><b>${escudo(eqDe(e), "m")}${esc(e.j.n)}</b><span>${selI(e.s, e.L)} <b>@${fmtC(e.cuota)}</b></span></div><div class="sub">${pct(e.hit)} en los últ. 40 · edge ${pts(e.edge)}${e.pj ? " · puntaje " + e.pj.v : ""}</div></div>`).join("")}</div>` : `<div class="sub" style="margin-top:8px">${Object.keys(p.q || {}).length ? "Sin patas con edge." : "Sin cuotas de jugador en LudoProps para este partido."}</div>`}
-    ${b365 ? `<div class="acciones"><a class="btn s" href="${esc(b365)}" target="_blank" rel="noopener">Abrir en bet365 ↗</a></div>` : ""}</article>`;
+    <div class="acciones"><button class="btn s" data-act="prevAbrir" data-mid="${p.id}">🔭 Previa</button>${b365 ? `<a class="btn s" href="${esc(b365)}" target="_blank" rel="noopener">Abrir en bet365 ↗</a>` : ""}</div></article>`;
   }).join("") + "</div>";
 }
 /* ---------- Buscador de jugadores: ficha con el gráfico de cada mercado y línea (hoy y próximos días) ---------- */
@@ -1867,7 +1948,7 @@ function filaApuesta(r) {
      <div class="bt-f"><div><span>Apuesta</span><b>${r.stake ? plata(r.stake) : "—"}</b></div><div><span>${res ? "Ganancias" : "Ganancias potenciales"}</span><b class="${r.estado === "ganada" || r.estado === "cashout" ? "pos" : ""}">${res ? plata(cobrado(r)) : r.stake && r.cuota ? (ce => ce.n && ce.c ? "~" + plata(r.stake * ce.c) : ce.n ? "a recalcular" : plata(r.stake * r.cuota))(cuotaEf(r, sts)) : "—"}</b></div></div>
      ${(ce => ce.n && r.stake && (r.estado === "pendiente" || (r.estado === "ganada" && !num(r.cobro))) ? `<div class="sub bt-rec">⚠ ${ce.n} pata${ce.n > 1 ? "s anuladas" : " anulada"}: ${esc(r.casa || "la casa")} recalcula la cuota sin ${ce.n > 1 ? "ellas" : "ella"}${ce.todas ? " (si se anulan todas, te devuelven lo apostado)" : ce.c ? ` · estimo @${fmtC(ce.c)} con la cuota suelta de las que quedan` : " · no tengo la cuota suelta de las que quedan"}. Cuando cobres, poné el monto real en ✏️ Editar.</div>` : "")(cuotaEf(r, sts))}
      ${ed ? editar(r) : ""}
-     <div class="bt-acts">${!res ? `<button class="lnk" data-act="hiceCO" data-r="${r.id}">💰 Hice cash out</button><button class="lnk" data-act="calcReg" data-r="${r.id}" data-m="${(r.patas.map(infoP).find(i => i && VIV[i.mid]) || {}).mid || ""}">🧮 Cashout</button>` : ""}<button class="lnk" data-act="tog" data-k="e${r.id}">${ed ? "Listo" : "✏️ Editar"}</button><button class="lnk neg" data-act="borrar" data-r="${r.id}">Borrar</button></div></div>` : ""}</li>`;
+     <div class="bt-acts">${r.patas.some(p => p.mid) ? `<button class="lnk" data-act="prevAbrir" data-mid="${r.patas.find(p => p.mid).mid}">🔭 Previa</button>` : ""}${!res ? `<button class="lnk" data-act="hiceCO" data-r="${r.id}">💰 Hice cash out</button><button class="lnk" data-act="calcReg" data-r="${r.id}" data-m="${(r.patas.map(infoP).find(i => i && VIV[i.mid]) || {}).mid || ""}">🧮 Cashout</button>` : ""}<button class="lnk" data-act="tog" data-k="e${r.id}">${ed ? "Listo" : "✏️ Editar"}</button><button class="lnk neg" data-act="borrar" data-r="${r.id}">Borrar</button></div></div>` : ""}</li>`;
 }
 /* Calibración con todo, retroactiva: robot + tus tickets + ajenos. Qué tan cerca quedan las patas, cómo salen tus
    tickets contra lo que estimaba la app y qué te dejan los cash out. */
@@ -1959,7 +2040,7 @@ function render() {
   if (liga && !ligas[liga]) liga = "";
   $("ligas").innerHTML = ["cashout", "registro"].includes(vista) ? "" : `<button class="chip ${!liga ? "on" : ""}" data-l="">Todas</button>` + Object.entries(ligas).map(([id, n]) => `<button class="chip ${liga === id ? "on" : ""}" data-l="${id}">${esc(n)}</button>`).join("");
   marcarTabs();
-  $("main").innerHTML = ({ picks: vPicks, tickets: vTickets, arqueros: vArqueros, partidos: vPartidos, explorar: vExplorar, cashout: vCashout, registro: vRegistro }[vista])();
+  $("main").innerHTML = ({ picks: vPicks, tickets: vTickets, arqueros: vArqueros, partidos: vPartidos, previa: vPrevia, explorar: vExplorar, cashout: vCashout, registro: vRegistro }[vista])();
   cerrarVistos();
 }
 // Busca en los datos de hoy la pata registrada (por id; las viejas, por nombre)
@@ -2046,6 +2127,9 @@ $("main").addEventListener("click", e => {
   if (act === "irCalc") { vista = "cashout"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
   if (act === "volverReg") { vista = "registro"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
   if (act === "regFil") { REG_FIL = b.dataset.v; render(); return }
+  if (act === "campOc") { const oc = ls("fb2_campOc", []); oc.push(b.dataset.run); lsw("fb2_campOc", oc.slice(-50)); CAMP.act = CAMP.act.filter(a => String(a.run) !== b.dataset.run); const c = $("campAct"); if (c) c.innerHTML = campActHtml(); return }
+  if (act === "prevAbrir") { PREV.mid = b.dataset.mid; lsw("fb2_prev", PREV.mid); vista = "previa"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
+  if (act === "prevVolver") { PREV.mid = null; lsw("fb2_prev", null); render(); window.scrollTo({ top: 0 }); return }
   if (act === "campeo" || act === "campStop") {
     const tok = ls("ghTok", ""); if (!tok) { alert("Para usar el campeo conectá el robot: tocá 🤖 arriba y pegá tu token de GitHub."); return }
     const base = "https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions", h = { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" };
