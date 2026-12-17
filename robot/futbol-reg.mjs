@@ -9,6 +9,12 @@ const R = (await leer(id, "reg.json")) || { r: {}, del: {} };
 R.r = R.r || {}; R.del = R.del || {};
 let n = 0;
 for (const x of C.up || []) { if (!x || !x.id || R.del[x.id]) continue; if (!R.r[x.id] || (x.mod || 0) >= (R.r[x.id].mod || 0)) { R.r[x.id] = x; n++; } }
+// Reporte (solo lectura): deja en el log los tickets abiertos con sus patas, para revisar qué quedó colgado
+if (C.reporte) {
+  const ab = Object.values(R.r).filter(t => !R.del[t.id] && (t.estado === "pendiente" || (t.estado === "cashout" && !t.sinCO)));
+  console.log("REPORTE " + ab.length + " abiertos de " + Object.keys(R.r).length);
+  for (const t of ab) console.log("REP " + JSON.stringify({ id: t.id, casa: t.casa, tipo: t.tipo, stake: t.stake, cuota: t.cuota, est: t.estado, cobro: t.cobro, partido: t.partido, ts: t.ts, patas: (t.patas || []).map(p => [p.jug, p.eq || "", p.s, p.L, p.pid || "", p.mid || "", p.hora || p.fj || "", (p.eqn || []).join("|"), p.res, p.val, p.nulo ? 1 : 0, p.manual ? 1 : 0]) }));
+}
 // Fusión: tickets leídos de capturas (por ejemplo, cash outs que no estaban registrados). Si ya existe uno con el mismo
 // monto y la mayoría de las patas iguales (apellido + línea), se actualiza con el resultado; si no, se agrega.
 const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").trim();
