@@ -487,8 +487,43 @@ async function traerFuturos() {
   for (const d of FUT_IDX.dias) { const f = d.fecha; if (FUT[f] || (D_HOY && f <= D_HOY.fecha)) continue;
     try { const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/futuro-" + f + ".json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) FUT[f] = await r.json() } catch (e) { } }
 }
+/* ---------- Calendario de ESPN (lo arma el robot: 3 semanas, con planteles) ----------
+   Cada pata sin partido se ata a su partido real del calendario: el equipo sale del plantel de ESPN (no del nombre que
+   leyó la captura) y la fecha del ticket; en un Crear Apuesta, el partido tiene que tener a los equipos de todas sus patas.
+   Así se liquida por nombre al terminar aunque LudoProps nunca lo cargue, y cuando lo cargue se conecta con fecha exacta. */
+let CAL = null;
+const fArt = h => new Date(new Date(h).getTime() - 3 * 3600e3).toISOString().slice(0, 10);
+const RUIDO_EQ = new Set(["fc", "cf", "sc", "afc", "ssc", "club", "de", "ac", "as", "sv", "fk", "sk", "bk", "cd", "ud", "rc", "rcd", "sd", "ca", "the", "calcio", "sporting", "united", "city", "town"]);
+const tokEq2 = t => FB.normT(t || "").split(/[^a-z0-9]+/).filter(x => x.length > 2 && !RUIDO_EQ.has(x) && !/^\d+$/.test(x));
+const eqParecido = (a, b) => { const A = tokEq2(a), B = tokEq2(b); return A.length && B.length && A.some(w => B.some(v => v === w || (v.length >= 5 && w.length >= 5 && (v.startsWith(w) || w.startsWith(v))))) };
+function enlazarCal() {
+  if (!CAL || !CAL.p) return 0; let n = 0;
+  const equiposDe = pt => { // por plantel; si no aparece en ninguno, por el nombre del equipo
+    const ids = Object.entries(CAL.r || {}).filter(([, ns]) => ns.some(x => FB.mismoJugador(pt.jug, x))).map(([id]) => id);
+    if (ids.length) return ids;
+    if (!pt.eq) return [];
+    return [...new Set(CAL.p.flatMap(p => p.e.filter(e => eqParecido(pt.eq, e[1]) || eqParecido(pt.eq, e[2])).map(e => e[0])))];
+  };
+  for (const r of REG) {
+    if (!(r.estado === "pendiente" || (r.estado === "cashout" && !r.sinCO))) continue;
+    const libres = r.patas.filter(pt => !pt.mid && !pt.cal && pt.res == null && !pt.nulo); if (!libres.length) continue;
+    const desde = (r.ts || Date.now()) - 6 * 3600e3, una = /crear/i.test(r.tipo || "");
+    const cands = pt => { const ids = equiposDe(pt); return CAL.p.filter(p => p.e.some(e => ids.includes(e[0])) && (pt.fj ? fArt(p.h) === pt.fj : Date.parse(p.h) >= desde)) };
+    const asignar = (pt, p) => { const k = p.e.findIndex(e => equiposDe(pt).includes(e[0]));
+      Object.assign(pt, { cal: p.id, calS: p.s, hora: p.h, eqn: p.e.map(e => e[1]), fj: fArt(p.h), liga: p.l }); if (!pt.eq && k >= 0) pt.eq = p.e[k][1]; n++ };
+    if (una) { // un solo partido para todas las patas: el primero que tiene a los equipos de todas
+      const todas = r.patas.filter(pt => !pt.nulo), ya = r.patas.find(pt => pt.cal);
+      let ok = ya ? CAL.p.filter(p => p.id === ya.cal) : null;
+      for (const pt of todas) { const c = cands(pt); if (!c.length) continue; ok = ok ? ok.filter(p => c.includes(p)) : c }
+      if (ok && ok.length) { const p = ok.sort((a, b) => a.h.localeCompare(b.h))[0]; libres.forEach(pt => asignar(pt, p)); if (!r.partido) r.partido = p.e[0][1] + " vs " + p.e[1][1] }
+    } else for (const pt of libres) { const c = cands(pt).sort((a, b) => a.h.localeCompare(b.h)); if (c.length) asignar(pt, c[0]) }
+  }
+  if (n) { lsw("fb2_reg", REG); REG.forEach(r => r.patas.some(p => p.cal) && guardarReg(r.id)) }
+  return n;
+}
 async function reubicarTodo() {
-  let n = revisarCrearApuesta(); n += reubicarManuales(D_HOY);
+  if (!CAL) CAL = await gistRaw("calendario.json");
+  let n = revisarCrearApuesta(); n += enlazarCal(); n += reubicarManuales(D_HOY);
   if (REG.some(r => r.patas.some(p => p.manual && !p.mid))) { await traerFuturos(); for (const f in FUT) n += reubicarManuales(FUT[f]) }
   if (n) rerender();
 }
@@ -697,7 +732,7 @@ function vApp0() {
 }
 /* ---------- En vivo (ESPN) ---------- */
 let VIV = {}, vivoCorriendo = 0;
-const infoP = pt => { const p = D && D.partidos && D.partidos.find(q => q.id === pt.mid); return p ? { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n), ids: p.eq.map(q => q.id) } : pt.hora ? { mid: pt.mid, liga: pt.liga, hora: pt.hora, eq: pt.eqn || [] } : null };
+const infoP = pt => { const p = D && D.partidos && D.partidos.find(q => q.id === pt.mid); return p ? { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n), ids: p.eq.map(q => q.id), espn: pt.cal, slug: pt.calS } : pt.hora ? { mid: pt.mid || (pt.cal ? "c" + pt.cal : undefined), liga: pt.liga, hora: pt.hora, eq: pt.eqn || [], espn: pt.cal, slug: pt.calS } : null };
 const empezo = i => i && new Date(i.hora).getTime() <= Date.now() && Date.now() <= new Date(i.hora).getTime() + 150 * 60000 && !(RES[i.mid] && RES[i.mid].e);
 const enJuego = i => { if (!i) return false; const t = new Date(i.hora).getTime(), n = Date.now(); return n >= t - 5 * 60000 && n <= t + 150 * 60000 && !(RES[i.mid] && RES[i.mid].e) };
 const sinPidAbierta = (pt, i) => !pt.pid && pt.res == null && !pt.nulo && i && new Date(i.hora).getTime() < Date.now() && Date.now() - new Date(i.hora).getTime() < 30 * 3600e3; /* la liquido con el final de ESPN */
@@ -774,7 +809,7 @@ function liquidar() {
     for (const p of r.patas) {
       if (p.res != null && !p.auto) continue;
       // Final de ESPN (por nombre): liquida apenas termina el partido, sin esperar al robot; el robot después lo confirma
-      const porEspn = () => { const vx = p.mid && VIV[p.mid]; if (!vx || vx.est !== "post" || vx.sin || !window.VIVO) return false;
+      const porEspn = () => { const k = p.mid || (p.cal && "c" + p.cal), vx = k && VIV[k]; if (!vx || vx.est !== "post" || vx.sin || !window.VIVO) return false;
         const v = VIVO.pata(vx, p); if (v.sin && !v.noJuega) return false;
         const nulo = v.noJuega ? 1 : 0, res = nulo ? null : v.ok ? 1 : 0;
         if (p.res !== res || !!p.nulo !== !!nulo || !p.auto) { Object.assign(p, { res, nulo, val: v.val, auto: 1, espn: 1 }); cambio++ }

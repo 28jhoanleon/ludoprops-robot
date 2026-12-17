@@ -29,6 +29,7 @@
   const EV = {}; // mid → { slug, id } (o null si ESPN no lo tiene)
   async function buscarEvento(p) {
     if (p.mid in EV) return EV[p.mid];
+    if (p.espn && p.slug) return (EV[p.mid] = { slug: p.slug, id: p.espn }); // ya sé cuál es (calendario de ESPN)
     const slug = liga(p.liga); if (!slug) return (EV[p.mid] = null);
     const t = new Date(p.hora), dias = [...new Set([t.toISOString().slice(0, 10), new Date(t - 6 * 3600e3).toISOString().slice(0, 10)])];
     let mejor = null, mp = 0;

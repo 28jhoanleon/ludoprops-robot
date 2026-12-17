@@ -7,17 +7,21 @@ const SLUGS = ["uefa.champions", "uefa.europa", "uefa.europa.conf", "eng.1", "en
   "ita.1", "ita.2", "ita.coppa_italia", "ger.1", "ger.2", "ger.3", "ger.dfb_pokal", "fra.1", "fra.2", "fra.coupe_de_france", "ned.1", "ned.2", "ned.cup", "por.1", "por.taca.portugal", "bel.1", "tur.1",
   "sco.1", "aut.1", "den.1", "sui.1", "gre.1", "ksa.1", "usa.1", "mex.1", "arg.1", "bra.1", "conmebol.libertadores", "conmebol.sudamericana", "afc.champions", "ind.1", "jpn.1", "pol.1", "cze.1"];
 const dormir = ms => new Promise(r => setTimeout(r, ms));
-const json = async u => { for (let k = 0; k < 3; k++) { try { const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" } }); if (r.ok) return await r.json(); if (r.status === 404 || r.status === 400) return null; } catch { } await dormir(1500); } return null; };
+let LOG = 0;
+const json = async u => { for (let k = 0; k < 3; k++) { try { const r = await fetch(u); if (LOG++ < 4) console.log(r.status, u); if (r.ok) return await r.json(); if (r.status === 404 || r.status === 400) return null; } catch (e) { if (LOG++ < 4) console.log("error", e.message, u); } await dormir(1500); } return null; };
 const f = d => d.toISOString().slice(0, 10).replace(/-/g, "");
 const desde = new Date(Date.now() - 4 * 864e5), hasta = new Date(Date.now() + 21 * 864e5);
 const P = [], equipos = {}; // equipos: id → { n, s: slug para pedir el plantel }
 for (const s of SLUGS) {
-  const j = await json(`${BASE}${s}/scoreboard?dates=${f(desde)}-${f(hasta)}&limit=1000`);
-  for (const ev of (j && j.events) || []) {
+  // Rango de fechas; si ESPN no lo acepta para esa liga, día por día
+  let evs = ((await json(`${BASE}${s}/scoreboard?dates=${f(desde)}-${f(hasta)}`)) || {}).events || [], j = null;
+  if (!evs.length) for (let d = new Date(desde); d <= hasta; d = new Date(+d + 864e5)) { const x = await json(`${BASE}${s}/scoreboard?dates=${f(d)}`); if (x) { j = j || x; evs.push(...(x.events || [])) } }
+  else j = { leagues: [] };
+  for (const ev of evs) {
     const c = ev.competitions && ev.competitions[0]; if (!c) continue;
     const h = (c.competitors || []).find(x => x.homeAway === "home"), a = (c.competitors || []).find(x => x.homeAway === "away"); if (!h || !a) continue;
     const e = [h, a].map(x => [x.team.id, x.team.displayName, x.team.shortDisplayName || x.team.name || ""]);
-    P.push({ id: ev.id, s, l: (j.leagues && j.leagues[0] && j.leagues[0].name) || s, h: ev.date, e, st: c.status && c.status.type && c.status.type.state });
+    P.push({ id: ev.id, s, l: (ev.season && ev.season.slug) || (j && j.leagues && j.leagues[0] && j.leagues[0].name) || s, h: ev.date, e, st: c.status && c.status.type && c.status.type.state });
     for (const x of e) if (!equipos[x[0]] || /^(uefa|eng\.fa|eng\.league|esp\.copa|ita\.coppa|ger\.dfb|fra\.coupe|ned\.cup|por\.taca|conmebol|afc)/.test(equipos[x[0]].s)) equipos[x[0]] = { n: x[1], s };
   }
   await dormir(300);
