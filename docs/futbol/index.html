@@ -390,9 +390,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612170621"></script>
-<script src="vivo.js?v=202612170621"></script>
-<script src="logic.js?v=202612170621"></script>
+<script src="../config.js?v=202612170623"></script>
+<script src="vivo.js?v=202612170623"></script>
+<script src="logic.js?v=202612170623"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -417,7 +417,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612170621";
+const VER = "202612170623";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -445,7 +445,7 @@ function revisarCrearApuesta() {
       const enM = r.patas.find(p => p.mid === mid), eqs = enM.eqn || [];
       const choca = r.patas.some(p => p.eq && p.mid !== mid && !eqs.some(n2 => eqCoincide(p.eq, n2)));
       if (!choca) continue;
-      r.patas.forEach(p => { if (p.mid === mid && p.res == null) { delete p.pid; delete p.mid; delete p.hora; delete p.eqn; delete p.liga; p.manual = 1; n++ } });
+      r.patas.forEach(p => { if (p.mid === mid && p.res == null) { delete p.pid; delete p.mid; delete p.hora; delete p.eqn; delete p.liga; p.manual = 1; p.suelta = 1; n++ } });
       if (r.partido && !r.patas.some(p => p.mid)) r.partido = null;
     }
   }
@@ -461,7 +461,7 @@ function reubicarManuales(Dx) {
     // Si la pata sabe su equipo y la fecha del partido, el jugador tiene que ser de ese equipo y ese día; "Michel Adopo" nunca es un "Michael"
     const eqT = tk(pt.eq || ""), dos = tk(pt.jug).length >= 2;
     const mismoEq = n => !eqT.length || tk(n).some(w => eqT.some(v => v === w || (v.length >= 5 && w.length >= 5 && (v.startsWith(w) || w.startsWith(v)))));
-    const enFecha = p => !pt.fj || Math.abs(new Date(new Date(new Date(p.hora).getTime() - 3 * 3600e3).toISOString().slice(0, 10)) - new Date(pt.fj)) <= 864e5;
+    const enFecha = p => !pt.fj || new Date(new Date(p.hora).getTime() - 3 * 3600e3).toISOString().slice(0, 10) === pt.fj; // la fecha del ticket es la del partido (hora argentina): "1. FC Köln" del sábado no es el Viktoria Köln del viernes
     // En un Crear Apuesta, el partido tiene que incluir el equipo de cada pata que lo conoce (y el de las que ya están ubicadas)
     const una = /crear/i.test(r.tipo || ""), otrosEq = una ? r.patas.filter(o => o !== pt && o.eq).map(o => o.eq) : [], otroMid = una ? (r.patas.find(o => o !== pt && o.mid) || {}).mid : null;
     for (const p of Dx.partidos) { if (pt.mid && p.id !== pt.mid) continue; if (!pt.pid && !enFecha(p)) continue;
@@ -547,7 +547,8 @@ function unirTicket(a, b) {
   const hecha = p => p && (p.res != null || p.nulo);
   r.patas.forEach((p, k) => { const q = (v.patas || [])[k]; if (!q || q.jug !== p.jug) return;
     if ((q.fix && !p.fix) || (hecha(q) && !hecha(p))) { for (const f of ["res", "val", "nulo", "auto", "cap", "fix", "man"]) { if (q[f] !== undefined) p[f] = q[f]; else delete p[f] } }
-    if (q.mid && !p.mid) Object.assign(p, { mid: q.mid, hora: q.hora, eqn: q.eqn, liga: q.liga, pid: p.pid || q.pid }) });
+    if (q.suelta && !p.suelta) { for (const f of ["mid", "hora", "eqn", "liga"]) delete p[f]; Object.assign(p, { manual: 1, suelta: 1 }); return } // la soltaron a propósito (estaba en un partido equivocado)
+    if (q.mid && !p.mid && (!p.suelta || q.suelta)) Object.assign(p, { mid: q.mid, hora: q.hora, eqn: q.eqn, liga: q.liga, pid: p.pid || q.pid }) });
   if (r.estado === "pendiente" && v.estado && v.estado !== "pendiente") { r.estado = v.estado; for (const f of ["cobro", "sinCO", "autoEst", "coTs"]) if (v[f] !== undefined && r[f] === undefined) r[f] = v[f] }
   return r;
 }
