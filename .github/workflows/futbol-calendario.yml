@@ -1,0 +1,20 @@
+name: futbol-calendario
+on:
+  schedule:
+    - cron: "23 9 * * *"
+    - cron: "23 21 * * *"
+  workflow_dispatch:
+concurrency: { group: futbol-calendario, cancel-in-progress: true }
+jobs:
+  calendario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/futbol-calendario.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
