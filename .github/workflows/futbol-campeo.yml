@@ -6,6 +6,7 @@ on:
       mid: { description: "Partido (id de LudoProps)", required: true }
       txt: { description: "Partido (texto)", required: false, default: "" }
       hora: { description: "Inicio del partido (ISO)", required: false, default: "" }
+      link: { description: "Link de Betano del partido (opcional)", required: false, default: "" }
       ronda: { description: "Turno (lo usa el robot al volver a dispararse)", required: false, default: "0" }
 permissions:
   actions: write
@@ -32,3 +33,4 @@ jobs:
           TXT: ${{ inputs.txt }}
           HORA: ${{ inputs.hora }}
           RONDA: ${{ inputs.ronda }}
+          LINK: ${{ inputs.link }}
