@@ -204,7 +204,7 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .cancha .fila{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin:5px 0}.cancha .medio{border-top:1px dashed rgba(127,127,127,.5);margin:8px 0}
 .fj{font-size:11.5px;padding:3px 7px;border-radius:999px;background:var(--glass2);border:1px solid rgba(127,127,127,.25)}.fj.mio{background:#f5a623;color:#111;font-weight:700;border-color:#f5a623}
 .prev-it{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;text-align:left;gap:8px;background:var(--glass2);color:var(--tx);border:1px solid rgba(127,127,127,.22);border-radius:12px;padding:9px 11px;font:inherit;cursor:pointer}.prev-it .sub{white-space:nowrap}.dia-g{margin-top:8px}.dia-g summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:8px 2px;list-style:none;text-transform:capitalize}.dia-g summary::-webkit-details-marker{display:none}.dia-g summary::after{content:"›";margin-left:8px;transition:transform .2s;opacity:.6}.dia-g[open] summary::after{transform:rotate(90deg)}.dia-g summary .sub{margin-left:auto;text-transform:none}
-.fil-casa{margin-bottom:6px}.fil-casa button{display:inline-flex;align-items:center;gap:4px}.fil-casa .casa-t{font-size:12px}
+.fil-casa{margin-bottom:6px}.prev-g{margin:0 0 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.prev-g button{white-space:nowrap;flex:none}.fil-casa button{display:inline-flex;align-items:center;gap:4px}.fil-casa .casa-t{font-size:12px}
 .bt-falto{display:block;font-size:13px;margin-top:4px;opacity:.85}
 .mini{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.mini .btn{flex:1 1 auto}
 .tog{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;padding:9px;border-radius:12px;border:1px solid var(--borde);background:transparent;color:var(--mu);font:inherit;font-size:13.5px;font-weight:620;cursor:pointer}
@@ -314,6 +314,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .b3.ok .b3-v{background:var(--g);color:#fff}.b3.mal .b3-v{background:#e5484d;color:#fff}.b3.vivo .b3-v{background:#ff5a1f;color:#fff}
 .lg-a{display:flex;gap:6px;justify-content:flex-end;margin-top:-4px}.lg-a .mini-b{width:28px;height:28px}
 .pms{margin:8px 0 4px;padding-top:8px;border-top:1px solid var(--borde)}
+.pm{cursor:pointer;border-radius:10px}.pm:active{background:var(--glass2)}.pm-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .pm{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:8px;font-size:13px;padding:3px 0}.pm-e{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap}.pm-e.d{justify-content:flex-end}.pm-t{font-size:12px;min-width:38px;text-align:center}.pm .rel{color:#e5484d;font-weight:700}
 .bt-f{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--borde)}.bt-f div{display:grid;gap:1px}.bt-f div:last-child{text-align:right}.bt-f span{font-size:12px;color:var(--mu)}.bt-f b{font-size:16px;font-variant-numeric:tabular-nums}
 .bt-acts{display:flex;gap:4px;justify-content:flex-end;margin-top:6px}.bt-acts .lnk.neg{color:#e5484d}
@@ -390,9 +391,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612170654"></script>
-<script src="vivo.js?v=202612170654"></script>
-<script src="logic.js?v=202612170654"></script>
+<script src="../config.js?v=202612170700"></script>
+<script src="vivo.js?v=202612170700"></script>
+<script src="logic.js?v=202612170700"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -417,7 +418,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612170654";
+const VER = "202612170700";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1292,7 +1293,7 @@ function campeoHtml() {
 }
 /* ---------- Previa (vista extendida de un partido): tus patas, formación probable u oficial, gráficos y lo mejor ---------- */
 const sigueReg = r => r.estado === "cashout" && !r.sinCO && r.patas.some(p => p.res == null && !p.nulo);
-let PREV = { mid: ls("fb2_prev", null) }, PREV_A = {};
+let PREV = { mid: ls("fb2_prev", null), grupo: ls("fb2_prevG", null) }, PREV_A = {};
 function prevDatos(mid) {
   for (const Dx of [D, ...Object.values(FUT || {})]) { const p = Dx && (Dx.partidos || []).find(x => String(x.id) === String(mid)); if (!p) continue;
     const Ax = Dx === D ? A : (PREV_A[Dx.fecha] = PREV_A[Dx.fecha] || (() => { try { return FB.analizar(Dx, MIS, calK().f) } catch (e) { return null } })());
@@ -1327,7 +1328,11 @@ function vPrevia() {
       ${tuyos.length ? Object.entries(dias).map(([f, l], i) => `<details class="dia-g"${f === hoyF || (i === 0 && !dias[hoyF]) ? " open" : ""}><summary><b>${esc(nomDia(f))}</b><span class="sub">${l.length} partido${l.length > 1 ? "s" : ""} · ${l.reduce((a, [, x]) => a + x.n, 0)} patas</span></summary>${l.map(fila).join("")}</details>`).join("") : `<div class="sub">No tenés tickets abiertos con partidos por jugar.</div>`}</div>
       ${hoy.length ? `<div class="glass card"><div class="quien">Partidos de hoy</div>${hoy.map(p => `<button class="dato prev-it" data-act="prevAbrir" data-mid="${p.id}"><span>${esc(partidoTxt(p))}</span><span class="sub">${hora(p.hora)} · ${esc(p.liga)}</span></button>`).join("")}</div>` : ""}`;
   }
-  const X = prevDatos(PREV.mid), volver = `<button class="lnk" data-act="prevVolver" style="margin:0 0 8px">← Todos los partidos</button>`;
+  // Ticket con varios partidos: una pestaña por partido, para pasar de uno a otro sin volver
+  const corto = n => String(n).split(/\s+/).find(w => w.length > 2 && !/^(fc|cf|ad|sc|ac|afc|ssc|cd|ud|rc|sv|fk|vfb|vfl|rcd|club|real|1\.)$/i.test(w)) || n; // "AD Ceuta FC" → "Ceuta"
+  const nomM = m => { const X1 = prevDatos(m); if (X1) return X1.p.eq.map(e => corto(e.n)).join(" – "); const pt = REG.flatMap(r => r.patas).find(p => String(p.mid || (p.cal && "c" + p.cal)) === m); return pt && pt.eqn ? pt.eqn.map(corto).join(" – ") : "Partido" };
+  const grupo = PREV.grupo && PREV.grupo.length > 1 ? `<div class="fil prev-g">${PREV.grupo.map(m => `<button class="${m === String(PREV.mid) ? "on" : ""}" data-act="prevAbrir" data-mid="${esc(m)}" data-mids="${esc(PREV.grupo.join(","))}">${esc(nomM(m))}</button>`).join("")}</div>` : "";
+  const X = prevDatos(PREV.mid), volver = `<button class="lnk" data-act="prevVolver" style="margin:0 0 8px">← Todos los partidos</button>` + grupo;
   if (!X) return volver + `<div class="glass vacio">Ese partido todavía no está cargado en la app (trae hoy y los próximos días). Cuando el robot lo lea, aparece acá.</div>`;
   const { Ax, p } = X, mias = misPatasEn(p.id), mios = new Set(mias.map(m => String(m.pt.pid)).filter(x => x !== "undefined"));
   const L = campLinks(String(p.id), partidoTxt(p)), xi = p.xi === "confirmed" ? '<span class="xi xi-ok" style="margin:0">✅ XI confirmado</span>' : p.xi === "predicted" ? '<span class="xi xi-prob" style="margin:0">🟡 XI probable</span>' : '<span class="xi xi-ult" style="margin:0">XI sin confirmar</span>';
@@ -1942,7 +1947,7 @@ function partidosDe(r) {
   const ms = []; r.patas.forEach(pt => { const i = infoP(pt); if (i && !ms.some(m => m.mid === i.mid)) ms.push(i) });
   return ms.map(i => { const x = VIV[i.mid], R = RES[i.mid], g = x && !x.sin && x.est !== "pre" ? [x.gl, x.gv] : R && R.g ? R.g : null;
     const t = x && x.est === "in" ? `<span class="rel">${esc(x.reloj)}</span>` : g ? '<span class="sub">Final</span>' : empezo(i) ? '<span class="rel">en juego</span>' : new Date(i.hora).toDateString() !== new Date().toDateString() ? `<span class="sub">${new Date(i.hora).toLocaleDateString("es-AR", { weekday: "short", day: "numeric" })} ${hora(i.hora)}</span>` : `<span class="sub">${hora(i.hora)}</span>`;
-    return `<div class="pm"><span class="pm-e">${escudoId(i.ids && i.ids[0], "m")}${esc(i.eq[0] || "")}</span><b>${g ? g[0] : ""}</b><span class="pm-t">${t}</span><b>${g ? g[1] : ""}</b><span class="pm-e d">${esc(i.eq[1] || "")}${escudoId(i.ids && i.ids[1], "m")}</span></div>` }).join("");
+    return `<div class="pm" data-act="prevAbrir" data-mid="${esc(String(i.mid))}" data-mids="${esc(ms.map(m => m.mid).join(","))}" title="Ver la previa"><span class="pm-e">${escudoId(i.ids && i.ids[0], "m")}<span class="pm-n">${esc(i.eq[0] || "")}</span></span><b>${g ? g[0] : ""}</b><span class="pm-t">${t}</span><b>${g ? g[1] : ""}</b><span class="pm-e d"><span class="pm-n">${esc(i.eq[1] || "")}</span>${escudoId(i.ids && i.ids[1], "m")}</span></div>` }).join("");
 }
 function pillEst(r) {
   if (r.estado === "ganada") return `<span class="pl2 ok">Ganada · ${plata(cobrado(r))}</span>`;
@@ -2017,7 +2022,7 @@ function filaApuesta(r) {
      <div class="bt-f"><div><span>Apuesta</span><b>${r.stake ? plata(r.stake) : "—"}</b></div><div><span>${res ? "Ganancias" : "Ganancias potenciales"}</span><b class="${r.estado === "ganada" || r.estado === "cashout" ? "pos" : ""}">${res ? plata(cobrado(r)) : r.stake && r.cuota ? (ce => ce.n && ce.c ? "~" + plata(r.stake * ce.c) : ce.n ? "a recalcular" : plata(r.stake * r.cuota))(cuotaEf(r, sts)) : "—"}</b></div></div>
      ${(ce => ce.n && r.stake && (r.estado === "pendiente" || (r.estado === "ganada" && !num(r.cobro))) ? `<div class="sub bt-rec">⚠ ${ce.n} pata${ce.n > 1 ? "s anuladas" : " anulada"}: ${esc(r.casa || "la casa")} recalcula la cuota sin ${ce.n > 1 ? "ellas" : "ella"}${ce.todas ? " (si se anulan todas, te devuelven lo apostado)" : ce.c ? ` · estimo @${fmtC(ce.c)} con la cuota suelta de las que quedan` : " · no tengo la cuota suelta de las que quedan"}. Cuando cobres, poné el monto real en ✏️ Editar.</div>` : "")(cuotaEf(r, sts))}
      ${ed ? editar(r) : ""}
-     <div class="bt-acts">${r.patas.some(p => p.mid) ? `<button class="lnk" data-act="prevAbrir" data-mid="${r.patas.find(p => p.mid).mid}">🔭 Previa</button>` : ""}${!res ? `<button class="lnk" data-act="hiceCO" data-r="${r.id}">💰 Hice cash out</button><button class="lnk" data-act="calcReg" data-r="${r.id}" data-m="${(r.patas.map(infoP).find(i => i && VIV[i.mid]) || {}).mid || ""}">🧮 Cashout</button>` : ""}<button class="lnk" data-act="tog" data-k="e${r.id}">${ed ? "Listo" : "✏️ Editar"}</button><button class="lnk neg" data-act="borrar" data-r="${r.id}">Borrar</button></div></div>` : ""}</li>`;
+     <div class="bt-acts">${(() => { const ms = [...new Set(r.patas.map(p => (infoP(p) || {}).mid).filter(Boolean).map(String))]; return ms.length ? `<button class="lnk" data-act="prevAbrir" data-mid="${esc(ms[0])}" data-mids="${esc(ms.join(","))}">🔭 Previa${ms.length > 1 ? ` (${ms.length})` : ""}</button>` : "" })()}${!res ? `<button class="lnk" data-act="hiceCO" data-r="${r.id}">💰 Hice cash out</button><button class="lnk" data-act="calcReg" data-r="${r.id}" data-m="${(r.patas.map(infoP).find(i => i && VIV[i.mid]) || {}).mid || ""}">🧮 Cashout</button>` : ""}<button class="lnk" data-act="tog" data-k="e${r.id}">${ed ? "Listo" : "✏️ Editar"}</button><button class="lnk neg" data-act="borrar" data-r="${r.id}">Borrar</button></div></div>` : ""}</li>`;
 }
 /* Calibración con todo, retroactiva: robot + tus tickets + ajenos. Qué tan cerca quedan las patas, cómo salen tus
    tickets contra lo que estimaba la app y qué te dejan los cash out. */
@@ -2197,8 +2202,8 @@ $("main").addEventListener("click", e => {
   if (act === "volverReg") { vista = "registro"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
   if (act === "regFil") { REG_FIL = b.dataset.v; render(); return }
   if (act === "campOc") { const oc = ls("fb2_campOc", []); oc.push(b.dataset.run); lsw("fb2_campOc", oc.slice(-50)); CAMP.act = CAMP.act.filter(a => String(a.run) !== b.dataset.run); const c = $("campAct"); if (c) c.innerHTML = campActHtml(); return }
-  if (act === "prevAbrir") { PREV.mid = b.dataset.mid; lsw("fb2_prev", PREV.mid); vista = "previa"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
-  if (act === "prevVolver") { PREV.mid = null; lsw("fb2_prev", null); render(); window.scrollTo({ top: 0 }); return }
+  if (act === "prevAbrir") { PREV.mid = b.dataset.mid; PREV.grupo = b.dataset.mids ? b.dataset.mids.split(",") : (PREV.grupo && PREV.grupo.includes(PREV.mid) ? PREV.grupo : null); lsw("fb2_prev", PREV.mid); lsw("fb2_prevG", PREV.grupo); vista = "previa"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
+  if (act === "prevVolver") { PREV.mid = null; PREV.grupo = null; lsw("fb2_prev", null); lsw("fb2_prevG", null); render(); window.scrollTo({ top: 0 }); return }
   if (act === "campeo" || act === "campStop") {
     const tok = ls("ghTok", ""); if (!tok) { alert("Para usar el campeo conectá el robot: tocá 🤖 arriba y pegá tu token de GitHub."); return }
     const base = "https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions", h = { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" };
