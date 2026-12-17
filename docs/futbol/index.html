@@ -203,7 +203,7 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .cancha{background:linear-gradient(180deg,rgba(16,185,129,.16),rgba(16,185,129,.06));border:1px solid rgba(16,185,129,.35);border-radius:16px;padding:10px 6px}
 .cancha .fila{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin:5px 0}.cancha .medio{border-top:1px dashed rgba(127,127,127,.5);margin:8px 0}
 .fj{font-size:11.5px;padding:3px 7px;border-radius:999px;background:var(--glass2);border:1px solid rgba(127,127,127,.25)}.fj.mio{background:#f5a623;color:#111;font-weight:700;border-color:#f5a623}
-.prev-it{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;text-align:left;gap:8px;background:var(--glass2);color:var(--tx);border:1px solid rgba(127,127,127,.22);border-radius:12px;padding:9px 11px;font:inherit;cursor:pointer}.prev-it .sub{white-space:nowrap}
+.prev-it{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;text-align:left;gap:8px;background:var(--glass2);color:var(--tx);border:1px solid rgba(127,127,127,.22);border-radius:12px;padding:9px 11px;font:inherit;cursor:pointer}.prev-it .sub{white-space:nowrap}.dia-g{margin-top:8px}.dia-g summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:8px 2px;list-style:none;text-transform:capitalize}.dia-g summary::-webkit-details-marker{display:none}.dia-g summary::after{content:"›";margin-left:8px;transition:transform .2s;opacity:.6}.dia-g[open] summary::after{transform:rotate(90deg)}.dia-g summary .sub{margin-left:auto;text-transform:none}
 .fil-casa{margin-bottom:6px}.fil-casa button{display:inline-flex;align-items:center;gap:4px}.fil-casa .casa-t{font-size:12px}
 .bt-falto{display:block;font-size:13px;margin-top:4px;opacity:.85}
 .mini{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.mini .btn{flex:1 1 auto}
@@ -390,9 +390,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612170649"></script>
-<script src="vivo.js?v=202612170649"></script>
-<script src="logic.js?v=202612170649"></script>
+<script src="../config.js?v=202612170651"></script>
+<script src="vivo.js?v=202612170651"></script>
+<script src="logic.js?v=202612170651"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -417,7 +417,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612170649";
+const VER = "202612170651";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1316,11 +1316,15 @@ function formacionHtml(p, mios) {
 }
 function vPrevia() {
   if (!PREV.mid) {
-    const mids = {}; REG.filter(r => r.estado === "pendiente" || sigueReg(r)).forEach(r => r.patas.forEach(pt => { if (pt.mid) (mids[pt.mid] = mids[pt.mid] || { n: 0, hora: pt.hora, txt: (pt.eqn || []).join(" vs ") }).n++ }));
-    const tuyos = Object.entries(mids).sort((a, b) => Date.parse(a[1].hora || 0) - Date.parse(b[1].hora || 0));
+    // Tus partidos por día (hoy abierto, los demás contraídos), cada día por horario
+    const mids = {}; REG.filter(r => r.estado === "pendiente" || sigueReg(r)).forEach(r => r.patas.forEach(pt => { const k = pt.mid || (pt.cal && "c" + pt.cal); if (k && pt.hora && pt.res == null) (mids[k] = mids[k] || { n: 0, hora: pt.hora, txt: (pt.eqn || []).join(" vs "), mid: pt.mid }).n++ }));
+    const tuyos = Object.entries(mids).filter(([, x]) => Date.parse(x.hora) > Date.now() - 3 * 3600e3).sort((a, b) => Date.parse(a[1].hora) - Date.parse(b[1].hora));
+    const hoyF = fArt(new Date(Date.now()).toISOString()), dias = {}; tuyos.forEach(([k, x]) => (dias[fArt(x.hora)] = dias[fArt(x.hora)] || []).push([k, x]));
+    const nomDia = f => f === hoyF ? "Hoy" : f === fArt(new Date(Date.now() + 864e5).toISOString()) ? "Mañana" : new Date(f + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "short" });
+    const fila = ([k, x]) => `<button class="dato prev-it" data-act="prevAbrir" data-mid="${esc(x.mid || k)}"><span>${esc(x.txt || "Partido")}</span><span class="sub">${new Date(x.hora).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} · ${x.n} pata${x.n > 1 ? "s" : ""}</span></button>`;
     const hoy = (D ? D.partidos : []).filter(p => Date.parse(p.hora) > Date.now() - 2 * 3600e3 && !mids[p.id]).slice(0, 30);
-    return `<div class="glass card"><div class="quien">🔭 Tus partidos</div><div class="sub" style="margin:2px 0 6px">Los de tus tickets abiertos. Tocá uno para ver la previa: tus patas, la formación, los gráficos y lo mejor del partido.</div>
-      ${tuyos.length ? tuyos.map(([mid, x]) => `<button class="dato prev-it" data-act="prevAbrir" data-mid="${mid}"><span>${esc(x.txt || "Partido")}</span><span class="sub">${x.hora ? hora(x.hora) : ""} · ${x.n} pata${x.n > 1 ? "s" : ""}</span></button>`).join("") : `<div class="sub">No tenés tickets abiertos con partidos cargados.</div>`}</div>
+    return `<div class="glass card"><div class="quien">🔭 Tus partidos</div><div class="sub" style="margin:2px 0 6px">Los de tus tickets abiertos, por día y horario. Tocá uno para ver la previa: tus patas, la formación, los gráficos y lo mejor del partido.</div>
+      ${tuyos.length ? Object.entries(dias).map(([f, l], i) => `<details class="dia-g"${f === hoyF || (i === 0 && !dias[hoyF]) ? " open" : ""}><summary><b>${esc(nomDia(f))}</b><span class="sub">${l.length} partido${l.length > 1 ? "s" : ""} · ${l.reduce((a, [, x]) => a + x.n, 0)} patas</span></summary>${l.map(fila).join("")}</details>`).join("") : `<div class="sub">No tenés tickets abiertos con partidos por jugar.</div>`}</div>
       ${hoy.length ? `<div class="glass card"><div class="quien">Partidos de hoy</div>${hoy.map(p => `<button class="dato prev-it" data-act="prevAbrir" data-mid="${p.id}"><span>${esc(partidoTxt(p))}</span><span class="sub">${hora(p.hora)} · ${esc(p.liga)}</span></button>`).join("")}</div>` : ""}`;
   }
   const X = prevDatos(PREV.mid), volver = `<button class="lnk" data-act="prevVolver" style="margin:0 0 8px">← Todos los partidos</button>`;
