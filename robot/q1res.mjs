@@ -1,5 +1,5 @@
 // Stats del 1º cuarto por jugador (play-by-play ESPN) de una fecha. Uso: FECHA=20261210 NOMBRES="A,B" node robot/q1res.mjs
-const F = process.env.FECHA || "20261210", N = (process.env.NOMBRES || "").split(",").map(s => s.trim()).filter(Boolean);
+const F = process.env.FECHA || new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10).replace(/-/g, ""), N = (process.env.NOMBRES || "").split(",").map(s => s.trim()).filter(Boolean);
 const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
 const js = async u => (await fetch(u)).json();
 const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
