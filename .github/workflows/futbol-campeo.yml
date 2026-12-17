@@ -1,0 +1,34 @@
+name: futbol-campeo
+run-name: "Campeo ${{ inputs.mid }} · ${{ inputs.txt }}"
+on:
+  workflow_dispatch:
+    inputs:
+      mid: { description: "Partido (id de LudoProps)", required: true }
+      txt: { description: "Partido (texto)", required: false, default: "" }
+      hora: { description: "Inicio del partido (ISO)", required: false, default: "" }
+      ronda: { description: "Turno (lo usa el robot al volver a dispararse)", required: false, default: "0" }
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: campeo-${{ inputs.mid }}
+  cancel-in-progress: true
+jobs:
+  campeo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/futbol-campeo.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          GITHUB_TOKEN: ${{ github.token }}
+          MID: ${{ inputs.mid }}
+          TXT: ${{ inputs.txt }}
+          HORA: ${{ inputs.hora }}
+          RONDA: ${{ inputs.ronda }}

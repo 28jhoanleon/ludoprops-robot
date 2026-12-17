@@ -382,9 +382,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612161940"></script>
-<script src="vivo.js?v=202612161940"></script>
-<script src="logic.js?v=202612161940"></script>
+<script src="../config.js?v=202612162257"></script>
+<script src="vivo.js?v=202612162257"></script>
+<script src="logic.js?v=202612162257"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -409,7 +409,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612161940";
+const VER = "202612162257";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1157,12 +1157,40 @@ function vArqueros() {
     ${fila("🔁", "Suplente+", esc(g.sup.txt))}</article>`;
   }).join("") + "</div>";
 }
+/* ---------- Campeo de cuotas: el robot mira un partido y avisa cuando Betano / bet365 abren los mercados de jugadores ---------- */
+let CAMP = { q: "", act: [], ts: 0 };
+const campTok = t => FB.normT(String(t || "").replace(/https?:\/\/\S*?cuotas-de-partido\//, "").replace(/\/\d+\/?.*$/, "").replace(/[-\/]/g, " ")).split(/\s+/).filter(w => w.length >= 3 && !/^(fc|cf|club|sc|ac|eredivisie|premier|league|liga|serie|bundesliga|ligue|copa|cup|vs|https|www|betano|bet|cuotas|partido)$/.test(w));
+function campCands() {
+  const tk = campTok(CAMP.q); if (!tk.length) return [];
+  const todos = [...(D ? D.partidos : []), ...Object.values(FUT || {}).flatMap(x => (x && x.partidos) || [])].filter(p => Date.parse(p.hora) > Date.now() - 5 * 60e3);
+  const vistos = new Set(), out = [];
+  for (const p of todos) { if (vistos.has(p.id)) continue; vistos.add(p.id);
+    const nom = p.eq.map(e => FB.normT(e.n)).join(" "), ok = tk.filter(w => nom.split(/\s+/).some(v => v === w || (w.length >= 5 && v.length >= 5 && (v.startsWith(w) || w.startsWith(v))))).length;
+    if (ok) out.push([ok, p]) }
+  return out.sort((a, b) => b[0] - a[0] || Date.parse(a[1].hora) - Date.parse(b[1].hora)).slice(0, 6).map(x => x[1]);
+}
+async function campActivos(forzar) {
+  const tok = ls("ghTok", ""); if (!tok || (!forzar && Date.now() - CAMP.ts < 60e3)) return; CAMP.ts = Date.now();
+  try { const j = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/futbol-campeo.yml/runs?per_page=30", { headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" } }).then(r => r.json());
+    const vis = new Set(); CAMP.act = [];
+    for (const r of j.workflow_runs || []) { const m = (r.display_title || "").match(/^Campeo (\d+) · (.*)$/); if (!m || vis.has(m[1])) continue; vis.add(m[1]); if (r.status !== "completed") CAMP.act.push({ mid: m[1], txt: m[2], run: r.id }) }
+    const c = $("campAct"); if (c) c.innerHTML = campActHtml() } catch (e) { }
+}
+const campActHtml = () => CAMP.act.length ? CAMP.act.map(a => `<div class="dato" style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span>🔔 ${esc(a.txt)} <span class="sub">· mirando</span></span><button class="lnk" data-act="campStop" data-run="${a.run}">Dejar de mirar</button></div>`).join("") : "";
+const campResHtml = () => { const cs = campCands(); return CAMP.q.trim() ? (cs.length ? cs.map(p => `<div class="dato" style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px"><span>${esc(p.eq[0].n)} vs ${esc(p.eq[1].n)}<br><span class="sub">${new Date(p.hora).toLocaleString("es-AR", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · ${esc(p.liga || "")}</span></span>${CAMP.act.some(a => a.mid === String(p.id)) ? `<span class="sub">🔔 ya lo miro</span>` : `<button class="btn s" data-act="campeo" data-mid="${p.id}" data-txt="${esc(p.eq[0].n + " vs " + p.eq[1].n)}" data-hora="${esc(p.hora)}">🔔 Avisame</button>`}</div>`).join("") : `<div class="sub" style="margin-top:6px">No encuentro ese partido entre los de hoy y los próximos días que tiene la app.</div>`) : "" };
+function campeoHtml() {
+  campActivos();
+  return `<div class="glass" style="padding:12px 14px;margin-bottom:10px"><b>🔔 Avisame cuando abran los mercados</b>
+    <div class="sub" style="margin:2px 0 8px">Pegá el link de Betano o escribí un equipo. El robot mira el partido cada 4 minutos y te avisa al celu cuando Betano o bet365 abren remates, al arco o faltas (con unos minutos de demora respecto de la casa).</div>
+    <input id="campQ" value="${esc(CAMP.q)}" placeholder="Link de Betano o equipo" autocomplete="off" style="width:100%">
+    <div id="campRes">${campResHtml()}</div><div id="campAct">${campActHtml()}</div></div>`;
+}
 function vPartidos() {
   const ps = A.equipos.filter(q => okP(q.p));
-  if (!ps.length) return `<div class="glass vacio">No quedan partidos con datos.</div>`;
+  if (!ps.length) return campeoHtml() + `<div class="glass vacio">No quedan partidos con datos.</div>`;
   const N = { remates: "Remates", al_arco: "Al arco", corners: "Córners", faltas: "Faltas", tarjetas: "Tarjetas" };
   const xiTxt = p => p.xi === "confirmed" ? '<span class="xi xi-ok" style="margin:0">✅ XI confirmado' + (p.xiTs ? " " + new Date(p.xiTs).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : "") + (p.xiSrc === "espn" ? " · ESPN" : "") + "</span>" : p.xi === "predicted" ? '<span class="xi xi-prob" style="margin:0">🟡 XI probable</span>' : '<span class="xi xi-ult" style="margin:0">⚪ Sin XI probable</span>';
-  return ayuda("Proyección por equipo, lectura del partido y patas con edge.", "Proyección = promedio de lo que genera cada equipo y lo que concede el rival (últimos 10 mezclados con su condición de local o visitante). Comparala con la línea de bet365.") + '<div class="grid">' + ps.map(q => {
+  return campeoHtml() + ayuda("Proyección por equipo, lectura del partido y patas con edge.", "Proyección = promedio de lo que genera cada equipo y lo que concede el rival (últimos 10 mezclados con su condición de local o visitante). Comparala con la línea de bet365.") + '<div class="grid">' + ps.map(q => {
     const p = q.p, top = A.picks.filter(e => e.p.id === p.id).slice(0, 4);
     const bajas = p.eq.flatMap(e => (e.bajas || []).map(b => e.n + ": " + b.n + (b.v ? " (" + b.v + ")" : "")));
     const b365 = p.casas && p.casas.b365 && p.casas.b365.e === "ok" && p.casas.b365.u;
@@ -2009,6 +2037,15 @@ $("main").addEventListener("click", e => {
   if (act === "irCalc") { vista = "cashout"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
   if (act === "volverReg") { vista = "registro"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
   if (act === "regFil") { REG_FIL = b.dataset.v; render(); return }
+  if (act === "campeo" || act === "campStop") {
+    const tok = ls("ghTok", ""); if (!tok) { alert("Para usar el campeo conectá el robot: tocá 🤖 arriba y pegá tu token de GitHub."); return }
+    const base = "https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions", h = { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" };
+    if (act === "campeo") { b.disabled = true; b.textContent = "Pidiendo…";
+      fetch(base + "/workflows/futbol-campeo.yml/dispatches", { method: "POST", headers: h, body: JSON.stringify({ ref: "main", inputs: { mid: b.dataset.mid, txt: b.dataset.txt, hora: b.dataset.hora, ronda: "0" } }) })
+        .then(r => { if (!r.ok) throw 0; CAMP.act.push({ mid: b.dataset.mid, txt: b.dataset.txt, run: 0 }); b.outerHTML = `<span class="sub">🔔 listo, te aviso</span>`; const c = $("campAct"); if (c) c.innerHTML = campActHtml(); setTimeout(() => campActivos(1), 8000) })
+        .catch(() => { b.disabled = false; b.textContent = "Reintentar" }) }
+    else { const run = b.dataset.run; CAMP.act = CAMP.act.filter(a => String(a.run) !== run); const c = $("campAct"); if (c) c.innerHTML = campActHtml(); if (+run) fetch(base + "/runs/" + run + "/cancel", { method: "POST", headers: h }).catch(() => { }) }
+    return }
   if (act === "regCasa") { REG_CASA = b.dataset.v; lsw("fb2_casaF", REG_CASA); render(); return }
   if (act === "regTab") { REG_TAB = b.dataset.v; lsw("fb2_regtab", REG_TAB); if (REG_TAB === "app") cargarAUD(); render(); return }
   if (act === "audDia") { AUD_DIA = b.dataset.v; render(); return }
@@ -2085,6 +2122,7 @@ $("main").addEventListener("click", e => {
 });
 function potTxt(id) { const st = num(($("st-" + id) || {}).value), c = numC(($("cu-" + id) || {}).value), el = $("pot-" + id); if (el && st && c > 1) el.innerHTML = `Ganancia potencial <b>${plata(st * c)}</b>` }
 $("main").addEventListener("input", e => { const t = e.target;
+  if (t.id === "campQ") { CAMP.q = t.value; if (!FUT || !Object.keys(FUT).length) traerFuturos().then(() => { const c = $("campRes"); if (c) c.innerHTML = campResHtml() }); const c = $("campRes"); if (c) c.innerHTML = campResHtml(); return }
   if (t.id === "jbQ") { JB.q = t.value; JB.k = null; const f = document.querySelector(".jb-f"); jbTodos(); const c = $("jbRes"); if (c) c.innerHTML = jbResultados(); return }
   if (t.id === "impBus" && IMP && IMP.edQ) { IMP.edQ.bus = t.value; const c = $("impCand"); if (c) c.innerHTML = candidatos(IMP.edQ); return } if (t.dataset.pot) potTxt(t.dataset.pot);
   if (t.dataset.ofe) { const r = REG.find(x => x.id === t.dataset.ofe); if (!r) return; r.oferta = num(t.value) || null; r.ofts = Date.now(); lsw("fb2_reg", REG); const o = $("cor-" + r.id); if (o) o.innerHTML = veredictoCO(r) } });
