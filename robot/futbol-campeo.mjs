@@ -2,15 +2,43 @@
 // abren los mercados de jugadores (remates, al arco, faltas…). Lo pide la web con el botón 🔔 de Partidos.
 // GitHub corta un trabajo a las 6 horas: si el partido todavía no empezó, el robot se vuelve a disparar solo.
 import { avisar } from "./lib.mjs";
-const { MID, TXT = "el partido", HORA, RONDA = "0", LINK = "", GITHUB_TOKEN, GITHUB_REPOSITORY } = process.env;
+let { MID, TXT = "el partido", HORA, RONDA = "0", LINK = "", GITHUB_TOKEN, GITHUB_REPOSITORY } = process.env;
 if (!/^\d+$/.test(MID || "")) throw new Error("Partido inválido");
+// MID = 0: el partido todavía no está en la app. Lo busco en LudoProps (próximos 10 días) por los equipos del link de Betano;
+// si todavía no lo publicaron, reviso cada hora hasta que aparezca.
 const URL_FUTBOL = process.env.LP_FUTBOL_URL || "https://ludoprops.com/futbol/";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
 const get = async ruta => { const r = await fetch(URL_FUTBOL + "api/" + ruta, { headers: { "User-Agent": UA, Accept: "application/json", Referer: URL_FUTBOL } }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 const MERC = [["remates", 1.5, "remates"], ["al_arco", 0.5, "remates al arco"]]; // solo lo que le interesa: remates y al arco
 const CASAS = { betano: ["betano", "🟠 Betano"], b365: ["b365", "🟢 bet365"] };
-const inicio = Date.now(), fin = HORA ? Date.parse(HORA) : inicio + 24 * 3600e3, limite = inicio + 5.6 * 3600e3;
+const inicio = Date.now(), limite = inicio + 5.6 * 3600e3;
+const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const tokLink = norm(String(LINK).replace(/^.*cuotas-de-partido\//, "").replace(/\/\d+\/?.*$/, "")).split(" ").filter(w => w.length >= 4 && !/^(eredivisie|premier|league|liga|serie|bundesliga|ligue|copa|club|rotterdam|enschede)$/.test(w));
+const pega = (w, n) => norm(n).split(" ").some(v => v === w || (w.length >= 5 && v.length >= 5 && (v.startsWith(w) || w.startsWith(v))));
+async function buscar() {
+  for (let d = 0; d <= 10; d++) {
+    const f = new Date(Date.now() - 3 * 3600e3 + d * 864e5).toISOString().slice(0, 10);
+    const dia = await get("dia?fecha=" + f).catch(() => null); await dormir(600);
+    for (const l of (dia && dia.ligas) || []) for (const p of l.partidos || []) {
+      const a = p.local && p.local.nombre, b = p.visita && p.visita.nombre;
+      if (a && b && tokLink.some(w => pega(w, a)) && tokLink.some(w => pega(w, b))) return { mid: String(p.id), txt: `${a} vs ${b}`, hora: p.fecha };
+    }
+  }
+  return null;
+}
+if (MID === "0") {
+  if (!tokLink.length) throw new Error("Sin link para buscar el partido");
+  let m = null;
+  while (!m && Date.now() < limite - 70 * 60e3) { m = await buscar(); if (!m) { console.log("Todavía no está en LudoProps; reviso en una hora."); await dormir(60 * 60e3); } }
+  if (!m) { // sigo buscando en otro turno (hasta 10 días)
+    if (+RONDA < 40 && GITHUB_TOKEN) await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/futbol-campeo.yml/dispatches`, { method: "POST", headers: { Authorization: "Bearer " + GITHUB_TOKEN, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { mid: "0", txt: TXT, hora: "", link: LINK, ronda: String(+RONDA + 1) } }) });
+    process.exit(0);
+  }
+  console.log("Lo encontré:", m.txt, m.hora, m.mid);
+  MID = m.mid; TXT = m.txt; HORA = m.hora;
+}
+const fin = HORA ? Date.parse(HORA) : inicio + 24 * 3600e3;
 const url = "./futbol/";
 // Link del partido en cada casa (lo da LudoProps; el de Betano también puede venir pegado desde la app): el aviso abre la casa directo
 const LINKS = { betano: /^https:\/\/(www\.)?betano\.bet\.ar\//.test(LINK) ? LINK : "", b365: "" };
@@ -50,7 +78,7 @@ while (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < Math.min(fin, l
   }
 }
 // Se terminó el turno de 6 horas y el partido todavía no empezó: me vuelvo a disparar
-if (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < fin - 10 * 60e3 && +RONDA < 6 && GITHUB_TOKEN) {
+if (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < fin - 10 * 60e3 && +RONDA < 40 && GITHUB_TOKEN) {
   const r = await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/futbol-campeo.yml/dispatches`, { method: "POST", headers: { Authorization: "Bearer " + GITHUB_TOKEN, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { mid: MID, txt: TXT, hora: HORA || "", link: LINK, ronda: String(+RONDA + 1) } }) });
   console.log("Sigo en otro turno:", r.status);
 }

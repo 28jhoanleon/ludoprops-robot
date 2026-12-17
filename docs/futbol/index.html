@@ -382,9 +382,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612162300"></script>
-<script src="vivo.js?v=202612162300"></script>
-<script src="logic.js?v=202612162300"></script>
+<script src="../config.js?v=202612162303"></script>
+<script src="vivo.js?v=202612162303"></script>
+<script src="logic.js?v=202612162303"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -409,7 +409,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612162300";
+const VER = "202612162303";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1179,11 +1179,14 @@ async function campActivos(forzar) {
     const c = $("campAct"); if (c) c.innerHTML = campActHtml() } catch (e) { }
 }
 // Links del partido en cada casa: el que pegaste de Betano y los que trae la app (LudoProps)
-const campLinks = mid => { const g = ls("fb2_campL", {})[mid] || {}, p = [...(D ? D.partidos : []), ...Object.values(FUT || {}).flatMap(x => (x && x.partidos) || [])].find(x => String(x.id) === String(mid)), c = (p && p.casas) || {};
+const campLinks = (mid, txt) => { const g = ls("fb2_campL", {})[mid === "0" ? "t:" + txt : mid] || {}, p = [...(D ? D.partidos : []), ...Object.values(FUT || {}).flatMap(x => (x && x.partidos) || [])].find(x => String(x.id) === String(mid)), c = (p && p.casas) || {};
   return { betano: g.betano || (c.betano && c.betano.u) || "", b365: g.b365 || (c.b365 && c.b365.u) || "" } };
-const linksHtml = mid => { const L = campLinks(mid); return [L.betano ? `<a class="btn s" href="${esc(L.betano)}" target="_blank" rel="noopener">Betano ↗</a>` : "", L.b365 ? `<a class="btn s" href="${esc(L.b365)}" target="_blank" rel="noopener">bet365 ↗</a>` : ""].join("") };
-const campActHtml = () => CAMP.act.length ? CAMP.act.map(a => `<div class="dato" style="margin-top:6px"><div style="display:flex;justify-content:space-between;align-items:center"><span>🔔 ${esc(a.txt)} <span class="sub">· mirando remates y al arco</span></span><button class="lnk" data-act="campStop" data-run="${a.run}">Dejar de mirar</button></div>${linksHtml(a.mid) ? `<div class="acciones" style="margin-top:6px">${linksHtml(a.mid)}</div>` : ""}</div>`).join("") : "";
-const campResHtml = () => { const cs = campCands(), link = /betano\.bet\.ar\//.test(CAMP.q); return CAMP.q.trim() ? (cs.length ? (link && !cs.ambos ? `<div class="sub" style="margin-top:6px">⚠️ Ese partido todavía no está cargado en la app (trae hoy y los próximos días). Estos son <b>otros</b> partidos de esos equipos: no los elijas si no es el que querés.</div>` : "") + cs.map(p => `<div class="dato" style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px"><span>${esc(p.eq[0].n)} vs ${esc(p.eq[1].n)}<br><span class="sub">${new Date(p.hora).toLocaleString("es-AR", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · ${esc(p.liga || "")}</span></span>${CAMP.act.some(a => a.mid === String(p.id)) ? `<span class="sub">🔔 ya lo miro</span>` : `<button class="btn s" data-act="campeo" data-mid="${p.id}" data-txt="${esc(p.eq[0].n + " vs " + p.eq[1].n)}" data-hora="${esc(p.hora)}">🔔 Avisame</button>`}</div>`).join("") : `<div class="sub" style="margin-top:6px">No encuentro ese partido entre los de hoy y los próximos días que tiene la app.</div>`) : "" };
+const linksHtml = (mid, txt) => { const L = campLinks(mid, txt); return [L.betano ? `<a class="btn s" href="${esc(L.betano)}" target="_blank" rel="noopener">Betano ↗</a>` : "", L.b365 ? `<a class="btn s" href="${esc(L.b365)}" target="_blank" rel="noopener">bet365 ↗</a>` : ""].join("") };
+const campActHtml = () => CAMP.act.length ? CAMP.act.map(a => `<div class="dato" style="margin-top:6px"><div style="display:flex;justify-content:space-between;align-items:center"><span>🔔 ${esc(a.txt)} <span class="sub">· ${a.mid === "0" ? "esperando que LudoProps cargue el partido" : "mirando remates y al arco"}</span></span><button class="lnk" data-act="campStop" data-run="${a.run}">Dejar de mirar</button></div>${linksHtml(a.mid, a.txt) ? `<div class="acciones" style="margin-top:6px">${linksHtml(a.mid, a.txt)}</div>` : ""}</div>`).join("") : "";
+// Título legible desde el link de Betano: "feyenoord-rotterdam-fc-twente-enschede-eredivisie" → "Feyenoord Rotterdam Fc Twente Enschede"
+const campTitulo = q => String(q).replace(/^.*cuotas-de-partido\//, "").replace(/\/.*$/, "").replace(/-(eredivisie|premier-league|laliga|serie-a|bundesliga|ligue-1|liga-profesional|copa|champions-league|europa-league|conference-league)$/, "").split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+const campIgual = () => /betano\.bet\.ar\/cuotas-de-partido\//.test(CAMP.q) ? `<div class="dato" style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px"><span>${esc(campTitulo(CAMP.q))}<br><span class="sub">El robot lo busca en LudoProps cada hora y, cuando aparece, lo mira igual</span></span>${CAMP.act.some(a => a.mid === "0" && a.txt === campTitulo(CAMP.q)) ? `<span class="sub">🔔 ya lo espero</span>` : `<button class="btn s" data-act="campeo" data-mid="0" data-txt="${esc(campTitulo(CAMP.q))}" data-hora="">🔔 Avisame igual</button>`}</div>` : "";
+const campResHtml = () => { const cs = campCands(), link = /betano\.bet\.ar\//.test(CAMP.q); return CAMP.q.trim() ? (link && !cs.ambos ? `<div class="sub" style="margin-top:6px">⚠️ Ese partido todavía no está cargado en la app (trae hoy y los próximos días).</div>` + campIgual() + (cs.length ? `<div class="sub" style="margin-top:8px">Otros partidos de esos equipos (no los elijas si no es el que querés):</div>` : "") : "") + (cs.length ? cs.map(p => `<div class="dato" style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px"><span>${esc(p.eq[0].n)} vs ${esc(p.eq[1].n)}<br><span class="sub">${new Date(p.hora).toLocaleString("es-AR", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · ${esc(p.liga || "")}</span></span>${CAMP.act.some(a => a.mid === String(p.id)) ? `<span class="sub">🔔 ya lo miro</span>` : `<button class="btn s" data-act="campeo" data-mid="${p.id}" data-txt="${esc(p.eq[0].n + " vs " + p.eq[1].n)}" data-hora="${esc(p.hora)}">🔔 Avisame</button>`}</div>`).join("") : link ? "" : `<div class="sub" style="margin-top:6px">No encuentro ese partido entre los de hoy y los próximos días que tiene la app.</div>`) : "" };
 function campeoHtml() {
   campActivos();
   return `<div class="glass" style="padding:12px 14px;margin-bottom:10px"><b>🔔 Avisame cuando abran los mercados</b>
@@ -2048,7 +2051,7 @@ $("main").addEventListener("click", e => {
     const base = "https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions", h = { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" };
     if (act === "campeo") { b.disabled = true; b.textContent = "Pidiendo…";
       fetch(base + "/workflows/futbol-campeo.yml/dispatches", { method: "POST", headers: h, body: JSON.stringify({ ref: "main", inputs: { mid: b.dataset.mid, txt: b.dataset.txt, hora: b.dataset.hora, link: /betano\.bet\.ar\//.test(CAMP.q) ? CAMP.q.trim().split(/\s/)[0] : "", ronda: "0" } }) })
-        .then(r => { if (!r.ok) throw 0; if (/betano\.bet\.ar\//.test(CAMP.q)) { const G = ls("fb2_campL", {}); G[b.dataset.mid] = { ...(G[b.dataset.mid] || {}), betano: CAMP.q.trim().split(/\s/)[0] }; lsw("fb2_campL", G) } CAMP.act.push({ mid: b.dataset.mid, txt: b.dataset.txt, run: 0 }); b.outerHTML = `<span class="sub">🔔 listo, te aviso</span>`; const c = $("campAct"); if (c) c.innerHTML = campActHtml(); setTimeout(() => campActivos(1), 8000) })
+        .then(r => { if (!r.ok) throw 0; if (/betano\.bet\.ar\//.test(CAMP.q)) { const G = ls("fb2_campL", {}), k = b.dataset.mid === "0" ? "t:" + b.dataset.txt : b.dataset.mid; G[k] = { ...(G[k] || {}), betano: CAMP.q.trim().split(/\s/)[0] }; lsw("fb2_campL", G) } CAMP.act.push({ mid: b.dataset.mid, txt: b.dataset.txt, run: 0 }); b.outerHTML = `<span class="sub">🔔 listo, te aviso</span>`; const c = $("campAct"); if (c) c.innerHTML = campActHtml(); setTimeout(() => campActivos(1), 8000) })
         .catch(() => { b.disabled = false; b.textContent = "Reintentar" }) }
     else { const run = b.dataset.run; CAMP.act = CAMP.act.filter(a => String(a.run) !== run); const c = $("campAct"); if (c) c.innerHTML = campActHtml(); if (+run) fetch(base + "/runs/" + run + "/cancel", { method: "POST", headers: h }).catch(() => { }) }
     return }

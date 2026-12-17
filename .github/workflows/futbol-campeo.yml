@@ -12,7 +12,7 @@ permissions:
   actions: write
   contents: read
 concurrency:
-  group: campeo-${{ inputs.mid }}
+  group: campeo-${{ inputs.mid != '0' && inputs.mid || inputs.link }}
   cancel-in-progress: true
 jobs:
   campeo:
