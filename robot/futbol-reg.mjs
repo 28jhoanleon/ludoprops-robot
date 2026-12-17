@@ -8,7 +8,19 @@ if (C.sub && C.sub.endpoint) { const S = (await leer(id, "subs.json")) || {}; S.
 const R = (await leer(id, "reg.json")) || { r: {}, del: {} };
 R.r = R.r || {}; R.del = R.del || {};
 let n = 0;
-for (const x of C.up || []) { if (!x || !x.id || R.del[x.id]) continue; if (!R.r[x.id] || (x.mod || 0) >= (R.r[x.id].mod || 0)) { R.r[x.id] = x; n++; } }
+// Une dos copias del mismo ticket (la de este equipo y la de la nube): parte de la más nueva, pero nunca pierde un
+// resultado. Si una pata está liquidada en una copia y en la otra no, gana la liquidada; si una pata fue corregida a mano
+// (fix), gana esa. Un ticket liquidado no vuelve a "pendiente" por una copia vieja.
+function unirTicket(a, b) {
+  const [n, v] = (a.mod || 0) >= (b.mod || 0) ? [a, b] : [b, a], r = { ...n, patas: (n.patas || []).map(p => ({ ...p })) };
+  const hecha = p => p && (p.res != null || p.nulo);
+  r.patas.forEach((p, k) => { const q = (v.patas || [])[k]; if (!q || q.jug !== p.jug) return;
+    if ((q.fix && !p.fix) || (hecha(q) && !hecha(p))) { for (const f of ["res", "val", "nulo", "auto", "cap", "fix", "man"]) { if (q[f] !== undefined) p[f] = q[f]; else delete p[f] } }
+    if (q.mid && !p.mid) Object.assign(p, { mid: q.mid, hora: q.hora, eqn: q.eqn, liga: q.liga, pid: p.pid || q.pid }) });
+  if (r.estado === "pendiente" && v.estado && v.estado !== "pendiente") { r.estado = v.estado; for (const f of ["cobro", "sinCO", "autoEst", "coTs"]) if (v[f] !== undefined && r[f] === undefined) r[f] = v[f] }
+  return r;
+}
+for (const x of C.up || []) { if (!x || !x.id || R.del[x.id]) continue; R.r[x.id] = R.r[x.id] ? unirTicket(x, R.r[x.id]) : x; n++; }
 // Reporte (solo lectura): deja en el log los tickets abiertos con sus patas, para revisar qué quedó colgado
 if (C.reporte) {
   const ab = Object.values(R.r).filter(t => !R.del[t.id] && (t.estado === "pendiente" || (t.estado === "cashout" && !t.sinCO)));
@@ -19,7 +31,7 @@ if (C.reporte) {
 for (const c of C.parches || []) {
   const t = R.r[c.id]; if (!t || R.del[c.id]) { console.log("PARCHE sin ticket", c.id); continue; }
   Object.assign(t, c.t || {});
-  for (const [k, q] of Object.entries(c.p || {})) { const pt = (t.patas || [])[+k]; if (!pt) continue; Object.assign(pt, q.set || {}); for (const f of q.del || []) delete pt[f]; }
+  for (const [k, q] of Object.entries(c.p || {})) { const pt = (t.patas || [])[+k]; if (!pt) continue; Object.assign(pt, q.set || {}); for (const f of q.del || []) delete pt[f]; if (q.set && ("res" in q.set || "nulo" in q.set)) pt.fix = 1; }
   t.mod = Date.now(); n++; console.log("PARCHE", c.id, t.estado, (t.patas || []).map(p => `${p.jug}:${p.res}${p.nulo ? "N" : ""}`).join(" "));
 }
 // Fusión: tickets leídos de capturas (por ejemplo, cash outs que no estaban registrados). Si ya existe uno con el mismo
