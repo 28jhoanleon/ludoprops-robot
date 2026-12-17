@@ -1,7 +1,8 @@
 // Calendario de ESPN (API pública, sin clave): todos los partidos de las ligas y copas que seguimos, de 4 días atrás a
 // 3 semanas adelante, con los planteles de cada equipo. La web lo usa para ubicar cada pata en su partido real desde que
 // registrás el ticket (aunque LudoProps todavía no lo haya cargado) y para liquidarla por nombre al terminar.
-import { gistId, escribir } from "./lib.mjs";
+import { gistId, escribir, leer } from "./lib.mjs";
+import "../docs/futbol/logic.js"; // FB.mismoJugador, FB.normT
 const BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
 const SLUGS = ["uefa.champions", "uefa.europa", "uefa.europa.conf", "eng.1", "eng.2", "eng.3", "eng.4", "eng.fa", "eng.league_cup", "esp.1", "esp.2", "esp.copa_del_rey",
   "ita.1", "ita.2", "ita.coppa_italia", "ger.1", "ger.2", "ger.3", "ger.dfb_pokal", "fra.1", "fra.2", "fra.coupe_de_france", "ned.1", "ned.2", "ned.cup", "por.1", "por.taca.portugal", "bel.1", "tur.1",
@@ -39,4 +40,41 @@ for (const [id, q] of Object.entries(equipos)) {
 }
 console.log(`Planteles: ${Object.keys(R).length} equipos con jugadores`);
 P.sort((a, b) => a.h.localeCompare(b.h));
-await escribir(await gistId(), { "calendario.json": { v: 1, ts: Date.now(), p: P, r: R } });
+const id = await gistId(), CALX = { v: 1, ts: Date.now(), p: P, r: R };
+await escribir(id, { "calendario.json": CALX });
+// Lo aplico ya mismo al registro en la nube (la web hace lo mismo al abrir): cada pata sin partido queda atada al suyo
+const fArt = h => new Date(new Date(h).getTime() - 3 * 3600e3).toISOString().slice(0, 10);
+const RUIDO_EQ = new Set(["fc", "cf", "sc", "afc", "ssc", "club", "de", "ac", "as", "sv", "fk", "sk", "bk", "cd", "ud", "rc", "rcd", "sd", "ca", "the", "calcio", "sporting", "united", "city", "town"]);
+const tokEq2 = t => FB.normT(t || "").split(/[^a-z0-9]+/).filter(x => x.length > 2 && !RUIDO_EQ.has(x) && !/^\d+$/.test(x));
+const eqParecido = (a, b) => { const A = tokEq2(a), B = tokEq2(b); return A.length && B.length && A.some(w => B.some(v => v === w || (v.length >= 5 && w.length >= 5 && (v.startsWith(w) || w.startsWith(v))))) };
+function enlazarCal(CAL, REG, log) {
+  if (!CAL || !CAL.p) return 0; let n = 0;
+  const equiposDe = pt => { // por plantel; si no aparece en ninguno, por el nombre del equipo
+    const ids = Object.entries(CAL.r || {}).filter(([, ns]) => ns.some(x => FB.mismoJugador(pt.jug, x))).map(([id]) => id);
+    if (ids.length) return ids;
+    if (!pt.eq) return [];
+    return [...new Set(CAL.p.flatMap(p => p.e.filter(e => eqParecido(pt.eq, e[1]) || eqParecido(pt.eq, e[2])).map(e => e[0])))];
+  };
+  for (const r of REG) {
+    if (!(r.estado === "pendiente" || (r.estado === "cashout" && !r.sinCO))) continue;
+    const libres = r.patas.filter(pt => !pt.mid && !pt.cal && pt.res == null && !pt.nulo); if (!libres.length) continue;
+    const desde = (r.ts || Date.now()) - 6 * 3600e3, una = /crear/i.test(r.tipo || "");
+    const cands = pt => { const ids = equiposDe(pt); return CAL.p.filter(p => p.e.some(e => ids.includes(e[0])) && (pt.fj ? fArt(p.h) === pt.fj : Date.parse(p.h) >= desde)) };
+    const asignar = (pt, p) => { const k = p.e.findIndex(e => equiposDe(pt).includes(e[0]));
+      Object.assign(pt, { cal: p.id, calS: p.s, hora: p.h, eqn: p.e.map(e => e[1]), fj: fArt(p.h), liga: p.l }); if (!pt.eq && k >= 0) pt.eq = p.e[k][1]; n++; r.mod = Date.now(); log && log(`${r.casa} $${r.stake} · ${pt.jug} → ${p.e[0][1]} vs ${p.e[1][1]} (${fArt(p.h)})`) };
+    if (una) { // un solo partido para todas las patas: el primero que tiene a los equipos de todas
+      const todas = r.patas.filter(pt => !pt.nulo), ya = r.patas.find(pt => pt.cal);
+      let ok = ya ? CAL.p.filter(p => p.id === ya.cal) : null;
+      for (const pt of todas) { const c = cands(pt); if (!c.length) continue; ok = ok ? ok.filter(p => c.includes(p)) : c }
+      if (ok && ok.length) { const p = ok.sort((a, b) => a.h.localeCompare(b.h))[0]; libres.forEach(pt => asignar(pt, p)); if (!r.partido) r.partido = p.e[0][1] + " vs " + p.e[1][1] }
+    } else for (const pt of libres) { const c = cands(pt).sort((a, b) => a.h.localeCompare(b.h)); if (c.length) asignar(pt, c[0]) }
+  }
+  return n;
+}
+
+const RG = await leer(id, "reg.json");
+if (RG && RG.r) {
+  const lista = Object.values(RG.r).filter(t => !RG.del || !RG.del[t.id]);
+  const n = enlazarCal(CALX, lista, x => console.log("ATO", x));
+  if (n) { await escribir(id, { "reg.json": RG }); console.log(`Registro: ${n} patas atadas a su partido del calendario`); } else console.log("Registro: nada para atar");
+}
