@@ -390,9 +390,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612170638"></script>
-<script src="vivo.js?v=202612170638"></script>
-<script src="logic.js?v=202612170638"></script>
+<script src="../config.js?v=202612170649"></script>
+<script src="vivo.js?v=202612170649"></script>
+<script src="logic.js?v=202612170649"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -417,7 +417,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612170638";
+const VER = "202612170649";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -522,7 +522,7 @@ function enlazarCal() {
   return n;
 }
 async function reubicarTodo() {
-  if (!CAL) CAL = await gistRaw("calendario.json");
+  if (!CAL) { CAL = await gistRaw("calendario.json"); if (CAL) rerender() } // con el calendario aparecen los escudos de ESPN
   let n = revisarCrearApuesta(); n += enlazarCal(); n += reubicarManuales(D_HOY);
   if (REG.some(r => r.patas.some(p => p.manual && !p.mid))) { await traerFuturos(); for (const f in FUT) n += reubicarManuales(FUT[f]) }
   if (n) rerender();
@@ -733,7 +733,13 @@ function vApp0() {
 }
 /* ---------- En vivo (ESPN) ---------- */
 let VIV = {}, vivoCorriendo = 0;
-const infoP = pt => { const p = D && D.partidos && D.partidos.find(q => q.id === pt.mid); return p ? { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n), ids: p.eq.map(q => q.id), espn: pt.cal, slug: pt.calS } : pt.hora ? { mid: pt.mid || (pt.cal ? "c" + pt.cal : undefined), liga: pt.liga, hora: pt.hora, eq: pt.eqn || [], espn: pt.cal, slug: pt.calS } : null };
+const infoP = pt => {
+  const p = pt.mid && [D, ...Object.values(FUT || {})].reduce((a, Dx) => a || (Dx && Dx.partidos || []).find(q => q.id === pt.mid), null); // hoy o próximos días
+  if (p) return { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n), ids: p.eq.map(q => q.id), espn: pt.cal, slug: pt.calS };
+  if (!pt.hora) return null;
+  const c = pt.cal && CAL && CAL.p && CAL.p.find(q => q.id === pt.cal);
+  return { mid: pt.mid || (pt.cal ? "c" + pt.cal : undefined), liga: pt.liga, hora: pt.hora, eq: pt.eqn || [], ids: c ? c.e.map(e => "e:" + e[0]) : undefined, espn: pt.cal, slug: pt.calS };
+};
 const empezo = i => i && new Date(i.hora).getTime() <= Date.now() && Date.now() <= new Date(i.hora).getTime() + 150 * 60000 && !(RES[i.mid] && RES[i.mid].e);
 const enJuego = i => { if (!i) return false; const t = new Date(i.hora).getTime(), n = Date.now(); return n >= t - 5 * 60000 && n <= t + 150 * 60000 && !(RES[i.mid] && RES[i.mid].e) };
 const sinPidAbierta = (pt, i) => !pt.pid && pt.res == null && !pt.nulo && i && new Date(i.hora).getTime() < Date.now() && Date.now() - new Date(i.hora).getTime() < 30 * 3600e3; /* la liquido con el final de ESPN */
@@ -872,7 +878,8 @@ const linkCasa = p => p.casas && p.casas.b365 && p.casas.b365.u && p.casas.b365.
 const serieHtml = e => `<div class="serie" aria-label="Últimos ${e.ult10.length}, del más nuevo al más viejo">${e.ult10.map(x => `<i class="${x > e.L ? "si" : "no"}">${x}</i>`).join("")}</div>`;
 const tagsLec = (lec, e) => lec && lec.tags.length ? lec.tags.map(t => `<div class="lec"><span aria-hidden="true">🧭</span><span>${esc(t.txt)}${e && e.alineada ? ' <b class="ok">· esta pata va a favor</b>' : ""}</span></div>`).join("") : "";
 const xiChip = (p, j) => { const x = FB.xiEstado(p, j); return `<span class="xi xi-${x.k}">${esc(x.txt)}</span>` };
-const LOGO = id => `https://images.fotmob.com/image_resources/logo/teamlogo/${id}.png`;
+// Escudos: FotMob para los partidos de LudoProps; ESPN ("e:123") para los que solo están en el calendario
+const LOGO = id => String(id).startsWith("e:") ? `https://a.espncdn.com/i/teamlogos/soccer/500/${String(id).slice(2)}.png` : `https://images.fotmob.com/image_resources/logo/teamlogo/${id}.png`;
 const escudo = (eq, c) => eq && eq.id ? `<img class="escudo ${c || ""}" src="${LOGO(eq.id)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
 const escudoId = (id, c) => id ? escudo({ id }, c) : "";
 const vsHtml = p => `<span class="vsx"><span>${escudo(p.eq[0], "g")}${esc(p.eq[0].n)}</span><span class="sub">vs</span><span>${escudo(p.eq[1], "g")}${esc(p.eq[1].n)}</span></span>`;
