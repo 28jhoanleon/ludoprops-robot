@@ -1,7 +1,7 @@
 import { gistId, leer, escribir } from "./lib.mjs";
-const id = await gistId(), T = (await leer(id, "tk.json")) || { t: {} }, tid = Date.now().toString(36);
-T.t[tid] = { id: tid, fecha: "2026-12-16", casa: "bet365", cuota: 55.75, monto: 7500, mod: Date.now(), patas: [
-  { n: "Miles Bridges", pk: "1q_reb", l: .5 }, { n: "Brandin Podziemski", pk: "1q_ast", l: .5 }, { n: "Aaron Nesmith", pk: "1q_ast", l: .5 }, { n: "Pascal Siakam", pk: "1q_ast", l: .5 },
-  { n: "Desmond Bane", pk: "1q_ast", l: .5 }, { n: "Jeremiah Fears", pk: "1q_ast", l: .5 }, { n: "Landry Shamet", pk: "1q_pts", l: 2.5 }, { n: "Zion Williamson", pk: "1q_reb", l: .5 },
-  { n: "Jabari Smith Jr.", pk: "1q_reb", l: .5 }, { n: "Kevin Durant", pk: "1q_pts", l: 4.5 }] };
-T.ts = Date.now(); await escribir(id, { "tk.json": T }); console.log("Agregado", tid);
+const id = await gistId(), T = (await leer(id, "tk.json")) || { t: {} }; T.del = T.del || {};
+// Queta/Gafford (Betsson @25,52, Betsson @2,37, bet365 @26,25) son del 16/12
+for (const k of ["mxpdag4x", "mxpjakqt", "mxpjakqu"]) { const t = T.t[k]; if (!t) continue; t.fecha = "2026-12-16"; t.patas.forEach(p => { delete p.anul; delete p.dnp; delete p.res; delete p.fin; delete p.f; }); t.mod = Date.now() + 120000; console.log("16/12:", k); }
+// Copias repetidas del @22 Nuggets-Blazers (queda mxpm6adt)
+for (const k of ["mxqeqfv7", "mxqerwxr", "mxqetbp1"]) if (T.t[k]) { delete T.t[k]; T.del[k] = Date.now() + 120000; console.log("borrado:", k); }
+T.ts = Date.now(); await escribir(id, { "tk.json": T }); console.log("listo");

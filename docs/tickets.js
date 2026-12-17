@@ -508,12 +508,14 @@
           const s = window.LP.liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: G });
           if (s && s.v != null) { p.res = (p.u ? s.v < p.l : s.v > p.l) ? "g" : "p"; p.fin = s.v; cambio++; }
           else if (todos && G.some(g => (g.tablas || []).length)) { const dnp = !G.some(g => (g.tablas || []).some(tb => (tb.rows || []).some(r => window.LP.sameName(r[0], p.n))));
-            if (dnp && f < hoy()) { p.anul = 1; p.dnp = 1; cambio++; } }
+            if (dnp && f < hoy() && jugoEq(p.n, G)) { p.anul = 1; p.dnp = 1; cambio++; } }
         }));
       } catch (e) {}
     }
     if (cambio) { guardar(); if (!BORR && !CASHED) ticketsCard(); A().tabsUpd && A().tabsUpd(); }
   }
+  // Sólo se anula por "no jugó" si su equipo jugó ese día: si no, la fecha del ticket está mal y la pata queda pendiente.
+  function jugoEq(n, G) { const J = (A().st().JUG || {}).j || {}; let eq = J[n]; if (!eq) { const k = Object.keys(J).find(x => window.LP.sameName(x, n)); eq = k && J[k]; } return !!eq && G.some(g => g.a == eq || g.b == eq); }
   setTimeout(liquidar, 1500); setInterval(liquidar, 5 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { LIQ = 0; setTimeout(liquidar, 800); } });
 
