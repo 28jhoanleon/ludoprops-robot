@@ -1,0 +1,44 @@
+// Dibuja la tarjeta de /estadisticas como PNG (Telegram la baja desde esta dirección).
+// GET /t.png?pid=<id LudoProps>&s=<mercado>&L=<línea>   → imagen
+import { initWasm, Resvg } from "@resvg/resvg-wasm";
+import wasm from "@resvg/resvg-wasm/index_bg.wasm";
+import f500 from "./fonts/Inter_500Medium.ttf";
+import f700 from "./fonts/Inter_700Bold.ttf";
+import f800 from "./fonts/Inter_800ExtraBold.ttf";
+import { tarjetaSVG } from "./tarjeta.mjs";
+
+let listo = null;
+const iniciar = () => listo || (listo = initWasm(wasm));
+const GIST = "https://gist.githubusercontent.com/28jhoanleon/6fec33d0d75a97cfdf4649cd2ea7a11c/raw/";
+const parteJug = pid => "0123456789abcdef"[Math.abs([...String(pid)].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)) % 16];
+const dec = str => str ? Array.from(str, c => c === "." ? null : parseInt(c, 36)) : [];
+const decMin = str => { const o = []; for (let i = 0; i + 1 < (str || "").length; i += 2) { const t = str.slice(i, i + 2); o.push(t === ".." ? null : parseInt(t, 36)); } return o; };
+export const MERCADO = { remates: "Remates", al_arco: "Remates al arco", atajadas: "Atajadas", recibidas: "Faltas recibidas", faltas: "Faltas cometidas", entradas: "Barridas" };
+const LIN = { remates: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5], al_arco: [0.5, 1.5, 2.5], atajadas: [1.5, 2.5, 3.5, 4.5, 5.5], recibidas: [0.5, 1.5, 2.5, 3.5], faltas: [0.5, 1.5, 2.5], entradas: [0.5, 1.5, 2.5, 3.5] };
+const POS = { POR: "Arquero", DEF: "Defensor", MED: "Mediocampista", DEL: "Delantero" };
+
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    if (url.pathname !== "/t.png") return new Response("ok");
+    const cache = caches.default, hit = await cache.match(req); if (hit) return hit;
+    const pid = url.searchParams.get("pid"), s = url.searchParams.get("s") || "remates";
+    const parte = await fetch(GIST + `jug-${parteJug(pid)}.json?t=` + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null).catch(() => null);
+    const x = parte && parte[pid]; if (!x || !x.s || !x.s[s]) return new Response("sin datos", { status: 404 });
+    const serie = dec(x.s[s]), mins = decMin(x.min);
+    const g = serie.map((v, i) => ({ v, m: mins[i] })).filter(o => o.v != null).slice(0, 10);
+    const ult = g.map(o => o.v), lin = LIN[s] || [0.5, 1.5, 2.5];
+    const pct = l => ult.filter(v => v > l).length / ult.length;
+    let L = parseFloat(url.searchParams.get("L")); if (isNaN(L)) L = [...lin].reverse().find(l => pct(l) >= 0.5) ?? lin[0];
+    const i0 = Math.max(0, lin.indexOf(L) - 1), lineas = lin.includes(L) ? lin.slice(i0, i0 + 4) : [L];
+    const minOk = g.filter(o => o.m != null);
+    const prox = x.prox && x.prox.hora && Date.parse(x.prox.hora) > Date.now() - 3 * 3600e3 ? "vs " + (x.prox.riv || "?") + " · " + new Date(Date.parse(x.prox.hora) - 3 * 3600e3).toISOString().slice(5, 10).split("-").reverse().join("/") : null;
+    const svg = tarjetaSVG({ n: x.n, eq: x.eq, pos: POS[x.pos] || "", merc: MERCADO[s] || s, ult, min: g.map(o => o.m), L, lineas, minProm: minOk.length ? Math.round(minOk.reduce((a, o) => a + o.m, 0) / minOk.length) : null, prox });
+    const t0 = Date.now();
+    await iniciar();
+    const png = new Resvg(svg, { fitTo: { mode: "width", value: 900 }, font: { fontBuffers: [new Uint8Array(f500), new Uint8Array(f700), new Uint8Array(f800)], defaultFontFamily: "Inter", loadSystemFonts: false } }).render().asPng();
+    const res = new Response(png, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=600", "X-Render-Ms": String(Date.now() - t0) } });
+    ctx.waitUntil(cache.put(req, res.clone()));
+    return res;
+  }
+};

@@ -1,0 +1,72 @@
+// Tarjeta de /stats: SVG (después se pasa a PNG). Misma función que va a usar el bot.
+export function tarjetaSVG(d) {
+  const W = 1080, H = 1350, P = 64;
+  const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const ini = d.n.split(" ").filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+  const vals = d.ult.slice().reverse(); // viejo → nuevo (el último a la derecha)
+  const L = d.L, pct = (a, l) => a.length ? a.filter(v => v > l).length / a.length : 0;
+  const hit = pct(d.ult, L), prom = d.ult.reduce((a, b) => a + b, 0) / d.ult.length;
+  const verde = "#34d399", rojo = "#f87171", acento = "#a78bfa";
+
+  // Gráfico
+  const gx = P + 96, gy = 570, gw = W - 2 * P - 96, gh = 290;
+  const max = Math.max(L + 2, ...vals) + 0.5, n = vals.length, paso = gw / n, bw = paso * 0.62;
+  const y = v => gy + gh - (v / max) * gh;
+  let barras = "";
+  vals.forEach((v, i) => {
+    const x = gx + i * paso + (paso - bw) / 2, ok = v > L, top = Math.min(y(v), gy + gh - 52), alto = gy + gh - top;
+    barras += `<rect x="${x}" y="${top}" width="${bw}" height="${alto}" rx="12" fill="${v === 0 ? "#2a2f3b" : ok ? "url(#gv)" : "url(#gr)"}"/>`;
+    barras += `<text x="${x + bw / 2}" y="${gy + gh - 16}" text-anchor="middle" font-size="32" font-weight="800" fill="#fff">${v}</text>`;
+    const ult = i === n - 1, mi = d.min && d.min[n - 1 - i];
+    barras += `<text x="${x + bw / 2}" y="${gy + gh + 38}" text-anchor="middle" font-size="21" font-weight="${ult ? 800 : 500}" fill="${ult ? "#fff" : "#6b7280"}">${ult ? "ÚLT." : mi != null ? mi + "'" : ""}</text>`;
+  });
+  const ly = y(L);
+  const linea = `<line x1="${P + 78}" x2="${gx + gw + 8}" y1="${ly}" y2="${ly}" stroke="#fbbf24" stroke-width="3" stroke-dasharray="12 9" opacity="0.9"/>
+    <rect x="${P}" y="${ly - 20}" width="78" height="40" rx="20" fill="#fbbf24"/>
+    <text x="${P + 39}" y="${ly + 8}" text-anchor="middle" font-size="22" font-weight="800" fill="#111">${L + 0.5}+</text>`;
+
+  // Tabla de líneas
+  const filas = d.lineas.map((l, i) => {
+    const ry = 1030 + i * 68, p10 = pct(d.ult, l), p5 = d.ult.slice(0, 5).filter(v => v > l).length, sel = l === L;
+    const bx = P + 150, bwid = 470;
+    return `${sel ? `<rect x="${P - 16}" y="${ry - 44}" width="${W - 2 * P + 32}" height="64" rx="16" fill="#ffffff" opacity="0.06"/>` : ""}
+      <text x="${P}" y="${ry}" font-size="32" font-weight="800" fill="${sel ? "#fff" : "#cbd5e1"}">${l + 0.5}+</text>
+      <rect x="${bx}" y="${ry - 20}" width="${bwid}" height="16" rx="8" fill="#262b36"/>
+      <rect x="${bx}" y="${ry - 20}" width="${Math.max(16, bwid * p10)}" height="16" rx="8" fill="${p10 >= 0.6 ? verde : p10 >= 0.4 ? "#fbbf24" : rojo}"/>
+      <text x="${bx + bwid + 28}" y="${ry}" font-size="30" font-weight="800" fill="#fff">${Math.round(p10 * 100)}%</text>
+      <text x="${bx + bwid + 120}" y="${ry}" font-size="24" fill="#94a3b8">${d.ult.filter(v => v > l).length}/${d.ult.length}</text>
+      <text x="${W - P}" y="${ry}" text-anchor="end" font-size="24" fill="#94a3b8">últ. 5 <tspan font-weight="800" fill="${p5 >= 3 ? verde : "#e2e8f0"}">${p5}/5</tspan></text>`;
+  }).join("");
+
+  const tile = (x, w, big, small, col) => `<rect x="${x}" y="370" width="${w}" height="140" rx="24" fill="#1b1f29" stroke="#2a3040"/>
+    <text x="${x + 28}" y="448" font-size="56" font-weight="800" fill="${col || "#fff"}">${big}</text>
+    <text x="${x + 28}" y="488" font-size="22" font-weight="600" fill="#8b93a7" letter-spacing="1">${small}</text>`;
+  const tw = (W - 2 * P - 40) / 3;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Inter">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#151925"/><stop offset="1" stop-color="#0c0e13"/></linearGradient>
+    <radialGradient id="glow" cx="0.85" cy="0.05" r="0.6"><stop offset="0" stop-color="${acento}" stop-opacity="0.35"/><stop offset="1" stop-color="${acento}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="av" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+    <linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient>
+    <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f87171"/><stop offset="1" stop-color="#b91c1c"/></linearGradient>
+  </defs>
+  <rect width="${W}" height="${H}" fill="url(#bg)"/><rect width="${W}" height="${H}" fill="url(#glow)"/>
+  <circle cx="${P + 70}" cy="150" r="70" fill="url(#av)"/>
+  <text x="${P + 70}" y="172" text-anchor="middle" font-size="58" font-weight="800" fill="#fff">${esc(ini)}</text>
+  <text x="${P + 170}" y="140" font-size="58" font-weight="800" fill="#fff">${esc(d.n)}</text>
+  <text x="${P + 170}" y="190" font-size="30" font-weight="500" fill="#a3aec2">${esc(d.eq)}${d.pos ? "  ·  " + esc(d.pos) : ""}</text>
+  <rect x="${P}" y="262" width="${52 + 16.2 * (d.merc.length + 13 + String(d.ult.length).length)}" height="54" rx="27" fill="#1e2230" stroke="#343b4f"/>
+  <text x="${P + 26}" y="297" font-size="24" font-weight="700" fill="#e2e8f0" letter-spacing="2">${esc(d.merc.toUpperCase())} · ÚLTIMOS ${d.ult.length}</text>
+  ${d.prox ? `<text x="${W - P}" y="297" text-anchor="end" font-size="26" font-weight="600" fill="#a3aec2">Próximo: <tspan fill="#fff" font-weight="800">${esc(d.prox)}</tspan></text>` : ""}
+  ${tile(P, tw, prom.toFixed(1), "PROMEDIO")}
+  ${tile(P + tw + 20, tw, Math.round(hit * 100) + "%", `${L + 0.5}+ EN ${d.ult.length} PARTIDOS`, hit >= 0.6 ? verde : hit >= 0.4 ? "#fbbf24" : rojo)}
+  ${tile(P + 2 * (tw + 20), tw, d.minProm ? d.minProm + "'" : "—", "MINUTOS / PARTIDO")}
+  ${barras}${linea}
+  <text x="${P}" y="962" font-size="22" font-weight="700" fill="#8b93a7" letter-spacing="2">ACIERTOS POR LÍNEA</text>
+  ${filas}
+  <line x1="${P}" x2="${W - P}" y1="${H - 74}" y2="${H - 74}" stroke="#232836"/>
+  <text x="${P}" y="${H - 34}" font-size="24" font-weight="800" fill="#fff">Props Fútbol</text>
+  <text x="${W - P}" y="${H - 34}" text-anchor="end" font-size="20" fill="#6b7280">Datos LudoProps · partidos de club</text>
+</svg>`;
+}
