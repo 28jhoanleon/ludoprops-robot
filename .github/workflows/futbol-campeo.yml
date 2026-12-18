@@ -28,6 +28,8 @@ jobs:
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
           GITHUB_TOKEN: ${{ github.token }}
           MID: ${{ inputs.mid }}
           TXT: ${{ inputs.txt }}

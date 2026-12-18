@@ -1,7 +1,20 @@
 // Campeo de cuotas: mira un partido en LudoProps cada pocos minutos y avisa al celu cuando Betano o bet365
 // abren los mercados de jugadores (remates, al arco, faltas…). Lo pide la web con el botón 🔔 de Partidos.
 // GitHub corta un trabajo a las 6 horas: si el partido todavía no empezó, el robot se vuelve a disparar solo.
-import { avisar } from "./lib.mjs";
+import { avisar as avisarApp } from "./lib.mjs";
+// Cada aviso va a la app (push) y, si están los secretos TG_TOKEN y TG_CHAT, también a un grupo de Telegram
+const TG_TOKEN = (process.env.TG_TOKEN || "").trim(), TG_CHAT = (process.env.TG_CHAT || "").trim();
+async function telegram(titulo, cuerpo, url) {
+  if (!TG_TOKEN || !TG_CHAT) return;
+  const h = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const body = { chat_id: TG_CHAT, parse_mode: "HTML", disable_web_page_preview: true, text: `<b>${h(titulo)}</b>\n${h(cuerpo.replace(/ Tocá para ir al partido\./, ""))}` };
+  if (/^https:\/\//.test(url || "")) body.reply_markup = { inline_keyboard: [[{ text: /bet365/.test(url) ? "Ir a bet365" : /betano/.test(url) ? "Ir a Betano" : "Abrir", url }]] };
+  for (let i = 0; i < 3; i++) {
+    try { const r = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const j = await r.json(); if (j.ok) return; console.log("Telegram:", j.description); if (r.status < 500 && r.status !== 429) return; } catch (e) { console.log("Telegram:", e.message) }
+    await new Promise(r => setTimeout(r, 3000));
+  }
+}
+async function avisar(titulo, cuerpo, tag, url, canal) { await telegram(titulo, cuerpo, url); return avisarApp(titulo, cuerpo, tag, url, canal) }
 let { MID, TXT = "el partido", HORA, RONDA = "0", LINK = "", GITHUB_TOKEN, GITHUB_REPOSITORY } = process.env;
 if (!/^\d+$/.test(MID || "")) throw new Error("Partido inválido");
 // MID = 0: el partido todavía no está en la app. Lo busco en LudoProps (próximos 10 días) por los equipos del link de Betano;
