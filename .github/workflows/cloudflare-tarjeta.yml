@@ -27,7 +27,8 @@ jobs:
           U=$(grep -oE 'https://campers-tarjeta\.[a-z0-9-]+\.workers\.dev' /tmp/dep.txt | head -1); echo "url=$U" >> "$GITHUB_OUTPUT"
       - name: Probar
         run: |
-          PID=$(curl -s "https://gist.githubusercontent.com/28jhoanleon/6fec33d0d75a97cfdf4649cd2ea7a11c/raw/jug-idx.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const e=Object.entries(j).find(([k,v])=>/Manzambi/.test(v[0]));console.log(e?e[0]:"")})')
+          PID=$(curl -s "https://gist.githubusercontent.com/28jhoanleon/6fec33d0d75a97cfdf4649cd2ea7a11c/raw/futbol.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const p=j.partidos.find(p=>p.j.some(x=>x.pos==="DEL"));console.log(p.j.find(x=>x.pos==="DEL").id)})')
+          sleep 5; curl -s "${{ steps.dep.outputs.url }}/d?pid=$PID&s=remates"; echo
           echo "pid $PID"; sleep 5
           for s in remates al_arco faltas; do curl -s -D /tmp/h.txt -o /tmp/t-$s.png -w "$s → HTTP %{http_code} · %{time_total}s · %{size_download} bytes\n" "${{ steps.dep.outputs.url }}/t.png?pid=$PID&s=$s&v=$RANDOM"; grep -i "x-render-ms\|cf-ray" /tmp/h.txt; head -c 300 /tmp/t-$s.png | grep -a -o "Error.*" || true; done
       - uses: actions/upload-artifact@v4
