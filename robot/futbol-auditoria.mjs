@@ -74,6 +74,14 @@ function auditar(D) {
     }
     out.u = Math.round(out.u * 10) / 10; return out;
   };
+  if (process.env.VER) { // solo mirar: cada recomendación de un mercado con su resultado
+    const m = process.env.VER, li = (e, extra) => { const v = val(e); console.log(`VER ${extra} | ${e.j.n} (${e.p.eq[e.j.eq].n}) ${FB.sel(e.s, e.L)} | hit ${Math.round(e.hit * 100)}% | cuota ${cuota(e) || "-"} | hizo ${v} | ${salio(e) === "nj" ? "NO JUGÓ" : salio(e) == null ? "SIN RES" : salio(e) ? "✅" : "❌"} | ${e.p.eq.map(q => q.n).join(" v ")}`) };
+    A.picks.filter(e => e.s === m).forEach(e => li(e, "PICK " + (e.clase || "")));
+    A.todos.filter(e => e.s === m && e.clase === "valor" && !A.picks.includes(e)).forEach(e => li(e, "VALOR"));
+    const AA = A.arqAlta || { lista: [], combos: [] };
+    if (m === "atajadas") { AA.lista.forEach(x => li(x.e, `ALTA pr${Math.round(x.pr * 100)}% desde @${x.minC.toFixed(2)}`)); AA.combos.forEach((c, i) => c.patas.forEach(x => li(x.e, `ALTA-COMBO${i + 1} (${c.patas.length}) prob ${Math.round(c.prob * 100)}%`))); }
+    for (const [k, L] of [["TICKET", A.tickets], ["TECHO", A.techo || []], ["COMB", A.comb || []]]) L.forEach((t, i) => { if (t.patas.some(e => e.s === m)) t.patas.forEach(e => li(e, `${k}${i + 1} @${(t.cuota || 0).toFixed(1)}`)) });
+  }
   return {
     ts: Date.now(), partidos: D.partidos.length, conRes: D.partidos.filter(p => RES[p.id] && RES[p.id].e === "terminado").length,
     simples: grupo(A.picks), top10: grupo(top.slice(0, 10)), top20: grupo(top.slice(0, 20)), st,
@@ -93,8 +101,10 @@ for (const fecha of fechas) {
   // Espero a que terminen (y tengan estadísticas) los partidos del día, salvo que haya pasado mucho
   const pend = D.partidos.filter(p => !(RES[p.id] && RES[p.id].e) && SEG[p.id]).length;
   const horas = (Date.now() - new Date(fecha + "T23:59:00-03:00")) / 3600e3;
+  if (pend) console.log(`${fecha}: partidos sin resultado todavía: ${pend}`);
   if (pend && horas < 14 && !forzada) { console.log(`${fecha}: faltan ${pend} resultados, espero.`); continue; }
   const r = auditar(D);
+  if (process.env.VER) continue;
   AU.dias[fecha] = r; cambios++;
   console.log(`${fecha}: simples ${r.simples.h}/${r.simples.n} (esperado ${r.simples.n ? Math.round(r.simples.esp / r.simples.n * 100) : 0}%) ${r.simples.u >= 0 ? "+" : ""}${r.simples.u}u · tickets ${r.tickets.h}/${r.tickets.n} · techo ${r.techo.h}/${r.techo.n} · combinadas ${r.comb.h}/${r.comb.n} (${r.comb.u}u, sueltas ${r.combSueltas.u}u)`);
 }

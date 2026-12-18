@@ -5,6 +5,9 @@ on:
       fecha:
         description: "Día a auditar (AAAA-MM-DD). Vacío = los pendientes"
         required: false
+      ver:
+        description: "Solo mirar un mercado (atajadas, remates…), sin guardar"
+        required: false
 jobs:
   auditar:
     runs-on: ubuntu-latest
@@ -18,3 +21,4 @@ jobs:
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           AUDITAR_FECHA: ${{ inputs.fecha }}
+          VER: ${{ inputs.ver }}
