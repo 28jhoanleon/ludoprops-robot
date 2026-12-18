@@ -251,8 +251,7 @@ async function statsJugador(env, m, arg, responder) {
   if (!b.lista.length && b.sugerencias && b.sugerencias.length) return responder(`❓ No encuentro a <b>${h(P.q)}</b>. ¿Será alguno de estos?\n` + b.sugerencias.map(x => `• <code>/estadisticas ${h(x.n)}</code> (${h(x.eq)})`).join("\n"));
   if (!b.lista.length) return responder(`❓ No encuentro a <b>${h(P.q)}</b>. Solo tengo jugadores de las ligas que sigue la app; probá con el apellido como figura en bet365: <code>/estadisticas Manzambi</code>`);
   const top = (P.q.split(" ").length > 1 && b.lista[0].exacto === 3) ? b.lista.filter(x => x.exacto === 3) : b.lista.filter(x => x.exacto >= Math.min(2, b.lista[0].exacto)); // nombre exacto gana; si no, muestro todos los que lo tienen como nombre o apellido
-  if (top.length > 1 && top.length <= 6 && !top.every(x => x.n === top[0].n && x.eq === top[0].eq)) return responder("¿Cuál de estos?\n" + top.map(x => `• <code>/estadisticas ${h(x.n)}${top.filter(y => y.n === x.n).length > 1 ? " " + h(x.eq) : ""}</code> (${h(x.eq)})`).join("\n"));
-  if (top.length > 6) return responder(`Hay ${top.length} jugadores con ese nombre. Sumale el equipo: <code>/estadisticas ${h(P.q)} Equipo</code>`);
+  if (top.length > 1 && !top.every(x => x.n === top[0].n && x.eq === top[0].eq)) return responder("¿Cuál de estos?\n" + top.slice(0, 8).map(x => `• <code>/estadisticas ${h(x.n)}${top.filter(y => y.n === x.n).length > 1 ? " " + h(x.eq) : ""}</code> (${h(x.eq)})`).join("\n") + (top.length > 8 ? `\n…y ${top.length - 8} más: sumale el equipo, por ejemplo <code>/estadisticas ${h(P.q)} Real Madrid</code>` : ""));
   const J = top[0], parte = await gistJ(`jug-${parteJug(J.pid)}.json`), x = parte && parte[J.pid];
   if (!x || !x.s) return responder(`No tengo partidos de <b>${h(J.n)}</b> todavía.`);
   const s = P.s || (x.pos === "POR" ? "atajadas" : "remates");
