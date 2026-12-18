@@ -1,7 +1,14 @@
 import { gistId, leer, escribir } from "./lib.mjs";
-const id = await gistId(), T = (await leer(id, "tk.json")) || { t: {} }; T.del = T.del || {};
-// Queta/Gafford (Betsson @25,52, Betsson @2,37, bet365 @26,25) son del 16/12
-for (const k of ["mxpdag4x", "mxpjakqt", "mxpjakqu"]) { const t = T.t[k]; if (!t) continue; t.fecha = "2026-12-16"; t.patas.forEach(p => { delete p.anul; delete p.dnp; delete p.res; delete p.fin; delete p.f; }); t.mod = Date.now() + 120000; console.log("16/12:", k); }
-// Copias repetidas del @22 Nuggets-Blazers (queda mxpm6adt)
-for (const k of ["mxqeqfv7", "mxqerwxr", "mxqetbp1"]) if (T.t[k]) { delete T.t[k]; T.del[k] = Date.now() + 120000; console.log("borrado:", k); }
-T.ts = Date.now(); await escribir(id, { "tk.json": T }); console.log("listo");
+const id = await gistId(), T = (await leer(id, "tk.json")) || { t: {} };
+const P = (n, pk, l) => ({ n, pk, l }), F = "2026-12-18";
+const nuevos = [
+  { casa: "bet365", cuota: 3.14, monto: 12000, patas: [P("Luka Doncic", "pr", 34.5), P("Walker Kessler", "reb", 9.5), P("Miles Bridges", "pts", 9.5), P("Dejounte Murray", "fg3m", 0.5)] },
+  { casa: "bet365", cuota: 443.95, monto: 5000, patas: [P("Mikal Bridges", "1q_reb", .5), P("Kyshawn George", "1q_ast", .5), P("Immanuel Quickley", "1q_reb", .5), P("Brandin Podziemski", "1q_ast", .5),
+    P("Grayson Allen", "1q_reb", .5), P("Anthony Black", "1q_ast", .5), P("Jalen Suggs", "1q_reb", .5), P("Ace Bailey", "1q_pts", 2.5), P("Jayson Tatum", "1q_reb", 2.5),
+    P("De'Andre Hunter", "1q_reb", .5), P("Michael Porter Jr.", "1q_pts", 2.5), P("Devin Vassell", "1q_reb", .5), P("Josh Giddey", "1q_ast", .5), P("Pelle Larsson", "1q_ast", .5), P("Cedric Coward", "1q_ast", .5)] },
+  { casa: "bet365", cuota: 24.85, monto: 20000, patas: [P("Kyshawn George", "1q_ast", .5), P("Mikal Bridges", "1q_reb", .5), P("Jalen Suggs", "1q_reb", .5), P("Anthony Black", "1q_ast", .5),
+    P("Michael Porter Jr.", "1q_pts", 4.5), P("De'Andre Hunter", "1q_reb", .5), P("Cedric Coward", "1q_ast", .5), P("Immanuel Quickley", "1q_reb", .5)] },
+  { casa: "bet365", cuota: 7.61, monto: 15000, patas: [P("Jaren Jackson Jr.", "1q_pts", 2.5), P("Jalen Duren", "1q_pts", 2.5), P("Domantas Sabonis", "1q_ast", .5), P("Nah'Shon Hyland", "1q_pts", 2.5)] }];
+let t0 = Date.now();
+for (const x of nuevos) { const k = (t0++).toString(36); T.t[k] = Object.assign({ id: k, fecha: F, mod: Date.now() }, x); console.log("Agregado", k, "@" + x.cuota, x.patas.length, "patas"); }
+T.ts = Date.now(); await escribir(id, { "tk.json": T });
