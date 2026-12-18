@@ -1,0 +1,45 @@
+name: cloudflare-bot
+run-name: "Bot de Telegram: publicar en Cloudflare"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["cloudflare/worker.js"]
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Revisar secretos
+        env: { A: "${{ secrets.TG_TOKEN }}", B: "${{ secrets.TG_CHAT }}", C: "${{ secrets.GH_PAT }}" }
+        run: |
+          f=""; [ -z "$CLOUDFLARE_API_TOKEN" ] && f="$f CF_TOKEN"; [ -z "$CLOUDFLARE_ACCOUNT_ID" ] && f="$f CF_ACCOUNT"
+          [ -z "$A" ] && f="$f TG_TOKEN"; [ -z "$B" ] && f="$f TG_CHAT"; [ -z "$C" ] && f="$f GH_PAT"
+          if [ -n "$f" ]; then echo "FALTAN SECRETOS EN GITHUB:$f"; exit 1; fi
+      - name: Publicar el bot
+        id: dep
+        run: |
+          npx -y wrangler@3 deploy cloudflare/worker.js --name campers-props --compatibility-date 2024-11-01 2>&1 | tee /tmp/dep.txt
+          U=$(grep -oE 'https://campers-props\.[a-z0-9-]+\.workers\.dev' /tmp/dep.txt | head -1)
+          [ -z "$U" ] && { echo "No encontré la dirección del bot (¿falta activar workers.dev en Cloudflare?)"; exit 1; }
+          echo "url=$U" >> "$GITHUB_OUTPUT"; echo "Bot publicado en $U"
+      - name: Cargar claves y conectar Telegram
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          TG_USUARIOS: ${{ secrets.TG_USUARIOS }}
+        run: |
+          W=$(openssl rand -hex 20); echo "::add-mask::$W"
+          put() { printf '%s' "$2" | npx -y wrangler@3 secret put "$1" --name campers-props >/dev/null 2>&1 && echo "✅ $1" || { echo "❌ $1"; exit 1; }; }
+          put TG_TOKEN "$TG_TOKEN"; put TG_CHAT "$TG_CHAT"; put GH_TOKEN "$GH_TOKEN"; put WEBHOOK_SECRET "$W"
+          [ -n "$TG_USUARIOS" ] && put TG_USUARIOS "$TG_USUARIOS"
+          sleep 8
+          for i in 1 2 3 4; do R=$(curl -s "${{ steps.dep.outputs.url }}/setup?key=$W"); echo "$R" | grep -q "Webhook listo" && break; sleep 8; done
+          echo "$R"; echo "$R" | grep -q "❌" && exit 1; echo "$R" | grep -q "Webhook listo" || exit 1
