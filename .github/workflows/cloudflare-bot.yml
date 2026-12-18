@@ -35,11 +35,13 @@ jobs:
           TG_CHAT: ${{ secrets.TG_CHAT }}
           GH_TOKEN: ${{ secrets.GH_PAT }}
           TG_USUARIOS: ${{ secrets.TG_USUARIOS }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           W=$(openssl rand -hex 20); echo "::add-mask::$W"
           put() { printf '%s' "$2" | npx -y wrangler@3 secret put "$1" --name campers-props >/dev/null 2>&1 && echo "✅ $1" || { echo "❌ $1"; exit 1; }; }
           put TG_TOKEN "$TG_TOKEN"; put TG_CHAT "$TG_CHAT"; put GH_TOKEN "$GH_TOKEN"; put WEBHOOK_SECRET "$W"
           [ -n "$TG_USUARIOS" ] && put TG_USUARIOS "$TG_USUARIOS"
+          [ -n "$ANTHROPIC_API_KEY" ] && put ANTHROPIC_API_KEY "$ANTHROPIC_API_KEY"
           sleep 8
           for i in 1 2 3 4; do R=$(curl -s "${{ steps.dep.outputs.url }}/setup?key=$W"); echo "$R" | grep -q "Webhook listo" && break; sleep 8; done
           echo "$R"; echo "$R" | grep -q "❌" && exit 1; echo "$R" | grep -q "Webhook listo" || exit 1

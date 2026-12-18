@@ -14,13 +14,14 @@ const REPO = "28jhoanleon/ludoprops-robot";
 const AYUDA = `<b>Campeo de cuotas</b> (remates y remates al arco, Betano y bet365)\n\n`
   + `/campear <i>Equipo Equipo</i> o <i>link de Betano</i>\n   Confirmo el partido y aviso acá cuando abran los mercados. Si todavía no está publicado, lo espero.\n`
   + `/estadisticas <i>Jugador</i>  Tarjeta con sus últimos partidos; con los botones cambiás de mercado y de línea.\n`
+  + `   También: mandá la foto de un ticket con /estadisticas en el texto (o respondé a la foto con /estadisticas) y te paso una tarjeta por cada pata.\n`
   + `/campeos  Lista lo que estoy campeando.\n/parar <i>número</i>  Corta uno de la lista.\n\n`
   + `/estadisticas lo puede usar cualquiera; el campeo, solo los administradores.`;
 
 const h = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
 
     // Configurar el webhook de Telegram (se abre una sola vez desde el navegador)
@@ -57,6 +58,13 @@ export default {
     const u = await req.json().catch(() => null);
     if (u && u.callback_query) { try { await boton(env, u.callback_query); } catch (e) { console.log("boton:", e.message); } return new Response("ok"); }
     const m = u && u.message;
+    const CMD_EST = /^\/(estadisticas|estadísticas|stats|est)(@\w+)?\b/i;
+    if (m && (String(m.chat.id) === String(env.TG_CHAT) || m.chat.type === "private")) {
+      const conFoto = m.photo && CMD_EST.test(m.caption || "") ? m : null;
+      const aFoto = !conFoto && m.text && CMD_EST.test(m.text) && !m.text.replace(CMD_EST, "").trim() && m.reply_to_message && m.reply_to_message.photo ? m.reply_to_message : null;
+      const fm = conFoto || aFoto;
+      if (fm) { const ps = fm.photo.slice().sort((a, b) => b.width - a.width), foto = ps.find(f => Math.max(f.width, f.height) <= 1300) || ps[ps.length - 1]; /* tamaño medio: alcanza para leer y es más liviano */ ctx.waitUntil(statsTicket(env, m, foto).catch(e => console.log("ticket:", e.message))); return new Response("ok"); }
+    }
     if (m && m.text && m.text.startsWith("/")) { try { await comando(env, m); } catch (e) { console.log("Error:", e.message); } }
     return new Response("ok"); // siempre 200, para que Telegram no reintente
   }
@@ -173,6 +181,58 @@ async function boton(env, q) {
   const r = await tg(env, "editMessageMedia", { chat_id: q.message.chat.id, message_id: q.message.message_id, media: { type: "photo", media: urlTarjeta(pid, s, L), caption: corto, parse_mode: "HTML" }, reply_markup: teclado(pid, s, L, disp, lin) });
   return tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: r.ok ? "" : "No pude cambiarla, probá de nuevo" });
 }
+const disponibles = x => ["remates", "al_arco", "atajadas", "recibidas", "faltas", "entradas"].filter(k => x.s[k] && dec(x.s[k]).some(v => v != null) && (k !== "atajadas" || x.pos === "POR") && (x.pos !== "POR" || k === "atajadas"));
+async function enviarTarjeta(env, m, pid, x, s, L, quien, extra) {
+  const ult = dec(x.s[s]).filter(v => v != null).slice(0, 10), ok = ult.filter(v => v > L).length;
+  const corto = `<b>${h(x.n)}</b> · ${MERCADO[s]} · ${L + 0.5}+: ${ok}/${ult.length} (${ult.length ? Math.round(ok / ult.length * 100) : 0}%)` + (extra || "") + (quien ? `\n<i>Pedido por ${h(quien)}</i>` : "");
+  return tg(env, "sendPhoto", { chat_id: m.chat.id, photo: urlTarjeta(pid, s, L), caption: corto, parse_mode: "HTML", reply_markup: teclado(pid, s, L, disponibles(x), LINEAS[s]), ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) });
+}
+
+// ===== Ticket en foto + /estadisticas: Claude lee las patas y mando una tarjeta por cada una =====
+const b64 = buf => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const MERC_TICKET = { remates: "remates", "remates al arco": "al_arco", al_arco: "al_arco", atajadas: "atajadas", "faltas recibidas": "recibidas", recibidas: "recibidas", "faltas cometidas": "faltas", faltas: "faltas", barridas: "entradas", entradas: "entradas" };
+async function leerTicket(env, fileId) {
+  const f = await tg(env, "getFile", { file_id: fileId }); if (!f.ok) return { error: "no pude bajar la foto" };
+  const img = await fetch(`https://api.telegram.org/file/bot${env.TG_TOKEN}/${f.result.file_path}`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  if (!img) return { error: "no pude bajar la foto" };
+  const prompt = `Es la captura de un ticket de apuestas de fútbol (bet365, Betano u otra casa). Devolvé SOLO un JSON, sin texto extra:
+{"patas":[{"jugador":"nombre como figura","equipos":["local","visitante"],"mercado":"remates|remates al arco|atajadas|faltas recibidas|faltas cometidas|barridas|otro","minimo":N}]}
+- "minimo" es la cantidad que tiene que alcanzar: "Más de 5.5" = 6, "3+" = 3, "Más de 0.5" = 1.
+- "Atajadas alternativas", "Atajadas de arquero" = atajadas. "Remates totales", "Tiros" = remates. "Remates a puerta", "Tiros al arco" = remates al arco.
+- Una entrada por jugador y mercado (en un "Crear apuesta" hay varias patas en el mismo partido). Si algo no es de jugador (resultado, goles del equipo), mercado "otro".`;
+  const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 1500, messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64(img) } }, { type: "text", text: prompt }] }] }) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j) return { error: "no pude leer el ticket" + (j && j.error ? ` (${j.error.message})` : "") };
+  const t = (j.content || []).map(c => c.text || "").join(""), m = t.match(/\{[\s\S]*\}/);
+  try { return JSON.parse(m[0]); } catch { return { error: "no entendí el ticket" }; }
+}
+async function statsTicket(env, m, foto) {
+  const aviso = await tg(env, "sendMessage", { chat_id: m.chat.id, text: "🔎 Leyendo el ticket…", ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) });
+  const fin = async txt => { if (aviso.ok) { if (txt) await tg(env, "editMessageText", { chat_id: m.chat.id, message_id: aviso.result.message_id, text: txt, parse_mode: "HTML" }); else await tg(env, "deleteMessage", { chat_id: m.chat.id, message_id: aviso.result.message_id }); } };
+  if (!env.ANTHROPIC_API_KEY) return fin("Para leer tickets me falta la clave de Claude.");
+  const T = await leerTicket(env, foto.file_id);
+  if (T.error) return fin("❌ " + h(T.error) + ". Probá de nuevo o pedilo a mano: <code>/estadisticas Jugador</code>");
+  const patas = (T.patas || []).slice(0, 8), quien = m.from ? (m.from.first_name || m.from.username || "") : "", faltan = [];
+  let enviadas = 0;
+  for (const p of patas) {
+    const s = MERC_TICKET[String(p.mercado || "").toLowerCase()];
+    if (!s) { faltan.push(`${h(p.jugador || "?")} (${h(p.mercado || "mercado")}: no lo sigo)`); continue; }
+    const b = await buscarJugador(norm(p.jugador));
+    // Si hay varios con ese nombre, el que juega en uno de los equipos del partido
+    const eqs = (p.equipos || []).map(norm).filter(Boolean);
+    const enPartido = b.lista && b.lista.filter(c => eqs.some(e => { const ce = norm(c.eq); return ce && (ce.includes(e) || e.includes(ce) || ce.split(" ").some(w => w.length > 3 && e.split(" ").includes(w))); }));
+    const J = (enPartido && enPartido[0]) || (b.lista && b.lista.length === 1 ? b.lista[0] : null) || (b.lista && b.lista[0] && b.lista[0].exacto >= 2 ? b.lista[0] : null);
+    if (!J) { faltan.push(`${h(p.jugador || "?")} (no lo encuentro)`); continue; }
+    const parte = await gistJ(`jug-${parteJug(J.pid)}.json`), x = parte && parte[J.pid];
+    if (!x || !x.s || !x.s[s]) { faltan.push(`${h(J.n)} (sin datos de ${MERCADO[s].toLowerCase()})`); continue; }
+    const lin = LINEAS[s] || [0.5, 1.5, 2.5], min = parseInt(p.minimo, 10), L = isNaN(min) ? lin[0] : min - 0.5;
+    const r = await enviarTarjeta(env, m, J.pid, x, s, L, quien, `\n🎟️ Del ticket: ${min}+ ${MERCADO[s].toLowerCase()}`);
+    if (r.ok) enviadas++; else faltan.push(`${h(J.n)} (${h(r.description || "error")})`);
+  }
+  if (!patas.length) return fin("❓ No encontré patas de jugadores en esa foto.");
+  return fin(faltan.length ? `${enviadas ? `✅ ${enviadas} tarjeta${enviadas > 1 ? "s" : ""}.` : ""} No pude con: ${faltan.join(", ")}` : null);
+}
 async function statsJugador(env, m, arg, responder) {
   const P = leerPedido(arg);
   if (!P.q) return responder("Decime el jugador: <code>/estadisticas Nicolas Jackson</code>\nTambién podés pedir línea o mercado: <code>/estadisticas Jackson 4+</code>, <code>/estadisticas Jackson arco</code>");
@@ -203,11 +263,9 @@ async function statsJugador(env, m, arg, responder) {
     + filas.join("\n") + prox;
   // Tarjeta (imagen) + botones para cambiar de mercado y de línea
   if (env.PRUEBA) return responder(cap);
-  const disp = ["remates", "al_arco", "atajadas", "recibidas", "faltas", "entradas"].filter(k => x.s[k] && dec(x.s[k]).some(v => v != null) && (k !== "atajadas" || x.pos === "POR") && (x.pos !== "POR" || k === "atajadas"));
-  const corto = `<b>${h(J.n)}</b> · ${MERCADO[s]} · ${L + 0.5}+: ${tasa(ult, L)} (${pct(ult, L)}%)`;
-  // Sin responder al comando: lo borro después de mandar la tarjeta (el bot necesita permiso de "Eliminar mensajes")
   const quien = m.from ? (m.from.first_name || m.from.username || "") : "";
-  const r = await tg(env, "sendPhoto", { chat_id: m.chat.id, photo: urlTarjeta(J.pid, s, L), caption: corto + (quien ? `\n<i>Pedido por ${h(quien)}</i>` : ""), parse_mode: "HTML", reply_markup: teclado(J.pid, s, L, disp, LIN), ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) });
+  const r = await enviarTarjeta(env, m, J.pid, x, s, L, quien);
+  // Sin responder al comando: lo borro después de mandar la tarjeta (el bot necesita permiso de "Eliminar mensajes")
   if (r.ok) await tg(env, "deleteMessage", { chat_id: m.chat.id, message_id: m.message_id });
   else return responder("No pude armar la tarjeta ahora (" + h(r.description || "error") + "). Probá de nuevo en un minuto.");
 }
