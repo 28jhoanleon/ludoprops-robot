@@ -12,7 +12,8 @@
 const REPO = "28jhoanleon/ludoprops-robot";
 
 const AYUDA = `<b>Campeo de cuotas</b> (remates y remates al arco, Betano y bet365)\n\n`
-  + `/campear <i>Equipo vs Equipo</i> o <i>link de Betano</i>\n   Aviso acá cuando abran los mercados.\n`
+  + `/campear <i>Equipo Equipo</i> o <i>link de Betano</i>\n   Confirmo el partido y aviso acá cuando abran los mercados.\n`
+  + `/esperar <i>Equipo Equipo</i>\n   Para partidos que todavía no están publicados.\n`
   + `/campeos  Lista lo que estoy campeando.\n/parar <i>número</i>  Corta uno de la lista.\n\n`
   + `Solo obedezco a los administradores del grupo.`;
 
@@ -37,6 +38,8 @@ export default {
         { headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
 
+    // Chequeo público: ¿el bot llega a LudoProps? (solo dice cuántos partidos ve, nada privado)
+    if (url.pathname === "/lp") { const b = await buscarPartido("zzzz yyyy"); return new Response(b.error === "sin-datos" ? "❌ LudoProps no responde desde Cloudflare" : "✅ LudoProps responde", { headers: { "Content-Type": "text/plain; charset=utf-8" } }); }
     if (url.pathname !== "/tg" || req.method !== "POST") return new Response("Campers Props funcionando.", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
     if (req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) return new Response("no", { status: 403 });
 
@@ -63,12 +66,33 @@ async function activos(env) {
   for (const st of ["in_progress", "queued"]) { const r = await gh(env, `actions/workflows/futbol-campeo.yml/runs?status=${st}&per_page=50`); L.push(...(r.workflow_runs || [])); }
   return L.sort((a, b) => a.id - b.id);
 }
+// Busca el partido en LudoProps (hoy y los próximos 10 días) con las palabras que escribieron
+const LP = "https://ludoprops.com/futbol/api/";
+const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const GENERICAS = /^(eredivisie|premier|league|liga|serie|bundesliga|ligue|copa|club|real|united|city|sporting|athletic|atletico|deportivo|vs|contra)$/;
+const pega = (w, n) => norm(n).split(" ").some(v => v === w || (w.length >= 5 && v.length >= 5 && (v.startsWith(w) || w.startsWith(v))));
+async function buscarPartido(texto) {
+  const tok = norm(texto).split(" ").filter(w => w.length >= 4 && !GENERICAS.test(w));
+  if (tok.length < 2) return { error: "pocas" };
+  const dias = [...Array(11)].map((_, d) => new Date(Date.now() - 3 * 3600e3 + d * 864e5).toISOString().slice(0, 10));
+  const res = await Promise.all(dias.map(f => fetch(LP + "dia?fecha=" + f, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", Referer: "https://ludoprops.com/futbol/" } }).then(r => r.ok ? r.json() : null).catch(() => null)));
+  if (res.every(x => !x)) return { error: "sin-datos" };
+  const hall = [];
+  for (const dia of res) for (const l of (dia && dia.ligas) || []) for (const p of l.partidos || []) {
+    const a = p.local && p.local.nombre, b = p.visita && p.visita.nombre; if (!a || !b) continue;
+    const A = tok.filter(w => pega(w, a)), B = tok.filter(w => pega(w, b));
+    if (A.length && B.length && A.some(w => !B.includes(w) || A.length > 1)) hall.push({ mid: String(p.id), txt: `${a} vs ${b}`, hora: p.fecha, liga: l.nombre || "" });
+  }
+  hall.sort((x, y) => Date.parse(x.hora) - Date.parse(y.hora));
+  return { lista: hall };
+}
+const cuando = iso => new Date(Date.parse(iso) - 3 * 3600e3).toLocaleString("es-AR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 const nombreRun = r => String(r.display_title || r.name || "").replace(/^Campeo \d+ · /, "") || "partido";
 
 async function comando(env, m) {
   const [cmd0, ...resto] = m.text.trim().split(/\s+/);
   const [cmd, para] = cmd0.toLowerCase().split("@");
-  if (!["/campear", "/campeos", "/parar", "/ayuda", "/start", "/help"].includes(cmd)) return;
+  if (!["/campear", "/esperar", "/campeos", "/parar", "/ayuda", "/start", "/help"].includes(cmd)) return;
   if (para) { const yo = await tg(env, "getMe"); if (yo.ok && para !== yo.result.username.toLowerCase()) return; } // era para otro bot
   if (String(m.chat.id) !== String(env.TG_CHAT) && m.chat.type !== "private") return; // solo en tu grupo (o por privado)
   const arg = resto.join(" ").trim();
@@ -78,15 +102,23 @@ async function comando(env, m) {
   if (!(await esAdmin(env, env.TG_CHAT, m.from))) return responder("Solo los administradores del grupo pueden darme órdenes.");
 
   try {
-    if (cmd === "/campear") {
-      if (!arg) return responder("Pasame el partido: <code>/campear Feyenoord vs Twente</code> o el link de Betano.");
+    if (cmd === "/campear" || cmd === "/esperar") {
+      if (!arg) return responder("Pasame el partido: <code>/campear Feyenoord Twente</code> o el link de Betano.");
       const link = (arg.match(/https:\/\/\S+/) || [])[0] || "";
       const esBetano = /^https:\/\/(www\.)?betano\.bet\.ar\/.*cuotas-de-partido\//.test(link);
-      if (link && !esBetano) return responder("Con links solo puedo usar los de un partido de Betano (los que dicen <i>cuotas-de-partido</i>). Si no, escribí los equipos: <code>/campear Feyenoord vs Twente</code>");
-      const texto = esBetano ? link : arg.replace(/\s+(vs?\.?|contra|-|–)\s+/gi, " ");
-      const txt = esBetano ? decodeURIComponent(link.replace(/^.*cuotas-de-partido\//, "").replace(/\/\d+\/?.*$/, "")).replace(/-/g, " ") : arg;
-      await gh(env, "actions/workflows/futbol-campeo.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main", inputs: { mid: "0", txt, hora: "", link: texto, ronda: "0" } }) });
-      return responder(`🔔 Listo, campeo <b>${h(txt)}</b>.\nBusco el partido y aviso acá cuando Betano o bet365 abran remates o remates al arco.`);
+      if (link && !esBetano) return responder("Con links solo puedo usar los de un partido de Betano (los que dicen <i>cuotas-de-partido</i>). Si no, escribí los equipos: <code>/campear Feyenoord Twente</code>");
+      const textoLink = esBetano ? decodeURIComponent(link.replace(/^.*cuotas-de-partido\//, "").replace(/\/\d+\/?.*$/, "")).replace(/-/g, " ") : arg;
+      const lanzar = inputs => gh(env, "actions/workflows/futbol-campeo.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main", inputs: { hora: "", link: "", ronda: "0", ...inputs } }) });
+      const esperar = () => lanzar({ mid: "0", txt: textoLink, link: esBetano ? link : arg.replace(/\s+(vs?\.?|contra|-|–)\s+/gi, " ") });
+      if (cmd === "/esperar") { await esperar(); return responder(`⏳ Espero a que aparezca <b>${h(textoLink)}</b> (lo busco cada hora, hasta 10 días) y después campeo sus mercados.\nSi estaba mal escrito, cortalo con /campeos y /parar.`); }
+      const b = await buscarPartido(textoLink);
+      if (b.error === "pocas") return responder("Necesito una palabra de cada equipo, de 4 letras o más. Ejemplo: <code>/campear Eindhoven Ajax</code>");
+      if (b.error === "sin-datos") { await esperar(); return responder(`🔔 Campeo <b>${h(textoLink)}</b>.\n(No pude confirmar el partido ahora; si está mal escrito, cortalo con /parar.)`); }
+      if (!b.lista.length) return responder(`❓ No encuentro <b>${h(textoLink)}</b> entre hoy y los próximos 10 días.\nRevisá que esté bien escrito (una palabra de cada equipo alcanza).\nSi es un partido que todavía no publicaron, mandá <code>/esperar ${h(textoLink)}</code> y lo campeo cuando aparezca.`);
+      const p = b.lista[0], otros = b.lista.slice(1, 4);
+      await lanzar({ mid: p.mid, txt: p.txt, hora: p.hora, link: esBetano ? link : "" });
+      return responder(`🔔 Campeo <b>${h(p.txt)}</b>\n📅 ${h(cuando(p.hora))}${p.liga ? " · " + h(p.liga) : ""}\nAviso acá cuando Betano o bet365 abran remates o remates al arco.`
+        + (otros.length ? `\n\nOjo, también encontré: ${otros.map(o => `${h(o.txt)} (${h(cuando(o.hora))})`).join(", ")}. Si era otro, /parar y escribilo más específico.` : ""));
     }
     if (cmd === "/campeos") {
       const L = await activos(env);
