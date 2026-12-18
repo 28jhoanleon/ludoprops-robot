@@ -44,3 +44,4 @@ jobs:
           for i in 1 2 3 4; do R=$(curl -s "${{ steps.dep.outputs.url }}/setup?key=$W"); echo "$R" | grep -q "Webhook listo" && break; sleep 8; done
           echo "$R"; echo "$R" | grep -q "❌" && exit 1; echo "$R" | grep -q "Webhook listo" || exit 1
           curl -s "${{ steps.dep.outputs.url }}/lp"; echo
+          for f in 2026-12-20 2026-12-27 2027-01-03 2027-01-09; do echo "== $f"; curl -s "${{ steps.dep.outputs.url }}/lp?f=$f" | head -c 3000; echo; done

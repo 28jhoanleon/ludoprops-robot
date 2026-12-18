@@ -39,7 +39,11 @@ export default {
     }
 
     // Chequeo público: ¿el bot llega a LudoProps? (solo dice cuántos partidos ve, nada privado)
-    if (url.pathname === "/lp") { const b = await buscarPartido("zzzz yyyy"); return new Response(b.error === "sin-datos" ? "❌ LudoProps no responde desde Cloudflare" : "✅ LudoProps responde", { headers: { "Content-Type": "text/plain; charset=utf-8" } }); }
+    if (url.pathname === "/lp") {
+      const f = url.searchParams.get("f");
+      if (f && /^\d{4}-\d{2}-\d{2}$/.test(f)) { const d = await fetch(LP + "dia?fecha=" + f, { headers: LPH }).then(r => r.ok ? r.json() : null).catch(() => null);
+        return new Response(!d ? "sin datos" : (d.ligas || []).flatMap(l => (l.partidos || []).map(p => `${p.local && p.local.nombre} vs ${p.visita && p.visita.nombre} (${l.nombre || ""})`)).join("\n") || "0 partidos", { headers: { "Content-Type": "text/plain; charset=utf-8" } }); }
+      const b = await buscarPartido("zzzz yyyy"); return new Response(b.error === "sin-datos" ? "❌ LudoProps no responde desde Cloudflare" : "✅ LudoProps responde", { headers: { "Content-Type": "text/plain; charset=utf-8" } }); }
     if (url.pathname !== "/tg" || req.method !== "POST") return new Response("Campers Props funcionando.", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
     if (req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) return new Response("no", { status: 403 });
 
@@ -68,6 +72,7 @@ async function activos(env) {
 }
 // Busca el partido en LudoProps (hoy y los próximos 10 días) con las palabras que escribieron
 const LP = "https://ludoprops.com/futbol/api/";
+const LPH = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", Referer: "https://ludoprops.com/futbol/" };
 const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const GENERICAS = /^(eredivisie|premier|league|liga|serie|bundesliga|ligue|copa|club|real|united|city|sporting|athletic|atletico|deportivo|vs|contra)$/;
 const pega = (w, n) => norm(n).split(" ").some(v => v === w || (w.length >= 5 && v.length >= 5 && (v.startsWith(w) || w.startsWith(v))));
