@@ -3,11 +3,12 @@
 // GitHub corta un trabajo a las 6 horas: si el partido todavía no empezó, el robot se vuelve a disparar solo.
 import { avisar as avisarApp } from "./lib.mjs";
 // Cada aviso va a la app (push) y, si están los secretos TG_TOKEN y TG_CHAT, también a un grupo de Telegram
-const TG_TOKEN = (process.env.TG_TOKEN || "").trim(), TG_CHAT = (process.env.TG_CHAT || "").trim();
+const TG_TOKEN = (process.env.TG_TOKEN || "").trim(), TG_CHAT = (process.env.TG_CHAT || "").trim(), TG_TEMA = (process.env.TG_TEMA || "").trim(); // TG_TEMA: tema del grupo (vacío = General)
 async function telegram(titulo, cuerpo, url) {
   if (!TG_TOKEN || !TG_CHAT) return;
   const h = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const body = { chat_id: TG_CHAT, parse_mode: "HTML", disable_web_page_preview: true, text: `<b>${h(titulo)}</b>\n${h(cuerpo.replace(/ Tocá para ir al partido\./, ""))}` };
+  if (/^\d+$/.test(TG_TEMA) && TG_TEMA !== "1") body.message_thread_id = +TG_TEMA;
   if (/^https:\/\//.test(url || "")) body.reply_markup = { inline_keyboard: [[{ text: /bet365/.test(url) ? "Ir a bet365" : /betano/.test(url) ? "Ir a Betano" : "Abrir", url }]] };
   for (let i = 0; i < 3; i++) {
     try { const r = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const j = await r.json(); if (j.ok) return; console.log("Telegram:", j.description); if (r.status < 500 && r.status !== 429) return; } catch (e) { console.log("Telegram:", e.message) }
