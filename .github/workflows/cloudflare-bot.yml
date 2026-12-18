@@ -47,4 +47,4 @@ jobs:
           echo "$R"; echo "$R" | grep -q "❌" && exit 1; echo "$R" | grep -q "Webhook listo" || exit 1
           curl -s "${{ steps.dep.outputs.url }}/lp"; echo
           for f in 2026-12-20 2026-12-27 2027-01-03 2027-01-09; do echo "== $f"; curl -s "${{ steps.dep.outputs.url }}/lp?f=$f" | head -c 3000; echo; done
-          for q in "Nicolas%20Jackson" "Manzambi" "Courtois" "Dybala%20arco" "Riquelme%204%2B"; do echo "== /stats $q"; curl -s "${{ steps.dep.outputs.url }}/s?q=$q"; echo; done
+          for q in "Robert%20Vinicius" "Vinicius" "Manzambi"; do echo "== /stats $q"; curl -s "${{ steps.dep.outputs.url }}/s?q=$q"; echo; done

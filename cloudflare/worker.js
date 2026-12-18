@@ -139,7 +139,17 @@ async function buscarJugador(q) {
     hall.push({ pid, n: v[0], eq: v[1], pos: v[2], ts: v[4] || 0, exacto });
   }
   hall.sort((a, b) => b.exacto - a.exacto || b.ts - a.ts);
-  return { lista: hall };
+  if (hall.length) return { lista: hall };
+  // Nada exacto: parecidos (alguna palabra igual o con una letra de diferencia), para sugerir
+  const lev1 = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, d = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } } return d + (a.length - i) + (b.length - j) <= 1; };
+  const largas = w.filter(x => x.length >= 4), sug = [];
+  for (const [pid, v] of Object.entries(idx)) {
+    const toks = norm(v[0]).split(" "); let pts = 0;
+    for (const x of largas) if (toks.some(t => t === x)) pts += 2; else if (toks.some(t => t.length >= 5 && lev1(t, x))) pts += 1;
+    if (pts) sug.push({ pid, n: v[0], eq: v[1], ts: v[4] || 0, pts });
+  }
+  sug.sort((a, b) => b.pts - a.pts || b.ts - a.ts);
+  return { lista: [], sugerencias: sug.slice(0, 6) };
 }
 const TARJETA = "https://campers-tarjeta.28jhoanleon.workers.dev/t.png";
 const LINEAS = { remates: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5], al_arco: [0.5, 1.5, 2.5], atajadas: [1.5, 2.5, 3.5, 4.5, 5.5], recibidas: [0.5, 1.5, 2.5, 3.5], faltas: [0.5, 1.5, 2.5], entradas: [0.5, 1.5, 2.5, 3.5] };
@@ -238,7 +248,8 @@ async function statsJugador(env, m, arg, responder) {
   if (!P.q) return responder("Decime el jugador: <code>/estadisticas Nicolas Jackson</code>\nTambién podés pedir línea o mercado: <code>/estadisticas Jackson 4+</code>, <code>/estadisticas Jackson arco</code>");
   const b = await buscarJugador(P.q);
   if (b.error) return responder("No pude leer el historial ahora, probá en un rato.");
-  if (!b.lista.length) return responder(`❓ No encuentro a <b>${h(P.q)}</b>. Probá con el apellido, o apellido y equipo: <code>/estadisticas Jackson Aston Villa</code>`);
+  if (!b.lista.length && b.sugerencias && b.sugerencias.length) return responder(`❓ No encuentro a <b>${h(P.q)}</b>. ¿Será alguno de estos?\n` + b.sugerencias.map(x => `• <code>/estadisticas ${h(x.n)}</code> (${h(x.eq)})`).join("\n"));
+  if (!b.lista.length) return responder(`❓ No encuentro a <b>${h(P.q)}</b>. Solo tengo jugadores de las ligas que sigue la app; probá con el apellido como figura en bet365: <code>/estadisticas Manzambi</code>`);
   const top = b.lista.filter(x => x.exacto === b.lista[0].exacto);
   if (top.length > 1 && top.length <= 6 && !top.every(x => x.n === top[0].n && x.eq === top[0].eq)) return responder("¿Cuál de estos?\n" + top.map(x => `• <code>/estadisticas ${h(x.n)}${top.filter(y => y.n === x.n).length > 1 ? " " + h(x.eq) : ""}</code> (${h(x.eq)})`).join("\n"));
   if (top.length > 6) return responder(`Hay ${top.length} jugadores con ese nombre. Sumale el equipo: <code>/estadisticas ${h(P.q)} Equipo</code>`);
