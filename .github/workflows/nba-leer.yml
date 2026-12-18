@@ -1,0 +1,41 @@
+name: nba-leer
+run-name: "Leer ticket NBA con Claude (${{ inputs.i }} de ${{ inputs.n }})"
+on:
+  workflow_dispatch:
+    inputs:
+      lote: { description: "Lote", required: true }
+      i: { description: "Número de captura (desde 0)", required: true }
+      n: { description: "Cantidad de capturas", required: true }
+      img: { description: "Captura (JPEG base64)", required: true }
+      casas: { description: "Pistas de casa por color", required: false, default: "" }
+permissions:
+  actions: write
+  contents: read
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Guardar la captura
+        id: cap
+        env: { IMG: "${{ inputs.img }}", I: "${{ inputs.i }}", N: "${{ inputs.n }}", LOTE: "${{ inputs.lote }}" }
+        run: |
+          [[ "$I" =~ ^[0-9]+$ && "$N" =~ ^[0-9]+$ && "$LOTE" =~ ^[a-z0-9]{6,20}$ ]] || { echo "datos inválidos"; exit 1; }
+          mkdir -p cap && printenv IMG > "cap/cap-$I.b64"
+          if [ "$I" -eq $((N - 1)) ]; then echo "ultima=1" >> "$GITHUB_OUTPUT"; else echo "ultima=0" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        if: steps.cap.outputs.ultima == '0'
+        with: { name: "cap-${{ inputs.lote }}-${{ inputs.i }}", path: cap/, retention-days: 1 }
+      - uses: actions/checkout@v4
+        if: steps.cap.outputs.ultima == '1'
+        with: { sparse-checkout: robot, path: repo }
+      - name: Leer con Claude
+        if: steps.cap.outputs.ultima == '1'
+        run: node repo/robot/nba-leer.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LOTE: ${{ inputs.lote }}
+          N: ${{ inputs.n }}
+          CASAS: ${{ inputs.casas }}

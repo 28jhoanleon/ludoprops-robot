@@ -193,6 +193,65 @@
     return mejor;
   }
 
+  /* ---------- Lectura con Claude (como en la app de fútbol): las capturas van al robot (nba-leer), Claude las lee y deja el resultado en el gist ---------- */
+  let LECT = "";
+  async function piezas(file) { // JPEG en gris que entre en un disparo de GitHub; las capturas muy largas se cortan en partes (con un poco de superposición)
+    const bmp = await createImageBitmap(file), r = bmp.height / bmp.width, k = r > 2.4 ? Math.ceil(r / 1.8) : 1, out = [];
+    for (let j = 0; j < k; j++) {
+      const sh = Math.ceil(bmp.height / k), y0 = Math.max(0, j * sh - Math.round(sh * 0.08)), y1 = Math.min(bmp.height, (j + 1) * sh + Math.round(sh * 0.08)), hh = y1 - y0; let ok = null;
+      for (const [W, q] of [[900, 0.6], [800, 0.58], [700, 0.55], [640, 0.5], [580, 0.45], [520, 0.4], [460, 0.36], [400, 0.32]]) {
+        const w = Math.min(W, bmp.width), h = Math.round(hh * w / bmp.width), c = document.createElement("canvas"); c.width = w; c.height = h;
+        const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(bmp, 0, y0, bmp.width, hh, 0, 0, w, h);
+        const d = g.getImageData(0, 0, w, h), px = d.data; for (let i = 0; i < px.length; i += 4) { const l = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; px[i] = px[i + 1] = px[i + 2] = l; } g.putImageData(d, 0, 0);
+        const b64 = c.toDataURL("image/jpeg", q).split(",")[1]; if (b64.length < 58000) { ok = b64; break; } }
+      if (!ok) throw new Error("La captura es demasiado larga: cortala en dos."); out.push(ok); }
+    return out;
+  }
+  const lecMsg = t => { LECT = t; const m = $("tkMsg"); if (m) m.textContent = t; };
+  async function leerConClaude(files) {
+    const tok = ls("ghTok", ""), CFG = window.LP_CONFIG || {}, lote = Math.random().toString(36).slice(2, 12);
+    lecMsg("🤖 Preparando las capturas…"); const imgs = []; for (const f of files) imgs.push(...await piezas(f));
+    if (imgs.length > 40) throw new Error("Son demasiadas capturas juntas (" + imgs.length + ").");
+    for (let k = 0; k < imgs.length; k++) {
+      lecMsg("🤖 Mandando captura " + (k + 1) + " de " + imgs.length + " a Claude…");
+      const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/nba-leer.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { lote, i: String(k), n: String(imgs.length), img: imgs[k], casas: "" } }) });
+      if (!r.ok) throw new Error(r.status == 401 || r.status == 403 ? "GitHub rechazó el token (le falta el permiso Actions)." : "No pude mandar la captura (" + r.status + ").");
+    }
+    lsw("tkLec", { lote, n: imgs.length, t0: Date.now() }); await esperarLectura();
+  }
+  let ESPER = 0;
+  async function esperarLectura() {
+    const L = ls("tkLec", null), CFG = window.LP_CONFIG || {}; if (!L || ESPER) return; ESPER = 1;
+    try {
+      let lec = null;
+      while (Date.now() - L.t0 < 15 * 60000) {
+        lec = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/lec-" + L.lote + ".json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+        if (lec) break; lecMsg("🤖 Claude está leyendo" + (L.n > 1 ? " las " + L.n + " capturas" : "") + "… (≈ 1 minuto, " + Math.round((Date.now() - L.t0) / 1000) + " s). Podés salir de la app, sigue sola.");
+        await new Promise(ok => setTimeout(ok, 5000));
+      }
+      lsw("tkLec", null);
+      if (!lec) throw new Error("Claude tardó demasiado.");
+      if (lec.error) throw new Error(lec.error);
+      const N = nombres(), casaOK = c => { const x = String(c || "").toLowerCase(); return /betsson/.test(x) ? "Betsson" : /betano/.test(x) ? "Betano" : /365/.test(x) ? "bet365" : /stake/.test(x) ? "Stake" : "Otra"; };
+      const conv = t => { const monto = +t.monto || null, pot = +t.pot || null;
+        return { fecha: /^\d{4}-\d\d-\d\d$/.test(t.fecha || "") ? t.fecha : hoy(), casa: casaOK(t.casa), cuota: +t.cuota || (pot && monto ? +(pot / monto).toFixed(2) : null), monto,
+          ...(t.bono ? { bono: 1 } : {}), ...(t.estado == "cashout" && +t.cobro ? { cash: +t.cobro } : {}),
+          patas: (t.patas || []).map(p => { const raw = String(p.jugador || "").trim(), n = encuentra(raw, N), pk = MERC.some(m => m[0] == p.mercado) ? p.mercado : "pts";
+            const o = { n: n || raw, pk, l: isFinite(+p.linea) ? +p.linea : 0.5 }; if (p.under) o.u = 1; if (p.anulada) o.anul = 1; if (!n) o.dudosa = true; return o; }) }; };
+      const ape = n => norm(n || "").split(/\s+/).filter(x => x && !/^(jr|sr|ii|iii|iv)\.?$/.test(x)).pop() || "";
+      const ya = r => TK.find(m => r.monto && m.monto && Math.abs(m.monto - r.monto) <= r.monto * 0.01 && (!r.cuota || !m.cuota || Math.abs(m.cuota - r.cuota) <= r.cuota * 0.03) &&
+        r.patas.filter(q => m.patas.some(p => ape(p.n) == ape(q.n) && p.l == q.l)).length >= Math.ceil(r.patas.length * 0.8));
+      const todos = (lec.tickets || []).map(conv).filter(r => r.patas.length), nuevos = todos.filter(r => !ya(r)), rep = todos.length - nuevos.length;
+      if (!todos.length) throw new Error("Claude no encontró ningún ticket en las capturas.");
+      LECT = ""; if (!nuevos.length) { lecMsg("Ese ticket ya lo tenías cargado: no lo dupliqué."); return; }
+      COLA = nuevos.slice(1); BORR = nuevos[0]; ticketsCard(); A().irTab && A().irTab("tk");
+      lecMsg("🤖 Claude leyó " + (nuevos.length > 1 ? nuevos.length + " tickets. Este es el 1 de " + nuevos.length + ": revisalo y guardalo." : BORR.patas.length + " patas. Revisalo y guardalo.") + (rep ? " (" + rep + " ya estaba" + (rep > 1 ? "n" : "") + " cargado" + (rep > 1 ? "s" : "") + ")" : ""));
+    } catch (e) { lsw("tkLec", null); lecMsg("🤖 " + (e.message || e)); }
+    finally { ESPER = 0; }
+  }
+  setTimeout(() => { if (ls("tkLec", null)) esperarLectura(); }, 2500);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && ls("tkLec", null)) esperarLectura(); });
+
   /* ---------- Estado en vivo de una pata ---------- */
   function liveDe(st) { return st.LIVE && Date.now() - st.LIVE.ts < 6 * 3600000 ? st.LIVE : null; }
   /* Detecta a un jugador que dejó de sumar minutos (¿lesión?): mismo minutaje mientras el partido avanzó 8+ minutos */
@@ -385,7 +444,7 @@
       (act.length ? '<span class="sub balo">⏳ En juego: ' + $m(apO) + ' en ' + act.length + (act.length == 1 ? ' ticket' : ' tickets') + (potO ? ' · si salen cobrás ' + $m(potO) : '') + '</span>' : '') + '</div>' : "";
     let h = '<div class="glass card"><div class="estado"><b>🎟️ Mis tickets</b><span class="sub">' + (TK.length ? TK.length + " guardados" : "") + '</span></div>' +
       '<div class="sub">Subí la captura de tu apuesta (Betano, bet365, Stake…) y la sigo en vivo. Arriba van los que tienen más chance de salir; los terminados pasan al historial.</div>' +
-      syncHtml() + '<label class="btn" style="display:inline-block">📸 Subir ticket<input type="file" id="tkFile" accept="image/*" multiple hidden></label><button class="btn s" id="tkManual">✍️ Cargar a mano</button><div class="sub" id="tkMsg"></div>' + bal + exposicion() +
+      syncHtml() + '<label class="btn" style="display:inline-block">📸 Subir ticket<input type="file" id="tkFile" accept="image/*" multiple hidden></label><button class="btn s" id="tkManual">✍️ Cargar a mano</button><div class="sub" id="tkMsg">' + esc(LECT) + '</div>' + bal + exposicion() +
       (() => { const L = A().st().LIVE, rt = L && L.rt && Date.now() - L.ts < 90000, hay = L && L.games && L.games.length && Date.now() - L.ts < 6 * 3600000;
         return '<div class="tkbar">' + (hay ? '<span class="sub">' + (rt ? '<b style="color:#30d158">⚡ Tiempo real</b> · ESPN · cada 20 s' : 'Datos en vivo del robot (' + A().hace(L.ts) + ')') + '</span>' : '<span></span>') +
           (act.length ? '<button class="btn s" id="tkAll">' + (act.some(t => OPN[t.id]) ? "Contraer todo" : "Expandir todo") + '</button>' : "") + '</div>'; })();
@@ -428,6 +487,7 @@
     e.innerHTML = h + '</div>'; bindSync();
     const msg = t => { const m = $("tkMsg"); if (m) m.textContent = t; };
     $("tkFile").onchange = async ev => { const f = [...ev.target.files]; if (!f.length) return;
+      if (ls("ghTok", "")) { try { await leerConClaude(f); return; } catch (x) { msg("🤖 " + (x.message || x) + " Leo con el lector común…"); } }
       try { const G = await ocrVarios(f, msg); COLA = G.slice(1).map(r => Object.assign({ fecha: hoy() }, r)); BORR = Object.assign({ fecha: hoy() }, G[0]);
         if (!BORR.patas.length) { BORR.patas = [{ n: "", pk: "pts", l: 9.5, dudosa: true }]; msg("No reconocí jugadores: cargalos a mano abajo."); }
         else msg(G.length > 1 ? "Encontré " + G.length + " tickets distintos. Este es el 1 de " + G.length + ": guardalo y te muestro el siguiente." : "Leí " + BORR.patas.length + " patas."); ticketsCard(); }
