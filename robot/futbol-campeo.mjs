@@ -24,8 +24,9 @@ async function telegram(titulo, cuerpo, url) {
 async function avisar(titulo, cuerpo, tag, url, canal) { await telegram(titulo, cuerpo, url); return avisarApp(titulo, cuerpo, tag, url, canal) }
 let { MID, TXT = "el partido", HORA, RONDA = "0", LINK = "", GITHUB_TOKEN, GITHUB_REPOSITORY } = process.env;
 if (!/^\d+$/.test(MID || "")) throw new Error("Partido inválido");
-// MID = 0: el partido todavía no está en la app. Lo busco en LudoProps (próximos 10 días) por los equipos del link de Betano;
-// si todavía no lo publicaron, reviso cada hora hasta que aparezca.
+// MID = 0: el partido todavía no está en la app. Lo busco en LudoProps (próximos 30 días) por los equipos del link de Betano;
+// si todavía no lo publicaron, reviso cada hora hasta que aparezca. Cada turno dura ~5,6 h y se encadena (hasta 200 turnos ≈ 46 días),
+// así se pueden campear partidos de dentro de varias semanas (bet365 abre algunos mercados con mucha anticipación).
 const URL_FUTBOL = process.env.LP_FUTBOL_URL || "https://ludoprops.com/futbol/";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
 const get = async ruta => { const r = await fetch(URL_FUTBOL + "api/" + ruta, { headers: { "User-Agent": UA, Accept: "application/json", Referer: URL_FUTBOL } }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
@@ -37,7 +38,7 @@ const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "
 const tokLink = norm(String(LINK).replace(/^.*cuotas-de-partido\//, "").replace(/\/\d+\/?.*$/, "")).split(" ").filter(w => w.length >= 4 && !/^(eredivisie|premier|league|liga|serie|bundesliga|ligue|copa|club|rotterdam|enschede)$/.test(w));
 const pega = (w, n) => norm(n).split(" ").some(v => v === w || (w.length >= 5 && v.length >= 5 && (v.startsWith(w) || w.startsWith(v))));
 async function buscar() {
-  for (let d = 0; d <= 10; d++) {
+  for (let d = 0; d <= 30; d++) {
     const f = new Date(Date.now() - 3 * 3600e3 + d * 864e5).toISOString().slice(0, 10);
     const dia = await get("dia?fecha=" + f).catch(() => null); await dormir(600);
     for (const l of (dia && dia.ligas) || []) for (const p of l.partidos || []) {
@@ -52,7 +53,7 @@ if (MID === "0") {
   let m = null;
   while (!m && Date.now() < limite - 70 * 60e3) { m = await buscar(); if (!m) { console.log("Todavía no está en LudoProps; reviso en una hora."); await dormir(60 * 60e3); } }
   if (!m) { // sigo buscando en otro turno (hasta 10 días)
-    if (+RONDA < 40 && GITHUB_TOKEN) await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/futbol-campeo.yml/dispatches`, { method: "POST", headers: { Authorization: "Bearer " + GITHUB_TOKEN, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { mid: "0", txt: TXT, hora: "", link: LINK, ronda: String(+RONDA + 1) } }) });
+    if (+RONDA < 200 && GITHUB_TOKEN) await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/futbol-campeo.yml/dispatches`, { method: "POST", headers: { Authorization: "Bearer " + GITHUB_TOKEN, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { mid: "0", txt: TXT, hora: "", link: LINK, ronda: String(+RONDA + 1) } }) });
     process.exit(0);
   }
   console.log("Lo encontré:", m.txt, m.hora, m.mid);
@@ -98,7 +99,7 @@ while (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < Math.min(fin, l
   }
 }
 // Se terminó el turno de 6 horas y el partido todavía no empezó: me vuelvo a disparar
-if (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < fin - 10 * 60e3 && +RONDA < 40 && GITHUB_TOKEN) {
+if (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < fin - 10 * 60e3 && +RONDA < 200 && GITHUB_TOKEN) {
   const r = await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/futbol-campeo.yml/dispatches`, { method: "POST", headers: { Authorization: "Bearer " + GITHUB_TOKEN, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { mid: MID, txt: TXT, hora: HORA || "", link: LINK, ronda: String(+RONDA + 1) } }) });
   console.log("Sigo en otro turno:", r.status);
 }

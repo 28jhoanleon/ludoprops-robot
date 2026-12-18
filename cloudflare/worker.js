@@ -79,7 +79,7 @@ const pega = (w, n) => norm(n).split(" ").some(v => v === w || (w.length >= 5 &&
 async function buscarPartido(texto) {
   const tok = norm(texto).split(" ").filter(w => w.length >= 4 && !GENERICAS.test(w));
   if (tok.length < 2) return { error: "pocas" };
-  const dias = [...Array(11)].map((_, d) => new Date(Date.now() - 3 * 3600e3 + d * 864e5).toISOString().slice(0, 10));
+  const dias = [...Array(31)].map((_, d) => new Date(Date.now() - 3 * 3600e3 + d * 864e5).toISOString().slice(0, 10));
   const res = await Promise.all(dias.map(f => fetch(LP + "dia?fecha=" + f, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", Referer: "https://ludoprops.com/futbol/" } }).then(r => r.ok ? r.json() : null).catch(() => null)));
   if (res.every(x => !x)) return { error: "sin-datos" };
   const hall = [];
@@ -115,11 +115,13 @@ async function comando(env, m) {
       const textoLink = esBetano ? decodeURIComponent(link.replace(/^.*cuotas-de-partido\//, "").replace(/\/\d+\/?.*$/, "")).replace(/-/g, " ") : arg;
       const lanzar = inputs => gh(env, "actions/workflows/futbol-campeo.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main", inputs: { hora: "", link: "", ronda: "0", ...inputs } }) });
       const esperar = () => lanzar({ mid: "0", txt: textoLink, link: esBetano ? link : arg.replace(/\s+(vs?\.?|contra|-|–)\s+/gi, " ") });
-      if (cmd === "/esperar") { await esperar(); return responder(`⏳ Espero a que aparezca <b>${h(textoLink)}</b> (lo busco cada hora, hasta 10 días) y después campeo sus mercados.\nSi estaba mal escrito, cortalo con /campeos y /parar.`); }
+      if (cmd === "/esperar") { if ((await activos(env)).length >= 12) return responder("Ya hay 12 campeos andando, que es el máximo. Cortá alguno con /campeos y /parar."); await esperar(); return responder(`⏳ Espero a que aparezca <b>${h(textoLink)}</b> (lo busco cada hora, hasta 45 días) y después campeo sus mercados.\nSi estaba mal escrito, cortalo con /campeos y /parar.`); }
+      const act = await activos(env);
+      if (act.length >= 12) return responder(`Ya hay ${act.length} campeos andando, que es el máximo para no trabar el robot de la app. Cortá alguno con /campeos y /parar.`);
       const b = await buscarPartido(textoLink);
       if (b.error === "pocas") return responder("Necesito una palabra de cada equipo, de 4 letras o más. Ejemplo: <code>/campear Eindhoven Ajax</code>");
       if (b.error === "sin-datos") { await esperar(); return responder(`🔔 Campeo <b>${h(textoLink)}</b>.\n(No pude confirmar el partido ahora; si está mal escrito, cortalo con /parar.)`); }
-      if (!b.lista.length) return responder(`❓ No encuentro <b>${h(textoLink)}</b> entre hoy y los próximos 10 días.\nRevisá que esté bien escrito (una palabra de cada equipo alcanza).\nSi es un partido que todavía no publicaron, mandá <code>/esperar ${h(textoLink)}</code> y lo campeo cuando aparezca.`);
+      if (!b.lista.length) return responder(`❓ No encuentro <b>${h(textoLink)}</b> entre hoy y los próximos 30 días.\nRevisá que esté bien escrito (una palabra de cada equipo alcanza).\nSi es un partido que todavía no publicaron, mandá <code>/esperar ${h(textoLink)}</code> y lo campeo cuando aparezca.`);
       const p = b.lista[0], otros = b.lista.slice(1, 4);
       await lanzar({ mid: p.mid, txt: p.txt, hora: p.hora, link: esBetano ? link : "" });
       return responder(`🔔 Campeo <b>${h(p.txt)}</b>\n📅 ${h(cuando(p.hora))}${p.liga ? " · " + h(p.liga) : ""}\nAviso acá cuando Betano o bet365 abran remates o remates al arco.`
