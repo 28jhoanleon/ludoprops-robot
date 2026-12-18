@@ -1,0 +1,15 @@
+name: statsapi-prueba
+run-name: "Prueba de TheStatsAPI (remates de bet365)"
+on:
+  workflow_dispatch:
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node robot/statsapi-prueba.mjs
+        env:
+          STATSAPI_KEY: ${{ secrets.STATSAPI_KEY }}
