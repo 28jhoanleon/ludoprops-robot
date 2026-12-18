@@ -48,15 +48,18 @@ async function buscar() {
   }
   return null;
 }
+const url0 = "./futbol/";
 if (MID === "0") {
   if (!tokLink.length) throw new Error("Sin link para buscar el partido");
-  let m = null;
-  while (!m && Date.now() < limite - 70 * 60e3) { m = await buscar(); if (!m) { console.log("Todavía no está en LudoProps; reviso en una hora."); await dormir(60 * 60e3); } }
-  if (!m) { // sigo buscando en otro turno (hasta 10 días)
+  let m = null, vueltas = 0;
+  while (!m && Date.now() < limite - 70 * 60e3) { vueltas++; m = await buscar(); if (!m) { console.log("Todavía no está en LudoProps; reviso en una hora."); await dormir(60 * 60e3); } }
+  if (!m) { // sigo buscando en otro turno (hasta ~7 días: 30 turnos); si no aparece, aviso y dejo de buscar
+    if (+RONDA >= 30) { await avisar("❓ No apareció " + TXT, "Lo busqué una semana y no está en LudoProps. Revisá cómo está escrito o pedilo de nuevo más cerca del partido.", "campeo-busca", url0, "futbol"); process.exit(0); }
     if (+RONDA < 200 && GITHUB_TOKEN) await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/futbol-campeo.yml/dispatches`, { method: "POST", headers: { Authorization: "Bearer " + GITHUB_TOKEN, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { mid: "0", txt: TXT, hora: "", link: LINK, ronda: String(+RONDA + 1) } }) });
     process.exit(0);
   }
   console.log("Lo encontré:", m.txt, m.hora, m.mid);
+  if (+RONDA > 0 || vueltas > 1) { const f = new Date(Date.parse(m.hora) - 3 * 3600e3); await avisar("🔎 Apareció " + m.txt, `Juegan el ${f.getUTCDate()}/${f.getUTCMonth() + 1} a las ${String(f.getUTCHours()).padStart(2, "0")}:${String(f.getUTCMinutes()).padStart(2, "0")}. Ahora campeo sus mercados.`, "campeo-busca", url0, "futbol"); }
   MID = m.mid; TXT = m.txt; HORA = m.hora;
 }
 const fin = HORA ? Date.parse(HORA) : inicio + 24 * 3600e3;
