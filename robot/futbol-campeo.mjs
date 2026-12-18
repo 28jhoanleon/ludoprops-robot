@@ -9,7 +9,13 @@ async function telegram(titulo, cuerpo, url) {
   const h = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const body = { chat_id: TG_CHAT, parse_mode: "HTML", disable_web_page_preview: true, text: `<b>${h(titulo)}</b>\n${h(cuerpo.replace(/ Tocá para ir al partido\./, ""))}` };
   if (/^\d+$/.test(TG_TEMA) && TG_TEMA !== "1") body.message_thread_id = +TG_TEMA;
-  if (/^https:\/\//.test(url || "")) body.reply_markup = { inline_keyboard: [[{ text: /bet365/.test(url) ? "Ir a bet365" : /betano/.test(url) ? "Ir a Betano" : "Abrir", url }]] };
+  // Un botón por cada casa que aparece en el aviso (si tengo su link); si no, el link que vino
+  const bot = [];
+  if (typeof LINKS !== "undefined") { const txt = titulo + " " + cuerpo;
+    if (/betano/i.test(txt) && /^https:\/\//.test(LINKS.betano || "")) bot.push({ text: "Ir a Betano", url: LINKS.betano });
+    if (/bet365/i.test(txt) && /^https:\/\//.test(LINKS.b365 || "")) bot.push({ text: "Ir a bet365", url: LINKS.b365 }); }
+  if (!bot.length && /^https:\/\//.test(url || "")) bot.push({ text: /bet365/.test(url) ? "Ir a bet365" : /betano/.test(url) ? "Ir a Betano" : "Abrir", url });
+  if (bot.length) body.reply_markup = { inline_keyboard: [bot] };
   for (let i = 0; i < 3; i++) {
     try { const r = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const j = await r.json(); if (j.ok) return; console.log("Telegram:", j.description); if (r.status < 500 && r.status !== 429) return; } catch (e) { console.log("Telegram:", e.message) }
     await new Promise(r => setTimeout(r, 3000));
