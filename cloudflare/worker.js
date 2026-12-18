@@ -136,7 +136,7 @@ async function buscarJugador(q) {
 const TARJETA = "https://campers-tarjeta.28jhoanleon.workers.dev/t.png";
 const LINEAS = { remates: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5], al_arco: [0.5, 1.5, 2.5], atajadas: [1.5, 2.5, 3.5, 4.5, 5.5], recibidas: [0.5, 1.5, 2.5, 3.5], faltas: [0.5, 1.5, 2.5], entradas: [0.5, 1.5, 2.5, 3.5] };
 const BOTON = { remates: "Remates", al_arco: "Al arco", atajadas: "Atajadas", recibidas: "F. recibidas", faltas: "F. cometidas", entradas: "Barridas" };
-const DISENO = "4"; // subirlo cuando cambia el dibujo de la tarjeta, así Telegram no muestra la vieja guardada
+const DISENO = "5"; // subirlo cuando cambia el dibujo de la tarjeta, así Telegram no muestra la vieja guardada
 const urlTarjeta = (pid, s, L) => `${TARJETA}?pid=${pid}&s=${s}&L=${L}&d=${DISENO}&v=${Math.floor(Date.now() / 36e5)}`;
 function teclado(pid, s, L, disp, lin) {
   const lins = lin || LINEAS[s] || [], i = lins.indexOf(L), filas = [];

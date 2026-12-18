@@ -22,16 +22,13 @@ export function tarjetaSVG(d) {
     const x = gx + i * paso + (paso - bw) / 2, ok = v > L, top = Math.min(y(v), gy + gh - 52), alto = gy + gh - top;
     barras += `<rect x="${x}" y="${top}" width="${bw}" height="${alto}" rx="12" fill="${v === 0 ? "#2a2f3b" : ok ? "url(#gv)" : "url(#gr)"}"/>`;
     barras += `<text x="${x + bw / 2}" y="${gy + gh - 16}" text-anchor="middle" font-size="32" font-weight="800" fill="#fff">${v}</text>`;
-    const ult = i === 0, mi = mins[i], rv = rivs[i];
-    if (mi != null) barras += `<text x="${x + bw / 2}" y="${gy + gh + (rv ? 94 : 66)}" text-anchor="middle" font-size="17" font-weight="600" fill="#4b5563">${mi}'</text>`;
+    const ult = i === 0, mi = mins[i], rv = rivs[i], sup = (d.sup || [])[i];
+    if (sup > 0) barras += `<rect x="${x + bw / 2 - 24}" y="${top - 38}" width="48" height="28" rx="8" fill="#0e7490"/><text x="${x + bw / 2}" y="${top - 17}" text-anchor="middle" font-size="18" font-weight="800" fill="#e0f2fe">+${sup}</text>`;
+    if (mi != null) barras += `<text x="${x + bw / 2}" y="${gy + gh + (rv ? 88 : 66)}" text-anchor="middle" font-size="17" font-weight="600" fill="#4b5563">${mi}'</text>`;
     if (ult) barras += `<rect x="${x - 6}" y="${top - 6}" width="${bw + 12}" height="${alto + 12}" rx="16" fill="none" stroke="#fff" stroke-width="3" opacity="0.85"/>`;
     if (rv) {
-      const tx = (rv.l ? "" : "@") + abrev(rv.r), cw = Math.max(bw + 10, 15 * tx.length + 18), cx = x + bw / 2 - cw / 2, cy = gy + gh + 14;
-      const fondo = rv.c ? "#" + rv.c[0] : "#2a2f3b", oscuro = rv.c ? lum(rv.c[0]) < 0.5 : true;
-      const borde = rv.c && lum(rv.c[0]) < 0.12 ? (rv.c[1] && lum(rv.c[1]) > 0.2 ? "#" + rv.c[1] : "#4b5563") : "none";
-      barras += `<rect x="${cx}" y="${cy}" width="${cw}" height="34" rx="9" fill="${fondo}" stroke="${borde}" stroke-width="2"/>`;
-      barras += `<text x="${x + bw / 2}" y="${cy + 24}" text-anchor="middle" font-size="19" font-weight="800" fill="${oscuro ? "#fff" : "#111"}">${esc(tx)}</text>`;
-      barras += `<text x="${x + bw / 2}" y="${gy + gh + 72}" text-anchor="middle" font-size="18" font-weight="${ult ? 700 : 500}" fill="${ult ? "#e5e7eb" : "#6b7280"}">${esc(rv.f)}</text>`;
+      barras += `<text x="${x + bw / 2}" y="${gy + gh + 36}" text-anchor="middle" font-size="22" font-weight="800" fill="${ult ? "#fff" : "#cbd5e1"}">${rv.l ? "" : "@"}${esc(abrev(rv.r))}</text>`;
+      barras += `<text x="${x + bw / 2}" y="${gy + gh + 64}" text-anchor="middle" font-size="18" font-weight="${ult ? 700 : 500}" fill="${ult ? "#e5e7eb" : "#6b7280"}">${esc(rv.f)}</text>`;
     } else barras += `<text x="${x + bw / 2}" y="${gy + gh + 40}" text-anchor="middle" font-size="21" font-weight="${ult ? 800 : 500}" fill="${ult ? "#fff" : "#6b7280"}">${ult ? "ÚLT." : ""}</text>`;
   });
   const ly = y(L);
@@ -77,6 +74,7 @@ export function tarjetaSVG(d) {
   ${tile(P + tw + 20, tw, Math.round(hit * 100) + "%", `${L + 0.5}+ EN ${d.ult.length} PARTIDOS`, hit >= 0.6 ? verde : hit >= 0.4 ? "#fbbf24" : rojo)}
   ${tile(P + 2 * (tw + 20), tw, d.minProm ? d.minProm + "'" : "—", "MINUTOS / PARTIDO")}
   ${barras}${linea}
+  ${(d.sup || []).some(v => v > 0) ? `<text x="${W - P}" y="962" text-anchor="end" font-size="19" font-weight="600" fill="#67e8f9">+N = lo que sumó su reemplazo (Suplente+)</text>` : ""}
   <text x="${P}" y="962" font-size="22" font-weight="700" fill="#8b93a7" letter-spacing="2">ACIERTOS POR LÍNEA</text>
   ${filas}
   <line x1="${P}" x2="${W - P}" y1="${H - 74}" y2="${H - 74}" stroke="#232836"/>
