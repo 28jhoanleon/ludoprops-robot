@@ -13,9 +13,9 @@ const REPO = "28jhoanleon/ludoprops-robot";
 
 const AYUDA = `<b>Campeo de cuotas</b> (remates y remates al arco, Betano y bet365)\n\n`
   + `/campear <i>Equipo Equipo</i> o <i>link de Betano</i>\n   Confirmo el partido y aviso acá cuando abran los mercados. Si todavía no está publicado, lo espero.\n`
-  + `/stats <i>Jugador</i>  Últimos partidos y aciertos (también <i>4+</i>, <i>arco</i>, <i>atajadas</i>).\n`
+  + `/estadisticas <i>Jugador</i>  Tarjeta con sus últimos partidos; con los botones cambiás de mercado y de línea.\n`
   + `/campeos  Lista lo que estoy campeando.\n/parar <i>número</i>  Corta uno de la lista.\n\n`
-  + `/stats lo puede usar cualquiera; el campeo, solo los administradores.`;
+  + `/estadisticas lo puede usar cualquiera; el campeo, solo los administradores.`;
 
 const h = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -28,7 +28,13 @@ export default {
       if (!env.WEBHOOK_SECRET || url.searchParams.get("key") !== env.WEBHOOK_SECRET) return new Response("Clave incorrecta", { status: 403 });
       const faltan = ["TG_TOKEN", "TG_CHAT", "GH_TOKEN"].filter(k => !env[k]);
       if (faltan.length) return new Response("Faltan secretos: " + faltan.join(", "), { status: 500 });
-      const r = await tg(env, "setWebhook", { url: url.origin + "/tg", secret_token: env.WEBHOOK_SECRET, allowed_updates: ["message"], drop_pending_updates: false });
+      const r = await tg(env, "setWebhook", { url: url.origin + "/tg", secret_token: env.WEBHOOK_SECRET, allowed_updates: ["message", "callback_query"], drop_pending_updates: false });
+      await tg(env, "setMyCommands", { commands: [
+        { command: "estadisticas", description: "Tarjeta de un jugador: /estadisticas Manzambi" },
+        { command: "campear", description: "Avisar cuando abran remates: /campear Roma Frosinone" },
+        { command: "campeos", description: "Qué partidos estoy campeando" },
+        { command: "parar", description: "Cortar un campeo: /parar 1" },
+        { command: "ayuda", description: "Cómo usar el bot" }] });
       const yo = await tg(env, "getMe");
       const g = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows`, { headers: ghH(env) });
       return new Response(
@@ -49,6 +55,7 @@ export default {
     if (req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) return new Response("no", { status: 403 });
 
     const u = await req.json().catch(() => null);
+    if (u && u.callback_query) { try { await boton(env, u.callback_query); } catch (e) { console.log("boton:", e.message); } return new Response("ok"); }
     const m = u && u.message;
     if (m && m.text && m.text.startsWith("/")) { try { await comando(env, m); } catch (e) { console.log("Error:", e.message); } }
     return new Response("ok"); // siempre 200, para que Telegram no reintente
@@ -126,15 +133,44 @@ async function buscarJugador(q) {
   hall.sort((a, b) => b.exacto - a.exacto || b.ts - a.ts);
   return { lista: hall };
 }
+const TARJETA = "https://campers-tarjeta.28jhoanleon.workers.dev/t.png";
+const LINEAS = { remates: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5], al_arco: [0.5, 1.5, 2.5], atajadas: [1.5, 2.5, 3.5, 4.5, 5.5], recibidas: [0.5, 1.5, 2.5, 3.5], faltas: [0.5, 1.5, 2.5], entradas: [0.5, 1.5, 2.5, 3.5] };
+const BOTON = { remates: "Remates", al_arco: "Al arco", atajadas: "Atajadas", recibidas: "F. recibidas", faltas: "F. cometidas", entradas: "Barridas" };
+const urlTarjeta = (pid, s, L) => `${TARJETA}?pid=${pid}&s=${s}&L=${L}&v=${Math.floor(Date.now() / 36e5)}`;
+function teclado(pid, s, L, disp, lin) {
+  const lins = lin || LINEAS[s] || [], i = lins.indexOf(L), filas = [];
+  const linea = [];
+  if (i > 0) linea.push({ text: `◀ ${lins[i - 1] + 0.5}+`, callback_data: `e|${pid}|${s}|${lins[i - 1]}` });
+  linea.push({ text: `Línea ${L + 0.5}+`, callback_data: "nada" });
+  if (i >= 0 && i < lins.length - 1) linea.push({ text: `${lins[i + 1] + 0.5}+ ▶`, callback_data: `e|${pid}|${s}|${lins[i + 1]}` });
+  filas.push(linea);
+  const merc = disp.filter(k => k !== s).map(k => ({ text: BOTON[k], callback_data: `e|${pid}|${k}|x` }));
+  for (let j = 0; j < merc.length; j += 3) filas.push(merc.slice(j, j + 3));
+  return { inline_keyboard: filas };
+}
+// Botones de la tarjeta: cambia la imagen en el mismo mensaje
+async function boton(env, q) {
+  const [tipo, pid, s, Lx] = String(q.data || "").split("|");
+  if (tipo !== "e") return tg(env, "answerCallbackQuery", { callback_query_id: q.id });
+  const parte = await gistJ(`jug-${parteJug(pid)}.json`), x = parte && parte[pid];
+  if (!x || !x.s || !x.s[s]) return tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "No tengo esos datos" });
+  const ult = dec(x.s[s]).filter(v => v != null).slice(0, 10), lin = LINEAS[s] || [0.5, 1.5, 2.5];
+  const pctL = l => ult.filter(v => v > l).length / (ult.length || 1);
+  let L = parseFloat(Lx); if (isNaN(L)) L = [...lin].reverse().find(l => pctL(l) >= 0.5) ?? lin[0];
+  const disp = ["remates", "al_arco", "atajadas", "recibidas", "faltas", "entradas"].filter(k => x.s[k] && dec(x.s[k]).some(v => v != null) && (k !== "atajadas" || x.pos === "POR") && (x.pos !== "POR" || k === "atajadas"));
+  const corto = `<b>${h(x.n)}</b> · ${MERCADO[s]} · ${L + 0.5}+: ${ult.filter(v => v > L).length}/${ult.length} (${Math.round(pctL(L) * 100)}%)`;
+  const r = await tg(env, "editMessageMedia", { chat_id: q.message.chat.id, message_id: q.message.message_id, media: { type: "photo", media: urlTarjeta(pid, s, L), caption: corto, parse_mode: "HTML" }, reply_markup: teclado(pid, s, L, disp, lin) });
+  return tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: r.ok ? "" : "No pude cambiarla, probá de nuevo" });
+}
 async function statsJugador(env, m, arg, responder) {
   const P = leerPedido(arg);
-  if (!P.q) return responder("Decime el jugador: <code>/stats Nicolas Jackson</code>\nTambién podés pedir línea o mercado: <code>/stats Jackson 4+</code>, <code>/stats Jackson arco</code>, <code>/stats Courtois atajadas</code>");
+  if (!P.q) return responder("Decime el jugador: <code>/estadisticas Nicolas Jackson</code>\nTambién podés pedir línea o mercado: <code>/estadisticas Jackson 4+</code>, <code>/estadisticas Jackson arco</code>");
   const b = await buscarJugador(P.q);
   if (b.error) return responder("No pude leer el historial ahora, probá en un rato.");
-  if (!b.lista.length) return responder(`❓ No encuentro a <b>${h(P.q)}</b>. Probá con el apellido, o apellido y equipo: <code>/stats Jackson Bayern</code>`);
+  if (!b.lista.length) return responder(`❓ No encuentro a <b>${h(P.q)}</b>. Probá con el apellido, o apellido y equipo: <code>/estadisticas Jackson Aston Villa</code>`);
   const top = b.lista.filter(x => x.exacto === b.lista[0].exacto);
-  if (top.length > 1 && top.length <= 6 && !top.every(x => x.n === top[0].n && x.eq === top[0].eq)) return responder("¿Cuál de estos?\n" + top.map(x => `• <code>/stats ${h(x.n)}${top.filter(y => y.n === x.n).length > 1 ? " " + h(x.eq) : ""}</code> (${h(x.eq)})`).join("\n"));
-  if (top.length > 6) return responder(`Hay ${top.length} jugadores con ese nombre. Sumale el equipo: <code>/stats ${h(P.q)} Equipo</code>`);
+  if (top.length > 1 && top.length <= 6 && !top.every(x => x.n === top[0].n && x.eq === top[0].eq)) return responder("¿Cuál de estos?\n" + top.map(x => `• <code>/estadisticas ${h(x.n)}${top.filter(y => y.n === x.n).length > 1 ? " " + h(x.eq) : ""}</code> (${h(x.eq)})`).join("\n"));
+  if (top.length > 6) return responder(`Hay ${top.length} jugadores con ese nombre. Sumale el equipo: <code>/estadisticas ${h(P.q)} Equipo</code>`);
   const J = top[0], parte = await gistJ(`jug-${parteJug(J.pid)}.json`), x = parte && parte[J.pid];
   if (!x || !x.s) return responder(`No tengo partidos de <b>${h(J.n)}</b> todavía.`);
   const s = P.s || (x.pos === "POR" ? "atajadas" : "remates");
@@ -142,7 +178,7 @@ async function statsJugador(env, m, arg, responder) {
   const mins = decMin(x.min), ti = Array.from(x.ti || "", c => c === "." ? null : c === "1");
   const jug = serie.map((v, i) => ({ v, min: mins[i], tit: ti[i] })).filter(g => g.v != null); // del más nuevo al más viejo
   const ult = jug.slice(0, 10), prom = a => a.length ? (a.reduce((t, g) => t + g.v, 0) / a.length) : 0;
-  const LIN = { remates: [0.5, 1.5, 2.5, 3.5, 4.5], al_arco: [0.5, 1.5, 2.5], atajadas: [1.5, 2.5, 3.5, 4.5], recibidas: [0.5, 1.5, 2.5], faltas: [0.5, 1.5, 2.5], entradas: [0.5, 1.5, 2.5, 3.5], tarjetas: [0.5] }[s] || [0.5, 1.5, 2.5];
+  const LIN = LINEAS[s] || [0.5, 1.5, 2.5];
   const tasa = (a, L) => `${a.filter(g => g.v > L).length}/${a.length}`;
   const pct = (a, L) => a.length ? Math.round(a.filter(g => g.v > L).length / a.length * 100) : 0;
   // Línea del gráfico: la que pidieron, o la más alta que salió en al menos la mitad de los últimos 10
@@ -154,19 +190,11 @@ async function statsJugador(env, m, arg, responder) {
     + `${MERCADO[s]}, últimos ${ult.length} (del más reciente): <b>${ult.map(g => g.v).join(" · ")}</b>\n`
     + `Promedio ${prom(ult).toFixed(1)}${minProm.length ? ` · ${Math.round(minProm.reduce((t, g) => t + g.min, 0) / minProm.length)}' por partido` : ""}${suplente ? ` · ${suplente} de suplente` : ""}\n\n`
     + filas.join("\n") + prox;
-  // Gráfico estilo StatsHub: barra verde si pasó la línea, roja si no (QuickChart lo dibuja; Telegram baja la imagen)
-  const datos = ult.slice().reverse();
-  const chart = { type: "bar", data: { labels: datos.map((g, i) => (i === datos.length - 1 ? "últ." : "") + (g.min != null ? ` ${g.min}'` : "")), datasets: [
-    { type: "line", label: `${L + 0.5}+`, data: datos.map(() => L), borderColor: "#f5c542", borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false },
-    { label: MERCADO[s], data: datos.map(g => g.v), backgroundColor: datos.map(g => g.v > L ? "#3fb950" : "#e5534b") }] },
-    options: { legend: { display: false }, title: { display: true, text: `${J.n} · ${MERCADO[s]} (línea ${L + 0.5}+)`, fontColor: "#fff", fontSize: 16 },
-      scales: { yAxes: [{ ticks: { beginAtZero: true, stepSize: 1, fontColor: "#ccc" }, gridLines: { color: "#333" } }], xAxes: [{ ticks: { fontColor: "#ccc" }, gridLines: { display: false } }] },
-      plugins: { datalabels: { anchor: "end", align: "start", color: "#fff", font: { weight: "bold", size: 14 }, display: ctx => ctx.datasetIndex === 1 } } } };
-  if (env.PRUEBA) return responder(cap + "\n[gráfico: " + datos.map(g => g.v).join(",") + " línea " + (L + 0.5) + "+]");
-  const qc = await fetch("https://quickchart.io/chart/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chart, width: 700, height: 380, backgroundColor: "#16181d", format: "png" }) }).then(r => r.json()).catch(() => null);
-  if (!qc || !qc.url) return responder(cap);
-  const img = qc.url;
-  const r = await tg(env, "sendPhoto", { chat_id: m.chat.id, photo: img, caption: cap.slice(0, 1024), parse_mode: "HTML", reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) });
+  // Tarjeta (imagen) + botones para cambiar de mercado y de línea
+  if (env.PRUEBA) return responder(cap);
+  const disp = ["remates", "al_arco", "atajadas", "recibidas", "faltas", "entradas"].filter(k => x.s[k] && dec(x.s[k]).some(v => v != null) && (k !== "atajadas" || x.pos === "POR") && (x.pos !== "POR" || k === "atajadas"));
+  const corto = `<b>${h(J.n)}</b> · ${MERCADO[s]} · ${L + 0.5}+: ${tasa(ult, L)} (${pct(ult, L)}%)`;
+  const r = await tg(env, "sendPhoto", { chat_id: m.chat.id, photo: urlTarjeta(J.pid, s, L), caption: corto, parse_mode: "HTML", reply_markup: teclado(J.pid, s, L, disp, LIN), reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) });
   if (!r.ok) return responder(cap);
 }
 const nombreRun = r => { const t = String(r.display_title || r.name || ""); return (/^Campeo 0 · /.test(t) ? "⏳ " : "") + (t.replace(/^Campeo \d+ · /, "") || "partido") + (/^Campeo 0 · /.test(t) ? " (buscándolo)" : ""); };
@@ -174,14 +202,14 @@ const nombreRun = r => { const t = String(r.display_title || r.name || ""); retu
 async function comando(env, m) {
   const [cmd0, ...resto] = m.text.trim().split(/\s+/);
   const [cmd, para] = cmd0.toLowerCase().split("@");
-  if (!["/campear", "/esperar", "/campeos", "/parar", "/stats", "/ayuda", "/start", "/help"].includes(cmd)) return;
+  if (!["/campear", "/esperar", "/campeos", "/parar", "/stats", "/estadisticas", "/estadísticas", "/est", "/ayuda", "/start", "/help"].includes(cmd)) return;
   if (para) { const yo = await tg(env, "getMe"); if (yo.ok && para !== yo.result.username.toLowerCase()) return; } // era para otro bot
   if (String(m.chat.id) !== String(env.TG_CHAT) && m.chat.type !== "private") return; // solo en tu grupo (o por privado)
   const arg = resto.join(" ").trim();
   const responder = text => tg(env, "sendMessage", { chat_id: m.chat.id, text, parse_mode: "HTML", disable_web_page_preview: true, reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) });
 
   if (["/ayuda", "/start", "/help"].includes(cmd)) return responder(AYUDA);
-  if (cmd === "/stats") { try { return await statsJugador(env, m, arg, responder); } catch (e) { console.log("stats:", e.message); return responder("No pude armar las estadísticas, probá de nuevo."); } } // para todos
+  if (["/stats", "/estadisticas", "/estadísticas", "/est"].includes(cmd)) { try { return await statsJugador(env, m, arg, responder); } catch (e) { console.log("stats:", e.message); return responder("No pude armar las estadísticas, probá de nuevo."); } } // para todos
   if (!(await esAdmin(env, env.TG_CHAT, m.from))) return responder("Solo los administradores del grupo pueden darme órdenes.");
 
   try {
