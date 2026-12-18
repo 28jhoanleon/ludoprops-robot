@@ -13,6 +13,8 @@ const json = async u => { for (let k = 0; k < 3; k++) { try { const r = await fe
 const f = d => d.toISOString().slice(0, 10).replace(/-/g, "");
 const desde = new Date(Date.now() - 4 * 864e5), hasta = new Date(Date.now() + 21 * 864e5);
 const P = [], equipos = {}; // equipos: id → { n, s: slug para pedir el plantel }
+const COL = {}; // colores oficiales por nombre (para pintar el rival en la tarjeta de estadísticas)
+const normC = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 for (const s of SLUGS) {
   // Rango de fechas; si ESPN no lo acepta para esa liga, día por día
   let evs = ((await json(`${BASE}${s}/scoreboard?dates=${f(desde)}-${f(hasta)}`)) || {}).events || [], j = null;
@@ -22,6 +24,7 @@ for (const s of SLUGS) {
     const c = ev.competitions && ev.competitions[0]; if (!c) continue;
     const h = (c.competitors || []).find(x => x.homeAway === "home"), a = (c.competitors || []).find(x => x.homeAway === "away"); if (!h || !a) continue;
     const e = [h, a].map(x => [x.team.id, x.team.displayName, x.team.shortDisplayName || x.team.name || ""]);
+    for (const x of [h, a]) if (x.team.color) { const c = [x.team.color, x.team.alternateColor || ""]; for (const n of [x.team.displayName, x.team.shortDisplayName, x.team.name]) if (n) COL[normC(n)] = c; }
     P.push({ id: ev.id, s, l: (ev.season && ev.season.slug) || (j && j.leagues && j.leagues[0] && j.leagues[0].name) || s, h: ev.date, e, st: c.status && c.status.type && c.status.type.state });
     for (const x of e) if (!equipos[x[0]] || /^(uefa|eng\.fa|eng\.league|esp\.copa|ita\.coppa|ger\.dfb|fra\.coupe|ned\.cup|por\.taca|conmebol|afc)/.test(equipos[x[0]].s)) equipos[x[0]] = { n: x[1], s };
   }
@@ -41,6 +44,7 @@ for (const [id, q] of Object.entries(equipos)) {
 console.log(`Planteles: ${Object.keys(R).length} equipos con jugadores`);
 P.sort((a, b) => a.h.localeCompare(b.h));
 const id = await gistId(), CALX = { v: 1, ts: Date.now(), p: P, r: R };
+try { const viejos = (await leer(id, "colores.json")) || {}; await escribir(id, { "colores.json": { ...viejos, ...COL } }); console.log(`Colores: ${Object.keys(COL).length} nombres`); } catch (e) { console.log("colores:", e.message) }
 for (let k = 0; ; k++) { try { await escribir(id, { "calendario.json": CALX }); break } catch (e) { if (k >= 4) throw e; console.log("reintento:", e.message); await dormir(4000) } }
 // Lo aplico ya mismo al registro en la nube (la web hace lo mismo al abrir): cada pata sin partido queda atada al suyo
 const fArt = h => new Date(new Date(h).getTime() - 3 * 3600e3).toISOString().slice(0, 10);
