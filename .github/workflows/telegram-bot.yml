@@ -1,8 +1,7 @@
 name: telegram-bot
 run-name: "Telegram: comandos"
+# Reemplazado por el bot en Cloudflare (cloudflare/worker.js), que contesta al instante. Queda solo para uso manual.
 on:
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
 permissions:
   actions: write
