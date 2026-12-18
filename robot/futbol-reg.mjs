@@ -29,6 +29,13 @@ if (C.reporte) {
   console.log("REPORTE " + ab.length + " abiertos de " + Object.keys(R.r).length);
   for (const t of ab) console.log("REP " + JSON.stringify({ id: t.id, casa: t.casa, tipo: t.tipo, stake: t.stake, cuota: t.cuota, est: t.estado, cobro: t.cobro, partido: t.partido, ts: t.ts, patas: (t.patas || []).map(p => [p.jug, p.eq || "", p.s, p.L, p.pid || "", p.mid || "", p.hora || p.fj || "", (p.eqn || []).join("|"), p.res, p.val, p.nulo ? 1 : 0, p.manual ? 1 : 0]) }));
 }
+// Buscar (solo lectura): tickets de cualquier estado que tengan alguno de estos jugadores, o borrados
+if (C.buscar) {
+  const q = C.buscar.map(w => String(w).toLowerCase());
+  for (const t of Object.values(R.r)) if ((t.patas || []).some(p => q.some(w => String(p.jug || "").toLowerCase().includes(w))))
+    console.log("BUS " + JSON.stringify({ id: t.id, casa: t.casa, tipo: t.tipo, stake: t.stake, cuota: t.cuota, est: t.estado, cobro: t.cobro, sinCO: t.sinCO, ts: t.ts, mod: t.mod, patas: (t.patas || []).map(p => [p.jug, p.s, p.L, p.mid || p.cal || "", p.res, p.nulo ? 1 : 0]) }));
+  console.log("BORRADOS " + Object.keys(R.del).length);
+}
 // Parches puntuales (correcciones revisadas a mano): { id, t: {campos del ticket}, p: { índice: { set: {…}, del: [campos] } } }
 for (const c of C.parches || []) {
   const t = R.r[c.id]; if (!t || R.del[c.id]) { console.log("PARCHE sin ticket", c.id); continue; }
