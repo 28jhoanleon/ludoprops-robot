@@ -3,8 +3,8 @@ export function tarjetaSVG(d) {
   const W = 1080, H = 1350, P = 64;
   const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const ini = d.n.split(" ").filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase();
-  const vals = d.ult.slice().reverse(); // viejo → nuevo (el último a la derecha)
-  const rivs = (d.riv || []).slice().reverse(), mins = (d.min || []).slice(0, d.ult.length).reverse();
+  const vals = d.ult.slice(); // como StatsHub: el último a la izquierda, los más viejos hacia la derecha
+  const rivs = (d.riv || []).slice(), mins = (d.min || []).slice(0, d.ult.length);
   const GEN = /^(fc|afc|cf|ac|ad|sc|ss|ssc|as|rc|rcd|cd|ud|sd|club|real|sporting|athletic|atletico|deportivo|1\.|vfb|vfl|tsg|sv|fk|nk|hnk|gnk|bk|if|ik)$/i;
   const abrev = n => { const w = String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s+/).filter(x => x && !GEN.test(x)); if (!w.length) return "—"; return (w.length >= 2 && w[0].length >= 8 ? w[0][0] + w[1].slice(0, 2) : w[0].slice(0, 3)).toUpperCase(); };
   const L = d.L, pct = (a, l) => a.length ? a.filter(v => v > l).length / a.length : 0;
@@ -20,7 +20,7 @@ export function tarjetaSVG(d) {
     const x = gx + i * paso + (paso - bw) / 2, ok = v > L, top = Math.min(y(v), gy + gh - 52), alto = gy + gh - top;
     barras += `<rect x="${x}" y="${top}" width="${bw}" height="${alto}" rx="12" fill="${v === 0 ? "#2a2f3b" : ok ? "url(#gv)" : "url(#gr)"}"/>`;
     barras += `<text x="${x + bw / 2}" y="${gy + gh - 16}" text-anchor="middle" font-size="32" font-weight="800" fill="#fff">${v}</text>`;
-    const ult = i === n - 1, mi = mins[i], rv = rivs[i];
+    const ult = i === 0, mi = mins[i], rv = rivs[i];
     if (mi != null) barras += `<text x="${x + bw / 2}" y="${gy + gh + (rv ? 88 : 66)}" text-anchor="middle" font-size="17" font-weight="600" fill="#4b5563">${mi}'</text>`;
     if (ult) barras += `<rect x="${x - 6}" y="${top - 6}" width="${bw + 12}" height="${alto + 12}" rx="16" fill="none" stroke="#fff" stroke-width="3" opacity="0.85"/>`;
     if (rv) {
@@ -74,7 +74,7 @@ export function tarjetaSVG(d) {
   <text x="${P}" y="962" font-size="22" font-weight="700" fill="#8b93a7" letter-spacing="2">ACIERTOS POR LÍNEA</text>
   ${filas}
   <line x1="${P}" x2="${W - P}" y1="${H - 74}" y2="${H - 74}" stroke="#232836"/>
-  <text x="${P}" y="${H - 34}" font-size="24" font-weight="800" fill="#fff">Props Fútbol</text>
-  <text x="${W - P}" y="${H - 34}" text-anchor="end" font-size="20" fill="#6b7280">Datos LudoProps · partidos de club</text>
+  <text x="${P}" y="${H - 34}" font-size="24" font-weight="800" fill="#fff">Props Fútbol <tspan fill="#8b93a7" font-weight="600">/ Jhoan</tspan></text>
+  <text x="${W - P}" y="${H - 34}" text-anchor="end" font-size="20" fill="#6b7280">Solo partidos de club</text>
 </svg>`;
 }

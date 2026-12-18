@@ -194,7 +194,10 @@ async function statsJugador(env, m, arg, responder) {
   if (env.PRUEBA) return responder(cap);
   const disp = ["remates", "al_arco", "atajadas", "recibidas", "faltas", "entradas"].filter(k => x.s[k] && dec(x.s[k]).some(v => v != null) && (k !== "atajadas" || x.pos === "POR") && (x.pos !== "POR" || k === "atajadas"));
   const corto = `<b>${h(J.n)}</b> · ${MERCADO[s]} · ${L + 0.5}+: ${tasa(ult, L)} (${pct(ult, L)}%)`;
-  const r = await tg(env, "sendPhoto", { chat_id: m.chat.id, photo: urlTarjeta(J.pid, s, L), caption: corto, parse_mode: "HTML", reply_markup: teclado(J.pid, s, L, disp, LIN), reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) });
+  // Sin responder al comando: lo borro después de mandar la tarjeta (el bot necesita permiso de "Eliminar mensajes")
+  const quien = m.from ? (m.from.first_name || m.from.username || "") : "";
+  const r = await tg(env, "sendPhoto", { chat_id: m.chat.id, photo: urlTarjeta(J.pid, s, L), caption: corto + (quien ? `\n<i>Pedido por ${h(quien)}</i>` : ""), parse_mode: "HTML", reply_markup: teclado(J.pid, s, L, disp, LIN), ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) });
+  if (r.ok) await tg(env, "deleteMessage", { chat_id: m.chat.id, message_id: m.message_id });
   if (!r.ok) return responder(cap);
 }
 const nombreRun = r => { const t = String(r.display_title || r.name || ""); return (/^Campeo 0 · /.test(t) ? "⏳ " : "") + (t.replace(/^Campeo \d+ · /, "") || "partido") + (/^Campeo 0 · /.test(t) ? " (buscándolo)" : ""); };
