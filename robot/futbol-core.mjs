@@ -168,6 +168,8 @@ export async function recolectar(get, opciones = {}) {
     return {
       id: e.id, n: e.nombre, local: esLocal ? 1 : 0, forma: e.forma || [], pj: ult10.length,
       loc: cols.map(c => c.local ? "1" : "0").join(""),
+      // Partido por partido (alineado con las series de los jugadores): fecha MMDD, local, rival, resultado
+      c: cols.slice(0, 20).map(c => [String(c.fecha || "").slice(5, 10).replace("-", ""), c.local ? 1 : 0, (c.rival && c.rival.nombre) || "", c.gf != null && c.gc != null ? c.gf + "-" + c.gc : ""]),
       res, sede, nSede: enSede.length, ult,
       bajas: (e.bajas_sin_datos || []).map(b => ({ n: b.nombre, t: b.tipo, v: b.vuelta }))
     };

@@ -9,8 +9,18 @@ const HEX = "0123456789abcdef", parte = pid => HEX[Math.abs([...String(pid)].red
 export async function base(id) {
   const idx = (await leer(id, "jug-idx.json")) || {}, partes = {}, cambiadas = new Set();
   const parteDe = async k => partes[k] || (partes[k] = (await leer(id, `jug-${k}.json`)) || {});
+  // Partidos de cada equipo (rival, fecha, resultado) por lectura: el jugador usa la de su misma lectura (mismo ts)
+  const eqs = {}, eqCamb = new Set();
+  const eqDe = async k => eqs[k] || (eqs[k] = (await leer(id, `jug-eq-${k}.json`)) || {});
   let n = 0;
   async function mezclar(D, ts0) { // ts0 = "hora": cada partido con su fecha (lecturas de días pasados)
+    for (const p of D.partidos || []) for (const e of p.eq || []) {
+      if (!e.id || !e.c || !e.c.length) continue;
+      const ts = ts0 === "hora" ? Date.parse(p.hora) || Date.now() : ts0, k = parte(String(e.id)), E = await eqDe(k);
+      const t = E[e.id] || (E[e.id] = {}); if (t[ts]) continue;
+      t[ts] = e.c; for (const v of Object.keys(t).map(Number).sort((a, b) => b - a).slice(4)) delete t[v]; // las últimas 4 lecturas
+      eqCamb.add(k);
+    }
     for (const p of D.partidos || []) for (const j of p.j || []) {
       const ts = ts0 === "hora" ? Date.parse(p.hora) || Date.now() : ts0;
       if (!j.s || !Object.keys(j.s).length) continue;
@@ -22,7 +32,7 @@ export async function base(id) {
       cambiadas.add(k); n++;
     }
   }
-  async function guardar() { const out = { "jug-idx.json": idx }; for (const k of cambiadas) out[`jug-${k}.json`] = partes[k]; if (cambiadas.size) await escribir(id, out); const r = { n, total: Object.keys(idx).length, archivos: cambiadas.size }; cambiadas.clear(); n = 0; return r }
+  async function guardar() { const out = { "jug-idx.json": idx }; for (const k of cambiadas) out[`jug-${k}.json`] = partes[k]; for (const k of eqCamb) out[`jug-eq-${k}.json`] = eqs[k]; if (cambiadas.size || eqCamb.size) await escribir(id, out); const r = { n, total: Object.keys(idx).length, archivos: cambiadas.size }; cambiadas.clear(); n = 0; return r }
   return { mezclar, guardar };
 }
 if (process.argv[1] && process.argv[1].endsWith("futbol-jugadores.mjs")) {

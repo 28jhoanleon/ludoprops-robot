@@ -4,12 +4,15 @@ export function tarjetaSVG(d) {
   const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const ini = d.n.split(" ").filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase();
   const vals = d.ult.slice().reverse(); // viejo → nuevo (el último a la derecha)
+  const rivs = (d.riv || []).slice().reverse(), mins = (d.min || []).slice(0, d.ult.length).reverse();
+  const GEN = /^(fc|afc|cf|ac|ad|sc|ss|ssc|as|rc|rcd|cd|ud|sd|club|real|sporting|athletic|atletico|deportivo|1\.|vfb|vfl|tsg|sv|fk|nk|hnk|gnk|bk|if|ik)$/i;
+  const abrev = n => { const w = String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s+/).filter(x => x && !GEN.test(x)); if (!w.length) return "—"; return (w.length >= 2 && w[0].length >= 8 ? w[0][0] + w[1].slice(0, 2) : w[0].slice(0, 3)).toUpperCase(); };
   const L = d.L, pct = (a, l) => a.length ? a.filter(v => v > l).length / a.length : 0;
   const hit = pct(d.ult, L), prom = d.ult.reduce((a, b) => a + b, 0) / d.ult.length;
   const verde = "#34d399", rojo = "#f87171", acento = "#a78bfa";
 
   // Gráfico
-  const gx = P + 96, gy = 570, gw = W - 2 * P - 96, gh = 290;
+  const gx = P + 96, gy = 565, gw = W - 2 * P - 96, gh = 250;
   const max = Math.max(L + 2, ...vals) + 0.5, n = vals.length, paso = gw / n, bw = paso * 0.62;
   const y = v => gy + gh - (v / max) * gh;
   let barras = "";
@@ -17,8 +20,13 @@ export function tarjetaSVG(d) {
     const x = gx + i * paso + (paso - bw) / 2, ok = v > L, top = Math.min(y(v), gy + gh - 52), alto = gy + gh - top;
     barras += `<rect x="${x}" y="${top}" width="${bw}" height="${alto}" rx="12" fill="${v === 0 ? "#2a2f3b" : ok ? "url(#gv)" : "url(#gr)"}"/>`;
     barras += `<text x="${x + bw / 2}" y="${gy + gh - 16}" text-anchor="middle" font-size="32" font-weight="800" fill="#fff">${v}</text>`;
-    const ult = i === n - 1, mi = d.min && d.min[n - 1 - i];
-    barras += `<text x="${x + bw / 2}" y="${gy + gh + 38}" text-anchor="middle" font-size="21" font-weight="${ult ? 800 : 500}" fill="${ult ? "#fff" : "#6b7280"}">${ult ? "ÚLT." : mi != null ? mi + "'" : ""}</text>`;
+    const ult = i === n - 1, mi = mins[i], rv = rivs[i];
+    if (mi != null) barras += `<text x="${x + bw / 2}" y="${gy + gh + (rv ? 88 : 66)}" text-anchor="middle" font-size="17" font-weight="600" fill="#4b5563">${mi}'</text>`;
+    if (ult) barras += `<rect x="${x - 6}" y="${top - 6}" width="${bw + 12}" height="${alto + 12}" rx="16" fill="none" stroke="#fff" stroke-width="3" opacity="0.85"/>`;
+    if (rv) {
+      barras += `<text x="${x + bw / 2}" y="${gy + gh + 36}" text-anchor="middle" font-size="22" font-weight="800" fill="${ult ? "#fff" : "#cbd5e1"}">${rv.l ? "" : "@"}${esc(abrev(rv.r))}</text>`;
+      barras += `<text x="${x + bw / 2}" y="${gy + gh + 64}" text-anchor="middle" font-size="18" font-weight="500" fill="#6b7280">${esc(rv.f)}</text>`;
+    } else barras += `<text x="${x + bw / 2}" y="${gy + gh + 40}" text-anchor="middle" font-size="21" font-weight="${ult ? 800 : 500}" fill="${ult ? "#fff" : "#6b7280"}">${ult ? "ÚLT." : ""}</text>`;
   });
   const ly = y(L);
   const linea = `<line x1="${P + 78}" x2="${gx + gw + 8}" y1="${ly}" y2="${ly}" stroke="#fbbf24" stroke-width="3" stroke-dasharray="12 9" opacity="0.9"/>

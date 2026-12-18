@@ -94,7 +94,7 @@ function achicar(data) {
   let txt = JSON.stringify(data);
   const pasos = [
     // 1) Series a 40 partidos (el "total" pasa a ser los últimos 40)
-    d => { d.ultimos = 40; d.partidos.forEach(p => { p.eq.forEach(e => { e.loc = e.loc.slice(0, 40); }); p.j.forEach(j => {
+    d => { d.ultimos = 40; d.partidos.forEach(p => { p.eq.forEach(e => { e.loc = e.loc.slice(0, 40); if (e.c) e.c = e.c.slice(0, 12); }); p.j.forEach(j => {
       for (const k of Object.keys(j.s)) j.s[k] = j.s[k].slice(0, 40);
       for (const k of Object.keys(j.v)) j.v[k] = j.v[k].slice(0, 40);
       j.min = j.min.slice(0, 80); j.ti = j.ti.slice(0, 40);
