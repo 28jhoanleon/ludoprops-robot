@@ -13,8 +13,9 @@ const REPO = "28jhoanleon/ludoprops-robot";
 
 const AYUDA = `<b>Campeo de cuotas</b> (remates y remates al arco, Betano y bet365)\n\n`
   + `/campear <i>Equipo Equipo</i> o <i>link de Betano</i>\n   Confirmo el partido y aviso acá cuando abran los mercados. Si todavía no está publicado, lo espero.\n`
+  + `/stats <i>Jugador</i>  Últimos partidos y aciertos (también <i>4+</i>, <i>arco</i>, <i>atajadas</i>).\n`
   + `/campeos  Lista lo que estoy campeando.\n/parar <i>número</i>  Corta uno de la lista.\n\n`
-  + `Solo obedezco a los administradores del grupo.`;
+  + `/stats lo puede usar cualquiera; el campeo, solo los administradores.`;
 
 const h = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -38,6 +39,7 @@ export default {
     }
 
     // Chequeo público: ¿el bot llega a LudoProps? (solo dice cuántos partidos ve, nada privado)
+    if (url.pathname === "/s") { let out = ""; const m = { chat: { id: 0 }, message_id: 0 }; await statsJugador({ ...env, PRUEBA: 1 }, m, url.searchParams.get("q") || "", t => { out = t }); return new Response(out.replace(/<[^>]+>/g, ""), { headers: { "Content-Type": "text/plain; charset=utf-8" } }); }
     if (url.pathname === "/lp") {
       const f = url.searchParams.get("f");
       if (f && /^\d{4}-\d{2}-\d{2}$/.test(f)) { const d = await fetch(LP + "dia?fecha=" + f, { headers: LPH }).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -95,18 +97,91 @@ async function buscarPartido(texto) {
   return { lista: hall };
 }
 const cuando = iso => new Date(Date.parse(iso) - 3 * 3600e3).toLocaleString("es-AR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+// ===== /stats: historial de un jugador (lo junta el robot de la app en el gist) =====
+const GIST = "https://gist.githubusercontent.com/28jhoanleon/6fec33d0d75a97cfdf4649cd2ea7a11c/raw/";
+const gistJ = f => fetch(GIST + f + "?t=" + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null).catch(() => null);
+const parteJug = pid => "0123456789abcdef"[Math.abs([...String(pid)].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)) % 16];
+const dec = str => str ? Array.from(str, c => c === "." ? null : parseInt(c, 36)) : [];
+const decMin = str => { const o = []; for (let i = 0; i + 1 < (str || "").length; i += 2) { const t = str.slice(i, i + 2); o.push(t === ".." ? null : parseInt(t, 36)); } return o; };
+const MERCADO = { remates: "Remates", al_arco: "Remates al arco", atajadas: "Atajadas", recibidas: "Faltas recibidas", faltas: "Faltas cometidas", entradas: "Barridas", tarjetas: "Tarjetas" };
+const POS = { POR: "arquero", DEF: "defensor", MED: "mediocampista", DEL: "delantero" };
+function leerPedido(arg) {
+  let t = " " + norm(arg) + " ", s = null, L = null;
+  const pal = [[/ (al arco|arco|a puerta|puerta|sot) /, "al_arco"], [/ (atajadas?|saves?) /, "atajadas"], [/ (faltas recibidas|recibidas) /, "recibidas"], [/ (faltas|faltas cometidas) /, "faltas"], [/ (barridas|entradas|tackles?) /, "entradas"], [/ (remates|tiros|shots?) /, "remates"]];
+  for (const [re, k] of pal) if (re.test(t)) { s = k; t = t.replace(re, " "); break; }
+  const m = String(arg).match(/(\d+(?:[.,]5)?)\s*\+?/g);
+  if (m) { const x = m[m.length - 1].trim(); const v = parseFloat(x.replace(",", ".")); if (!isNaN(v) && v < 15) { L = /\.|,/.test(x) ? v : (/\+/.test(x) ? v - 0.5 : v - 0.5); t = t.replace(/ \d+( \d)? /g, " "); } }
+  return { q: t.replace(/\s+/g, " ").trim(), s, L };
+}
+async function buscarJugador(q) {
+  const idx = await gistJ("jug-idx.json"); if (!idx) return { error: 1 };
+  const w = q.split(" ").filter(x => x.length >= 2); if (!w.length) return { lista: [] };
+  const hall = [];
+  for (const [pid, v] of Object.entries(idx)) {
+    const nom = norm(v[0]), eq = norm(v[1]), toks = (nom + " " + eq).split(" ");
+    if (!w.every(x => toks.some(t => t === x || (x.length >= 3 && t.startsWith(x))))) continue;
+    const nt = nom.split(" "), exacto = nom === q ? 3 : (w.length === 1 && nt[nt.length - 1] === w[0]) ? 2.5 : w.every(x => nt.includes(x)) ? 2 : 1; // un solo nombre: primero el que lo tiene de apellido
+    hall.push({ pid, n: v[0], eq: v[1], pos: v[2], ts: v[4] || 0, exacto });
+  }
+  hall.sort((a, b) => b.exacto - a.exacto || b.ts - a.ts);
+  return { lista: hall };
+}
+async function statsJugador(env, m, arg, responder) {
+  const P = leerPedido(arg);
+  if (!P.q) return responder("Decime el jugador: <code>/stats Nicolas Jackson</code>\nTambién podés pedir línea o mercado: <code>/stats Jackson 4+</code>, <code>/stats Jackson arco</code>, <code>/stats Courtois atajadas</code>");
+  const b = await buscarJugador(P.q);
+  if (b.error) return responder("No pude leer el historial ahora, probá en un rato.");
+  if (!b.lista.length) return responder(`❓ No encuentro a <b>${h(P.q)}</b>. Probá con el apellido, o apellido y equipo: <code>/stats Jackson Bayern</code>`);
+  const top = b.lista.filter(x => x.exacto === b.lista[0].exacto);
+  if (top.length > 1 && top.length <= 6 && !top.every(x => x.n === top[0].n && x.eq === top[0].eq)) return responder("¿Cuál de estos?\n" + top.map(x => `• <code>/stats ${h(x.n)}${top.filter(y => y.n === x.n).length > 1 ? " " + h(x.eq) : ""}</code> (${h(x.eq)})`).join("\n"));
+  if (top.length > 6) return responder(`Hay ${top.length} jugadores con ese nombre. Sumale el equipo: <code>/stats ${h(P.q)} Equipo</code>`);
+  const J = top[0], parte = await gistJ(`jug-${parteJug(J.pid)}.json`), x = parte && parte[J.pid];
+  if (!x || !x.s) return responder(`No tengo partidos de <b>${h(J.n)}</b> todavía.`);
+  const s = P.s || (x.pos === "POR" ? "atajadas" : "remates");
+  const serie = dec(x.s[s]); if (!serie.filter(v => v != null).length) return responder(`No tengo datos de ${MERCADO[s].toLowerCase()} de <b>${h(J.n)}</b>.`);
+  const mins = decMin(x.min), ti = Array.from(x.ti || "", c => c === "." ? null : c === "1");
+  const jug = serie.map((v, i) => ({ v, min: mins[i], tit: ti[i] })).filter(g => g.v != null); // del más nuevo al más viejo
+  const ult = jug.slice(0, 10), prom = a => a.length ? (a.reduce((t, g) => t + g.v, 0) / a.length) : 0;
+  const LIN = { remates: [0.5, 1.5, 2.5, 3.5, 4.5], al_arco: [0.5, 1.5, 2.5], atajadas: [1.5, 2.5, 3.5, 4.5], recibidas: [0.5, 1.5, 2.5], faltas: [0.5, 1.5, 2.5], entradas: [0.5, 1.5, 2.5, 3.5], tarjetas: [0.5] }[s] || [0.5, 1.5, 2.5];
+  const tasa = (a, L) => `${a.filter(g => g.v > L).length}/${a.length}`;
+  const pct = (a, L) => a.length ? Math.round(a.filter(g => g.v > L).length / a.length * 100) : 0;
+  // Línea del gráfico: la que pidieron, o la más alta que salió en al menos la mitad de los últimos 10
+  const L = P.L != null ? P.L : ([...LIN].reverse().find(l => pct(ult, l) >= 50) ?? LIN[0]);
+  const filas = [...new Set([...LIN, L])].sort((a, b) => a - b).filter(l => l <= L + 2 && l >= L - 1).map(l => `${l === L ? "<b>" : ""}${l + 0.5}+ ${MERCADO[s].toLowerCase()}: ${tasa(ult, l)} (${pct(ult, l)}%) · últ. 5 ${tasa(jug.slice(0, 5), l)} ${jug.length > 10 ? `· últ. ${Math.min(20, jug.length)} ${tasa(jug.slice(0, 20), l)}` : ""}${l === L ? "</b>" : ""}`);
+  const minProm = ult.filter(g => g.min != null), suplente = ult.filter(g => g.tit === false).length;
+  const prox = x.prox && x.prox.hora && Date.parse(x.prox.hora) > Date.now() - 3 * 3600e3 ? `\n📅 Próximo: vs ${h(x.prox.riv || "?")} · ${h(cuando(x.prox.hora))}` : "";
+  const cap = `<b>${h(J.n)}</b> · ${h(x.eq || J.eq)}${POS[x.pos] ? " · " + POS[x.pos] : ""}\n`
+    + `${MERCADO[s]}, últimos ${ult.length} (del más reciente): <b>${ult.map(g => g.v).join(" · ")}</b>\n`
+    + `Promedio ${prom(ult).toFixed(1)}${minProm.length ? ` · ${Math.round(minProm.reduce((t, g) => t + g.min, 0) / minProm.length)}' por partido` : ""}${suplente ? ` · ${suplente} de suplente` : ""}\n\n`
+    + filas.join("\n") + prox;
+  // Gráfico estilo StatsHub: barra verde si pasó la línea, roja si no (QuickChart lo dibuja; Telegram baja la imagen)
+  const datos = ult.slice().reverse();
+  const chart = { type: "bar", data: { labels: datos.map((g, i) => (i === datos.length - 1 ? "últ." : "") + (g.min != null ? ` ${g.min}'` : "")), datasets: [
+    { type: "line", label: `${L + 0.5}+`, data: datos.map(() => L), borderColor: "#f5c542", borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false },
+    { label: MERCADO[s], data: datos.map(g => g.v), backgroundColor: datos.map(g => g.v > L ? "#3fb950" : "#e5534b") }] },
+    options: { legend: { display: false }, title: { display: true, text: `${J.n} · ${MERCADO[s]} (línea ${L + 0.5}+)`, fontColor: "#fff", fontSize: 16 },
+      scales: { yAxes: [{ ticks: { beginAtZero: true, stepSize: 1, fontColor: "#ccc" }, gridLines: { color: "#333" } }], xAxes: [{ ticks: { fontColor: "#ccc" }, gridLines: { display: false } }] },
+      plugins: { datalabels: { anchor: "end", align: "start", color: "#fff", font: { weight: "bold", size: 14 }, display: ctx => ctx.datasetIndex === 1 } } } };
+  if (env.PRUEBA) return responder(cap + "\n[gráfico: " + datos.map(g => g.v).join(",") + " línea " + (L + 0.5) + "+]");
+  const qc = await fetch("https://quickchart.io/chart/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chart, width: 700, height: 380, backgroundColor: "#16181d", format: "png" }) }).then(r => r.json()).catch(() => null);
+  if (!qc || !qc.url) return responder(cap);
+  const img = qc.url;
+  const r = await tg(env, "sendPhoto", { chat_id: m.chat.id, photo: img, caption: cap.slice(0, 1024), parse_mode: "HTML", reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) });
+  if (!r.ok) return responder(cap);
+}
 const nombreRun = r => { const t = String(r.display_title || r.name || ""); return (/^Campeo 0 · /.test(t) ? "⏳ " : "") + (t.replace(/^Campeo \d+ · /, "") || "partido") + (/^Campeo 0 · /.test(t) ? " (buscándolo)" : ""); };
 
 async function comando(env, m) {
   const [cmd0, ...resto] = m.text.trim().split(/\s+/);
   const [cmd, para] = cmd0.toLowerCase().split("@");
-  if (!["/campear", "/esperar", "/campeos", "/parar", "/ayuda", "/start", "/help"].includes(cmd)) return;
+  if (!["/campear", "/esperar", "/campeos", "/parar", "/stats", "/ayuda", "/start", "/help"].includes(cmd)) return;
   if (para) { const yo = await tg(env, "getMe"); if (yo.ok && para !== yo.result.username.toLowerCase()) return; } // era para otro bot
   if (String(m.chat.id) !== String(env.TG_CHAT) && m.chat.type !== "private") return; // solo en tu grupo (o por privado)
   const arg = resto.join(" ").trim();
   const responder = text => tg(env, "sendMessage", { chat_id: m.chat.id, text, parse_mode: "HTML", disable_web_page_preview: true, reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) });
 
   if (["/ayuda", "/start", "/help"].includes(cmd)) return responder(AYUDA);
+  if (cmd === "/stats") { try { return await statsJugador(env, m, arg, responder); } catch (e) { console.log("stats:", e.message); return responder("No pude armar las estadísticas, probá de nuevo."); } } // para todos
   if (!(await esAdmin(env, env.TG_CHAT, m.from))) return responder("Solo los administradores del grupo pueden darme órdenes.");
 
   try {
