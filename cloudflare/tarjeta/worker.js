@@ -32,6 +32,10 @@ export default {
     if (x.eqId) { const E = await fetch(GIST + `jug-eq-${parteJug(String(x.eqId))}.json?t=` + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null).catch(() => null); cols = E && E[x.eqId] && E[x.eqId][x.ts]; }
     const solo = x.v && x.v[s] ? dec(x.v[s]) : null;
     const g = serie.map((v, i) => ({ v, m: mins[i], c: cols && cols[i], sup: solo && solo[i] != null && v != null ? v - solo[i] : 0 })).filter(o => o.v != null).slice(0, 10);
+    const ult = g.map(o => o.v), lin = LIN[s] || [0.5, 1.5, 2.5];
+    const pct = l => ult.filter(v => v > l).length / ult.length;
+    let L = parseFloat(url.searchParams.get("L")); if (isNaN(L)) L = [...lin].reverse().find(l => pct(l) >= 0.5) ?? lin[0];
+    const i0 = Math.max(0, lin.indexOf(L) - 1), lineas = lin.includes(L) ? lin.slice(i0, i0 + 4) : [L];
     const minOk = g.filter(o => o.m != null);
     const prox = x.prox && x.prox.hora && Date.parse(x.prox.hora) > Date.now() - 3 * 3600e3 ? "vs " + (x.prox.riv || "?") + " · " + new Date(Date.parse(x.prox.hora) - 3 * 3600e3).toISOString().slice(5, 10).split("-").reverse().join("/") : null;
     if (debug) return new Response(JSON.stringify({ n: x.n, ts: x.ts, eqId: x.eqId, conRival: !!cols, g }), { headers: { "Content-Type": "application/json" } });

@@ -32,5 +32,8 @@ jobs:
           for q in "pid=1520063&s=remates&L=2.5&d=5" "pid=1520063&s=al_arco&L=0.5&d=5"; do curl -s -D /tmp/h2.txt -o /tmp/m.png -w "manzambi $q → HTTP %{http_code} · %{time_total}s · %{size_download} bytes · %{content_type}\n" "${{ steps.dep.outputs.url }}/t.png?$q&v=$RANDOM"; head -c 200 /tmp/m.png | grep -a -v PNG | head -3; done
           echo "pid $PID"; sleep 5
           for s in remates al_arco faltas; do curl -s -D /tmp/h.txt -o /tmp/t-$s.png -w "$s → HTTP %{http_code} · %{time_total}s · %{size_download} bytes\n" "${{ steps.dep.outputs.url }}/t.png?pid=$PID&s=$s&v=$RANDOM"; grep -i "x-render-ms\|cf-ray" /tmp/h.txt; head -c 300 /tmp/t-$s.png | grep -a -o "Error.*" || true; done
+      - name: Verificar que dibuja
+        run: |
+          C=$(curl -s -o /dev/null -w "%{http_code}" "${{ steps.dep.outputs.url }}/t.png?pid=1520063&s=remates&v=$RANDOM"); echo "HTTP $C"; [ "$C" = 200 ] || { echo "LA TARJETA NO SE DIBUJA"; exit 1; }
       - uses: actions/upload-artifact@v4
         with: { name: tarjetas, path: /tmp/t-*.png }
