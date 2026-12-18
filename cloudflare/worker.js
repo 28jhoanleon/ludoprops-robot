@@ -136,7 +136,17 @@ async function buscarJugador(q) {
 const TARJETA = "https://campers-tarjeta.28jhoanleon.workers.dev/t.png";
 const LINEAS = { remates: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5], al_arco: [0.5, 1.5, 2.5], atajadas: [1.5, 2.5, 3.5, 4.5, 5.5], recibidas: [0.5, 1.5, 2.5, 3.5], faltas: [0.5, 1.5, 2.5], entradas: [0.5, 1.5, 2.5, 3.5] };
 const BOTON = { remates: "Remates", al_arco: "Al arco", atajadas: "Atajadas", recibidas: "F. recibidas", faltas: "F. cometidas", entradas: "Barridas" };
-const DISENO = "5"; // subirlo cuando cambia el dibujo de la tarjeta, así Telegram no muestra la vieja guardada
+const DISENO = "6";
+async function fotoTG(env, metodo, campos, url, campo = "foto") {
+  const img = await fetch(url).then(r => r.ok && /image/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null).catch(() => null);
+  if (!img) return { ok: false, description: "no se pudo dibujar la tarjeta" };
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(campos)) fd.append(k, typeof v === "object" ? JSON.stringify(v) : String(v));
+  fd.append(campo, new Blob([img], { type: "image/png" }), "tarjeta.png");
+  const r = await (await fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/${metodo}`, { method: "POST", body: fd })).json();
+  if (!r.ok) console.log(metodo, r.description);
+  return r;
+} // subirlo cuando cambia el dibujo de la tarjeta, así Telegram no muestra la vieja guardada
 const urlTarjeta = (pid, s, L) => `${TARJETA}?pid=${pid}&s=${s}&L=${L}&d=${DISENO}&v=${Math.floor(Date.now() / 36e5)}`;
 function teclado(pid, s, L, disp, lin) {
   const lins = lin || LINEAS[s] || [], i = lins.indexOf(L), filas = [];
@@ -160,7 +170,7 @@ async function boton(env, q) {
   let L = parseFloat(Lx); if (isNaN(L)) L = [...lin].reverse().find(l => pctL(l) >= 0.5) ?? lin[0];
   const disp = ["remates", "al_arco", "atajadas", "recibidas", "faltas", "entradas"].filter(k => x.s[k] && dec(x.s[k]).some(v => v != null) && (k !== "atajadas" || x.pos === "POR") && (x.pos !== "POR" || k === "atajadas"));
   const corto = `<b>${h(x.n)}</b> · ${MERCADO[s]} · ${L + 0.5}+: ${ult.filter(v => v > L).length}/${ult.length} (${Math.round(pctL(L) * 100)}%)`;
-  const r = await tg(env, "editMessageMedia", { chat_id: q.message.chat.id, message_id: q.message.message_id, media: { type: "photo", media: urlTarjeta(pid, s, L), caption: corto, parse_mode: "HTML" }, reply_markup: teclado(pid, s, L, disp, lin) });
+  const r = await fotoTG(env, "editMessageMedia", { chat_id: q.message.chat.id, message_id: q.message.message_id, media: { type: "photo", media: "attach://foto", caption: corto, parse_mode: "HTML" }, reply_markup: teclado(pid, s, L, disp, lin) }, urlTarjeta(pid, s, L));
   return tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: r.ok ? "" : "No pude cambiarla, probá de nuevo" });
 }
 async function statsJugador(env, m, arg, responder) {
@@ -197,9 +207,9 @@ async function statsJugador(env, m, arg, responder) {
   const corto = `<b>${h(J.n)}</b> · ${MERCADO[s]} · ${L + 0.5}+: ${tasa(ult, L)} (${pct(ult, L)}%)`;
   // Sin responder al comando: lo borro después de mandar la tarjeta (el bot necesita permiso de "Eliminar mensajes")
   const quien = m.from ? (m.from.first_name || m.from.username || "") : "";
-  const r = await tg(env, "sendPhoto", { chat_id: m.chat.id, photo: urlTarjeta(J.pid, s, L), caption: corto + (quien ? `\n<i>Pedido por ${h(quien)}</i>` : ""), parse_mode: "HTML", reply_markup: teclado(J.pid, s, L, disp, LIN), ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) });
+  const r = await fotoTG(env, "sendPhoto", { chat_id: m.chat.id, caption: corto + (quien ? `\n<i>Pedido por ${h(quien)}</i>` : ""), parse_mode: "HTML", reply_markup: teclado(J.pid, s, L, disp, LIN), ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) }, urlTarjeta(J.pid, s, L), "photo");
   if (r.ok) await tg(env, "deleteMessage", { chat_id: m.chat.id, message_id: m.message_id });
-  if (!r.ok) return responder(cap);
+  else return responder("No pude armar la tarjeta ahora (" + h(r.description || "error") + "). Probá de nuevo en un minuto.");
 }
 const nombreRun = r => { const t = String(r.display_title || r.name || ""); return (/^Campeo 0 · /.test(t) ? "⏳ " : "") + (t.replace(/^Campeo \d+ · /, "") || "partido") + (/^Campeo 0 · /.test(t) ? " (buscándolo)" : ""); };
 
