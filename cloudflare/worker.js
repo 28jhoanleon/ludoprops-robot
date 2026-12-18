@@ -87,7 +87,11 @@ async function buscarPartido(texto) {
     const A = tok.filter(w => pega(w, a)), B = tok.filter(w => pega(w, b));
     if (A.length && B.length && A.some(w => !B.includes(w) || A.length > 1)) hall.push({ mid: String(p.id), txt: `${a} vs ${b}`, hora: p.fecha, liga: l.nombre || "" });
   }
-  hall.sort((x, y) => Date.parse(x.hora) - Date.parse(y.hora));
+  // Primero los de primera: juveniles, femeninos y reservas solo si los pidieron (U21, Sub-19, Women, II…)
+  const JUV = /\b(u ?\d{2}|sub ?\d{2}|women|woman|femenino|feminino|femmes|frauen|ladies|ii|b|reserves?|youth|juvenil)\b/;
+  const pidioJuv = JUV.test(norm(texto));
+  const pena = x => (!pidioJuv && JUV.test(norm(x.txt))) ? 1 : 0;
+  hall.sort((x, y) => pena(x) - pena(y) || Date.parse(x.hora) - Date.parse(y.hora));
   return { lista: hall };
 }
 const cuando = iso => new Date(Date.parse(iso) - 3 * 3600e3).toLocaleString("es-AR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
