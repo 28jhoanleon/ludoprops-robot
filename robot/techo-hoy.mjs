@@ -2,7 +2,7 @@
 import { gistId, leer } from "./lib.mjs";
 import "../docs/futbol/logic.js";
 const id = await gistId(), D = await leer(id, "futbol.json"), AUD = await leer(id, "auditoria.json");
-const cal = globalThis.FB.calibracion(AUD, []).f; console.log("CAL", JSON.stringify(cal), "partidos", D.partidos.length, D.fecha);
+const cal = globalThis.FB.calibracion(AUD, []).f; console.log("CAL", JSON.stringify(cal), "partidos", D.partidos.length, D.fecha, D.partidos.map(p => p.eq.map(q => q.n).join("-") + " " + p.hora.slice(11, 16)).join(" · "));
 for (const [nom, c] of [["SIN", {}], ["CON", cal]]) {
   const A = globalThis.FB.analizar(D, [], c);
   console.log(nom, "techos:", (A.techo || []).length);

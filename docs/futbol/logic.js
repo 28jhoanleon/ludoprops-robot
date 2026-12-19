@@ -338,13 +338,13 @@
      el rival la favorece y todas dependen del mismo guion (un equipo que ataca, un partido abierto, un partido
      con roce, arqueros que van a trabajar), así que tienden a salir juntas. Stake chico y fijo. */
   const TECHO_MIN = 40, TECHO_MAX = 600, CORR = 1.12;
-  function probTecho(e) {
+  function probTecho(e, sinCal) {
     const w10 = e.W[10].pct, w20 = e.W[20].pct, w40 = e.W[40].pct;
     if (w10 == null || w40 == null) return null;
     let pr = 0.45 * w10 + 0.3 * (w20 ?? w40) + 0.25 * w40;
     const f = e.cr && e.cr.f ? Math.min(1.3, Math.max(0.75, Math.sqrt(e.cr.f))) : 1;
     pr *= f; if (e.alineada) pr *= 1.08;
-    if (e.hitRaw > 0 && e.hit > 0) pr *= Math.min(1.05, e.hit / e.hitRaw); // la misma calibración por mercado que el resto de la app
+    if (!sinCal && e.hitRaw > 0 && e.hit > 0) pr *= Math.min(1.05, e.hit / e.hitRaw); // la misma calibración por mercado que el resto de la app
     return Math.min(0.95, pr);
   }
   // Remates y al arco en tickets: solo delanteros y mediocampistas. Auditoría 8-11/12: al arco en tickets salió
@@ -398,10 +398,13 @@
     for (const e of todos) {
       if (!filtro(e) || !e.j.tit || e.j.baja || e.n < MIN_N || !posTiro(e)) continue;
       const c = e.betano || e.b365; if (!c || c < 1.6 || c > 9) continue;
-      const pr0 = probTecho(e), pr = pr0 == null ? null : pr0 * pesoPos(e); if (pr == null || pr < 0.12) continue;
+      // El Techo es para jugar con cash out: elijo con los números sin calibrar (la calibración baja parejo todo el
+      // mercado, así que no cambia el orden; solo vaciaba la lista) y muestro la chance ya calibrada.
+      const raw0 = probTecho(e, true), prR = raw0 == null ? null : raw0 * pesoPos(e); if (prR == null || prR < 0.12) continue;
+      const pr = probTecho(e) * pesoPos(e);
       if (e.W[10].pct < e.W[40].pct - 0.05) continue;          // en baja: afuera
       if (e.cr && e.cr.lado === "under") continue;              // el rival lo frena
-      const valor = pr * c;                                     // ≥ 1 = la casa paga más de lo que estimo
+      const valor = prR * c;                                    // ≥ 1 = la casa paga más de lo que dice su historia
       if (valor < 0.85) continue;
       const k = e.p.id + "|" + e.j.id;
       // Por jugador, el escalón más alto que todavía tiene sentido (más cuota con valor parecido)
@@ -442,16 +445,21 @@
       // Partido abierto: remates de los dos lados (con la lectura de partido abierto, o si hay bastantes candidatos)
       const rem = candTecho(deP, e => e.s === "remates");
       if (lec.abierto || rem.length >= 6) res.push(...armarUnTecho("Partido abierto", "⚡", rem, true, lec));
-      // "Partido con roce" (faltas, recibidas, barridas y tarjetas) quedó afuera: auditoría 8–18/12, 0 de 63 (−63u).
-      // Tus tickets dicen lo mismo: lo que deja plata son los remates.
+      // Partido con roce: faltas cometidas, recibidas y barridas, sin tarjetas (la tarjeta es todo o nada y llega tarde:
+      // no deja ir armando el cash out). Auditoría 8–18/12: 4 de 63 quedaron a una pata.
+      res.push(...armarUnTecho("Partido con roce", "🥊", candTecho(deP, e => ["faltas", "recibidas", "entradas"].includes(e.s)), true, lec));
     }
     // Arqueros que van a trabajar (combinada entre partidos)
     const arqs = candTecho(todos, e => e.s === "atajadas").filter((x, i, a) => a.findIndex(y => y.e.p.id === x.e.p.id) === i);
     res.push(...armarUnTecho("Arqueros con trabajo", "🧤", arqs, false, null));
     // Sin repetir el mismo conjunto de patas
     const vistos = new Set();
-    return res.filter(t => { const k = t.patas.map(e => e.j.id + e.s + e.L).sort().join(); if (vistos.has(k)) return false; vistos.add(k); return true; })
-      .sort((a, b) => b.ev - a.ev || b.prob - a.prob).slice(0, 12);
+    const unicos = res.filter(t => { const k = t.patas.map(e => e.j.id + e.s + e.L).sort().join(); if (vistos.has(k)) return false; vistos.add(k); return true; })
+      .sort((a, b) => b.ev - a.ev || b.prob - a.prob);
+    // Primero los de remates (de ahí sale tu plata); el roce y los arqueros, con cupo para que no tapen al resto
+    const cupo = { "Partido con roce": 4, "Arqueros con trabajo": 2 }, usados = {};
+    return unicos.filter(t => { const k = t.titulo; if (!(k in cupo)) return true; usados[k] = (usados[k] || 0) + 1; return usados[k] <= cupo[k]; })
+      .sort((a, b) => (a.titulo in cupo) - (b.titulo in cupo) || b.ev - a.ev).slice(0, 12);
   }
 
 
