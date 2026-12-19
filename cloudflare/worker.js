@@ -167,7 +167,7 @@ async function buscarJugador(q) {
 const TARJETA = "https://campers-tarjeta.28jhoanleon.workers.dev/t.png";
 const LINEAS = { remates: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5], al_arco: [0.5, 1.5, 2.5], atajadas: [1.5, 2.5, 3.5, 4.5, 5.5], recibidas: [0.5, 1.5, 2.5, 3.5], faltas: [0.5, 1.5, 2.5], entradas: [0.5, 1.5, 2.5, 3.5] };
 const BOTON = { remates: "Remates", al_arco: "Al arco", atajadas: "Atajadas", recibidas: "F. recibidas", faltas: "F. cometidas", entradas: "Barridas" };
-const DISENO = "8";
+const DISENO = "9";
 async function fotoTG(env, metodo, campos, url, campo = "foto") {
   const img = await fetch(url).then(r => r.ok && /image/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null).catch(() => null);
   if (!img) return { ok: false, description: "no se pudo dibujar la tarjeta" };

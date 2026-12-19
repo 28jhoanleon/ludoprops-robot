@@ -41,9 +41,17 @@ export default {
     let L = parseFloat(url.searchParams.get("L")); if (isNaN(L)) L = [...lin].reverse().find(l => pct(l) >= 0.5) ?? lin[0];
     const i0 = Math.max(0, lin.indexOf(L) - 1), lineas = lin.includes(L) ? lin.slice(i0, i0 + 4) : [L];
     const minOk = g.filter(o => o.m != null);
+    // P90 de los partidos que muestro, y ventanas: temporada (desde el 1/7), últimos 5, 10 y 20
+    const p90 = minOk.length && minOk.reduce((a, o) => a + o.m, 0) > 0 ? minOk.reduce((a, o) => a + o.v, 0) / minOk.reduce((a, o) => a + o.m, 0) * 90 : null;
+    const lista = modo === "tit" ? tits : todos, hoy = new Date(), mesHoy = hoy.getUTCMonth() + 1;
+    let anio = hoy.getUTCFullYear(), mesAnt = 13; const temp = [];
+    for (const o of lista) { if (!o.c || !o.c[0]) break; const mes = +o.c[0].slice(0, 2); if (mes > mesAnt) anio--; mesAnt = mes; // la lista va del más nuevo al más viejo
+      const ini = mesHoy >= 7 ? hoy.getUTCFullYear() : hoy.getUTCFullYear() - 1; if (anio < ini || (anio === ini && mes < 7)) break; temp.push(o.v); }
+    const ok = a => a.filter(v => v > L).length, tempK = (mesHoy >= 7 ? hoy.getUTCFullYear() : hoy.getUTCFullYear() - 1) % 100;
+    const vent = [{ k: `${tempK}/${tempK + 1}`, a: ok(temp), b: temp.length }, ...[5, 10, 20].map(k => { const a = lista.slice(0, k).map(o => o.v); return { k: `Últ. ${k}`, a: ok(a), b: a.length, sel: k === 10 }; })];
     const prox = x.prox && x.prox.hora && Date.parse(x.prox.hora) > Date.now() - 3 * 3600e3 ? "vs " + (x.prox.riv || "?") + " · " + new Date(Date.parse(x.prox.hora) - 3 * 3600e3).toISOString().slice(5, 10).split("-").reverse().join("/") : null;
     if (debug) return new Response(JSON.stringify({ n: x.n, ts: x.ts, eqId: x.eqId, conRival: !!cols, modo, pocos, g }), { headers: { "Content-Type": "application/json" } });
-    const svg = tarjetaSVG({ modo, pocos, tit: g.map(o => o.tit), n: x.n, eq: x.eq, pos: POS[x.pos] || "", merc: MERCADO[s] || s, ult, sup: g.map(o => o.sup), min: g.map(o => o.m), riv: g.map(o => o.c ? { r: o.c[2], f: o.c[0] ? o.c[0].slice(2) + "/" + o.c[0].slice(0, 2) : "", l: o.c[1], res: o.c[3] } : null), L, lineas, minProm: minOk.length ? Math.round(minOk.reduce((a, o) => a + o.m, 0) / minOk.length) : null, prox });
+    const svg = tarjetaSVG({ modo, pocos, p90, vent, tit: g.map(o => o.tit), n: x.n, eq: x.eq, pos: POS[x.pos] || "", merc: MERCADO[s] || s, ult, sup: g.map(o => o.sup), min: g.map(o => o.m), riv: g.map(o => o.c ? { r: o.c[2], f: o.c[0] ? o.c[0].slice(2) + "/" + o.c[0].slice(0, 2) : "", l: o.c[1], res: o.c[3] } : null), L, lineas, minProm: minOk.length ? Math.round(minOk.reduce((a, o) => a + o.m, 0) / minOk.length) : null, prox });
     const t0 = Date.now();
     await iniciar();
     const png = new Resvg(svg, { fitTo: { mode: "width", value: 900 }, font: { fontBuffers: [new Uint8Array(f500), new Uint8Array(f700), new Uint8Array(f800)], defaultFontFamily: "Inter", loadSystemFonts: false } }).render().asPng();
