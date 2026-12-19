@@ -391,9 +391,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612191748"></script>
-<script src="vivo.js?v=202612191748"></script>
-<script src="logic.js?v=202612191748"></script>
+<script src="../config.js?v=202612191811"></script>
+<script src="vivo.js?v=202612191811"></script>
+<script src="logic.js?v=202612191811"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -418,7 +418,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612191748";
+const VER = "202612191811";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -457,7 +457,7 @@ function reubicarManuales(Dx) {
   if (!Dx || !Dx.partidos) return 0; let n = 0;
   const tk = tkEq;
   for (const r of REG) for (const pt of r.patas) {
-    if (!pt.manual || (pt.pid && pt.mid)) continue; if (!tk(pt.jug).length) continue;
+    if ((!pt.manual && !(pt.pid && !pt.mid)) || (pt.pid && pt.mid) || pt.res != null || pt.nulo) continue; if (!tk(pt.jug).length) continue; // también las que tienen el id del jugador pero ningún partido (antes quedaban colgadas del calendario)
     let m = null;
     // Si la pata sabe su equipo y la fecha del partido, el jugador tiene que ser de ese equipo y ese día; "Michel Adopo" nunca es un "Michael"
     const eqT = tk(pt.eq || ""), dos = tk(pt.jug).length >= 2;
@@ -477,7 +477,7 @@ function reubicarManuales(Dx) {
       continue;
     }
     const e = m.p.eq[m.j.eq] || m.p.eq[0];
-    Object.assign(pt, { pid: m.j.id, mid: m.p.id, liga: m.p.liga, hora: m.p.hora, eqn: m.p.eq.map(q => q.n), jug: m.j.n, eq: e ? e.n : pt.eq, eqId: e ? e.id : null, manual: 0 }); n++;
+    Object.assign(pt, { pid: m.j.id, mid: m.p.id, liga: m.p.liga, hora: m.p.hora, eqn: m.p.eq.map(q => q.n), jug: m.j.n, eq: e ? e.n : pt.eq, eqId: e ? e.id : null, manual: 0 }); delete pt.cal; delete pt.calS; n++;
     if (!r.partido) r.partido = partidoTxt(m.p);
   }
   if (n) { lsw("fb2_reg", REG); REG.forEach(r => r.patas.some(p => p.mid) && guardarReg(r.id)) }
@@ -508,8 +508,9 @@ function enlazarCal() {
   for (const r of REG) {
     if (!(r.estado === "pendiente" || (r.estado === "cashout" && !r.sinCO))) continue;
     const libres = r.patas.filter(pt => !pt.mid && !pt.cal && pt.res == null && !pt.nulo); if (!libres.length) continue;
-    const desde = (r.ts || Date.now()) - 6 * 3600e3, una = /crear/i.test(r.tipo || "");
-    const cands = pt => { const ids = equiposDe(pt); return CAL.p.filter(p => p.e.some(e => ids.includes(e[0])) && (pt.fj ? fArt(p.h) === pt.fj : Date.parse(p.h) >= desde)) };
+    const desde = (r.ts || Date.now()) - 3 * 3600e3, una = /crear/i.test(r.tipo || "");
+    const cands = pt => { const ids = equiposDe(pt); return CAL.p.filter(p => p.e.some(e => ids.includes(e[0])) && (pt.fj ? fArt(p.h) === pt.fj : true) && Date.parse(p.h) >= desde // un partido que ya había terminado cuando apostaste no puede ser
+      && (!pt.eq || p.e.some(e => eqParecido(pt.eq, e[1]) || eqParecido(pt.eq, e[2])))) }; // y si la pata sabe su equipo, ese equipo tiene que jugar
     const asignar = (pt, p) => { const k = p.e.findIndex(e => equiposDe(pt).includes(e[0]));
       Object.assign(pt, { cal: p.id, calS: p.s, hora: p.h, eqn: p.e.map(e => e[1]), fj: fArt(p.h), liga: p.l }); if (!pt.eq && k >= 0) pt.eq = p.e[k][1]; n++ };
     if (una) { // un solo partido para todas las patas: el primero que tiene a los equipos de todas
@@ -524,8 +525,8 @@ function enlazarCal() {
 }
 async function reubicarTodo() {
   if (!CAL) { CAL = await gistRaw("calendario.json"); if (CAL) rerender() } // con el calendario aparecen los escudos de ESPN
-  let n = revisarCrearApuesta(); n += enlazarCal(); n += reubicarManuales(D_HOY);
-  if (REG.some(r => r.patas.some(p => p.manual && !p.mid))) { await traerFuturos(); for (const f in FUT) n += reubicarManuales(FUT[f]) }
+  let n = revisarCrearApuesta(); n += reubicarManuales(D_HOY); n += enlazarCal();
+  if (REG.some(r => r.patas.some(p => (p.manual || p.pid) && !p.mid && p.res == null && !p.nulo))) { await traerFuturos(); for (const f in FUT) n += reubicarManuales(FUT[f]) }
   if (n) rerender();
 }
 /* ---------- Próximos días: el robot lee mañana y los 2 siguientes (futuro-AAAA-MM-DD.json) ---------- */
