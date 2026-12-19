@@ -6,7 +6,8 @@ let n = 0;
 const get = async (ruta, q) => { n++; const u = `${B}${ruta}?apiKey=${encodeURIComponent(KEY)}&${q}`; const r = await fetch(u); const t = await r.text(); let j; try { j = JSON.parse(t) } catch { j = { raw: t.slice(0, 300) } } return { st: r.status, j }; };
 const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const BUSCO = [["roma", "frosinone"], ["paderborn", "leipzig"], ["lille", "strasbourg"], ["paris fc", "havre"], ["aston villa", "liverpool"], ["liverpool", "tottenham"]];
-const { st, j } = await get("/events", "sport=football&bookmaker=Bet365&status=pending");
+const hasta = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 19) + "Z"; // sin "to" la API corta a 14 días
+const { st, j } = await get("/events", `sport=football&bookmaker=Bet365&status=pending&to=${hasta}&limit=5000`);
 if (st !== 200) { console.log("events → HTTP", st, JSON.stringify(j).slice(0, 300)); process.exit(1); }
 const ev = Array.isArray(j) ? j : j.data || j.events || [];
 console.log("Partidos de fútbol pendientes en bet365:", ev.length, "· forma:", JSON.stringify(ev[0] || {}).slice(0, 300));
