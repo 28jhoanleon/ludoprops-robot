@@ -204,7 +204,7 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .cancha .fila{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin:5px 0}.cancha .medio{border-top:1px dashed rgba(127,127,127,.5);margin:8px 0}
 .fj{font-size:11.5px;padding:3px 7px;border-radius:999px;background:var(--glass2);border:1px solid rgba(127,127,127,.25)}.fj.mio{background:#f5a623;color:#111;font-weight:700;border-color:#f5a623}
 .prev-it{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;text-align:left;gap:8px;background:var(--glass2);color:var(--tx);border:1px solid rgba(127,127,127,.22);border-radius:12px;padding:9px 11px;font:inherit;cursor:pointer}.prev-it .sub{white-space:nowrap}.dia-g{margin-top:8px}.dia-g summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:8px 2px;list-style:none;text-transform:capitalize}.dia-g summary::-webkit-details-marker{display:none}.dia-g summary::after{content:"›";margin-left:8px;transition:transform .2s;opacity:.6}.dia-g[open] summary::after{transform:rotate(90deg)}.dia-g summary .sub{margin-left:auto;text-transform:none}
-.fil-casa{margin-bottom:6px}.prev-g{margin:0 0 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.prev-g button{white-space:nowrap;flex:none}.fil-casa button{display:inline-flex;align-items:center;gap:4px}.fil-casa .casa-t{font-size:12px}
+.fil-casa{margin-bottom:6px}.val{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;margin-top:2px;white-space:nowrap}.val.si{background:rgba(52,211,153,.18);color:#10b981}.val.mas{background:rgba(251,191,36,.18);color:#d97706}.val.no{background:rgba(248,113,113,.16);color:#ef4444}.prev-g{margin:0 0 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.prev-g button{white-space:nowrap;flex:none}.fil-casa button{display:inline-flex;align-items:center;gap:4px}.fil-casa .casa-t{font-size:12px}
 .bt-falto{display:block;font-size:13px;margin-top:4px;opacity:.85}
 .mini{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.mini .btn{flex:1 1 auto}
 .tog{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;padding:9px;border-radius:12px;border:1px solid var(--borde);background:transparent;color:var(--mu);font:inherit;font-size:13.5px;font-weight:620;cursor:pointer}
@@ -391,9 +391,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612170700"></script>
-<script src="vivo.js?v=202612170700"></script>
-<script src="logic.js?v=202612170700"></script>
+<script src="../config.js?v=202612191354"></script>
+<script src="vivo.js?v=202612191354"></script>
+<script src="logic.js?v=202612191354"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -418,7 +418,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612170700";
+const VER = "202612191354";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1227,19 +1227,21 @@ function arqAltaHtml() {
   const X = A.arqAlta; if (!X) return "";
   const l = X.lista.filter(x => okP(x.e.p)), cs = X.combos.filter(c => c.patas.every(x => okP(x.e.p)));
   if (!l.length) return "";
-  const nom = x => `🧤 <b>${esc(x.e.j.n)}</b> <span class="sub">(${esc(x.e.p.eq[x.e.j.eq].n)})</span> ${x.e.L + 0.5}+`;
+  const nom = x => `🧤 <b>${esc(x.e.j.n)}</b> <span class="sub">(${esc(x.e.p.eq[x.e.j.eq].n)})</span> ${x.e.L + 0.5}+${x.c ? ` @${fmtC(x.c)}` : ""}`;
+  const val = v => v == null ? "" : `<span class="val ${v >= 1.05 ? "si" : v >= 0.95 ? "mas" : "no"}">${v >= 1.05 ? "✅ valor" : v >= 0.95 ? "➖ justa" : "❌ no paga"} ${v.toFixed(2)}</span>`;
+  const conC = l.some(x => x.c);
   return `<article class="glass card arq-alta"><div class="quien">🧤 Arqueros para la alta</div>
-    <div class="sub" style="margin:4px 0 8px">Atajadas alternativas de bet365 (3+, 4+, 5+). No tengo esas cuotas: te digo <b>desde qué cuota conviene</b>. Si la casa paga más, hay valor.</div>
-    <div class="scroll"><table><thead><tr><th>Arquero</th><th class="n">Línea</th><th class="n">Chance</th><th class="n hm">Últ. 10</th><th class="n">Conviene desde</th></tr></thead><tbody>
-    ${l.slice(0, 10).map(x => `<tr><td>${esc(x.e.j.n)}<div class="sub">${esc(x.e.p.eq[x.e.j.eq].n)} vs ${esc(x.e.p.eq[1 - x.e.j.eq].n)} · ${hora(x.e.p.hora)}${x.e.j.tit ? "" : " · XI sin confirmar"}</div></td><td class="n"><b>${x.e.L + 0.5}+</b></td><td class="n">${pct(x.pr)}</td><td class="n hm">${x.e.W[10].h}/${x.e.W[10].n}</td><td class="n"><b>@${fmtC(x.minC)}</b></td></tr>`).join("")}
+    <div class="sub" style="margin:4px 0 8px">Atajadas alternativas de bet365 (3+, 4+, 5+). ${conC ? "Con la <b>cuota real de bet365</b> cuando ya la publicó: <b>valor</b> = chance × cuota (más de 1 = paga más de lo que debería)." : "Todavía sin cuotas de bet365: te digo <b>desde qué cuota conviene</b>."}</div>
+    <div class="scroll"><table><thead><tr><th>Arquero</th><th class="n">Línea</th><th class="n">Chance</th><th class="n hm">Últ. 10</th><th class="n">bet365</th></tr></thead><tbody>
+    ${l.slice(0, 10).map(x => `<tr><td>${esc(x.e.j.n)}<div class="sub">${esc(x.e.p.eq[x.e.j.eq].n)} vs ${esc(x.e.p.eq[1 - x.e.j.eq].n)} · ${hora(x.e.p.hora)}${x.e.j.tit ? "" : " · XI sin confirmar"}</div></td><td class="n"><b>${x.e.L + 0.5}+</b></td><td class="n">${pct(x.pr)}</td><td class="n hm">${x.e.W[10].h}/${x.e.W[10].n}</td><td class="n">${x.c ? `<b>@${fmtC(x.c)}</b><div>${val(x.valor)}</div>` : `<span class="sub">desde</span> <b>@${fmtC(x.minC)}</b>`}</td></tr>`).join("")}
     </tbody></table></div>
-    ${cs.map(c => `<div class="dato" style="margin-top:8px;display:block">${c.patas.length === 2 ? "Doble" : "Triple"}: ${c.patas.map(nom).join(" + ")}<br><span class="sub">Sale ~1 en ${Math.round(1 / c.prob)} · conviene si bet365 paga <b>@${fmtC(c.minC)}</b> o más</span></div>`).join("")}
+    ${cs.map(c => `<div class="dato" style="margin-top:8px;display:block">${c.patas.length === 2 ? "Doble" : "Triple"}: ${c.patas.map(nom).join(" + ")}<br><span class="sub">Sale ~1 en ${Math.round(1 / c.prob)} · ${c.cuota ? `bet365 paga <b>@${fmtC(c.cuota)}</b> ${val(c.valor)}` : `conviene si bet365 paga <b>@${fmtC(c.minC)}</b> o más`}</span></div>`).join("")}
   </article>`;
 }
 function vArqueros() {
   const gs = A.arq.filter(g => okP(g.p));
   if (!gs.length) return `<div class="glass vacio">Sin arqueros titulares en los partidos que quedan.</div>`;
-  return arqAltaHtml() + ayuda("Cargá la cuota de bet365 en la línea que te interese y se calcula el edge.", "LudoProps no publica cuotas de atajadas. <b>Valor ≥</b> es la cuota mínima para tener +3 pts de edge. Un gol no cuenta como atajada: el partido ideal es el que el rival ataca mucho y no la mete.") + `<div class="grid">` + gs.map(g => {
+  return arqAltaHtml() + ayuda("La cuota de bet365 llega sola cuando la casa la publica (Odds-API). Si no está, cargala vos y se calcula el edge.", "<b>Valor ≥</b> es la cuota mínima para tener +3 pts de edge. Un gol no cuenta como atajada: el partido ideal es el que el rival ataca mucho y no la mete.") + `<div class="grid">` + gs.map(g => {
     const T = g.p.eq[g.j.eq], R = g.p.eq[1 - g.j.eq], e0 = g.evs[0];
     const filas = g.evs.map(x => { const k = FB.clave(x.p, x.j, x.s, x.L); return `<tr class="${x.mejorEscalon ? "mejor" : ""}"><td><b>${x.L + 0.5}+</b>${x.mejorEscalon ? " ★" : ""}</td><td class="n hm">${x.W[10].h}/${x.W[10].n}</td><td class="n">${x.W[40].h}/${x.W[40].n} <span class="sub">${pct(x.hit)}</span></td><td class="n hm">${x.sede.h}/${x.sede.n}</td><td class="n">${x.desde ? fmtC(x.desde) : "–"}</td><td class="n"><input class="miC" data-k="${esc(k)}" inputmode="decimal" placeholder="cuota" value="${x.fuente === "tuya" ? x.cuota : ""}" aria-label="Cuota ${x.L + 0.5}+ atajadas"></td><td class="n">${x.cuota ? edgeTxt(x) : ""}</td></tr>` }).join("");
     return `<article class="glass card"><div class="cab"><div class="tit"><div class="quien">🧤 ${esc(g.j.n)}</div><div class="club">${escudo(T)}${esc(T.n)} <span class="sub">· Arquero</span></div><div class="donde">vs ${escudo(R, "m")}${esc(R.n)} (${T.local ? "local" : "visitante"}) · ${hora(g.p.hora)} · ${esc(g.p.liga)}</div><div class="chips-c">${xiChip(g.p, g.j)}${g.mejor ? claseB(g.mejor.clase) : '<span class="badge c-sin">Cargá cuotas</span>'}</div></div>${anillo(g.mejor && g.mejor.pj ? g.mejor.pj.v : null, g.mejor ? porQue(g.mejor) : "")}</div>
@@ -1346,7 +1348,7 @@ function vPrevia() {
   const top = Ax ? Ax.picks.filter(e => e.p.id === p.id).slice(0, 6) : [], arq = Ax && Ax.arqAlta ? Ax.arqAlta.lista.filter(x => x.e.p.id === p.id) : [];
   const mejor = top.length || arq.length ? `<div class="glass card"><div class="quien">⭐ Lo mejor de este partido</div>
     ${top.map(e => `<div class="pata lente"><div class="pata-cab"><b>${escudo(eqDe(e), "m")}${esc(e.j.n)}</b><span>${selI(e.s, e.L)} <b>@${fmtC(e.cuota)}</b></span></div><div class="sub">${posP(e.j.pos)} ${esc(eqDe(e).n)} · ${pct(e.hit)} en los últ. 40 · edge ${pts(e.edge)}</div></div>`).join("")}
-    ${arq.map(x => `<div class="pata lente"><div class="pata-cab"><b>🧤 ${esc(x.e.j.n)}</b><span>${x.e.L + 0.5}+ atajadas</span></div><div class="sub">${esc(eqDe(x.e).n)} · chance ${pct(x.pr)} · conviene desde <b>@${fmtC(x.minC)}</b></div></div>`).join("")}</div>` : "";
+    ${arq.map(x => `<div class="pata lente"><div class="pata-cab"><b>🧤 ${esc(x.e.j.n)}</b><span>${x.e.L + 0.5}+ atajadas</span></div><div class="sub">${esc(eqDe(x.e).n)} · chance ${pct(x.pr)} · ${x.c ? `bet365 <b>@${fmtC(x.c)}</b> · valor ${x.valor.toFixed(2)}${x.valor >= 1.05 ? " ✅" : x.valor < 0.95 ? " ❌" : ""}` : `conviene desde <b>@${fmtC(x.minC)}</b>`}</div></div>`).join("")}</div>` : "";
   return volver + cab + tus + formacionHtml(p, mios) + graf + mejor;
 }
 function vPartidos() {

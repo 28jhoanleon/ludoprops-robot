@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gistId, escribir, leer, borrar, navegador } from "./lib.mjs";
 import { recolectar } from "./futbol-core.mjs";
+import { completarB365 } from "./oddsapi.mjs";
 
 // La misma lógica que usa la web (para elegir qué tickets reservar en Betano)
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -135,6 +136,7 @@ try {
     if (data.pendientes) throw new Error(`Había ${data.pendientes} partidos y no pude leer ninguno: dejo el gist como estaba.`);
     console.log("No hay partidos pendientes para leer ahora.");
   }
+  await completarB365(data); // cuotas de bet365 de Odds-API (props que LudoProps no trae o trae tarde, como atajadas)
   try { data.bk = await reservarBetano(data, contar); data.bkRegion = REGION; }
   catch (e) { console.log("No pude reservar en Betano:", e.message); data.bk = {}; }
   data.partidos.forEach(p => { delete p._sel; });

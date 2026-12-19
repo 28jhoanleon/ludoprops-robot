@@ -27,6 +27,7 @@ jobs:
           node robot/futbol.mjs || [ $? -eq 42 ]
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
           ULTIMOS: "40"
   indice:
     needs: dias

@@ -368,19 +368,27 @@
         if (e.W[40].pct != null) pr = Math.min(pr, e.W[40].pct * 1.25 + 0.02);  // sin inflar demasiado lo que ya muestra la historia
         const umbral = e.L >= 4 ? 0.14 : e.L >= 3 ? 0.22 : 0.35;         // 5+ alcanza con ~14%; 3+ tiene que ser bastante probable
         if (pr < umbral) continue;
-        if (!best || e.L > best.e.L) best = { e, pr, minC: 1 / pr * 1.05 };  // el escalón más alto que pasa
+        const c = e.b365 || null, valor = c ? pr * c : null;          // cuota real de bet365 (Odds-API), si está
+        const x = { e, pr, minC: 1 / pr * 1.05, c, valor };
+        // Con cuota: el escalón de más valor (si dos valen parecido, el más alto). Sin cuota: el más alto que pasa.
+        if (!best) best = x;
+        else if (c && best.c) { if (valor > best.valor * 1.03 || (valor >= best.valor * 0.97 && e.L > best.e.L)) best = x; }
+        else if (c && !best.c) { if (valor >= 1 || e.L >= best.e.L) best = x; }
+        else if (!c && !best.c && e.L > best.e.L) best = x;
       }
       if (best) lista.push(best);
     }
-    lista.sort((a, b) => b.e.L - a.e.L || b.pr - a.pr);
-    const porPr = lista.slice().sort((a, b) => b.pr * (b.e.L + 0.5) - a.pr * (a.e.L + 0.5));
+    lista.sort((a, b) => ((b.valor || 0) >= 1) - ((a.valor || 0) >= 1) || b.e.L - a.e.L || b.pr - a.pr);
+    // Para las combinadas: con cuota, solo las de valor y por valor; sin cuota, por chance × línea
+    const porPr = lista.filter(x => !x.c || x.valor >= 1).sort((a, b) => (b.valor || b.pr * (b.e.L + 0.5)) - (a.valor || a.pr * (a.e.L + 0.5)));
     const combos = [];
     for (const n of [2, 3]) {
       const ps = [], vistos = new Set();
       for (const x of porPr) { if (vistos.has(x.e.p.id)) continue; vistos.add(x.e.p.id); ps.push(x); if (ps.length === n) break }
       if (ps.length < n) continue;
-      const prob = ps.reduce((a, x) => a * x.pr, 1);
-      combos.push({ patas: ps, prob, minC: 1 / prob * 1.05 });
+      const prob = ps.reduce((a, x) => a * x.pr, 1), conC = ps.every(x => x.c);
+      const cuota = conC ? ps.reduce((a, x) => a * x.c, 1) : null;
+      combos.push({ patas: ps, prob, minC: 1 / prob * 1.05, cuota, valor: cuota ? prob * cuota : null });
     }
     return { lista, combos };
   }
