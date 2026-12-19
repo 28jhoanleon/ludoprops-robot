@@ -96,11 +96,11 @@ async function bet365OA() {
 }
 
 // Qué mercados tiene abiertos cada casa ahora: { betano: {remates: 18, …}, b365: {…} } (jugadores con cuota)
-async function estado() {
+async function estado(soloOA) {
   const E = { betano: {}, b365: {} };
   const oa = await bet365OA();
   if (oa) for (const [s, n] of Object.entries(oa)) E.b365[s] = Math.max(E.b365[s] || 0, n);
-  if (SOLO_OA) return oa ? E : null; // LudoProps no lo tiene: solo bet365
+  if (SOLO_OA || soloOA) return oa ? E : null; // soloOA: vuelta rápida de 1 minuto, LudoProps se mira cada 4 // LudoProps no lo tiene: solo bet365
   for (const [s, L] of MERC) {
     const c = await get(`cuotas?id=${MID}&stat=${s}&linea=${L}`).catch(() => null);
     if (s === "remates" && c && c.soporta === false) return oa ? E : null; // LudoProps no tiene cuotas para este partido (si Odds-API sí, sigo solo con bet365)
@@ -129,15 +129,18 @@ if (!E0) { if (RONDA === "0") await avisar("🔔 No puedo campear " + TXT, SOLO_
 const avisado = {};
 for (const k of Object.keys(CASAS)) if (abiertos(E0[k]).length) avisado[k] = 1;
 await guardarEstado(E0);
-let ultimaEscritura = Date.now();
+let ultimaEscritura = Date.now(), vuelta = 0;
 if (RONDA === "0") {
   const ya = Object.keys(CASAS).filter(k => avisado[k]).map(k => `${CASAS[k][1]}: ${abiertos(E0[k]).join(", ")}`);
   console.log("Arranco. Ya abiertos:", ya.join(" · ") || "ninguno");
   if (ya.length) await avisar("🔔 Ya hay mercados en " + TXT, ya.join(" · ") + (ya.length < 2 ? " · sigo esperando a la otra casa" : ""), "campeo-" + MID, LINKS[Object.keys(CASAS).find(k => avisado[k])] || url, "futbol");
 }
 while (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < Math.min(fin, limite)) {
-  await dormir(4 * 60e3);
-  const E = await estado().catch(() => null); if (!E) continue;
+  await dormir(60e3); vuelta++;
+  // bet365 (Odds-API) cada 1 minuto; Betano (LudoProps) cada 4
+  const rapida = OA_KEY && vuelta % 4 !== 0;
+  const E = await estado(rapida).catch(() => null); if (!E) continue;
+  if (rapida) for (const k of Object.keys(CASAS)) if (k !== "b365") E[k] = {}; // en la vuelta rápida no sé nada de Betano
   const escribir1 = Date.now() - ultimaEscritura > 12 * 60e3; // cada ~12 min alcanza (o enseguida si alguna casa abrió)
   for (const k of Object.keys(CASAS)) {
     const ab = abiertos(E[k]); if (avisado[k] || !ab.length) continue;
