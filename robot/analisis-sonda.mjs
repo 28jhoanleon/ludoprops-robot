@@ -14,10 +14,12 @@ for (const [k, x] of Object.entries(T)) console.log("TECHO", k, JSON.stringify({
 // Tickets del registro cerrados
 const tks = Object.values(R.r).filter(t => !R.del[t.id] && ["ganada", "perdida", "cashout"].includes(t.estado) && t.stake);
 const grupo = t => { const ss = [...new Set((t.patas || []).map(p => p.s === "al_arco" ? "remates" : p.s))]; return ss.length === 1 ? ss[0] : ss.length ? "mixto(" + ss.sort().join("+") + ")" : "sin patas"; };
+const aN = v => typeof v === "number" ? v : +String(v || "").replace(/\./g, "").replace(",", ".") || 0;
 const G = {};
-for (const t of tks) { const k = grupo(t), x = G[k] = G[k] || { n: 0, g: 0, co: 0, p: 0, stake: 0, cobro: 0 }; x.n++; x.stake += +t.stake; const cob = t.estado === "perdida" ? 0 : +(t.cobro || (t.estado === "ganada" ? t.stake * t.cuota : 0)); x.cobro += cob; x[t.estado === "ganada" ? "g" : t.estado === "cashout" ? "co" : "p"]++; }
+for (const t of tks) { const k = grupo(t), x = G[k] = G[k] || { n: 0, g: 0, co: 0, p: 0, stake: 0, cobro: 0 }; x.n++; x.stake += aN(t.stake); const cob = t.estado === "perdida" ? 0 : (aN(t.cobro) || (t.estado === "ganada" ? aN(t.stake) * aN(t.cuota) : 0)); x.cobro += cob; x[t.estado === "ganada" ? "g" : t.estado === "cashout" ? "co" : "p"]++; }
 for (const [k, x] of Object.entries(G).sort((a, b) => (b[1].cobro - b[1].stake) - (a[1].cobro - a[1].stake))) console.log("REG", k, JSON.stringify({ n: x.n, ganadas: x.g, cashout: x.co, perdidas: x.p, apostado: Math.round(x.stake), cobrado: Math.round(x.cobro), neto: Math.round(x.cobro - x.stake) }));
 // Patas cerradas con probabilidad (lo que usa la calibración "tuyas")
 const P = {}; for (const t of Object.values(R.r)) for (const p of t.patas || []) if (p.p40 != null && (p.res === 0 || p.res === 1) && !p.nulo) { const x = P[p.s] = P[p.s] || { n: 0, h: 0, esp: 0 }; x.n++; x.h += p.res; x.esp += p.p40; }
 for (const [s, x] of Object.entries(P)) console.log("TUYAS", s, JSON.stringify({ n: x.n, salio: +(x.h / x.n).toFixed(3), prometia: +(x.esp / x.n).toFixed(3) }));
+for (const t of tks.filter(t => grupo(t) === "remates" && t.estado !== "perdida").sort((a, b) => aN(b.cobro) - aN(a.cobro)).slice(0, 25)) console.log("GAN", t.casa, t.estado, aN(t.stake), aN(t.cobro), t.cuota, new Date(t.ts).toISOString().slice(0, 10));
 console.log("TOTAL tickets cerrados:", tks.length, "primer ts:", new Date(Math.min(...tks.map(t => t.ts || Date.now()))).toISOString().slice(0, 10));
