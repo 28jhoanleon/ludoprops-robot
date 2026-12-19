@@ -19,6 +19,7 @@ for (const [a, b] of BUSCO) {
   if (!e) { console.log(`\n❓ ${a} vs ${b}: no está en la lista de bet365`); continue; }
   const o = await get("/odds", `eventId=${e.id}&bookmakers=Bet365`);
   if (o.st !== 200) { console.log(`\n${nom(e).join(" vs ")} → HTTP ${o.st}`, JSON.stringify(o.j).slice(0, 200)); continue; }
+  if (!globalThis._vi) { globalThis._vi = 1; console.log("  claves de la respuesta:", Object.keys(o.j).join(", "), "| urls:", JSON.stringify(o.j.urls || o.j.bookmakerUrls || o.j.links || null).slice(0, 300)); const txt = JSON.stringify(o.j); const m = txt.match(/https?:[^"]+bet365[^"]*/i); console.log("  link bet365 en la respuesta:", m ? m[0] : "ninguno"); }
   const mk = ((o.j.bookmakers || {}).Bet365 || []);
   const nombres = mk.map(m => `${m.name}(${(m.odds || []).length})`);
   const jug = mk.filter(m => /player|shot|remate|tiro|save/i.test(m.name));
