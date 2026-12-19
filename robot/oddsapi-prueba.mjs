@@ -11,6 +11,8 @@ const { st, j } = await get("/events", `sport=football&bookmaker=Bet365&status=p
 if (st !== 200) { console.log("events → HTTP", st, JSON.stringify(j).slice(0, 300)); process.exit(1); }
 const ev = Array.isArray(j) ? j : j.data || j.events || [];
 console.log("Partidos de fútbol pendientes en bet365:", ev.length, "· forma:", JSON.stringify(ev[0] || {}).slice(0, 300));
+const ligas = {}; for (const e of ev) { const l = (e.league && e.league.name) || "?"; if (/argentin|brazil|brasil/i.test(l)) ligas[l] = (ligas[l] || 0) + 1; }
+console.log("Argentina/Brasil en los próximos 45 días:", JSON.stringify(ligas));
 const nom = e => [e.home, e.away, e.home_team, e.away_team, e.homeTeam, e.awayTeam].filter(Boolean).map(x => norm(x.name || x));
 for (const [a, b] of BUSCO) {
   const e = ev.find(x => { const t = nom(x).join(" | "); return t.includes(a) && t.includes(b); });
