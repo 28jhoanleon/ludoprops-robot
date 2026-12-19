@@ -67,14 +67,42 @@ const url = "./futbol/";
 // Link del partido en cada casa (lo da LudoProps; el de Betano también puede venir pegado desde la app): el aviso abre la casa directo
 const LINKS = { betano: /^https:\/\/(www\.)?betano\.bet\.ar\//.test(LINK) ? LINK : "", b365: "" };
 
+// bet365 también desde Odds-API.io (lo publica semanas antes que LudoProps). Solo le pido Bet365, la casa elegida en el plan.
+const OA_KEY = (process.env.ODDSAPI_KEY || "").trim(), OA = "https://api.odds-api.io/v3";
+const OA_MERC = { remates: "Player Shots", al_arco: "Player Shots on Target" };
+let oaId = null;
+const nrm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const GENOA = /^(fc|cf|ac|as|sc|ss|ssc|afc|cd|ud|rc|rcd|club|calcio|de|the|and|07|1)$/;
+async function bet365OA() {
+  if (!OA_KEY) return null;
+  try {
+    if (!oaId) {
+      const [a, b] = String(TXT).split(/\s+vs\.?\s+/i).map(x => nrm(x).split(" ").filter(w => w.length > 2 && !GENOA.test(w)));
+      if (!a || !b || !a.length || !b.length) return null;
+      const t0 = HORA ? Date.parse(HORA) : Date.now(), iso = ms => new Date(ms).toISOString().slice(0, 19) + "Z";
+      const r = await fetch(`${OA}/events?apiKey=${OA_KEY}&sport=football&bookmaker=Bet365&from=${iso(t0 - 18 * 3600e3)}&to=${iso(t0 + 18 * 3600e3)}&limit=2000`);
+      const L = await r.json(); const ev = (Array.isArray(L) ? L : []).find(e => { const h = nrm(e.home), w = nrm(e.away); return (a.some(x => h.includes(x)) && b.some(x => w.includes(x))) || (a.some(x => w.includes(x)) && b.some(x => h.includes(x))); });
+      if (!ev) { console.log("Odds-API: todavía no tiene el partido"); return null; }
+      oaId = ev.id; console.log("Odds-API:", ev.home, "vs", ev.away, ev.id);
+    }
+    const o = await (await fetch(`${OA}/odds?apiKey=${OA_KEY}&eventId=${oaId}&bookmakers=Bet365`)).json();
+    const M = (o.bookmakers || {}).Bet365 || [], R = {};
+    for (const [s, nom] of Object.entries(OA_MERC)) { const m = M.find(x => x.name === nom); if (m) R[s] = new Set((m.odds || []).map(x => x.label)).size; }
+    return R;
+  } catch (e) { console.log("Odds-API:", e.message); return null; }
+}
+
 // Qué mercados tiene abiertos cada casa ahora: { betano: {remates: 18, …}, b365: {…} } (jugadores con cuota)
 async function estado() {
   const E = { betano: {}, b365: {} };
+  const oa = await bet365OA();
+  if (oa) for (const [s, n] of Object.entries(oa)) E.b365[s] = Math.max(E.b365[s] || 0, n);
   for (const [s, L] of MERC) {
     const c = await get(`cuotas?id=${MID}&stat=${s}&linea=${L}`).catch(() => null);
-    if (s === "remates" && c && c.soporta === false) return null; // LudoProps no tiene cuotas para este partido
+    if (s === "remates" && c && c.soporta === false) return oa ? E : null; // LudoProps no tiene cuotas para este partido (si Odds-API sí, sigo solo con bet365)
     for (const k of Object.keys(CASAS)) { const u = c && c.casas && c.casas[k] && c.casas[k].url; if (u && /^https:\/\//.test(u) && !LINKS[k]) LINKS[k] = u; }
-    for (const o of Object.values((c && c.jugadores) || {})) for (const k of Object.keys(CASAS)) if (+o[k] > 1) E[k][s] = (E[k][s] || 0) + 1;
+    const cuenta = {}; for (const o of Object.values((c && c.jugadores) || {})) for (const k of Object.keys(CASAS)) if (+o[k] > 1) cuenta[k] = (cuenta[k] || 0) + 1;
+    for (const k of Object.keys(cuenta)) E[k][s] = Math.max(E[k][s] || 0, cuenta[k]);
     await dormir(800);
   }
   return E;
