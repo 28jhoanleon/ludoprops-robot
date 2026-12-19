@@ -121,19 +121,22 @@ async function guardarEstado(E, fin) {
   const nombre = `campeo-${String(MID).replace(/[^\w]/g, "")}.json`;
   try {
     if (fin) await borrar(GID, [nombre]);
-    else await escribir(GID, { [nombre]: { txt: TXT, hora: HORA || null, ts: Date.now(), casas: Object.fromEntries(Object.keys(CASAS).map(k => [k, { ab: avisado[k] ? 1 : 0, m: (E && E[k]) || {} }])) } });
+    else await escribir(GID, { [nombre]: { txt: TXT, hora: HORA || null, ts: Date.now(), casas: Object.fromEntries(Object.keys(CASAS).map(k => [k, { ab: visto[k] && visto[k].size ? 1 : 0, m: (E && E[k]) || {} }])) } });
   } catch (e) { console.log("estado:", e.message); }
 }
 let E0 = await estado();
 if (!E0) { if (RONDA === "0") await avisar("🔔 No puedo campear " + TXT, SOLO_OA ? "No encuentro el partido en bet365 (Odds-API)." : "LudoProps no publica cuotas de jugadores para este partido.", "campeo-" + MID, url, "futbol"); process.exit(0); }
-const avisado = {};
-for (const k of Object.keys(CASAS)) if (abiertos(E0[k]).length) avisado[k] = 1;
+// visto[casa]: mercados ya avisados de esa casa. Cada mercado (remates, al arco) se avisa por separado;
+// la casa queda "lista" (avisado) recién cuando abrió todos.
+const visto = {}, avisado = {};
+const marcar = (k, E) => { for (const n of abiertos(E[k] || {})) (visto[k] = visto[k] || new Set()).add(n); if (visto[k] && visto[k].size >= MERC.length) avisado[k] = 1; };
+for (const k of Object.keys(CASAS)) marcar(k, E0);
 await guardarEstado(E0);
 let ultimaEscritura = Date.now(), vuelta = 0;
 if (RONDA === "0") {
-  const ya = Object.keys(CASAS).filter(k => avisado[k]).map(k => `${CASAS[k][1]}: ${abiertos(E0[k]).join(", ")}`);
+  const ya = Object.keys(CASAS).filter(k => visto[k]).map(k => `${CASAS[k][1]}: ${abiertos(E0[k]).join(", ")}`);
   console.log("Arranco. Ya abiertos:", ya.join(" · ") || "ninguno");
-  if (ya.length) await avisar("🔔 Ya hay mercados en " + TXT, ya.join(" · ") + (ya.length < 2 ? " · sigo esperando a la otra casa" : ""), "campeo-" + MID, LINKS[Object.keys(CASAS).find(k => avisado[k])] || url, "futbol");
+  if (ya.length) await avisar("🔔 Ya hay mercados en " + TXT, ya.join(" · ") + (ya.length < 2 ? " · sigo esperando a la otra casa" : ""), "campeo-" + MID, LINKS[Object.keys(CASAS).find(k => visto[k])] || url, "futbol");
 }
 while (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < Math.min(fin, limite)) {
   await dormir(60e3); vuelta++;
@@ -143,12 +146,12 @@ while (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < Math.min(fin, l
   if (rapida) for (const k of Object.keys(CASAS)) if (k !== "b365") E[k] = {}; // en la vuelta rápida no sé nada de Betano
   const escribir1 = Date.now() - ultimaEscritura > 12 * 60e3; // cada ~12 min alcanza (o enseguida si alguna casa abrió)
   for (const k of Object.keys(CASAS)) {
-    const ab = abiertos(E[k]); if (avisado[k] || !ab.length) continue;
-    avisado[k] = 1;
-    const n = Math.max(...Object.values(E[k]));
+    const ab = abiertos(E[k]).filter(n => !(visto[k] && visto[k].has(n))); if (avisado[k] || !ab.length) continue;
+    marcar(k, E);
+    const n = Math.max(...MERC.filter(([, , nm]) => ab.includes(nm)).map(([st]) => E[k][st] || 0));
     console.log(`${CASAS[k][1]} abrió: ${ab.join(", ")}`);
     ultimaEscritura = 0; // que se vea enseguida en /campeos
-    await avisar(`${CASAS[k][1]} abrió ${ab[0]}`, `${TXT}: ${ab.join(" y ")} (${n} jugadores con cuota). Tocá para ir al partido.`, "campeo-" + MID + "-" + k, LINKS[k] || url, "futbol");
+    await avisar(`${CASAS[k][1]} abrió ${ab[0]}`, `${TXT}: ${ab.join(" y ")} (${n} jugadores con cuota). Tocá para ir al partido.`, "campeo-" + MID + "-" + k + "-" + ab.join("-").replace(/\s+/g, ""), LINKS[k] || url, "futbol");
   }
   if (escribir1 || ultimaEscritura === 0) { await guardarEstado(E); ultimaEscritura = Date.now(); }
 }
