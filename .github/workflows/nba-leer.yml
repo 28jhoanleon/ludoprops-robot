@@ -8,6 +8,7 @@ on:
       n: { description: "Cantidad de capturas", required: true }
       img: { description: "Captura (JPEG base64)", required: true }
       casas: { description: "Pistas de casa por color", required: false, default: "" }
+      video: { description: "1 si son cuadros de un video", required: false, default: "" }
 permissions:
   actions: write
   contents: read
@@ -39,3 +40,4 @@ jobs:
           LOTE: ${{ inputs.lote }}
           N: ${{ inputs.n }}
           CASAS: ${{ inputs.casas }}
+          VIDEO: ${{ inputs.video }}

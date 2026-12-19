@@ -207,14 +207,77 @@
       if (!ok) throw new Error("La captura es demasiado larga: cortala en dos."); out.push(ok); }
     return out;
   }
+  /* Video de pantalla → cuadros. Muestreo ~4 por segundo y me quedo con las pantallas quietas que muestran algo
+     que todavía no tengo: comparo cada una contra las ya elegidas (con corrimiento vertical, fila por fila) y solo la
+     sumo si al menos un 25% de la pantalla es nuevo. Así un ticket que abrís y cerrás, o una lista que subís y bajás,
+     no se repite. Recorto la barra de estado y la barra de abajo. */
+  async function cuadrosDeVideo(file, alProg) {
+    const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto";
+    const url = URL.createObjectURL(file); v.src = url;
+    try {
+      await new Promise((ok, mal) => { v.onloadedmetadata = ok; v.onerror = () => mal(new Error("No pude abrir el video. Si estás en la PC, probá desde el iPhone (los videos del iPhone vienen en un formato que algunos navegadores no abren).")); setTimeout(() => mal(new Error("El video tardó demasiado en abrir.")), 20000) });
+      try { await v.play(); v.pause() } catch (e) { }
+      const dur = v.duration; if (!isFinite(dur) || dur <= 0) throw new Error("No pude leer la duración del video.");
+      if (dur > 300) throw new Error("El video es muy largo (más de 5 minutos). Partilo en dos.");
+      const W = v.videoWidth, H = v.videoHeight, pw = 160, ph = Math.round(H * pw / W);
+      const y0 = Math.round(ph * 0.07), y1 = Math.round(ph * 0.90), h = y1 - y0; // sin barra de estado ni barra de abajo
+      const ini = dur > 4 ? 0.6 : 0, fin = dur > 4 ? dur - 0.5 : dur - 0.05, paso = Math.max(0.25, (fin - ini) / 400);
+      const chico = document.createElement("canvas"); chico.width = pw; chico.height = ph; const gc = chico.getContext("2d", { willReadFrequently: true });
+      const ir = t => new Promise(ok => { let listo = 0; const f = () => { if (listo) return; listo = 1; v.removeEventListener("seeked", f); ok() }; v.addEventListener("seeked", f); v.currentTime = Math.min(t, dur - 0.01); setTimeout(f, 1500) });
+      const M = [];
+      for (let t = ini; t <= fin + 1e-6; t += paso) {
+        await ir(t); gc.drawImage(v, 0, 0, pw, ph); const px = gc.getImageData(0, y0, pw, h).data, g = new Float32Array(pw * h), pr = new Float32Array(h);
+        for (let y = 0; y < h; y++) { let a = 0; for (let x = 0; x < pw; x++) { const i = (y * pw + x) * 4, l = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; g[y * pw + x] = l; a += l } pr[y] = a / pw }
+        M.push({ t, g, pr }); alProg && alProg(0.75 * (t - ini) / Math.max(0.01, fin - ini));
+      }
+      if (!M.length) throw new Error("El video está vacío.");
+      // Quietud: diferencia con la muestra anterior
+      for (let i = 0; i < M.length; i++) { if (!i) { M[i].d = 99; continue } let e = 0; const a = M[i].g, b = M[i - 1].g; for (let k = 0; k < a.length; k += 3) e += Math.abs(a[k] - b[k]); M[i].d = e / (a.length / 3) }
+      const mov = i => Math.max(M[i].d, i + 1 < M.length ? M[i + 1].d : 0);
+      const quietas = M.map((_, i) => i).filter(i => mov(i) < 1.5);
+      const enMov = M.map((_, i) => i).filter(i => i > 0 && mov(i) >= 1.5 && (M[i].d < 4 || (mov(i) < 12 && [-3, -2, -1, 1, 2, 3].every(k => !M[i + k] || mov(i + k) >= mov(i))))); // el momento más quieto de un deslizamiento sin pausas // quietas o el momento más quieto de un tramo en movimiento
+      // Filas de A que ya se ven en B (probando los corrimientos que mejor encajan)
+      const cubre = (A, B, cov, tol) => {
+        const L = []; for (let s = -Math.round(h * 0.85); s <= Math.round(h * 0.85); s++) { const a0 = Math.max(0, s), a1 = Math.min(h, h + s); if (a1 - a0 < h * 0.2) continue; let e = 0; for (let y = a0; y < a1; y++) e += Math.abs(A.pr[y] - B.pr[y - s]); L.push([e / (a1 - a0), s]) }
+        L.sort((x, y) => x[0] - y[0]);
+        for (const [, s] of L.slice(0, 6)) { const a0 = Math.max(0, s), a1 = Math.min(h, h + s);
+          for (let y = a0; y < a1; y++) { if (cov[y]) continue; let mx = 0; const ra = y * pw, rb = (y - s) * pw;
+            for (let x0 = 0; x0 < pw && mx < tol; x0 += 10) { let e = 0; for (let x = x0; x < x0 + 10; x++) e += Math.abs(A.g[ra + x] - B.g[rb + x]); mx = Math.max(mx, e / 10) } // por tramos: un "3+" contra un "4+" cuenta
+            if (mx < tol) cov[y] = 1 } } };
+      const el = [];
+      // Solo cuentan las filas con contenido (texto): el fondo y los botones se parecen en todos los tickets
+      const conTexto = A => { const f = new Uint8Array(h); let n = 0; for (let y = 0; y < h; y++) { let a = 0, b = 0; for (let x = 0; x < pw; x++) { const q = A.g[y * pw + x]; a += q; b += q * q } const m = a / pw; if (b / pw - m * m > 36) { f[y] = 1; n++ } } return [f, n] };
+      const nuevo = (f, n, cov) => { let u = 0; for (let y = 0; y < h; y++) u += f[y] && !cov[y]; return n ? u / n : 0 };
+      // Primero las pantallas quietas; después, solo si muestran bastante que no tengo, las de deslizamientos sin pausa
+      const cand = [...quietas.map(i => [i, 8, 0.2]), ...enMov.map(i => [i, 10, 0.35])];
+      for (let c = 0; c < cand.length; c++) { const [i, tol, umbral] = cand[c], cov = new Uint8Array(h), [f, n] = conTexto(M[i]);
+        if (n < h * 0.05) continue; // pantalla vacía
+        for (let k = el.length - 1; k >= 0; k--) { cubre(M[i], M[el[k]], cov, tol); if (nuevo(f, n, cov) <= umbral) break }
+        if (nuevo(f, n, cov) > umbral) el.push(i);
+        if (c % 10 === 0) { alProg && alProg(0.75 + 0.1 * c / cand.length); await new Promise(r => setTimeout(r)) } }
+      el.sort((a, b) => a - b);
+      const ts = el.map(i => M[i].t);
+      if (ts.length > 40) throw new Error(`El video tiene demasiado contenido (${ts.length} pantallas). Partilo en dos videos más cortos.`);
+      // Cuadros a buena resolución, recortados
+      const out = [], cw = Math.min(1000, W), sy = Math.round(H * 0.07), sh = Math.round(H * 0.90) - sy, chh = Math.round(sh * cw / W);
+      for (let k = 0; k < ts.length; k++) {
+        await ir(ts[k]); const c = document.createElement("canvas"); c.width = cw; c.height = chh; c.getContext("2d").drawImage(v, 0, sy, W, sh, 0, 0, cw, chh);
+        out.push(await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.9))); alProg && alProg(0.85 + 0.15 * (k + 1) / ts.length);
+      }
+      return out;
+    } finally { URL.revokeObjectURL(url); v.removeAttribute("src"); try { v.load() } catch (e) { } }
+  }
+  const esVideo = f => /^video\//.test(f.type) || /\.(mov|mp4|m4v|webm)$/i.test(f.name || "");
   const lecMsg = t => { LECT = t; const m = $("tkMsg"); if (m) m.textContent = t; };
   async function leerConClaude(files) {
     const tok = ls("ghTok", ""), CFG = window.LP_CONFIG || {}, lote = Math.random().toString(36).slice(2, 12);
-    lecMsg("🤖 Preparando las capturas…"); const imgs = []; for (const f of files) imgs.push(...await piezas(f));
+    lecMsg("🤖 Preparando las capturas…"); const imgs = [], video = files.some(esVideo);
+    for (const f of files) { if (!esVideo(f)) { imgs.push(...await piezas(f)); continue; }
+      const cs = await cuadrosDeVideo(f, x => lecMsg("🎬 Sacando cuadros del video… " + Math.round(x * 100) + "%")); for (const c of cs) imgs.push(...await piezas(c)); }
     if (imgs.length > 40) throw new Error("Son demasiadas capturas juntas (" + imgs.length + ").");
     for (let k = 0; k < imgs.length; k++) {
       lecMsg("🤖 Mandando captura " + (k + 1) + " de " + imgs.length + " a Claude…");
-      const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/nba-leer.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { lote, i: String(k), n: String(imgs.length), img: imgs[k], casas: "" } }) });
+      const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/nba-leer.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { lote, i: String(k), n: String(imgs.length), img: imgs[k], casas: "", video: video ? "1" : "" } }) });
       if (!r.ok) throw new Error(r.status == 401 || r.status == 403 ? "GitHub rechazó el token (le falta el permiso Actions)." : "No pude mandar la captura (" + r.status + ").");
     }
     lsw("tkLec", { lote, n: imgs.length, t0: Date.now() }); await esperarLectura();
@@ -241,11 +304,12 @@
       const ape = n => norm(n || "").split(/\s+/).filter(x => x && !/^(jr|sr|ii|iii|iv)\.?$/.test(x)).pop() || "";
       const ya = r => TK.find(m => r.monto && m.monto && Math.abs(m.monto - r.monto) <= r.monto * 0.01 && (!r.cuota || !m.cuota || Math.abs(m.cuota - r.cuota) <= r.cuota * 0.03) &&
         r.patas.filter(q => m.patas.some(p => ape(p.n) == ape(q.n) && p.l == q.l)).length >= Math.ceil(r.patas.length * 0.8));
+      let eqs = 0; (lec.tickets || []).forEach(t => { const n0 = (t.patas || []).length; t.patas = (t.patas || []).filter(p => p.mercado != "equipo"); eqs += n0 - t.patas.length; });
       const todos = (lec.tickets || []).map(conv).filter(r => r.patas.length), nuevos = todos.filter(r => !ya(r)), rep = todos.length - nuevos.length;
       if (!todos.length) throw new Error("Claude no encontró ningún ticket en las capturas.");
       LECT = ""; if (!nuevos.length) { lecMsg("Ese ticket ya lo tenías cargado: no lo dupliqué."); return; }
       COLA = nuevos.slice(1); BORR = nuevos[0]; ticketsCard(); A().irTab && A().irTab("tk");
-      lecMsg("🤖 Claude leyó " + (nuevos.length > 1 ? nuevos.length + " tickets. Este es el 1 de " + nuevos.length + ": revisalo y guardalo." : BORR.patas.length + " patas. Revisalo y guardalo.") + (rep ? " (" + rep + " ya estaba" + (rep > 1 ? "n" : "") + " cargado" + (rep > 1 ? "s" : "") + ")" : ""));
+      lecMsg("🤖 Claude leyó " + (nuevos.length > 1 ? nuevos.length + " tickets. Este es el 1 de " + nuevos.length + ": revisalo y guardalo." : BORR.patas.length + " patas. Revisalo y guardalo.") + (rep ? " (" + rep + " ya estaba" + (rep > 1 ? "n" : "") + " cargado" + (rep > 1 ? "s" : "") + ")" : "") + (eqs ? " Ojo: " + eqs + " pata" + (eqs > 1 ? "s" : "") + " de equipo (p. ej. triples del equipo) no las puedo seguir y quedaron afuera." : ""));
     } catch (e) { lsw("tkLec", null); lecMsg("🤖 " + (e.message || e)); }
     finally { ESPER = 0; }
   }
@@ -444,7 +508,7 @@
       (act.length ? '<span class="sub balo">⏳ En juego: ' + $m(apO) + ' en ' + act.length + (act.length == 1 ? ' ticket' : ' tickets') + (potO ? ' · si salen cobrás ' + $m(potO) : '') + '</span>' : '') + '</div>' : "";
     let h = '<div class="glass card"><div class="estado"><b>🎟️ Mis tickets</b><span class="sub">' + (TK.length ? TK.length + " guardados" : "") + '</span></div>' +
       '<div class="sub">Subí la captura de tu apuesta (Betano, bet365, Stake…) y la sigo en vivo. Arriba van los que tienen más chance de salir; los terminados pasan al historial.</div>' +
-      syncHtml() + '<label class="btn" style="display:inline-block">📸 Subir ticket<input type="file" id="tkFile" accept="image/*" multiple hidden></label><button class="btn s" id="tkManual">✍️ Cargar a mano</button><div class="sub" id="tkMsg">' + esc(LECT) + '</div>' + bal + exposicion() +
+      syncHtml() + '<label class="btn" style="display:inline-block">📸 Subir ticket<input type="file" id="tkFile" accept="image/*,video/*" multiple hidden></label><button class="btn s" id="tkManual">✍️ Cargar a mano</button><div class="sub" id="tkMsg">' + esc(LECT) + '</div>' + bal + exposicion() +
       (() => { const L = A().st().LIVE, rt = L && L.rt && Date.now() - L.ts < 90000, hay = L && L.games && L.games.length && Date.now() - L.ts < 6 * 3600000;
         return '<div class="tkbar">' + (hay ? '<span class="sub">' + (rt ? '<b style="color:#30d158">⚡ Tiempo real</b> · ESPN · cada 20 s' : 'Datos en vivo del robot (' + A().hace(L.ts) + ')') + '</span>' : '<span></span>') +
           (act.length ? '<button class="btn s" id="tkAll">' + (act.some(t => OPN[t.id]) ? "Contraer todo" : "Expandir todo") + '</button>' : "") + '</div>'; })();
