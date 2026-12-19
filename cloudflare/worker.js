@@ -111,6 +111,19 @@ async function buscarPartido(texto) {
   hall.sort((x, y) => pena(x) - pena(y) || Date.parse(x.hora) - Date.parse(y.hora));
   return { lista: hall };
 }
+// Odds-API.io (bet365): para partidos que LudoProps no tiene (Argentina, Brasil y más)
+async function buscarOA(env, texto) {
+  if (!env.ODDSAPI_KEY) return null;
+  const tok = norm(texto).split(" ").filter(w => w.length >= 4 && !GENERICAS.test(w)); if (tok.length < 2) return null;
+  const iso = ms => new Date(ms).toISOString().slice(0, 19) + "Z";
+  const L = await fetch(`https://api.odds-api.io/v3/events?apiKey=${env.ODDSAPI_KEY}&sport=football&bookmaker=Bet365&status=pending&to=${iso(Date.now() + 30 * 864e5)}&limit=5000`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!Array.isArray(L)) return null;
+  const JUV = /\b(u ?\d{2}|women|woman|femenino|reserves?|youth|ii)\b/, pidioJuv = JUV.test(norm(texto));
+  const hall = L.filter(e => { const A = tok.filter(w => pega(w, e.home)), B = tok.filter(w => pega(w, e.away)); return A.length && B.length && A.some(w => !B.includes(w) || A.length > 1); })
+    .map(e => ({ mid: "oa" + e.id, txt: `${e.home} vs ${e.away}`, hora: e.date, liga: (e.league && e.league.name) || "" }))
+    .sort((x, y) => ((!pidioJuv && JUV.test(norm(x.txt + " " + x.liga))) - (!pidioJuv && JUV.test(norm(y.txt + " " + y.liga)))) || Date.parse(x.hora) - Date.parse(y.hora));
+  return hall;
+}
 const cuando = iso => new Date(Date.parse(iso) - 3 * 3600e3).toLocaleString("es-AR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 // ===== /stats: historial de un jugador (lo junta el robot de la app en el gist) =====
 const GIST = "https://gist.githubusercontent.com/28jhoanleon/6fec33d0d75a97cfdf4649cd2ea7a11c/raw/";
@@ -309,10 +322,11 @@ async function comando(env, m) {
       const b = await buscarPartido(textoLink);
       if (b.error === "pocas") return responder("Necesito una palabra de cada equipo, de 4 letras o más. Ejemplo: <code>/campear Eindhoven Ajax</code>");
       if (b.error === "sin-datos") { await esperar(); return responder(`🔔 Campeo <b>${h(textoLink)}</b>.\n(No pude confirmar el partido ahora; si está mal escrito, cortalo con /parar.)`); }
+      if (!b.lista.length) { const oa = await buscarOA(env, textoLink); if (oa && oa.length) b.lista = oa; }
       if (!b.lista.length) { await esperar(); return responder(`⏳ Todavía no encuentro <b>${h(textoLink)}</b> en los próximos 30 días.\nLo sigo buscando cada hora durante una semana y, cuando aparezca, lo campeo y aviso acá.\nSi lo escribiste mal, cortalo con /campeos y /parar.`); }
       const p = b.lista[0], otros = b.lista.slice(1, 4);
       await lanzar({ mid: p.mid, txt: p.txt, hora: p.hora, link: esBetano ? link : "" });
-      return responder(`🔔 Campeo <b>${h(p.txt)}</b>\n📅 ${h(cuando(p.hora))}${p.liga ? " · " + h(p.liga) : ""}\nAviso acá cuando Betano o bet365 abran remates o remates al arco.`
+      return responder(`🔔 Campeo <b>${h(p.txt)}</b>\n📅 ${h(cuando(p.hora))}${p.liga ? " · " + h(p.liga) : ""}\nAviso acá cuando ${String(p.mid).startsWith("oa") ? "bet365 abra" : "Betano o bet365 abran"} remates o remates al arco.`
         + (otros.length ? `\n\nOjo, también encontré: ${otros.map(o => `${h(o.txt)} (${h(cuando(o.hora))})`).join(", ")}. Si era otro, /parar y escribilo más específico.` : ""));
     }
     if (cmd === "/campeos") {

@@ -36,12 +36,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_PAT }}
           TG_USUARIOS: ${{ secrets.TG_USUARIOS }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
         run: |
           W=$(printf '%s' "campers:$TG_TOKEN" | sha256sum | cut -c1-40); echo "::add-mask::$W"  # fija: si algo falla a mitad, el webhook sigue andando
           put() { printf '%s' "$2" | npx -y wrangler@3 secret put "$1" --name campers-props >/dev/null 2>&1 && echo "✅ $1" || { echo "❌ $1"; exit 1; }; }
           put TG_TOKEN "$TG_TOKEN"; put TG_CHAT "$TG_CHAT"; put GH_TOKEN "$GH_TOKEN"; put WEBHOOK_SECRET "$W"
           [ -n "$TG_USUARIOS" ] && put TG_USUARIOS "$TG_USUARIOS"
           [ -n "$ANTHROPIC_API_KEY" ] && put ANTHROPIC_API_KEY "$ANTHROPIC_API_KEY"
+          [ -n "$ODDSAPI_KEY" ] && put ODDSAPI_KEY "$ODDSAPI_KEY"
           sleep 8
           for i in 1 2 3 4 5 6 7 8; do R=$(curl -s "${{ steps.dep.outputs.url }}/setup?key=$W"); echo "$R" | grep -q "Webhook listo" && break; sleep 8; done
           echo "$R"; echo "$R" | grep -q "❌" && exit 1; echo "$R" | grep -q "Webhook listo" || exit 1

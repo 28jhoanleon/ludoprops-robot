@@ -70,7 +70,8 @@ const LINKS = { betano: /^https:\/\/(www\.)?betano\.bet\.ar\//.test(LINK) ? LINK
 // bet365 también desde Odds-API.io (lo publica semanas antes que LudoProps). Solo le pido Bet365, la casa elegida en el plan.
 const OA_KEY = (process.env.ODDSAPI_KEY || "").trim(), OA = "https://api.odds-api.io/v3";
 const OA_MERC = { remates: "Player Shots", al_arco: "Player Shots on Target" };
-let oaId = null;
+let oaId = /^oa\d+$/.test(String(MID)) ? String(MID).slice(2) : null; // "oa123": partido que solo está en Odds-API
+const SOLO_OA = !!oaId;
 const nrm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const GENOA = /^(fc|cf|ac|as|sc|ss|ssc|afc|cd|ud|rc|rcd|club|calcio|de|the|and|07|1)$/;
 async function bet365OA() {
@@ -97,6 +98,7 @@ async function estado() {
   const E = { betano: {}, b365: {} };
   const oa = await bet365OA();
   if (oa) for (const [s, n] of Object.entries(oa)) E.b365[s] = Math.max(E.b365[s] || 0, n);
+  if (SOLO_OA) return oa ? E : null; // LudoProps no lo tiene: solo bet365
   for (const [s, L] of MERC) {
     const c = await get(`cuotas?id=${MID}&stat=${s}&linea=${L}`).catch(() => null);
     if (s === "remates" && c && c.soporta === false) return oa ? E : null; // LudoProps no tiene cuotas para este partido (si Odds-API sí, sigo solo con bet365)
@@ -109,8 +111,9 @@ async function estado() {
 }
 const abiertos = m => MERC.filter(([s]) => (m[s] || 0) >= 3).map(([s, , n]) => n);
 
+if (SOLO_OA) delete CASAS.betano;
 let E0 = await estado();
-if (!E0) { if (RONDA === "0") await avisar("🔔 No puedo campear " + TXT, "LudoProps no publica cuotas de jugadores para este partido.", "campeo-" + MID, url, "futbol"); process.exit(0); }
+if (!E0) { if (RONDA === "0") await avisar("🔔 No puedo campear " + TXT, SOLO_OA ? "No encuentro el partido en bet365 (Odds-API)." : "LudoProps no publica cuotas de jugadores para este partido.", "campeo-" + MID, url, "futbol"); process.exit(0); }
 const avisado = {};
 for (const k of Object.keys(CASAS)) if (abiertos(E0[k]).length) avisado[k] = 1;
 if (RONDA === "0") {
