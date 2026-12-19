@@ -8,6 +8,10 @@ for (const [pid] of pids.slice(0, 2)) {
   const k = Math.abs([...pid].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)) % 16, hx = k.toString(16);
   const J = await leer(id, `jug-${hx}.json`); const r = J && J[pid];
   console.log("JUG", pid, JSON.stringify(r).slice(0, 1500));
-  const d = await fetch(`https://campers-tarjeta.28jhoanleon.workers.dev/d?pid=${pid}&s=remates&L=3.5`).then(x => x.text()).catch(e => e.message);
-  console.log("CARD", d.slice(0, 2500));
+  for (const t of ["1", "0"]) {
+    const d = await fetch(`https://campers-tarjeta.28jhoanleon.workers.dev/d?pid=${pid}&s=remates&L=3.5&t=${t}`).then(x => x.json()).catch(e => ({ e: e.message }));
+    console.log("CARD t=" + t, d.modo, (d.g || []).map(o => o.v + (o.tit === false ? "s" : "")).join(" "));
+    const r = await fetch(`https://campers-tarjeta.28jhoanleon.workers.dev/t.png?pid=${pid}&s=remates&L=3.5&t=${t}&v=${Date.now()}`);
+    console.log("PNG t=" + t, r.status, r.headers.get("content-type"), (await r.arrayBuffer()).byteLength);
+  }
 }
