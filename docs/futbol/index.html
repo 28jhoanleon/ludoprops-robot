@@ -391,9 +391,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612191534"></script>
-<script src="vivo.js?v=202612191534"></script>
-<script src="logic.js?v=202612191534"></script>
+<script src="../config.js?v=202612191707"></script>
+<script src="vivo.js?v=202612191707"></script>
+<script src="logic.js?v=202612191707"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -418,7 +418,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612191534";
+const VER = "202612191707";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -472,7 +472,7 @@ function reubicarManuales(Dx) {
     if (!m) { // el jugador no figura en la lista del partido (suplente, recién llegado): lo ubico por su equipo y la fecha, y se liquida por nombre con ESPN
       const ok = (pt.eq && (pt.fj || otroMid)) ? Dx.partidos.filter(p => (!otroMid || p.id === otroMid) && enFecha(p) && p.eq.some(e => eqCoincide(pt.eq, e.n)) && !otrosEq.some(o => !p.eq.some(e => eqCoincide(o, e.n)))) : [];
       if (ok.length !== 1) continue;
-      const p = ok[0]; Object.assign(pt, { mid: p.id, liga: p.liga, hora: p.hora, eqn: p.eq.map(q => q.n), manual: 0, sinLista: 1 }); n++;
+      const p = ok[0]; Object.assign(pt, { mid: p.id, liga: p.liga, hora: p.hora, eqn: p.eq.map(q => q.n), manual: 0, sinLista: 1 }); delete pt.cal; delete pt.calS; n++;
       if (!r.partido) r.partido = partidoTxt(p);
       continue;
     }
@@ -736,7 +736,9 @@ function vApp0() {
 let VIV = {}, vivoCorriendo = 0;
 const infoP = pt => {
   const p = pt.mid && [D, ...Object.values(FUT || {})].reduce((a, Dx) => a || (Dx && Dx.partidos || []).find(q => q.id === pt.mid), null); // hoy o próximos días
-  if (p) return { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n), ids: p.eq.map(q => q.id), espn: pt.cal, slug: pt.calS };
+  if (p) { // el vínculo de calendario (ESPN) solo vale si es de estos mismos equipos: una pata mal enlazada a otro partido traía su marcador y dejaba todo "a mano"
+    const c = pt.cal && CAL && CAL.p && CAL.p.find(q => q.id === pt.cal), calOk = c && p.eq.every(q => c.e.some(e => eqParecido(q.n, e[1]) || eqParecido(q.n, e[2])));
+    return { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n), ids: p.eq.map(q => q.id), espn: calOk ? pt.cal : undefined, slug: calOk ? pt.calS : undefined } }
   if (!pt.hora) return null;
   const c = pt.cal && CAL && CAL.p && CAL.p.find(q => q.id === pt.cal);
   return { mid: pt.mid || (pt.cal ? "c" + pt.cal : undefined), liga: pt.liga, hora: pt.hora, eq: pt.eqn || [], ids: c ? c.e.map(e => "e:" + e[0]) : undefined, espn: pt.cal, slug: pt.calS };
