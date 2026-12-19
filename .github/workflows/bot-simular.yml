@@ -1,0 +1,18 @@
+name: bot-simular
+run-name: "Bot: simular comandos"
+on:
+  workflow_dispatch:
+    inputs:
+      cmds: { description: "Comandos separados por |", required: false, default: "/campear Roma Frosinone" }
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node robot/bot-simular.mjs
+        env:
+          CMDS: ${{ inputs.cmds }}
+          ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
