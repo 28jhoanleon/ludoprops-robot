@@ -87,6 +87,8 @@ async function bet365OA() {
       oaId = ev.id; console.log("Odds-API:", ev.home, "vs", ev.away, ev.id);
     }
     const o = await (await fetch(`${OA}/odds?apiKey=${OA_KEY}&eventId=${oaId}&bookmakers=Bet365`)).json();
+    // Link del partido en bet365 (Odds-API lo da en .com; en Argentina es bet365.bet.ar con la misma ruta)
+    const u = o.urls && o.urls.Bet365; if (u && /^https:\/\/(www\.)?bet365\./.test(u) && !LINKS.b365) LINKS.b365 = u.replace(/^https:\/\/(www\.)?bet365\.[a-z.]+/, "https://www.bet365.bet.ar");
     const M = (o.bookmakers || {}).Bet365 || [], R = {};
     for (const [s, nom] of Object.entries(OA_MERC)) { const m = M.find(x => x.name === nom); if (m) R[s] = new Set((m.odds || []).map(x => x.label)).size; }
     return R;
