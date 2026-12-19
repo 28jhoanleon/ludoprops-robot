@@ -331,7 +331,20 @@ async function comando(env, m) {
     }
     if (cmd === "/campeos") {
       const L = await activos(env);
-      return responder(L.length ? "<b>Campeando ahora:</b>\n" + L.map((r, i) => `${i + 1}. ${h(nombreRun(r))}`).join("\n") + "\n\nPara cortar uno: <code>/parar número</code>" : "No estoy campeando nada ahora.");
+      if (!L.length) return responder("No estoy campeando nada ahora.");
+      // Estado de cada uno: lo guarda el robot del campeo en el gist (qué vio de cada casa y cuándo)
+      const hace = ts => { const m = Math.round((Date.now() - ts) / 60e3); return m < 1 ? "recién" : m < 60 ? `hace ${m} min` : `hace ${Math.round(m / 60)} h`; };
+      const filas = await Promise.all(L.map(async (r, i) => {
+        const mid = (String(r.display_title || "").match(/^Campeo (\S+) · /) || [])[1];
+        const st = mid ? await fetch(GIST + `campeo-${mid.replace(/[^\w]/g, "")}.json?t=${Date.now()}`).then(x => x.ok ? x.json() : null).catch(() => null) : null;
+        let t = `${i + 1}. <b>${h(nombreRun(r))}</b>`;
+        if (st && st.casas) {
+          const casa = (k, n) => { const c = st.casas[k]; if (!c) return null; const ab = Object.entries(c.m || {}).filter(([, v]) => v >= 3).map(([s2]) => s2 === "al_arco" ? "al arco" : s2); return `${n}: ${c.ab || ab.length ? "✅ abrió" + (ab.length ? ` (${ab.join(", ")})` : "") : "⏳ todavía no"}`; };
+          t += "\n    " + [casa("b365", "🟢 bet365"), casa("betano", "🟠 Betano")].filter(Boolean).join(" · ") + `\n    <i>revisado ${hace(st.ts)}${st.hora ? " · juegan " + h(cuando(st.hora)) : ""}</i>`;
+        } else t += "\n    <i>arrancando…</i>";
+        return t;
+      }));
+      return responder("<b>Campeando ahora:</b>\n" + filas.join("\n") + "\n\nPara cortar uno: <code>/parar número</code>");
     }
     if (cmd === "/parar") {
       const L = await activos(env), n = parseInt(arg, 10);

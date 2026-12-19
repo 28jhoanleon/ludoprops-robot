@@ -1,7 +1,7 @@
 // Campeo de cuotas: mira un partido en LudoProps cada pocos minutos y avisa al celu cuando Betano o bet365
 // abren los mercados de jugadores (remates, al arco, faltas…). Lo pide la web con el botón 🔔 de Partidos.
 // GitHub corta un trabajo a las 6 horas: si el partido todavía no empezó, el robot se vuelve a disparar solo.
-import { avisar as avisarApp } from "./lib.mjs";
+import { avisar as avisarApp, gistId, escribir, borrar } from "./lib.mjs";
 // Cada aviso va a la app (push) y, si están los secretos TG_TOKEN y TG_CHAT, también a un grupo de Telegram
 const TG_TOKEN = (process.env.TG_TOKEN || "").trim(), TG_CHAT = (process.env.TG_CHAT || "").trim(), TG_TEMA = (process.env.TG_TEMA || "").trim(); // TG_TEMA: tema del grupo (vacío = General)
 async function telegram(titulo, cuerpo, url) {
@@ -114,10 +114,22 @@ async function estado() {
 const abiertos = m => MERC.filter(([s]) => (m[s] || 0) >= 3).map(([s, , n]) => n);
 
 if (SOLO_OA) delete CASAS.betano;
+// Estado visible para /campeos en el grupo (un archivo por campeo; se borra al terminar)
+let GID = null; try { GID = await gistId(); } catch {}
+async function guardarEstado(E, fin) {
+  if (!GID) return;
+  const nombre = `campeo-${String(MID).replace(/[^\w]/g, "")}.json`;
+  try {
+    if (fin) await borrar(GID, [nombre]);
+    else await escribir(GID, { [nombre]: { txt: TXT, hora: HORA || null, ts: Date.now(), casas: Object.fromEntries(Object.keys(CASAS).map(k => [k, { ab: avisado[k] ? 1 : 0, m: (E && E[k]) || {} }])) } });
+  } catch (e) { console.log("estado:", e.message); }
+}
 let E0 = await estado();
 if (!E0) { if (RONDA === "0") await avisar("🔔 No puedo campear " + TXT, SOLO_OA ? "No encuentro el partido en bet365 (Odds-API)." : "LudoProps no publica cuotas de jugadores para este partido.", "campeo-" + MID, url, "futbol"); process.exit(0); }
 const avisado = {};
 for (const k of Object.keys(CASAS)) if (abiertos(E0[k]).length) avisado[k] = 1;
+await guardarEstado(E0);
+let ultimaEscritura = Date.now();
 if (RONDA === "0") {
   const ya = Object.keys(CASAS).filter(k => avisado[k]).map(k => `${CASAS[k][1]}: ${abiertos(E0[k]).join(", ")}`);
   console.log("Arranco. Ya abiertos:", ya.join(" · ") || "ninguno");
@@ -126,16 +138,21 @@ if (RONDA === "0") {
 while (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < Math.min(fin, limite)) {
   await dormir(4 * 60e3);
   const E = await estado().catch(() => null); if (!E) continue;
+  const escribir1 = Date.now() - ultimaEscritura > 12 * 60e3; // cada ~12 min alcanza (o enseguida si alguna casa abrió)
   for (const k of Object.keys(CASAS)) {
     const ab = abiertos(E[k]); if (avisado[k] || !ab.length) continue;
     avisado[k] = 1;
     const n = Math.max(...Object.values(E[k]));
     console.log(`${CASAS[k][1]} abrió: ${ab.join(", ")}`);
+    ultimaEscritura = 0; // que se vea enseguida en /campeos
     await avisar(`${CASAS[k][1]} abrió ${ab[0]}`, `${TXT}: ${ab.join(" y ")} (${n} jugadores con cuota). Tocá para ir al partido.`, "campeo-" + MID + "-" + k, LINKS[k] || url, "futbol");
   }
+  if (escribir1 || ultimaEscritura === 0) { await guardarEstado(E); ultimaEscritura = Date.now(); }
 }
 // Se terminó el turno de 6 horas y el partido todavía no empezó: me vuelvo a disparar
-if (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < fin - 10 * 60e3 && +RONDA < 200 && GITHUB_TOKEN) {
+const sigue = Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < fin - 10 * 60e3 && +RONDA < 200 && !!GITHUB_TOKEN;
+if (!sigue) await guardarEstado(null, true); // terminó: ya no aparece en /campeos
+if (sigue) {
   const r = await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/futbol-campeo.yml/dispatches`, { method: "POST", headers: { Authorization: "Bearer " + GITHUB_TOKEN, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { mid: MID, txt: TXT, hora: HORA || "", link: LINK, ronda: String(+RONDA + 1) } }) });
   console.log("Sigo en otro turno:", r.status);
 }
