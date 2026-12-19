@@ -153,8 +153,9 @@ async function auditar(fecha) {
   return { G, M: Mk, L: L.filter(x => x.k != "no"), cmb, ts: Date.now(), nl: R.length, TK: TKD, TKM };
 }
 
+let IDEAS = {}, TKS = { t: {} }; const PARCHES = []; // a nivel de módulo: auditarDia() los usa
 if (!process.env.SOLO_FUNCS) {
-const IDEAS = (await leer(id, "ideas.json")) || {}, TKS = (await leer(id, "tk.json")) || { t: {} }, PARCHES = [];
+IDEAS = (await leer(id, "ideas.json")) || {}; TKS = (await leer(id, "tk.json")) || { t: {} };
 /* ---------- Qué días auditar ---------- */
 const aud = (await leer(id, "audit.json")) || { dias: {} };
 const hoy = LP.artParts().fecha, ayer = new Date(Date.parse(hoy + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
