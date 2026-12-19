@@ -436,12 +436,13 @@
         // Ataque de un equipo: sus remates (y al arco) + el arquero rival atajando
         const c = candTecho(deP, e => ((e.s === "remates" || e.s === "al_arco") && e.j.eq === lado) || (e.s === "atajadas" && e.j.eq !== lado));
         const guion = lec.asedio === lado ? "asedio" : lec.abierto ? "abierto" : null;
-        if (guion || c.length >= 5) res.push(...armarUnTecho(`Ataque de ${T.n}`, "🔥", c, true, lec));
+        if (guion || c.length >= 4) res.push(...armarUnTecho(`Ataque de ${T.n}`, "🔥", c, true, lec));
       }
-      // Partido abierto: remates de los dos lados
-      if (lec.abierto) res.push(...armarUnTecho("Partido abierto", "⚡", candTecho(deP, e => e.s === "remates"), true, lec));
-      // Partido con roce: faltas cometidas, recibidas, barridas y tarjetas de los dos lados
-      res.push(...armarUnTecho("Partido con roce", "🥊", candTecho(deP, e => ["faltas", "recibidas", "entradas", "tarjetas"].includes(e.s)), true, lec));
+      // Partido abierto: remates de los dos lados (con la lectura de partido abierto, o si hay bastantes candidatos)
+      const rem = candTecho(deP, e => e.s === "remates");
+      if (lec.abierto || rem.length >= 6) res.push(...armarUnTecho("Partido abierto", "⚡", rem, true, lec));
+      // "Partido con roce" (faltas, recibidas, barridas y tarjetas) quedó afuera: auditoría 8–18/12, 0 de 63 (−63u).
+      // Tus tickets dicen lo mismo: lo que deja plata son los remates.
     }
     // Arqueros que van a trabajar (combinada entre partidos)
     const arqs = candTecho(todos, e => e.s === "atajadas").filter((x, i, a) => a.findIndex(y => y.e.p.id === x.e.p.id) === i);
