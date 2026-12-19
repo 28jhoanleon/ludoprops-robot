@@ -1,0 +1,16 @@
+name: cloudflare-tail
+run-name: "Bot: escuchar registros 10 min"
+on: { workflow_dispatch: }
+jobs:
+  tail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 13
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT || '9c5a81a4c51bfa5d959f492ec53c0678' }}
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: timeout 600 npx -y wrangler@3 tail campers-props --format json > /tmp/tail.json 2>/tmp/tail.err || true
+      - run: |
+          node -e 'const fs=require("fs");const L=fs.readFileSync("/tmp/tail.json","utf8").split(/\n(?=\{)/).filter(Boolean);for(const x of L){try{const j=JSON.parse(x);console.log(new Date(j.eventTimestamp).toISOString(),j.outcome,(j.event&&j.event.request&&j.event.request.url||"").replace(/key=[^&]+/,"key=***"),JSON.stringify(j.exceptions||[]).slice(0,300),JSON.stringify((j.logs||[]).map(l=>l.message)).slice(0,600))}catch(e){}}'; tail -5 /tmp/tail.err
