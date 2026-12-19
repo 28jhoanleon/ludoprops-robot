@@ -20,7 +20,9 @@ export function tarjetaSVG(d) {
   let barras = "";
   vals.forEach((v, i) => {
     const x = gx + i * paso + (paso - bw) / 2, ok = v > L, top = Math.min(y(v), gy + gh - 52), alto = gy + gh - top;
-    barras += `<rect x="${x}" y="${top}" width="${bw}" height="${alto}" rx="12" fill="${v === 0 ? "#2a2f3b" : ok ? "url(#gv)" : "url(#gr)"}"/>`;
+    const banco = d.modo === "todos" && (d.tit || [])[i] === false; // entró desde el banco: barra más apagada
+    barras += `<rect x="${x}" y="${top}" width="${bw}" height="${alto}" rx="12" fill="${v === 0 ? "#2a2f3b" : ok ? "url(#gv)" : "url(#gr)"}" opacity="${banco ? 0.45 : 1}"/>`;
+    if (banco) barras += `<text x="${x + bw / 2}" y="${top - 12}" text-anchor="middle" font-size="16" font-weight="800" fill="#e5e7eb" opacity="0.9">SUP</text>`;
     barras += `<text x="${x + bw / 2}" y="${gy + gh - 16}" text-anchor="middle" font-size="32" font-weight="800" fill="#fff">${v}</text>`;
     const ult = i === 0, mi = mins[i], rv = rivs[i], sup = (d.sup || [])[i];
     if (sup > 0) barras += `<rect x="${x + bw / 2 - 24}" y="${top - 38}" width="48" height="28" rx="8" fill="#0e7490"/><text x="${x + bw / 2}" y="${top - 17}" text-anchor="middle" font-size="18" font-weight="800" fill="#e0f2fe">+${sup}</text>`;
@@ -53,6 +55,7 @@ export function tarjetaSVG(d) {
     <text x="${x + 28}" y="448" font-size="56" font-weight="800" fill="${col || "#fff"}">${big}</text>
     <text x="${x + 28}" y="488" font-size="22" font-weight="600" fill="#8b93a7" letter-spacing="1">${small}</text>`;
   const tw = (W - 2 * P - 40) / 3;
+  const chip = `${d.merc.toUpperCase()} · ${d.modo === "tit" ? d.ult.length + " DE TITULAR" : "ÚLTIMOS " + d.ult.length}`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Inter">
   <defs>
@@ -67,8 +70,8 @@ export function tarjetaSVG(d) {
   <text x="${P + 70}" y="172" text-anchor="middle" font-size="58" font-weight="800" fill="#fff">${esc(ini)}</text>
   <text x="${P + 170}" y="140" font-size="58" font-weight="800" fill="#fff">${esc(d.n)}</text>
   <text x="${P + 170}" y="190" font-size="30" font-weight="500" fill="#a3aec2">${esc(d.eq)}${d.pos ? "  ·  " + esc(d.pos) : ""}</text>
-  <rect x="${P}" y="262" width="${52 + 16.2 * (d.merc.length + 13 + String(d.ult.length).length)}" height="54" rx="27" fill="#1e2230" stroke="#343b4f"/>
-  <text x="${P + 26}" y="297" font-size="24" font-weight="700" fill="#e2e8f0" letter-spacing="2">${esc(d.merc.toUpperCase())} · ÚLTIMOS ${d.ult.length}</text>
+  <rect x="${P}" y="262" width="${52 + 16.2 * chip.length}" height="54" rx="27" fill="#1e2230" stroke="#343b4f"/>
+  <text x="${P + 26}" y="297" font-size="24" font-weight="700" fill="#e2e8f0" letter-spacing="2">${esc(chip)}</text>
   ${d.prox ? `<text x="${W - P}" y="297" text-anchor="end" font-size="26" font-weight="600" fill="#a3aec2">Próximo: <tspan fill="#fff" font-weight="800">${esc(d.prox)}</tspan></text>` : ""}
   ${tile(P, tw, prom.toFixed(1), "PROMEDIO")}
   ${tile(P + tw + 20, tw, Math.round(hit * 100) + "%", `${L + 0.5}+ EN ${d.ult.length} PARTIDOS`, hit >= 0.6 ? verde : hit >= 0.4 ? "#fbbf24" : rojo)}
@@ -79,6 +82,6 @@ export function tarjetaSVG(d) {
   ${filas}
   <line x1="${P}" x2="${W - P}" y1="${H - 74}" y2="${H - 74}" stroke="#232836"/>
   <text x="${P}" y="${H - 34}" font-size="24" font-weight="800" fill="#fff">Props Fútbol <tspan fill="#8b93a7" font-weight="600">/ Jhoan</tspan></text>
-  <text x="${W - P}" y="${H - 34}" text-anchor="end" font-size="20" fill="#6b7280">Solo partidos de club</text>
+  <text x="${W - P}" y="${H - 34}" text-anchor="end" font-size="20" fill="#6b7280">${d.modo === "tit" ? "Solo de titular · partidos de club" : d.pocos ? "Casi nunca fue titular: todos sus partidos de club" : "Todos los partidos de club · SUP = entró de suplente"}</text>
 </svg>`;
 }

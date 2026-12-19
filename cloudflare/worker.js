@@ -167,7 +167,7 @@ async function buscarJugador(q) {
 const TARJETA = "https://campers-tarjeta.28jhoanleon.workers.dev/t.png";
 const LINEAS = { remates: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5], al_arco: [0.5, 1.5, 2.5], atajadas: [1.5, 2.5, 3.5, 4.5, 5.5], recibidas: [0.5, 1.5, 2.5, 3.5], faltas: [0.5, 1.5, 2.5], entradas: [0.5, 1.5, 2.5, 3.5] };
 const BOTON = { remates: "Remates", al_arco: "Al arco", atajadas: "Atajadas", recibidas: "F. recibidas", faltas: "F. cometidas", entradas: "Barridas" };
-const DISENO = "7";
+const DISENO = "8";
 async function fotoTG(env, metodo, campos, url, campo = "foto") {
   const img = await fetch(url).then(r => r.ok && /image/.test(r.headers.get("content-type") || "") ? r.arrayBuffer() : null).catch(() => null);
   if (!img) return { ok: false, description: "no se pudo dibujar la tarjeta" };
@@ -178,37 +178,48 @@ async function fotoTG(env, metodo, campos, url, campo = "foto") {
   if (!r.ok) console.log(metodo, r.description);
   return r;
 } // subirlo cuando cambia el dibujo de la tarjeta, así Telegram no muestra la vieja guardada
-const urlTarjeta = (pid, s, L) => `${TARJETA}?pid=${pid}&s=${s}&L=${L}&d=${DISENO}&v=${Math.floor(Date.now() / 36e5)}`;
-function teclado(pid, s, L, disp, lin) {
+const urlTarjeta = (pid, s, L, t = "1") => `${TARJETA}?pid=${pid}&s=${s}&L=${L}&t=${t}&d=${DISENO}&v=${Math.floor(Date.now() / 36e5)}`;
+// Partidos que cuentan (del más nuevo al más viejo): por defecto solo los que arrancó de titular, como StatsHub.
+// Si fue titular en menos de 5, muestro todos (si no, quedan 2 o 3 partidos de hace un año).
+function partidos(x, s, t = "1") {
+  const serie = dec(x.s[s]), mins = decMin(x.min), ti = Array.from(x.ti || "", c => c === "." ? null : c === "1");
+  const todos = serie.map((v, i) => ({ v, min: mins[i], tit: ti[i] })).filter(g => g.v != null), tits = todos.filter(g => g.tit === true);
+  const pocos = tits.length < 5, modo = t === "0" || pocos ? "todos" : "tit";
+  return { g: modo === "tit" ? tits : todos, modo, pocos };
+}
+const notaModo = P => P.modo === "tit" ? " · de titular" : P.pocos ? " · todos (casi nunca fue titular)" : " · todos los partidos";
+function teclado(pid, s, L, disp, lin, P) {
+  const t = P && P.modo === "todos" ? "0" : "1";
   const lins = lin || LINEAS[s] || [], i = lins.indexOf(L), filas = [];
   const linea = [];
-  if (i > 0) linea.push({ text: `◀ ${lins[i - 1] + 0.5}+`, callback_data: `e|${pid}|${s}|${lins[i - 1]}` });
+  if (i > 0) linea.push({ text: `◀ ${lins[i - 1] + 0.5}+`, callback_data: `e|${pid}|${s}|${lins[i - 1]}|${t}` });
   linea.push({ text: `Línea ${L + 0.5}+`, callback_data: "nada" });
-  if (i >= 0 && i < lins.length - 1) linea.push({ text: `${lins[i + 1] + 0.5}+ ▶`, callback_data: `e|${pid}|${s}|${lins[i + 1]}` });
+  if (i >= 0 && i < lins.length - 1) linea.push({ text: `${lins[i + 1] + 0.5}+ ▶`, callback_data: `e|${pid}|${s}|${lins[i + 1]}|${t}` });
   filas.push(linea);
-  const merc = disp.filter(k => k !== s).map(k => ({ text: BOTON[k], callback_data: `e|${pid}|${k}|x` }));
+  const merc = disp.filter(k => k !== s).map(k => ({ text: BOTON[k], callback_data: `e|${pid}|${k}|x|${t}` }));
   for (let j = 0; j < merc.length; j += 3) filas.push(merc.slice(j, j + 3));
+  if (P && !P.pocos) filas.push([P.modo === "tit" ? { text: "👥 Ver todos los partidos", callback_data: `e|${pid}|${s}|${L}|0` } : { text: "🟢 Solo de titular", callback_data: `e|${pid}|${s}|${L}|1` }]);
   return { inline_keyboard: filas };
 }
 // Botones de la tarjeta: cambia la imagen en el mismo mensaje
 async function boton(env, q) {
-  const [tipo, pid, s, Lx] = String(q.data || "").split("|");
+  const [tipo, pid, s, Lx, tx] = String(q.data || "").split("|");
   if (tipo !== "e") return tg(env, "answerCallbackQuery", { callback_query_id: q.id });
   const parte = await gistJ(`jug-${parteJug(pid)}.json`), x = parte && parte[pid];
   if (!x || !x.s || !x.s[s]) return tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "No tengo esos datos" });
-  const ult = dec(x.s[s]).filter(v => v != null).slice(0, 10), lin = LINEAS[s] || [0.5, 1.5, 2.5];
+  const P = partidos(x, s, tx || "1"), ult = P.g.slice(0, 10).map(g => g.v), lin = LINEAS[s] || [0.5, 1.5, 2.5];
   const pctL = l => ult.filter(v => v > l).length / (ult.length || 1);
   let L = parseFloat(Lx); if (isNaN(L)) L = [...lin].reverse().find(l => pctL(l) >= 0.5) ?? lin[0];
-  const disp = ["remates", "al_arco", "atajadas", "recibidas", "faltas", "entradas"].filter(k => x.s[k] && dec(x.s[k]).some(v => v != null) && (k !== "atajadas" || x.pos === "POR") && (x.pos !== "POR" || k === "atajadas"));
-  const corto = `<b>${h(x.n)}</b> · ${MERCADO[s]} · ${L + 0.5}+: ${ult.filter(v => v > L).length}/${ult.length} (${Math.round(pctL(L) * 100)}%)`;
-  const r = await tg(env, "editMessageMedia", { chat_id: q.message.chat.id, message_id: q.message.message_id, media: { type: "photo", media: urlTarjeta(pid, s, L), caption: corto, parse_mode: "HTML" }, reply_markup: teclado(pid, s, L, disp, lin) });
+  const disp = disponibles(x);
+  const corto = `<b>${h(x.n)}</b> · ${MERCADO[s]} · ${L + 0.5}+: ${ult.filter(v => v > L).length}/${ult.length} (${Math.round(pctL(L) * 100)}%)${notaModo(P)}`;
+  const r = await tg(env, "editMessageMedia", { chat_id: q.message.chat.id, message_id: q.message.message_id, media: { type: "photo", media: urlTarjeta(pid, s, L, P.modo === "todos" ? "0" : "1"), caption: corto, parse_mode: "HTML" }, reply_markup: teclado(pid, s, L, disp, lin, P) });
   return tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: r.ok ? "" : "No pude cambiarla, probá de nuevo" });
 }
 const disponibles = x => ["remates", "al_arco", "atajadas", "recibidas", "faltas", "entradas"].filter(k => x.s[k] && dec(x.s[k]).some(v => v != null) && (k !== "atajadas" || x.pos === "POR") && (x.pos !== "POR" || k === "atajadas"));
 async function enviarTarjeta(env, m, pid, x, s, L, quien, extra) {
-  const ult = dec(x.s[s]).filter(v => v != null).slice(0, 10), ok = ult.filter(v => v > L).length;
-  const corto = `<b>${h(x.n)}</b> · ${MERCADO[s]} · ${L + 0.5}+: ${ok}/${ult.length} (${ult.length ? Math.round(ok / ult.length * 100) : 0}%)` + (extra || "") + (quien ? `\n<i>Pedido por ${h(quien)}</i>` : "");
-  return tg(env, "sendPhoto", { chat_id: m.chat.id, photo: urlTarjeta(pid, s, L), caption: corto, parse_mode: "HTML", reply_markup: teclado(pid, s, L, disponibles(x), LINEAS[s]), ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) });
+  const P = partidos(x, s), ult = P.g.slice(0, 10).map(g => g.v), ok = ult.filter(v => v > L).length;
+  const corto = `<b>${h(x.n)}</b> · ${MERCADO[s]} · ${L + 0.5}+: ${ok}/${ult.length} (${ult.length ? Math.round(ok / ult.length * 100) : 0}%)${notaModo(P)}` + (extra || "") + (quien ? `\n<i>Pedido por ${h(quien)}</i>` : "");
+  return tg(env, "sendPhoto", { chat_id: m.chat.id, photo: urlTarjeta(pid, s, L, P.modo === "todos" ? "0" : "1"), caption: corto, parse_mode: "HTML", reply_markup: teclado(pid, s, L, disponibles(x), LINEAS[s], P), ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) });
 }
 
 // ===== Ticket en foto + /estadisticas: Claude lee las patas y mando una tarjeta por cada una =====
@@ -269,8 +280,7 @@ async function statsJugador(env, m, arg, responder) {
   if (!x || !x.s) return responder(`No tengo partidos de <b>${h(J.n)}</b> todavía.`);
   const s = P.s || (x.pos === "POR" ? "atajadas" : "remates");
   const serie = dec(x.s[s]); if (!serie.filter(v => v != null).length) return responder(`No tengo datos de ${MERCADO[s].toLowerCase()} de <b>${h(J.n)}</b>.`);
-  const mins = decMin(x.min), ti = Array.from(x.ti || "", c => c === "." ? null : c === "1");
-  const jug = serie.map((v, i) => ({ v, min: mins[i], tit: ti[i] })).filter(g => g.v != null); // del más nuevo al más viejo
+  const jug = partidos(x, s).g; // del más nuevo al más viejo; por defecto solo de titular
   const ult = jug.slice(0, 10), prom = a => a.length ? (a.reduce((t, g) => t + g.v, 0) / a.length) : 0;
   const LIN = LINEAS[s] || [0.5, 1.5, 2.5];
   const tasa = (a, L) => `${a.filter(g => g.v > L).length}/${a.length}`;
