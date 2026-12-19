@@ -344,6 +344,7 @@
     let pr = 0.45 * w10 + 0.3 * (w20 ?? w40) + 0.25 * w40;
     const f = e.cr && e.cr.f ? Math.min(1.3, Math.max(0.75, Math.sqrt(e.cr.f))) : 1;
     pr *= f; if (e.alineada) pr *= 1.08;
+    if (e.hitRaw > 0 && e.hit > 0) pr *= Math.min(1.05, e.hit / e.hitRaw); // la misma calibración por mercado que el resto de la app
     return Math.min(0.95, pr);
   }
   // Remates y al arco en tickets: solo delanteros y mediocampistas. Auditoría 8-11/12: al arco en tickets salió
