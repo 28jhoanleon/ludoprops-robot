@@ -3,6 +3,7 @@
 // aunque hoy no tenga partido (por ejemplo para mirar cuotas de enero).
 // Archivos en el gist: jug-idx.json (nombre, equipo, posición, fecha) y jug-0..f.json (series, repartidas por id).
 import { gistId, leer, escribir } from "./lib.mjs";
+import { aplicarFix } from "./espn-fix-lib.mjs";
 const API = process.env.GH_API || "https://api.github.com";
 const HEX = "0123456789abcdef", parte = pid => HEX[Math.abs([...String(pid)].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)) % 16];
 // Base de jugadores en memoria: se cargan las partes que hacen falta, se mezclan lecturas y se guarda al final
@@ -12,8 +13,9 @@ export async function base(id) {
   // Partidos de cada equipo (rival, fecha, resultado) por lectura: el jugador usa la de su misma lectura (mismo ts)
   const eqs = {}, eqCamb = new Set();
   const eqDe = async k => eqs[k] || (eqs[k] = (await leer(id, `jug-eq-${k}.json`)) || {});
-  let n = 0;
-  async function mezclar(D, ts0) { // ts0 = "hora": cada partido con su fecha (lecturas de días pasados)
+  let n = 0, FX = null; // correcciones de ESPN (futbol-corregir-espn.mjs): se aplican en cada lectura nueva
+  async function mezclar(D, ts0) {
+    if (!FX) FX = ((await leer(id, "espn-fix.json").catch(() => null)) || {}).fx || {}; // ts0 = "hora": cada partido con su fecha (lecturas de días pasados)
     for (const p of D.partidos || []) for (const e of p.eq || []) {
       if (!e.id || !e.c || !e.c.length) continue;
       const ts = ts0 === "hora" ? Date.parse(p.hora) || Date.now() : ts0, k = parte(String(e.id)), E = await eqDe(k);
@@ -28,6 +30,7 @@ export async function base(id) {
       if (viejo && viejo.ts > ts) continue; // ya tengo una lectura más nueva
       const eq = p.eq[+j.eq] || {}, riv = p.eq[1 - +j.eq] || {};
       P[pid] = { n: j.n, pos: j.pos, eq: eq.n, eqId: eq.id, loc: eq.loc || "", min: j.min, ti: j.ti, s: j.s, v: j.v, ts, liga: p.liga, prox: { mid: p.id, hora: p.hora, riv: riv.n } };
+      if (FX[pid] && eq.id) { const E = await eqDe(parte(String(eq.id))); aplicarFix(P[pid], E[eq.id] && E[eq.id][ts], FX[pid]); }
       idx[pid] = [j.n, eq.n, j.pos || "", eq.id, ts];
       cambiadas.add(k); n++;
     }

@@ -1,0 +1,25 @@
+name: futbol-corregir-espn
+run-name: "Corregir remates con ESPN${{ inputs.seco == '1' && ' (prueba)' || '' }}"
+on:
+  schedule:
+    - cron: "23 7 * * *" # 04:23 en Argentina, con los partidos del día ya terminados
+  workflow_dispatch:
+    inputs:
+      seco: { description: "1 = solo mostrar, no guardar", required: false, default: "0" }
+      max: { description: "Máximo de partidos a revisar", required: false, default: "2500" }
+concurrency: { group: corregir-espn, cancel-in-progress: false }
+jobs:
+  corregir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/futbol-corregir-espn.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          SECO: ${{ inputs.seco || '0' }}
+          MAX: ${{ inputs.max || '2500' }}
