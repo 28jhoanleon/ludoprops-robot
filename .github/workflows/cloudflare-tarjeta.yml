@@ -27,7 +27,9 @@ jobs:
           U=$(grep -oE 'https://campers-tarjeta\.[a-z0-9-]+\.workers\.dev' /tmp/dep.txt | head -1); echo "url=$U" >> "$GITHUB_OUTPUT"
       - name: Probar
         run: |
-          PID=$(curl -s "https://gist.githubusercontent.com/28jhoanleon/6fec33d0d75a97cfdf4649cd2ea7a11c/raw/futbol.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const p=j.partidos.find(p=>p.j.some(x=>x.pos==="DEL"));console.log(p.j.find(x=>x.pos==="DEL").id)})')
+          PID=$(curl -s "https://gist.githubusercontent.com/28jhoanleon/6fec33d0d75a97cfdf4649cd2ea7a11c/raw/futbol.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const p=(j.partidos||[]).find(p=>(p.j||[]).some(x=>x.pos==="DEL"));console.log(p?p.j.find(x=>x.pos==="DEL").id:"1520063")})' || echo 1520063)
+          [ -z "$PID" ] && PID=1520063
+          for t in 1 0; do curl -s "https://campers-tarjeta.28jhoanleon.workers.dev/d?pid=1197512&s=remates&t=$t" | head -c 160; echo; curl -s -o /tmp/p$t.png -w "peupion t=$t → HTTP %{http_code} · %{size_download} bytes\n" "https://campers-tarjeta.28jhoanleon.workers.dev/t.png?pid=1197512&s=remates&L=3.5&t=$t&v=$RANDOM"; done
           sleep 5; curl -s "${{ steps.dep.outputs.url }}/d?pid=$PID&s=remates"; echo
           for q in "pid=1520063&s=remates&L=2.5&d=5" "pid=1520063&s=al_arco&L=0.5&d=5"; do curl -s -D /tmp/h2.txt -o /tmp/m.png -w "manzambi $q → HTTP %{http_code} · %{time_total}s · %{size_download} bytes · %{content_type}\n" "${{ steps.dep.outputs.url }}/t.png?$q&v=$RANDOM"; head -c 200 /tmp/m.png | grep -a -v PNG | head -3; done
           echo "pid $PID"; sleep 5
