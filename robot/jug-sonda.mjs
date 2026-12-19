@@ -1,3 +1,4 @@
+import fs from "node:fs";
 // Sonda: datos que usa la tarjeta para un jugador (por nombre)
 import { gistId, leer } from "./lib.mjs";
 const id = await gistId(), Q = (process.env.Q || "").toLowerCase();
@@ -12,6 +13,7 @@ for (const [pid] of pids.slice(0, 2)) {
     const d = await fetch(`https://campers-tarjeta.28jhoanleon.workers.dev/d?pid=${pid}&s=remates&L=3.5&t=${t}`).then(x => x.json()).catch(e => ({ e: e.message }));
     console.log("CARD t=" + t, d.modo, (d.g || []).map(o => o.v + (o.tit === false ? "s" : "")).join(" "));
     const r = await fetch(`https://campers-tarjeta.28jhoanleon.workers.dev/t.png?pid=${pid}&s=remates&L=3.5&t=${t}&v=${Date.now()}`);
-    console.log("PNG t=" + t, r.status, r.headers.get("content-type"), (await r.arrayBuffer()).byteLength);
+    const buf = Buffer.from(await r.arrayBuffer()); console.log("PNG t=" + t, r.status, r.headers.get("content-type"), buf.length);
+    if (t === "1" && r.ok) console.log("B64 " + buf.toString("base64"));
   }
 }
