@@ -391,9 +391,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612191354"></script>
-<script src="vivo.js?v=202612191354"></script>
-<script src="logic.js?v=202612191354"></script>
+<script src="../config.js?v=202612191534"></script>
+<script src="vivo.js?v=202612191534"></script>
+<script src="logic.js?v=202612191534"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -418,7 +418,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612191354";
+const VER = "202612191534";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1591,7 +1591,26 @@ async function cuadrosDeVideo(file, alProg) {
       for (let k = el.length - 1; k >= 0; k--) { cubre(M[i], M[el[k]], cov, tol); if (nuevo(f, n, cov) <= umbral) break }
       if (nuevo(f, n, cov) > umbral) el.push(i);
       if (c % 10 === 0) { alProg && alProg(0.75 + 0.1 * c / cand.length); await new Promise(r => setTimeout(r)) } }
-    el.sort((a, b) => a - b);
+    // Si scrolleás sin parar casi no hay pantallas quietas y tickets parecidos se confunden entre sí:
+    // además, en cada tramo de video sin ninguna pantalla elegida tomo la más nítida (la que menos se mueve).
+    // El tramo se agranda si quedan demasiadas (Claude lee hasta ~36 por vez).
+    const conTx = M.map(m => conTexto(m)[1] >= h * 0.05);
+    let extra = [];
+    for (const W of [1.5, 2, 2.5, 3.5, 5]) {
+      extra = []; const usados = new Set(el);
+      for (let a = ini; a < fin; a += W) {
+        const idx = M.map((m, i) => i).filter(i => M[i].t >= a && M[i].t < a + W);
+        if (!idx.length || idx.some(i => usados.has(i))) continue;
+        const ok = idx.filter(i => conTx[i]); if (!ok.length) continue;
+        const i = ok.reduce((x, y) => mov(y) < mov(x) ? y : x);
+        // Si es casi igual a la anterior elegida (pausa larga en la misma pantalla), no la repito
+        const prev = [...usados].filter(k => k < i).sort((x, y) => y - x)[0];
+        if (prev != null) { const cov = new Uint8Array(h), [f, n] = conTexto(M[i]); cubre(M[i], M[prev], cov, 4); if (nuevo(f, n, cov) <= 0.08) continue }
+        extra.push(i); usados.add(i);
+      }
+      if (el.length + extra.length <= 36) break;
+    }
+    el.push(...extra); el.sort((a, b) => a - b);
     const ts = el.map(i => M[i].t);
     if (ts.length > 40) throw new Error(`El video tiene demasiado contenido (${ts.length} pantallas). Partilo en dos videos más cortos.`);
     // Cuadros a buena resolución, recortados
