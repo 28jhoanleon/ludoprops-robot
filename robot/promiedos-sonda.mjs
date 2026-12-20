@@ -1,14 +1,15 @@
-// Sonda: de dónde saca Promiedos sus datos y qué trae de un partido
-const UA = { "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" };
-const html = await fetch("https://www.promiedos.com.ar/", { headers: UA }).then(r => r.text()).catch(e => "ERR " + e.message);
-console.log("HOME", html.length, [...new Set(html.match(/https?:\/\/[a-z0-9.-]*promiedos[a-z0-9./-]*/gi) || [])].slice(0, 20));
-const js = [...new Set(html.match(/\/_next\/static\/[^"']+\.js/g) || [])];
-const apis = new Set();
-for (const j of js.slice(0, 40)) { const t = await fetch("https://www.promiedos.com.ar" + j, { headers: UA }).then(r => r.text()).catch(() => "");
-  for (const k of ["/games/today", "\"/gamecenter/\"", "x-ver", "headers:{"]) { let i = t.indexOf(k); let c = 0; while (i >= 0 && c < 2) { console.log("CTX", k, j.split("/").pop(), JSON.stringify(t.slice(Math.max(0, i - 400), i + 300))); i = t.indexOf(k, i + 1); c++; } } for (const m of t.match(/https?:\/\/api[a-z0-9.-]*\/[a-z0-9_./{}$-]*/gi) || []) apis.add(m); for (const m of t.match(/["'`]\/(?:gamecenter|games|game|league|match)[a-z0-9_/{}$.-]*["'`]/gi) || []) apis.add(m); }
-console.log("APIS", JSON.stringify([...apis].slice(0, 60)));
-for (const u of ["https://api.promiedos.com.ar/games/today", "https://api.promiedos.com.ar/games/20-12-2026", "https://api.promiedos.com.ar/games/19-12-2026"]) {
-  const r = await fetch(u, { headers: UA }).catch(e => ({ status: e.message, text: async () => "" }));
-  const t = await r.text(); console.log("GET", u, r.status, t.slice(0, 300).replace(/\s+/g, " "));
-  const m = t.match(/[^{}]{0,200}Belgrano[^{}]{0,300}/); if (m) console.log("BEL", m[0].slice(0, 500));
+// Sonda: partido de Promiedos (con el encabezado X-VER que usa su web) y qué estadísticas trae
+const H = { "X-VER": process.env.XVER || "1.11.7.5", "user-agent": "Mozilla/5.0" };
+const API = "https://api.promiedos.com.ar";
+const g = await fetch(`${API}/games/${process.env.FECHA || "19-12-2026"}`, { headers: H }).then(r => r.json()).catch(e => ({ e: e.message }));
+console.log("KEYS", Object.keys(g));
+const juegos = []; JSON.stringify(g, (k, v) => { if (v && typeof v === "object" && v.id && v.teams) juegos.push(v); return v; });
+const q = (process.env.Q || "belgrano").toLowerCase();
+const j = juegos.find(x => JSON.stringify(x.teams).toLowerCase().includes(q));
+console.log("JUEGOS", juegos.length, j ? JSON.stringify(j).slice(0, 400) : "no está");
+if (j) {
+  const c = await fetch(`${API}/gamecenter/${j.id}`, { headers: H }).then(r => r.json());
+  const s = JSON.stringify(c); console.log("GC", s.length, Object.keys(c.game || c));
+  for (const k of ["statistics", "players", "lineups", "player_statistics", "stats"]) { const i = s.indexOf(`"${k}"`); if (i >= 0) console.log("SEC", k, s.slice(i, i + 1500)); }
+  for (const n of ["Beltr", "Cardozo", "Correa"]) { let i = s.indexOf(n); let c2 = 0; while (i >= 0 && c2 < 2) { console.log("JUG", n, s.slice(Math.max(0, i - 200), i + 900)); i = s.indexOf(n, i + 1); c2++; } }
 }
