@@ -96,7 +96,7 @@ h2{font-size:18px;margin:22px 6px 10px;letter-spacing:-.015em}
 .botones{display:flex;flex-wrap:wrap;gap:8px}
 /* ===== Pestañas: barra flotante abajo en el celular, arriba en la PC ===== */
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;width:min(calc(100% - 20px),560px);
- display:grid;grid-template-columns:repeat(7,1fr);padding:6px;border-radius:30px}
+ display:grid;grid-template-columns:repeat(5,1fr);padding:6px;border-radius:30px}
 .tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;border-radius:22px;background:none;color:var(--mu);font-size:10px;font-weight:600;letter-spacing:-.01em}
 .tabbar button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar button.on{color:var(--acc2);background:var(--glass2);box-shadow:inset 0 1px 0 var(--hl1),0 4px 14px -6px rgba(16,185,129,.55)}
@@ -317,7 +317,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .pm{cursor:pointer;border-radius:10px}.pm:active{background:var(--glass2)}.pm-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .pm{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:8px;font-size:13px;padding:3px 0}.pm-e{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap}.pm-e.d{justify-content:flex-end}.pm-t{font-size:12px;min-width:38px;text-align:center}.pm .rel{color:#e5484d;font-weight:700}
 .bt-f{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--borde)}.bt-f div{display:grid;gap:1px}.bt-f div:last-child{text-align:right}.bt-f span{font-size:12px;color:var(--mu)}.bt-f b{font-size:16px;font-variant-numeric:tabular-nums}
-.bt-acts{display:flex;gap:4px;justify-content:flex-end;margin-top:6px}.bt-acts .lnk.neg{color:#e5484d}
+.bt-acts{display:flex;gap:4px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}.bt-acts .lnk{white-space:nowrap}.bt-acts .lnk.neg{color:#e5484d}
 .bt .reg-ed{margin-top:10px}
 .nota-l{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:14px;margin-bottom:8px;font-size:13.5px}.nota-l .sub{font-size:12.5px}.nota-l .btn{flex:none}
 .fil{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:0 0 10px;scrollbar-width:none}.fil::-webkit-scrollbar{display:none}.fil button{flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--borde);background:var(--glass2);font:inherit;font-size:12.5px;font-weight:650;color:var(--mu);cursor:pointer}.fil button.on{background:var(--tx);color:var(--bg,#fff);border-color:var(--tx)}
@@ -361,6 +361,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .orig{font-size:12px;font-weight:600;padding:1px 7px;border-radius:9px;background:rgba(90,120,255,.14);color:var(--tx,#223);white-space:nowrap}
 .reg-sec{font-weight:700;font-size:15px;margin:14px 4px 6px;display:flex;align-items:center;gap:8px;width:calc(100% - 8px);background:none;border:0;color:inherit;font-family:inherit;text-align:left;cursor:pointer;padding:4px 0}.reg-sec .sec-fl{margin-left:auto;opacity:.6;font-size:13px}.reg-sec .cnt{font-weight:600}
 .seg4 button{font-size:13px;padding-left:4px;padding-right:4px}.seg4 .sub{font-size:10.5px}
+/* Las patas en vivo no son tarjetas: la clase genérica .vivo les ponía fondo y borde */
+.lg.vivo{margin:0;padding:4px 0;border:0;background:none;border-radius:0;box-shadow:none}
+.b3.vivo{margin:13px 26px 7px 0;padding:0;border:0;background:rgba(127,127,127,.22);border-radius:4px;box-shadow:none}
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
@@ -392,9 +395,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612201759"></script>
-<script src="vivo.js?v=202612201759"></script>
-<script src="logic.js?v=202612201759"></script>
+<script src="../config.js?v=202612201844"></script>
+<script src="vivo.js?v=202612201844"></script>
+<script src="logic.js?v=202612201844"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -419,7 +422,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612201759";
+const VER = "202612201844";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -2085,14 +2088,14 @@ function filaApuesta(r) {
      <span class="bt-1"><b class="bt-m">${r.stake ? plata(r.stake) : "—"}</b><span class="bt-tipo">${esc(r.tipo)}</span><span class="bt-pa">${esc(partidos)}</span></span>${pillEst(r)}
      ${(n => n && r.estado === "pendiente" ? `<span class="bt-xi">⚠ ${n === 1 ? esc(r.patas[sts.findIndex(s => s.pre)].jug.split(" ").slice(-1)[0]) + " no es titular" : n + " no son titulares"} · esa${n > 1 ? "s patas se anulan" : " pata se anula"}</span>` : "")(sts.filter(s => s.pre).length)}
      <span class="bt-2">${pts_}</span>
-     <span class="bt-3">${casaTag(r.casa)}${r.orig === "app" ? ` <span class="orig" title="${esc(r.origT || "")}">📱 de la app</span>` : r.orig === "mixto" ? ` <span class="orig" title="${esc(r.origT || "")}">🧩 mitad app</span>` : ""} @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? (ce => ce.n ? ` · <s>${plata(r.stake * r.cuota)}</s> ${ce.c ? `paga ~${plata(r.stake * ce.c)}` : "paga menos"}` : ` · paga ${plata(r.stake * r.cuota)}`)(cuotaEf(r, sts)) : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}${chance != null ? ` · chance <b>${pct(chance)}</b>` : ""}` : ""}</span>${vivo || res ? barraTicket(sts) : ""}${(r.estado === "perdida" || (r.estado === "cashout" && r.sinCO)) ? faltoTxt(r, sts) : ""}</button>
+     <span class="bt-3">${casaTag(r.casa)}${r.orig === "app" ? ` <span class="orig" title="${esc(r.origT || "")}">📱 de la app</span>` : r.orig === "mixto" ? ` <span class="orig" title="${esc(r.origT || "")}">🧩 mitad app</span>` : ""} @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? (ce => ce.n ? ` · <s>${plata(r.stake * r.cuota)}</s> ${ce.c ? `paga ~${plata(r.stake * ce.c)}` : "paga menos"}` : ` · paga ${plata(r.stake * r.cuota)}`)(cuotaEf(r, sts)) : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}${chance != null ? ` · <span style="white-space:nowrap">chance <b>${pct(chance)}</b></span>` : ""}` : ""}</span>${vivo || res ? barraTicket(sts) : ""}${(r.estado === "perdida" || (r.estado === "cashout" && r.sinCO)) ? faltoTxt(r, sts) : ""}</button>
    ${r.estado === "cashout" && (vivo || r.sinCO) ? tiraCO(r, chance, sts) : ""}
    ${ab ? `<div class="bt-d"><ol class="lgs">${r.patas.map((pt, k) => filaPata(r, pt, k)).join("")}</ol>
      <div class="pms">${partidosDe(r)}</div>
      <div class="bt-f"><div><span>Apuesta</span><b>${r.stake ? plata(r.stake) : "—"}</b></div><div><span>${res ? "Ganancias" : "Ganancias potenciales"}</span><b class="${r.estado === "ganada" || r.estado === "cashout" ? "pos" : ""}">${res ? plata(cobrado(r)) : r.stake && r.cuota ? (ce => ce.n && ce.c ? "~" + plata(r.stake * ce.c) : ce.n ? "a recalcular" : plata(r.stake * r.cuota))(cuotaEf(r, sts)) : "—"}</b></div></div>
      ${(ce => ce.n && r.stake && (r.estado === "pendiente" || (r.estado === "ganada" && !num(r.cobro))) ? `<div class="sub bt-rec">⚠ ${ce.n} pata${ce.n > 1 ? "s anuladas" : " anulada"}: ${esc(r.casa || "la casa")} recalcula la cuota sin ${ce.n > 1 ? "ellas" : "ella"}${ce.todas ? " (si se anulan todas, te devuelven lo apostado)" : ce.c ? ` · estimo @${fmtC(ce.c)} con la cuota suelta de las que quedan` : " · no tengo la cuota suelta de las que quedan"}. Cuando cobres, poné el monto real en ✏️ Editar.</div>` : "")(cuotaEf(r, sts))}
      ${ed ? editar(r) : ""}
-     <div class="bt-acts">${(() => { const ms = [...new Set(r.patas.map(p => (infoP(p) || {}).mid).filter(Boolean).map(String))]; return ms.length ? `<button class="lnk" data-act="prevAbrir" data-mid="${esc(ms[0])}" data-mids="${esc(ms.join(","))}">🔭 Previa${ms.length > 1 ? ` (${ms.length})` : ""}</button>` : "" })()}${!res ? `<button class="lnk" data-act="hiceCO" data-r="${r.id}">💰 Hice cash out</button><button class="lnk" data-act="calcReg" data-r="${r.id}" data-m="${(r.patas.map(infoP).find(i => i && VIV[i.mid]) || {}).mid || ""}">🧮 Cashout</button>` : ""}<button class="lnk" data-act="tog" data-k="e${r.id}">${ed ? "Listo" : "✏️ Editar"}</button><button class="lnk neg" data-act="borrar" data-r="${r.id}">Borrar</button></div></div>` : ""}</li>`;
+     <div class="bt-acts">${(() => { const ms = [...new Set(r.patas.map(p => (infoP(p) || {}).mid).filter(Boolean).map(String))]; return ms.length ? `<button class="lnk" data-act="prevAbrir" data-mid="${esc(ms[0])}" data-mids="${esc(ms.join(","))}">🔭 Previa${ms.length > 1 ? ` (${ms.length})` : ""}</button>` : "" })()}${!res ? `<button class="lnk" data-act="hiceCO" data-r="${r.id}">💰 Cobré</button><button class="lnk" data-act="calcReg" data-r="${r.id}" data-m="${(r.patas.map(infoP).find(i => i && VIV[i.mid]) || {}).mid || ""}">🧮 Cashout</button>` : ""}<button class="lnk" data-act="tog" data-k="e${r.id}">${ed ? "Listo" : "✏️ Editar"}</button><button class="lnk neg" data-act="borrar" data-r="${r.id}">Borrar</button></div></div>` : ""}</li>`;
 }
 /* Calibración con todo, retroactiva: robot + tus tickets + ajenos. Qué tan cerca quedan las patas, cómo salen tus
    tickets contra lo que estimaba la app y qué te dejan los cash out. */
