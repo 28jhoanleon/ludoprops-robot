@@ -27,7 +27,7 @@ async function claude(content, max = 400, modelos = ["claude-haiku-5-5", "claude
   }
   return "";
 }
-const jsonDe = t => { try { return JSON.parse((t.match(/[\[{][\s\S]*[\]}]/) || ["null"])[0]); } catch { return null; } };
+const jsonDe = t => { try { return JSON.parse((t.match(/[\[{][\s\S]*[\]}]/) || ["null"])[0]); } catch { const x = /"xi"\s*:\s*(true|false)/.exec(t); return x ? { xi: x[1] === "true", por: t.replace(/[{}"]/g, "").slice(0, 80) } : null; } };
 
 // 1) Partidos de tickets pendientes
 const id = await gistId();
@@ -59,7 +59,7 @@ const me = await graph("me/accounts?fields=instagram_business_account");
 const IG = me.data.find(p => p.instagram_business_account)?.instagram_business_account.id;
 const faltan = [...new Set(cerca.flatMap(x => x.eq))].filter(n => !clubes[n]);
 if (faltan.length && AK) {
-  const t = await claude([{ type: "text", text: `Dame el usuario oficial de Instagram (la cuenta principal del primer equipo masculino) de cada club. Respondé solo JSON {"Nombre": "usuario"} sin @. Si no estás seguro, poné también hasta 2 alternativas así: {"Nombre": ["usuario1","usuario2"]}.\n${faltan.join("\n")}` }], 600, ["claude-sonnet-5-5", "claude-opus-5-5"]);
+  const t = await claude([{ type: "text", text: `Dame el usuario oficial de Instagram (la cuenta principal del primer equipo masculino) de cada club. Respondé solo JSON {"Nombre": "usuario"} sin @. Para cada club poné una lista con el más probable primero y 2 alternativas: {"Nombre": ["usuario1","usuario2","usuario3"]}.\n${faltan.join("\n")}` }], 600, ["claude-sonnet-5-5", "claude-opus-5-5"]);
   const prop = jsonDe(t) || {};
   if (!Object.keys(prop).length) console.log("Respuesta de Claude:", t.slice(0, 300));
   for (const n of faltan) {
@@ -78,11 +78,12 @@ if (faltan.length && AK) {
 }
 
 // 4) Publicaciones de cada club cerca del partido → Claude mira si es la formación
-async function esFormacion(url) {
-  const r = await fetch(url); if (!r.ok) return null;
+const tipo = b => b[0] === 0x89 ? "image/png" : b.slice(8, 12).toString() === "WEBP" ? "image/webp" : b[0] === 0x47 ? "image/gif" : "image/jpeg";
+async function esFormacion(url, caption) {
+  const r = await fetch(url); if (!r.ok) { console.log("  no bajó la imagen:", r.status); return null; }
   const b = Buffer.from(await r.arrayBuffer());
-  const t = await claude([{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b.toString("base64") } },
-    { type: "text", text: `¿Esta imagen es el anuncio oficial de la formación titular (el once inicial con los nombres de los jugadores) de un partido de fútbol? Respondé solo JSON {"xi": true/false, "por": "motivo corto"}.` }], 150);
+  const t = await claude([{ type: "image", source: { type: "base64", media_type: tipo(b), data: b.toString("base64") } },
+    { type: "text", text: `Texto de la publicación: "${(caption || "").slice(0, 300)}"\n¿Esta imagen es el anuncio oficial de la formación titular de un partido de fútbol (el once inicial con los nombres de los jugadores, ej. "Starting XI", "Startelf", "Formación", "Once inicial")? Respondé SOLO este JSON en una línea, con el motivo en menos de 10 palabras: {"xi": true, "por": "..."}` }], 300);
   const j = jsonDe(t) || {};
   return { xi: !!j.xi, por: j.por || t.slice(0, 60), b };
 }
@@ -101,7 +102,7 @@ for (const x of cerca) {
     for (const m of vent.reverse()) { // de la más vieja a la más nueva: la formación suele salir ~1 h antes
       const imgs = m.media_type === "CAROUSEL_ALBUM" ? (m.children?.data || []).filter(c => c.media_type === "IMAGE").slice(0, 2).map(c => c.media_url) : [m.media_url];
       for (const url of imgs.filter(Boolean)) {
-        const v = await esFormacion(url);
+        const v = await esFormacion(url, m.caption);
         console.log(`  ${hhmm(Date.parse(m.timestamp.replace(/\+0000$/, "Z")))} ${m.media_type} ${v ? (v.xi ? "✅ FORMACIÓN" : "—") : "?"} ${v?.por || ""} · ${(m.caption || "").replace(/\s+/g, " ").slice(0, 70)}`);
         if (v?.xi) { hallada = { m, v }; break; }
       }
