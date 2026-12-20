@@ -6,7 +6,7 @@ const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 const AU = (await leer(id, "auditoria.json")) || { dias: {} }, RG = (await leer(id, "reg.json")) || { r: {} };
 const LEGS = Object.values(RG.r).flatMap(r => (r.patas || []).map(p => ({ s: p.s, p40: p.p40r != null ? p.p40r : p.p40, res: p.res, nulo: p.nulo })));
 const RES = ((await leer(id, "res.json")) || {}).p || {}, XI = (await leer(id, "xi.json")) || {};
-const D = (await leer(id, "foto-" + hoy + ".json")) || (await leer(id, "futbol.json"));
+const D = process.env.FUENTE === "futbol" ? await leer(id, "futbol.json") : ((await leer(id, "foto-" + hoy + ".json")) || (await leer(id, "futbol.json")));
 FB.aplicarXI(D, XI);
 const A = FB.analizar(D, {}, FB.calibracion(AU, LEGS).f);
 // Resultados en vivo / finales desde ESPN (res.json recién se llena a la noche)
