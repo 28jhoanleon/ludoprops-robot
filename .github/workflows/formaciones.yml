@@ -1,0 +1,26 @@
+name: formaciones
+run-name: "Formaciones"
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+concurrency: { group: formaciones, cancel-in-progress: false }
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --omit=dev --no-audit --no-fund || npm ci --no-audit --no-fund
+      - run: node robot/formaciones.mjs
+        env:
+          GIST_TOKEN: "${{ secrets.GIST_TOKEN }}"
+          META_TOKEN: "${{ secrets.META_TOKEN }}"
+          ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
+          TG_TOKEN: "${{ secrets.TG_TOKEN }}"
+          TG_CHAT: "${{ secrets.TG_CHAT }}"
+          TG_TEMA_FORM: "29"
+          ANTES: "90"
+          DESPUES: "20"

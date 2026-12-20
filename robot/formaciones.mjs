@@ -33,7 +33,10 @@ const jsonDe = t => { try { return JSON.parse((t.match(/[\[{][\s\S]*[\]}]/) || [
 
 // 1) Partidos de tickets pendientes
 const id = await gistId();
-const [R, CAL, IGC] = await Promise.all([leer(id, "reg.json"), leer(id, "calendario.json"), leer(id, "ig-clubes.json")]);
+const [R, CAL, IGC, EST0] = await Promise.all([leer(id, "reg.json"), leer(id, "calendario.json"), leer(id, "ig-clubes.json"), leer(id, "formaciones-estado.json")]);
+// Estado: formaciones ya enviadas, imágenes ya revisadas (para no pagar a Claude dos veces) y clubes sin IG (reintento cada 6 h)
+const EST = EST0 || {}; EST.env = EST.env || {}; EST.visto = EST.visto || {}; EST.sinIG = EST.sinIG || {};
+for (const k of ["env", "visto", "sinIG"]) for (const [a, t] of Object.entries(EST[k])) if (Date.now() - t > 4 * 864e5) delete EST[k][a];
 const clubes = IGC || {}; // nombre de equipo → usuario de IG (o null si no tiene)
 const porId = Object.fromEntries(((CAL && CAL.p) || []).map(p => [String(p.id), p]));
 const P = {};
@@ -43,7 +46,7 @@ for (const t of Object.values((R && R.r) || {})) {
     if ((process.env.TODOS !== "1" && (p.res != null || p.nulo)) || !p.cal) continue;
     const c = porId[String(p.cal)]; if (!c) continue;
     const x = P[c.id] = P[c.id] || { id: c.id, h: Date.parse(c.h), eq: c.e.map(e => e[1]), liga: c.l, jug: new Set() };
-    x.jug.add(p.jug);
+    x.jug.add(p.eq ? `${p.jug} (${p.eq})` : p.jug);
   }
 }
 const ahora = Date.now();
@@ -59,7 +62,7 @@ if (!cerca.length || !TOK) process.exit(0);
 // 3) Usuarios de Instagram de los clubes que faltan: Claude los propone y Meta confirma que existan
 const me = await graph("me/accounts?fields=instagram_business_account");
 const IG = me.data.find(p => p.instagram_business_account)?.instagram_business_account.id;
-const faltan = [...new Set(cerca.flatMap(x => x.eq))].filter(n => !clubes[n]);
+const faltan = [...new Set(cerca.flatMap(x => x.eq))].filter(n => !clubes[n] && !(Date.now() - (EST.sinIG[n] || 0) < 6 * 3600e3));
 if (faltan.length && AK) {
   const t = await claude([{ type: "text", text: `Dame el usuario oficial de Instagram (la cuenta principal del primer equipo masculino) de cada club. Respondé solo JSON {"Nombre": "usuario"} sin @. Para cada club poné una lista con el más probable primero y 2 alternativas: {"Nombre": ["usuario1","usuario2","usuario3"]}.\n${faltan.join("\n")}` }], 600, ["claude-sonnet-5-5", "claude-opus-5-5"]);
   const prop = jsonDe(t) || {};
@@ -74,7 +77,7 @@ if (faltan.length && AK) {
         if ((b.business_discovery?.followers_count || 0) > 20000) { clubes[n] = b.business_discovery.username; break; } } catch (e) { encontrados.push(`${u}:${e.message.slice(0, 40)}`); }
     }
     console.log(`IG de ${n}: ${clubes[n] ? "@" + clubes[n] : "no encontrado"} (probados: ${encontrados.join(", ")})`);
-    if (!clubes[n]) delete clubes[n];
+    if (!clubes[n]) { delete clubes[n]; EST.sinIG[n] = Date.now(); }
   }
   try { await escribir(id, { "ig-clubes.json": clubes }); } catch (e) { console.log("no guardé ig-clubes:", e.message); }
 }
@@ -89,10 +92,23 @@ async function esFormacion(url, caption) {
   const j = jsonDe(t) || {};
   return { xi: !!j.xi, por: j.por || t.slice(0, 60), b };
 }
+const TG = (process.env.TG_TOKEN || "").trim(), CHAT = process.env.TG_CHAT, TEMA = process.env.TG_TEMA_FORM;
+async function mandar(b, texto) {
+  const f = new FormData();
+  f.append("chat_id", CHAT); if (TEMA) f.append("message_thread_id", TEMA);
+  f.append("caption", texto.slice(0, 1024)); f.append("photo", new Blob([b], { type: "image/jpeg" }), "formacion.jpg");
+  const r = await fetch(`https://api.telegram.org/bot${TG}/sendPhoto`, { method: "POST", body: f });
+  const j = await r.json().catch(() => ({})); if (!j.ok) console.log("Telegram:", JSON.stringify(j).slice(0, 200));
+  return !!j.ok;
+}
+const hora = ms => new Date(ms - 3 * 3600e3).toISOString().slice(11, 16);
+let cambios = false;
 for (const x of cerca) {
   console.log(`\n--- ${x.eq.join(" vs ")} · inicio ${hhmm(x.h)} ---`);
   for (const n of x.eq) {
     const u = clubes[n]; if (!u) { console.log(`${n}: sin Instagram conocido`); continue; }
+    const clave = `${x.id}|${u}`;
+    if (EST.env[clave] && !PRUEBA) { console.log(`@${u}: ya enviada`); continue; }
     let media = [];
     try {
       const f = `business_discovery.username(${u}){media.limit(${process.env.LIM || 15}){media_type,timestamp,caption,media_url,permalink,children{media_type,media_url}}}`;
@@ -102,15 +118,24 @@ for (const x of cerca) {
     console.log(`@${u}: ${media.length} publicaciones, ${vent.length} con imagen entre 3 h antes y 20 min después del inicio`);
     let hallada = null;
     for (const m of vent.reverse()) { // de la más vieja a la más nueva: la formación suele salir ~1 h antes
+      if (EST.visto[m.permalink] && !PRUEBA) continue;
       const imgs = m.media_type === "CAROUSEL_ALBUM" ? (m.children?.data || []).filter(c => c.media_type === "IMAGE").slice(0, 2).map(c => c.media_url) : [m.media_url];
+      let ok = true;
       for (const url of imgs.filter(Boolean)) {
         const v = await esFormacion(url, m.caption);
+        if (!v) ok = false;
         console.log(`  ${hhmm(Date.parse(m.timestamp.replace(/\+0000$/, "Z")))} ${m.media_type} ${v ? (v.xi ? "✅ FORMACIÓN" : "—") : "?"} ${v?.por || ""} · ${(m.caption || "").replace(/\s+/g, " ").slice(0, 70)}`);
         if (v?.xi) { hallada = { m, v }; break; }
       }
+      if (ok) { EST.visto[m.permalink] = Date.now(); cambios = true; }
       if (hallada) break;
     }
-    if (hallada && PRUEBA) console.log(`IMG|${u}|${hallada.m.permalink}|${hallada.v.b.toString("base64")}`);
-    if (!hallada) console.log(`  ${n}: todavía no hay formación`);
+    if (!hallada) { console.log(`  ${n}: todavía no hay formación`); continue; }
+    if (PRUEBA) { console.log(`IMG|${u}|${hallada.m.permalink}|${hallada.v.b.toString("base64")}`); continue; }
+    const texto = `📋 Formación de ${n}\n⚽ ${x.eq.join(" vs ")} · ${hora(x.h)}\n🎟 En tus tickets: ${[...x.jug].join(", ")}\n🔗 ${hallada.m.permalink}`;
+    if (await mandar(hallada.v.b, texto)) { EST.env[clave] = Date.now(); cambios = true; console.log("  enviada a FORMACIONES"); }
   }
+}
+if (!PRUEBA && (cambios || Object.keys(EST.sinIG).length)) {
+  for (let k = 0; k < 3; k++) { try { await escribir(id, { "formaciones-estado.json": EST }); break; } catch (e) { console.log("estado:", e.message); await dormir(3000); } }
 }
