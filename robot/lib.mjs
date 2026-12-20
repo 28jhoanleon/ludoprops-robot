@@ -45,8 +45,13 @@ export async function leer(id, nombre) {
 export async function escribir(id, archivos) {
   const files = {};
   for (const [k, v] of Object.entries(archivos)) files[k] = { content: JSON.stringify(v) };
-  const r = await fetch(`${API}/gists/${id}`, { method: "PATCH", headers: H(), body: JSON.stringify({ files }) });
-  if (!r.ok) throw new Error("No pude guardar en el gist: " + r.status + " " + (await r.text()).slice(0, 200));
+  // 409 = otro robot estaba escribiendo el gist en ese mismo momento: espero un poco y reintento
+  for (let k = 0; ; k++) {
+    const r = await fetch(`${API}/gists/${id}`, { method: "PATCH", headers: H(), body: JSON.stringify({ files }) });
+    if (r.ok) return;
+    if (r.status === 409 && k < 4) { await new Promise(ok => setTimeout(ok, 2000 + Math.random() * 4000 * (k + 1))); continue; }
+    throw new Error("No pude guardar en el gist: " + r.status + " " + (await r.text()).slice(0, 200));
+  }
 }
 
 // Borra archivos del gist (PATCH con el archivo en null)
