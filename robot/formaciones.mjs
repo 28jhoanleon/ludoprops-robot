@@ -157,7 +157,7 @@ for (const x of cerca) {
     if (ya[clave]) { EST.env[clave] = ya[clave]; console.log("  ya la mandó otra corrida"); continue; }
     if (await mandar(hallada.v.b, texto)) {
       EST.env[clave] = Date.now(); cambios = true; console.log("  enviada a FORMACIONES");
-      try { await escribir(id, { "formaciones-estado.json": EST }); } catch (e) { console.log("estado:", e.message); }
+      for (let k = 0; k < 4; k++) { try { await escribir(id, { "formaciones-estado.json": EST }); break; } catch (e) { console.log("estado:", e.message.slice(0, 60)); await dormir(2500); } }
     }
   }
 }
