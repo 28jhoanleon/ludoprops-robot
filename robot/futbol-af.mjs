@@ -53,7 +53,10 @@ for (const x of pend) {
     CACHE.j[fid] = { ts: Date.now(), n: `${fx.teams.home.name} ${fx.goals.home}-${fx.goals.away} ${fx.teams.away.name}`, p: (j.response || []).flatMap(e => (e.players || []).map(q => [q.player.name, q.statistics[0] || {}])) }; }
   const J = CACHE.j[fid];
   if (!J.p.length) { sinDatos++; console.log(`Sin estadísticas de jugadores: ${J.n} (${x.p.jug})`); continue; }
-  const cand = J.p.filter(([n]) => globalThis.FB.mismoJugador(x.p.jug, n)); if (cand.length !== 1) { console.log(`No ubico a ${x.p.jug} en ${J.n}`); continue; }
+  // Mismo jugador: el apellido tiene que estar en el nombre de la API ("F. Nmecha", "Felix Nmecha"); si hay nombre o inicial, que coincida
+  const mismo = (a, b) => { const A = norm(a).split(" "), Bn = norm(b).split(" "); const ap = A[A.length - 1];
+    if (!Bn.includes(ap) && !globalThis.FB.mismoJugador(a, b)) return false; return A.length < 2 || Bn.length < 2 || Bn[0][0] === A[0][0] || globalThis.FB.mismoJugador(a, b); };
+  const cand = J.p.filter(([n]) => mismo(x.p.jug, n)); if (cand.length !== 1) { console.log(`No ubico a ${x.p.jug} en ${J.n} (${cand.length} candidatos: ${J.p.filter(([n]) => norm(n).includes(norm(x.p.jug).split(" ").pop())).map(([n]) => n).join(", ") || "ninguno"})`); continue; }
   const st = cand[0][1]; if (!st.games || !st.games.minutes) { console.log(`${x.p.jug} no jugó en ${J.n}: la dejo para revisar a mano`); continue; }
   const val = VALOR[x.p.s](st); if (val == null) continue;
   const res = val > x.p.L ? 1 : 0;
