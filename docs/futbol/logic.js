@@ -367,7 +367,7 @@
      esas cuotas, así que no pueden entrar al Techo normal (que compara contra la cuota). Acá elijo por arquero el
      escalón más alto con chance razonable y digo desde qué cuota conviene; las combinadas, entre partidos distintos. */
   function arqAlta(arq, lecturas) {
-    const lista = [];
+    const lista = [], lista3 = []; // lista3: el escalón 3+ de cada arquero con buena chance (para las combinadas seguras)
     for (const g of arq) {
       if (g.j.baja) continue;
       let best = null;
@@ -382,6 +382,7 @@
         if (pr < umbral) continue;
         const c = e.b365 || null, valor = c ? pr * c : null;          // cuota real de bet365 (Odds-API), si está
         const x = { e, pr, minC: 1 / pr * 1.05, c, valor };
+        if (e.L === 2 && pr >= 0.6) lista3.push(x);
         // Con cuota: el escalón de más valor (si dos valen parecido, el más alto). Sin cuota: el más alto que pasa.
         if (!best) best = x;
         else if (c && best.c) { if (valor > best.valor * 1.03 || (valor >= best.valor * 0.97 && e.L > best.e.L)) best = x; }
@@ -396,10 +397,10 @@
     // Combinadas de arqueros de partidos que empiezan a la misma hora (±20 min): avanzan juntas y el cash out se puede
     // ir siguiendo; mezclar un partido de las 11 con uno de las 17 deja el ticket colgado medio día.
     const turnos = [];
-    for (const x of porPr) { const t = new Date(x.e.p.hora).getTime(); let g = turnos.find(g => Math.abs(g.t - t) <= 20 * 60000); if (!g) turnos.push(g = { t, xs: [] }); g.xs.push(x) }
+    for (const [k, l] of [["xs", porPr], ["x3", lista3.sort((a, b) => b.pr - a.pr)]]) for (const x of l) { const t = new Date(x.e.p.hora).getTime(); let g = turnos.find(g => Math.abs(g.t - t) <= 20 * 60000); if (!g) turnos.push(g = { t, xs: [], x3: [] }); g[k].push(x) }
     const combos = [];
     // Por turno: la de más cuota (los escalones más altos) y una "segura" solo con 3+ (los 3+ salieron 12 de 13 el 20/12)
-    for (const g of turnos) for (const [n, xs] of [[2, g.xs], [3, g.xs], [2, g.xs.filter(x => x.e.L < 3).sort((a, b) => b.pr - a.pr)], [3, g.xs.filter(x => x.e.L < 3).sort((a, b) => b.pr - a.pr)]]) {
+    for (const g of turnos) for (const [n, xs] of [[2, g.xs], [3, g.xs], [2, g.x3], [3, g.x3]]) {
       const ps = [], vistos = new Set();
       for (const x of xs) { if (vistos.has(x.e.p.id)) continue; vistos.add(x.e.p.id); ps.push(x); if (ps.length === n) break }
       if (ps.length < n) continue;
