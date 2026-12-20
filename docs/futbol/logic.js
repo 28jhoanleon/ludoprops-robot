@@ -382,7 +382,7 @@
         if (pr < umbral) continue;
         const c = e.b365 || null, valor = c ? pr * c : null;          // cuota real de bet365 (Odds-API), si está
         const x = { e, pr, minC: 1 / pr * 1.05, c, valor };
-        if (e.L === 2 && pr >= 0.6) lista3.push(x);
+        if (e.L === 2.5 && pr >= 0.6) lista3.push(x);
         // Con cuota: el escalón de más valor (si dos valen parecido, el más alto). Sin cuota: el más alto que pasa.
         if (!best) best = x;
         else if (c && best.c) { if (valor > best.valor * 1.03 || (valor >= best.valor * 0.97 && e.L > best.e.L)) best = x; }
