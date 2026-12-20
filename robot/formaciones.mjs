@@ -45,7 +45,7 @@ for (const t of Object.values((R && R.r) || {})) {
   for (const p of t.patas || []) {
     if ((process.env.TODOS !== "1" && (p.res != null || p.nulo)) || !p.cal) continue;
     const c = porId[String(p.cal)]; if (!c) continue;
-    const x = P[c.id] = P[c.id] || { id: c.id, h: Date.parse(c.h), eq: c.e.map(e => e[1]), liga: c.l, jug: new Set() };
+    const x = P[c.id] = P[c.id] || { id: c.id, h: Date.parse(c.h), eq: c.e.map(e => e[1]), liga: c.l, s: c.s, jug: new Set() };
     x.jug.add(p.eq ? `${p.jug} (${p.eq})` : p.jug);
   }
 }
@@ -101,6 +101,11 @@ async function mandar(b, texto) {
   const j = await r.json().catch(() => ({})); if (!j.ok) console.log("Telegram:", JSON.stringify(j).slice(0, 200));
   return !!j.ok;
 }
+const LIGAS = { "uefa.champions": "Champions League", "uefa.europa": "Europa League", "uefa.europa.conf": "Conference League", "eng.1": "Premier League", "eng.2": "Championship", "eng.3": "League One", "eng.4": "League Two", "eng.fa": "FA Cup", "eng.league_cup": "Copa de la Liga inglesa",
+  "esp.1": "LaLiga", "esp.2": "LaLiga 2", "esp.copa_del_rey": "Copa del Rey", "ita.1": "Serie A", "ita.2": "Serie B", "ita.coppa_italia": "Copa Italia", "ger.1": "Bundesliga", "ger.2": "2. Bundesliga", "ger.3": "3. Liga", "ger.dfb_pokal": "Copa de Alemania",
+  "fra.1": "Ligue 1", "fra.2": "Ligue 2", "fra.coupe_de_france": "Copa de Francia", "ned.1": "Eredivisie", "ned.2": "Eerste Divisie", "ned.cup": "Copa de Países Bajos", "por.1": "Liga de Portugal", "por.taca.portugal": "Copa de Portugal", "bel.1": "Liga de Bélgica", "tur.1": "Superliga de Turquía",
+  "sco.1": "Premiership escocesa", "aut.1": "Bundesliga austríaca", "den.1": "Superliga danesa", "sui.1": "Superliga suiza", "gre.1": "Superliga griega", "ksa.1": "Liga saudí", "usa.1": "MLS", "mex.1": "Liga MX", "arg.1": "Liga Profesional", "bra.1": "Brasileirão",
+  "conmebol.libertadores": "Copa Libertadores", "conmebol.sudamericana": "Copa Sudamericana", "afc.champions": "Champions de Asia", "ind.1": "Superliga india", "jpn.1": "J1 League", "pol.1": "Ekstraklasa", "cze.1": "Liga checa" };
 const hora = ms => new Date(ms - 3 * 3600e3).toISOString().slice(11, 16);
 let cambios = false;
 for (const x of cerca) {
@@ -132,7 +137,7 @@ for (const x of cerca) {
     }
     if (!hallada) { console.log(`  ${n}: todavía no hay formación`); continue; }
     if (PRUEBA) { console.log(`IMG|${u}|${hallada.m.permalink}|${hallada.v.b.toString("base64")}`); continue; }
-    const texto = `📋 Formación de ${n}\n⚽ ${x.eq.join(" vs ")} · ${hora(x.h)}\n🎟 En tus tickets: ${[...x.jug].join(", ")}\n🔗 ${hallada.m.permalink}`;
+    const texto = `📋 Formación de ${n}\n⚽ ${x.eq.join(" vs ")} · ${hora(x.h)}${LIGAS[x.s] ? ` · ${LIGAS[x.s]}` : ""}`;
     if (await mandar(hallada.v.b, texto)) { EST.env[clave] = Date.now(); cambios = true; console.log("  enviada a FORMACIONES"); }
   }
 }
