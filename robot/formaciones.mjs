@@ -106,6 +106,10 @@ async function esFormacion(url, caption) {
 }
 const TG = (process.env.TG_TOKEN || "").trim(), CHAT = process.env.TG_CHAT, TEMA = process.env.TG_TEMA_FORM;
 async function mandar(b, texto) {
+  for (let k = 0; k < 3; k++) { try { return await mandar1(b, texto); } catch (e) { console.log("Telegram no responde:", e.message); await dormir(5000); } }
+  return false;
+}
+async function mandar1(b, texto) {
   const f = new FormData();
   f.append("chat_id", CHAT); if (TEMA) f.append("message_thread_id", TEMA);
   f.append("caption", texto.slice(0, 1024)); f.append("photo", new Blob([b], { type: "image/jpeg" }), "formacion.jpg");
@@ -146,7 +150,7 @@ for (const x of cerca) {
         console.log(`  ${hhmm(Date.parse(m.timestamp.replace(/\+0000$/, "Z")))} ${m.media_type} ${v ? (v.xi ? "✅ FORMACIÓN" : "—") : "?"} ${v?.por || ""} · ${(m.caption || "").replace(/\s+/g, " ").slice(0, 70)}`);
         if (v?.xi) { hallada = { m, v }; break; }
       }
-      if (ok) { EST.visto[m.permalink] = Date.now(); cambios = true; }
+      if (ok && !hallada) { EST.visto[m.permalink] = Date.now(); cambios = true; } // la formación se marca recién cuando se manda
       if (hallada) break;
     }
     if (!hallada) { console.log(`  ${n}: todavía no hay formación`); continue; }
