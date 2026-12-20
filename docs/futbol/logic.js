@@ -402,8 +402,8 @@
     // Por turno: la de más cuota (los escalones más altos) y una "segura" con los arqueros que la app marca en 3+
     // (el 20/12 salieron 12 de 13). No uso el 3+ de los que la app marca en 4+/5+: el 20/12 esos fallaron (Krahl, Feller).
     for (const g of turnos) for (const [n, xs, segura] of [[2, g.xs, 0], [3, g.xs, 0], [2, g.x3, 1], [3, g.x3, 1]]) {
-      const ps = [], vistos = new Set();
-      for (const x of xs) { if (vistos.has(x.e.p.id)) continue; vistos.add(x.e.p.id); ps.push(x); if (ps.length === n) break }
+      const ps = [], vistos = new Set(); // los dos arqueros del mismo partido también valen (Crear Apuesta, como Perri + Caprile)
+      for (const x of xs) { if (vistos.has(x.e.j.id)) continue; vistos.add(x.e.j.id); ps.push(x); if (ps.length === n) break }
       if (ps.length < n) continue;
       const prob = ps.reduce((a, x) => a * x.pr, 1), conC = ps.every(x => x.c);
       const cuota = conC ? ps.reduce((a, x) => a * x.c, 1) : null;
