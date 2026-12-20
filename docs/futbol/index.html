@@ -395,9 +395,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612201936"></script>
-<script src="vivo.js?v=202612201936"></script>
-<script src="logic.js?v=202612201936"></script>
+<script src="../config.js?v=202612201940"></script>
+<script src="vivo.js?v=202612201940"></script>
+<script src="logic.js?v=202612201940"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -422,7 +422,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612201936";
+const VER = "202612201940";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -754,7 +754,7 @@ function vApp0() {
    ${ABIERTO.has("aud-p") ? `<div class="blq"><h3>Top 20 simples</h3><ul class="pl" style="margin:0">${X.picks.map(e => `<li><span class="pl-n"><span class="pl-r">${e.ok === true ? "✅" : e.ok === false ? "❌" : "⚪"}</span><b>${esc(e.n)}</b> <span class="sub">(${esc(e.eq)}) ${ico(e.s)}${esc(e.sel)} @${fmtC(e.c)}</span></span><span class="sub">hizo ${e.v === "nj" ? "–" : e.v}</span></li>`).join("")}</ul></div>
    <div class="blq"><h3>Tickets</h3>${X.tickets.det.map(t => `<div class="aud-t"><div><b>${t.ok ? "✅" : "❌"} ${esc(t.pa)}</b> <span class="sub">@${fmtC(t.c)}${!t.ok && t.falta === 1 ? " · a una pata" : ""}</span></div><div class="sub">${t.patas.map(p => `${p.ok === true ? "✓" : p.ok === false ? "✗" : "–"} ${esc(p.n.split(" ").slice(-1)[0])} ${esc(p.sel)} (${p.v === "nj" ? "no jugó" : p.v})`).join(" · ")}</div></div>`).join("") || '<div class="sub">Sin tickets ese día.</div>'}</div>
    ${X.comb && X.comb.det.length ? `<div class="blq"><h3>Combinadas</h3>${X.comb.det.map(t => `<div class="aud-t"><div><b>${t.ok ? "✅" : "❌"} @${fmtC(t.c)}</b>${!t.ok && t.falta === 1 ? ' <span class="sub">· a una pata</span>' : ""}</div><div class="sub">${t.patas.map(p => `${p.ok === true ? "✓" : p.ok === false ? "✗" : "–"} ${esc(p.n.split(" ").slice(-1)[0])} (${esc(p.eq)}) ${esc(p.sel)} (${p.v === "nj" ? "no jugó" : p.v})`).join(" · ")}</div></div>`).join("")}</div>` : ""}
-   ${X.techo && X.techo.det.length ? `<div class="blq"><h3>Techo</h3>${X.techo.det.map(t => `<div class="aud-t"><div><b>${t.ok ? "✅" : "❌"} ${esc(t.t || "")}</b> <span class="sub">${esc(t.pa)} @${Math.round(t.c)}${!t.ok ? ` · salieron ${t.patas.filter(p => p.ok === true).length}/${t.patas.length}` : ""}</span></div></div>`).join("")}</div>` : ""}` : ""}
+   ${X.techo && X.techo.det.length ? `<div class="blq"><h3>Techo</h3>${X.techo.det.map(t => `<div class="aud-t"><div><b>${t.ok ? "✅" : "❌"} ${esc(t.t || "")}</b> <span class="sub">${esc(t.pa)} @${Math.round(t.c)}${!t.ok ? ` · salieron ${t.patas.filter(p => p.ok === true).length}/${t.patas.length}` : ""}${t.av ? ` · cumplido al 60' <b>${Math.round(t.av[1] * 100)}%</b>, al 75' <b>${Math.round(t.av[2] * 100)}%</b>` : ""}</span></div></div>`).join("")}</div>` : ""}` : ""}
    ${tog("aud-p", "Ver simples y tickets del día")}</article>
   <article class="glass card"><div class="quien">📈 ${S.d > 1 ? `Últimos ${S.d} días` : "Acumulado (1 día)"}</div>
    <div class="sub" style="margin-top:6px">${S.simples.n ? `La app prometió ${pct(S.simples.esp / S.simples.n)} y salió <b>${pct(S.simples.h / S.simples.n)}</b>: ${Math.abs(opt) < 0.02 ? "está bien calibrada." : opt > 0 ? `es optimista por ${Math.round(opt * 100)} puntos.` : `es pesimista por ${Math.round(-opt * 100)} puntos.`}` : ""} Tickets ${S.tk[0]}/${S.tk[1]} · Techo ${S.te[0]}/${S.te[1]}.${S.cb[1] ? ` Combinadas ${S.cb[0]}/${S.cb[1]} → ${uTxt(S.cb[2])} (sueltas ${uTxt(S.cb[3])}).` : ""}</div>
@@ -1982,7 +1982,10 @@ function estPata(pt) {
   if (pt.res === 1 || pt.res === 0 || pt.nulo) return { k: pt.nulo ? "nula" : pt.res ? "ok" : "mal", val: pt.val, nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
   if (i && enJuego(i) && x && !x.sin && x.est !== "pre") { const v = VIVO.pata(x, pt);
     if (v.noJuega) return x.est === "post" ? { k: "nula", nota: v.fuera ? "no estuvo en el partido" : "no fue titular", nec: v.nec } : { k: "banco", nota: v.fuera ? "no está en la lista del partido · se anula" : v.val ? `entró desde el banco (${v.val}) · no cuenta, se anula` : "no es titular · se anula", nec: v.nec };
-    return { k: v.ok ? "ok" : "vivo", val: v.val, nec: v.nec, nota: v.sin && !v.man ? "sin dato en vivo" : v.sale ? `salió${v.rep ? " · suma " + v.rep.split(" ").slice(-1)[0] : ""}` : v.man ? "cargado a mano" : "", c: chanceViva(pt, x, v), man: v.sin || v.man } }
+    // Ritmo: cuánto lleva contra lo que necesita a esta altura (para el cash out: 3/4 al 38' no es lo mismo que 2/4 al 65')
+    const mR = x.est === "in" ? minutoDe(x) : 0, espR = v.nec && mR ? v.nec * Math.min(mR, 90) / 90 : null;
+    const ritmo = espR != null && !v.ok && !v.sin && v.val != null ? `${v.val}/${Math.ceil(v.nec)} al ${Math.floor(mR)}' · ${v.val >= espR + 0.5 ? "adelantado" : v.val < espR - 0.5 ? "atrasado" : "al día"}` : "";
+    return { k: v.ok ? "ok" : "vivo", val: v.val, nec: v.nec, nota: [(v.sin && !v.man ? "sin dato en vivo" : v.sale ? `salió${v.rep ? " · suma " + v.rep.split(" ").slice(-1)[0] : ""}` : v.man ? "cargado a mano" : ""), ritmo].filter(Boolean).join(" · "), c: chanceViva(pt, x, v), man: v.sin || v.man } }
   if (empezo(i) && (!x || x.sin || x.error)) return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5, nota: "en juego · esta liga no tiene datos en vivo, se liquida al terminar" };
   if (i && !empezo(i) && new Date(i.hora).getTime() > Date.now() - 5 * 60000) { const xp = xiPata(pt);
     if (xp === "banco") return { k: "banco", pre: 1, nota: "no es titular (XI oficial) · se va a anular", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
