@@ -11,7 +11,7 @@ const fotos = {}; for (const f of fechas) { const D = await leer(id, "foto-" + f
 // Días sin foto: del historial del gist, unas pocas versiones de futbol.json por día (la de más partidos con cuotas)
 const API = "https://api.github.com", H = { Authorization: "Bearer " + process.env.GIST_TOKEN, Accept: "application/vnd.github+json" };
 const porDia = {};
-for (let page = 1; page <= 12; page++) {
+for (let page = 1; page <= (process.env.HIST === "1" ? 12 : 0); page++) {
   const cs = await (await fetch(`${API}/gists/${id}/commits?per_page=100&page=${page}`, { headers: H })).json();
   if (!Array.isArray(cs) || !cs.length) break;
   for (const c of cs) { const d = new Date(Date.parse(c.committed_at) - 3 * 3600e3).toISOString().slice(0, 10), h = +c.committed_at.slice(11, 13); if (d < (process.env.DESDE || "2026-12-08") || fotos[d] || h < 10 || h > 18) continue; (porDia[d] = porDia[d] || []).push(c.version); }
@@ -37,7 +37,7 @@ for (const [nom, ruta] of [["VIEJO", "/tmp/viejo.js"], ["NUEVO", "docs/futbol/lo
     for (const t of A.techo || []) {
       const vs = t.patas.map(val); if (vs.some(v => v == null)) continue;
       const ss = t.patas.map((e, i) => vs[i] === "nj" ? "nj" : vs[i] > e.L); const ok = ss.every(x => x === true || x === "nj"), falta = ss.filter(x => x === false).length;
-      n++; if (ok) { h++; u += t.cuota - 1; gan.push(`${t.titulo} @${Math.round(t.cuota)}: ` + t.patas.map((e, i) => `${e.j.n} ${e.L + 0.5}+ (${vs[i]})`).join(", ")); } else { u -= 1; if (falta === 1) f1++; }
+      n++; if (ok) { h++; u += t.cuota - 1; gan.push(`${t.titulo} @${Math.round(t.cuota)}: ` + t.patas.map((e, i) => `${e.j.n} ${e.L + 0.5}+ (${vs[i]})`).join(", ")); } else { u -= 1; if (falta === 1) f1++; if (nom === "NUEVO") console.log(`   ${falta === 1 ? "🟡 a una" : "❌"} ${t.titulo} @${Math.round(t.cuota)}: ` + t.patas.map((e, i) => `${e.j.n} ${e.L + 0.5}+ (${vs[i]})`).join(", ")); }
     }
     tot.n += n; tot.h += h; tot.u += u; tot.f1 += f1;
     console.log(`${nom} ${f}: ${h}/${n} ganados · ${f1} a una pata · ${u >= 0 ? "+" : ""}${u.toFixed(1)}u`); for (const g of gan) console.log(`   ✅ ${g}`);
