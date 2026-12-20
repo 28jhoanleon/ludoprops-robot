@@ -57,17 +57,27 @@ for (const x of pend) {
   const mismo = (a, b) => { const A = norm(a).split(" "), Bn = norm(b).split(" "); const ap = A[A.length - 1];
     if (!Bn.includes(ap) && !globalThis.FB.mismoJugador(a, b)) return false; return A.length < 2 || Bn.length < 2 || Bn[0][0] === A[0][0] || globalThis.FB.mismoJugador(a, b); };
   const cand = J.p.filter(([n]) => mismo(x.p.jug, n));
-  // En todas las casas de Jhoan, si el jugador no juega la pata se anula. "No jugó" = no figura entre los que jugaron
+  // En todas las casas de Jhoan, si el jugador no arranca de titular la pata se anula. "No jugó" = no figura entre los que jugaron
   // (ni siquiera su apellido) o figura con 0 minutos. Si hay más de un candidato, no decido.
   const ap = norm(x.p.jug).split(" ").pop(), parecidos = J.p.filter(([n]) => norm(n).split(" ").includes(ap));
   const anular = () => { ((parches[x.t.id] = parches[x.t.id] || { id: x.t.id, p: {} }).p)[x.k] = { set: { nulo: 1, res: null, val: null, auto: 1, af: 1 } }; marcadas++; console.log(`⚪ ${x.p.jug} no jugó en ${J.n}: pata anulada`); };
   if (!cand.length && !parecidos.length) { anular(); continue; }
   if (cand.length !== 1) { console.log(`No ubico a ${x.p.jug} en ${J.n} (${cand.length} candidatos: ${parecidos.map(([n]) => n).join(", ") || "ninguno"})`); continue; }
-  const st = cand[0][1]; if (!st.games || !st.games.minutes) { anular(); continue; }
-  const val = VALOR[x.p.s](st); if (val == null) continue;
+  const st = cand[0][1];
+  // Regla de las casas: si no arrancó de titular, la pata se anula (aunque haya entrado después)
+  if (!st.games || !st.games.minutes || st.games.substitute) { anular(); continue; }
+  let val = VALOR[x.p.s](st); if (val == null) continue;
+  // Suplente+: si lo cambiaron, suma lo que hizo el que entró en su lugar (un pedido más, guardado)
+  let sup = 0;
+  if (val <= x.p.L && st.games.minutes < 85 && x.p.s !== "atajadas") {
+    if (!J.ev) { const e = await pedir(`/fixtures/events?fixture=${fid}&type=subst`); if (e) J.ev = (e.response || []).map(v => [v.player?.name, v.assist?.name]); }
+    const yo = cand[0][0], par = (J.ev || []).find(([a, b]) => a === yo || b === yo);
+    if (par) { const otro = par[0] === yo ? par[1] : par[0], so = (J.p.find(([n]) => n === otro) || [])[1];
+      if (so && so.games && so.games.substitute) { sup = VALOR[x.p.s](so) || 0; val += sup; } }
+  }
   const res = val > x.p.L ? 1 : 0;
-  ((parches[x.t.id] = parches[x.t.id] || { id: x.t.id, p: {} }).p)[x.k] = { set: { res, val, auto: 1, af: 1 } };
-  marcadas++; console.log(`${res ? "✅" : "❌"} ${x.p.jug} ${x.p.sel || x.p.s} → ${val} (${J.n})`);
+  ((parches[x.t.id] = parches[x.t.id] || { id: x.t.id, p: {} }).p)[x.k] = { set: { res, val, sin: val - sup, auto: 1, af: 1 } };
+  marcadas++; console.log(`${res ? "✅" : "❌"} ${x.p.jug} ${x.p.sel || x.p.s} → ${val}${sup ? ` (incluye ${sup} del que entró, Suplente+)` : ""} (${J.n})`);
 }
 console.log(`Marcadas: ${marcadas} · partidos sin datos de jugadores: ${sinDatos} · pedidos usados: ${pedidos}`);
 if (SECO) { console.log("Modo prueba: no guardo nada."); process.exit(0); }
