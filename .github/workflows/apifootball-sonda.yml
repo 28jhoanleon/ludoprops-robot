@@ -1,0 +1,17 @@
+name: apifootball-sonda
+run-name: "Sonda API-Football · ${{ inputs.q }} ${{ inputs.fecha }}"
+on:
+  workflow_dispatch:
+    inputs:
+      fecha: { required: true, default: "2026-12-19" }
+      q: { required: true, default: "belgrano" }
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node robot/apifootball-sonda.mjs
+        env: { APIFOOTBALL_KEY: "${{ secrets.APIFOOTBALL_KEY }}", FECHA: "${{ inputs.fecha }}", Q: "${{ inputs.q }}" }
