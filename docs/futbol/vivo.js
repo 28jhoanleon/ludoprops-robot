@@ -133,7 +133,14 @@
       fuente = x.sf; MAP = SSTAT; src = "Sofascore";
     }
     const val0 = j => MAP[pt.s].reduce((a, k) => a + (+j.v[k] || 0), 0);
-    const j = buscarJug(fuente, pt.jug); if (!j) return manual("no lo encuentro en la planilla de " + src);
+    const j = buscarJug(fuente, pt.jug);
+    if (!j) {
+      // Ni parecido con nadie de los convocados (titulares y suplentes de los dos equipos): no está en el partido → se anula
+      const t = norm(pt.jug).split(" ").filter(z => z.length > 3);
+      const algo = fuente.jug.some(z => t.some(w => z.t.some(u => u === w || (u.length > 3 && (u.startsWith(w) || w.startsWith(u))))));
+      if (x.est !== "pre" && fuente.jug.length >= 30 && t.length && !algo) return { val: 0, nec, ok: false, noJuega: 1, fuera: 1, src };
+      return manual("no lo encuentro en la planilla de " + src);
+    }
     let val = val0(j), rep = null;
     if (j.sale) { // Suplente+: cuenta lo que haga el que entró por él
       const c = fuente.cambios.find(c => c.sale === j.id), r = c && fuente.jug.find(z => z.id === c.entra);
