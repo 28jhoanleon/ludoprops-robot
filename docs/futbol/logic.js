@@ -346,6 +346,9 @@
      el rival la favorece y todas dependen del mismo guion (un equipo que ataca, un partido abierto, un partido
      con roce, arqueros que van a trabajar), así que tienden a salir juntas. Stake chico y fijo. */
   const TECHO_MIN = 40, TECHO_MAX = 600, CORR = 1.12;
+  // Ataque y Partido abierto: 3 o 4 patas de @25 a @200 (para jugar con cash out), solo atacantes con 3+ remates o más
+  const TECHO_ATAQUE = { sizes: [3, 4], min: 25, max: 200 };
+  const atacante = lado => e => e.s === "remates" && e.L >= 2.5 && e.j.eq === lado && (e.j.pos === "DEL" || e.j.pos === "MED");
   function probTecho(e, sinCal) {
     const w10 = e.W[10].pct, w20 = e.W[20].pct, w40 = e.W[40].pct;
     if (w10 == null || w40 == null) return null;
@@ -421,9 +424,9 @@
     }
     return Object.values(porJug).sort((a, b) => b.valor - a.valor || b.pr - a.pr);
   }
-  function armarUnTecho(titulo, emoji, cand, mismo, lec) {
-    const out = [];
-    const sizes = [4, 5, 6];
+  function armarUnTecho(titulo, emoji, cand, mismo, lec, op) {
+    const out = [], MIN = (op && op.min) || TECHO_MIN, MAX = (op && op.max) || TECHO_MAX;
+    const sizes = (op && op.sizes) || [4, 5, 6];
     for (const n of sizes) {
       if (cand.length < n) break;
       // Ventana deslizante sobre los mejores candidatos: distintas combinaciones de n patas
@@ -431,7 +434,7 @@
         const patas = cand.slice(ini, ini + n);
         if (new Set(patas.map(x => x.e.j.id)).size < n) continue;
         const cuota = patas.reduce((a, x) => a * x.c, 1);
-        if (cuota < TECHO_MIN || cuota > TECHO_MAX) continue;
+        if (cuota < MIN || cuota > MAX) continue;
         const ind = patas.reduce((a, x) => a * x.pr, 1);
         const prob = Math.min(0.5, mismo ? ind * Math.pow(CORR, n - 1) : ind);
         out.push({ tipo: "techo", titulo, emoji, p: patas[0].e.p, ps: [...new Set(patas.map(x => x.e.p))], patas: patas.map(x => x.e), pr: patas.map(x => x.pr), cs: patas.map(x => x.c), cuota, ind, prob, ev: prob * cuota - 1, mismo, lec });
@@ -445,17 +448,15 @@
       const lec = lecturas[p.id] || {}, deP = todos.filter(e => e.p.id === p.id);
       for (const lado of [0, 1]) {
         const T = p.eq[lado], R = p.eq[1 - lado]; if (!T || !R) continue;
-        // Ataque de un equipo: sus remates (y al arco) + el arquero rival atajando
-        const c = candTecho(deP, e => ((e.s === "remates" || e.s === "al_arco") && e.j.eq === lado) || (e.s === "atajadas" && e.j.eq !== lado));
-        const guion = lec.asedio === lado ? "asedio" : lec.abierto ? "abierto" : null;
-        if (guion || c.length >= 4) res.push(...armarUnTecho(`Ataque de ${T.n}`, "🔥", c, true, lec));
+        // Ataque de un equipo, como tus tickets ganadores (Leipzig @151, Frosinone @150, Napoli @75): 3 o 4 delanteros o
+        // mediocampistas del mismo equipo, solo remates 3+ o más, sin patas de relleno (defensores, 1+/2+, arqueros, al arco)
+        const c = candTecho(deP, atacante(lado));
+        if (c.length >= 3) res.push(...armarUnTecho(`Ataque de ${T.n}`, "🔥", c, true, lec, TECHO_ATAQUE));
       }
-      // Partido abierto: remates de los dos lados (con la lectura de partido abierto, o si hay bastantes candidatos)
-      const rem = candTecho(deP, e => e.s === "remates");
-      if (lec.abierto || rem.length >= 6) res.push(...armarUnTecho("Partido abierto", "⚡", rem, true, lec));
-      // Partido con roce: faltas cometidas, recibidas y barridas, sin tarjetas (la tarjeta es todo o nada y llega tarde:
-      // no deja ir armando el cash out). Auditoría 8–18/12: 4 de 63 quedaron a una pata.
-      res.push(...armarUnTecho("Partido con roce", "🥊", candTecho(deP, e => ["faltas", "recibidas", "entradas"].includes(e.s)), true, lec));
+      // Partido abierto: los atacantes de los dos equipos, con las mismas reglas (como Feyenoord–Twente)
+      const rem = candTecho(deP, e => atacante(0)(e) || atacante(1)(e));
+      if (lec.abierto || rem.length >= 5) res.push(...armarUnTecho("Partido abierto", "⚡", rem, true, lec, TECHO_ATAQUE));
+      // "Partido con roce" (faltas/barridas) salió: 0 de 65 en la auditoría del 8 al 19 de diciembre.
     }
     // Arqueros que van a trabajar (combinada entre partidos)
     const arqs = candTecho(todos, e => e.s === "atajadas").filter((x, i, a) => a.findIndex(y => y.e.p.id === x.e.p.id) === i);
@@ -466,7 +467,7 @@
       .sort((a, b) => b.ev - a.ev || b.prob - a.prob);
     // Primero los de remates (de ahí sale tu plata); el roce y los arqueros, con cupo para que no tapen al resto
     // Auditoría 8–19 dic: "Partido con roce" 0 de 65 (−65u, solo 4 a una pata); "Ataque de…" 1 de 34 (+191u). Roce queda con 2 lugares.
-    const cupo = { "Partido con roce": 2, "Arqueros con trabajo": 2 }, usados = {};
+    const cupo = { "Arqueros con trabajo": 2 }, usados = {};
     return unicos.filter(t => { const k = t.titulo; if (!(k in cupo)) return true; usados[k] = (usados[k] || 0) + 1; return usados[k] <= cupo[k]; })
       .sort((a, b) => (a.titulo in cupo) - (b.titulo in cupo) || b.ev - a.ev).slice(0, 12);
   }

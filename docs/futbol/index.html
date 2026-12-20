@@ -392,9 +392,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612201624"></script>
-<script src="vivo.js?v=202612201624"></script>
-<script src="logic.js?v=202612201624"></script>
+<script src="../config.js?v=202612201653"></script>
+<script src="vivo.js?v=202612201653"></script>
+<script src="logic.js?v=202612201653"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -419,7 +419,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612201624";
+const VER = "202612201653";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1243,7 +1243,7 @@ function tarjetaComb(t) {
    ${fila("💸", "Cashout", "Si las primeras patas ya salieron y la última está atrasada, mandala a la calculadora: suele convenir cerrar con ganancia.")}</div>${acciones(id, t.patas)}` : miniAcc(id, t.patas)}${tog(k, "Por qué, registrar y más")}</article>`;
 }
 function vTickets() {
-  const seg = `<div class="seg glass" role="tablist"><button class="${MODO_TK === "valor" ? "on" : ""}" data-act="modoTk" data-v="valor">🎯 Valor <span class="sub">8–30</span></button><button class="${MODO_TK === "comb" ? "on" : ""}" data-act="modoTk" data-v="comb">🧩 Combis <span class="sub">2.5–8</span></button><button class="${MODO_TK === "techo" ? "on" : ""}" data-act="modoTk" data-v="techo">🚀 Techo <span class="sub">40–600</span></button></div>`;
+  const seg = `<div class="seg glass" role="tablist"><button class="${MODO_TK === "valor" ? "on" : ""}" data-act="modoTk" data-v="valor">🎯 Valor <span class="sub">8–30</span></button><button class="${MODO_TK === "comb" ? "on" : ""}" data-act="modoTk" data-v="comb">🧩 Combis <span class="sub">2.5–8</span></button><button class="${MODO_TK === "techo" ? "on" : ""}" data-act="modoTk" data-v="techo">🚀 Techo <span class="sub">25–600</span></button></div>`;
   if (MODO_TK === "comb") {
     const cs = (A.comb || []).filter(t => t.ps.every(okP));
     return seg + ayuda("2 o 3 simples fuertes de partidos distintos, cuota 2.5–8.", "Solo patas de remates, remates al arco, barridas y faltas cometidas (los mercados que vienen funcionando en la auditoría), con probabilidad ≥55% en los últimos 40, con valor y titulares. Una sola pata por partido en cada combinada, así no dependen del mismo resultado.<br><br>No agregan ventaja sobre jugarlas sueltas: la multiplican, igual que el riesgo. En <b>Registro → 🤖 La app</b> vas a ver cada día cómo rinden contra las mismas patas como simples.") +
