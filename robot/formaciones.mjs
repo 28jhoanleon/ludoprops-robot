@@ -22,7 +22,9 @@ async function claude(content, max = 400, modelos = ["claude-haiku-5-5", "claude
       headers: { "x-api-key": AK, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model, max_tokens: max, messages: [{ role: "user", content }] }) });
     const j = await r.json().catch(() => ({}));
-    if (j.content) return j.content.map(c => c.text || "").join("");
+    const txt = (j.content || []).map(c => c.text || "").join("").trim();
+    if (txt) return txt;
+    console.log("Claude", model, r.status, "vacío:", JSON.stringify(j.error || { stop: j.stop_reason, tipos: (j.content || []).map(c => c.type) }).slice(0, 200));
     console.log("Claude", model, r.status, JSON.stringify(j.error || j).slice(0, 200));
   }
   return "";
