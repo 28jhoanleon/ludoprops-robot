@@ -5,6 +5,7 @@ on:
     inputs:
       antes: { required: true, default: "90" }
       despues: { required: true, default: "150" }
+      todos: { required: false, default: "0" }
 jobs:
   ver:
     runs-on: ubuntu-latest
@@ -22,3 +23,4 @@ jobs:
           PRUEBA: "1"
           ANTES: "${{ inputs.antes }}"
           DESPUES: "${{ inputs.despues }}"
+          TODOS: "${{ inputs.todos }}"

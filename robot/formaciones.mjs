@@ -36,9 +36,9 @@ const clubes = IGC || {}; // nombre de equipo → usuario de IG (o null si no ti
 const porId = Object.fromEntries(((CAL && CAL.p) || []).map(p => [String(p.id), p]));
 const P = {};
 for (const t of Object.values((R && R.r) || {})) {
-  if (R.del?.[t.id] || !["pendiente", "cashout"].includes(t.estado)) continue;
+  if (R.del?.[t.id] || (process.env.TODOS !== "1" && !["pendiente", "cashout"].includes(t.estado))) continue;
   for (const p of t.patas || []) {
-    if (p.res != null || p.nulo || !p.cal) continue;
+    if ((process.env.TODOS !== "1" && (p.res != null || p.nulo)) || !p.cal) continue;
     const c = porId[String(p.cal)]; if (!c) continue;
     const x = P[c.id] = P[c.id] || { id: c.id, h: Date.parse(c.h), eq: c.e.map(e => e[1]), liga: c.l, jug: new Set() };
     x.jug.add(p.jug);
