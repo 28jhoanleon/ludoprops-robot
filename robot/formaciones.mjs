@@ -16,8 +16,8 @@ async function graph(path) {
   if (j.error) throw new Error(`${j.error.code}: ${j.error.message}`);
   return j;
 }
-async function claude(content, max = 400) {
-  for (const model of ["claude-haiku-5-5", "claude-sonnet-5-5"]) {
+async function claude(content, max = 400, modelos = ["claude-haiku-5-5", "claude-sonnet-5-5"]) {
+  for (const model of modelos) {
     const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
       headers: { "x-api-key": AK, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model, max_tokens: max, messages: [{ role: "user", content }] }) });
@@ -57,18 +57,22 @@ if (!cerca.length || !TOK) process.exit(0);
 // 3) Usuarios de Instagram de los clubes que faltan: Claude los propone y Meta confirma que existan
 const me = await graph("me/accounts?fields=instagram_business_account");
 const IG = me.data.find(p => p.instagram_business_account)?.instagram_business_account.id;
-const faltan = [...new Set(cerca.flatMap(x => x.eq))].filter(n => !(n in clubes));
+const faltan = [...new Set(cerca.flatMap(x => x.eq))].filter(n => !clubes[n]);
 if (faltan.length && AK) {
-  const t = await claude([{ type: "text", text: `Dame el usuario oficial de Instagram (la cuenta principal del primer equipo masculino) de cada club. Respondé solo JSON {"Nombre": "usuario"} sin @. Si no estás seguro, poné también hasta 2 alternativas así: {"Nombre": ["usuario1","usuario2"]}.\n${faltan.join("\n")}` }], 600);
+  const t = await claude([{ type: "text", text: `Dame el usuario oficial de Instagram (la cuenta principal del primer equipo masculino) de cada club. Respondé solo JSON {"Nombre": "usuario"} sin @. Si no estás seguro, poné también hasta 2 alternativas así: {"Nombre": ["usuario1","usuario2"]}.\n${faltan.join("\n")}` }], 600, ["claude-sonnet-5-5", "claude-opus-5-5"]);
   const prop = jsonDe(t) || {};
+  if (!Object.keys(prop).length) console.log("Respuesta de Claude:", t.slice(0, 300));
   for (const n of faltan) {
     const cands = [].concat(prop[n] || []).filter(Boolean);
     clubes[n] = null;
+    const encontrados = [];
     for (const u of cands) {
       try { const b = await graph(`${IG}?fields=${encodeURIComponent(`business_discovery.username(${u}){username,followers_count}`)}`);
-        if ((b.business_discovery?.followers_count || 0) > 20000) { clubes[n] = b.business_discovery.username; break; } } catch (e) { }
+        encontrados.push(`${u}:${b.business_discovery?.followers_count}`);
+        if ((b.business_discovery?.followers_count || 0) > 20000) { clubes[n] = b.business_discovery.username; break; } } catch (e) { encontrados.push(`${u}:${e.message.slice(0, 40)}`); }
     }
-    console.log(`IG de ${n}: ${clubes[n] ? "@" + clubes[n] : "no encontrado"} (propuestos: ${cands.join(", ")})`);
+    console.log(`IG de ${n}: ${clubes[n] ? "@" + clubes[n] : "no encontrado"} (probados: ${encontrados.join(", ")})`);
+    if (!clubes[n]) delete clubes[n];
   }
   try { await escribir(id, { "ig-clubes.json": clubes }); } catch (e) { console.log("no guardé ig-clubes:", e.message); }
 }
