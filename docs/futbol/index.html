@@ -392,9 +392,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612201747"></script>
-<script src="vivo.js?v=202612201747"></script>
-<script src="logic.js?v=202612201747"></script>
+<script src="../config.js?v=202612201750"></script>
+<script src="vivo.js?v=202612201750"></script>
+<script src="logic.js?v=202612201750"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -419,7 +419,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612201747";
+const VER = "202612201750";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -801,7 +801,7 @@ async function actualizarVivo() {
 setInterval(() => { if (document.visibilityState === "visible") actualizarVivo() }, 40000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { actualizarVivo(); bajarReg() } });
 // Minuto jugado desde el reloj de ESPN ("45'+1'", "HT", "Final")
-const minutoDe = x => x.est === "post" ? 95 : /HT|descanso|half/i.test(x.reloj + (x.det || "")) ? 45 : (String(x.reloj).match(/\d+/g) || [0]).slice(0, 2).reduce((a, b) => a + +b, 0);
+const minutoDe = x => x.est === "post" ? 95 : /HT|descanso|half|entretiempo/i.test(x.reloj + (x.det || "")) ? 45 : (String(x.reloj).match(/\d+/g) || [0]).slice(0, 2).reduce((a, b) => a + +b, 0);
 // Chance en vivo de una pata: lo que le falta contra su ritmo (últimos 20, con Suplente+) en el tiempo que queda
 function chanceViva(pt, x, v) {
   if (v.ok) return 1;

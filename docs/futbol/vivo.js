@@ -107,7 +107,7 @@
       const ps = (k.participants || []).map(z => z.athlete && z.athlete.id);
       if (ps.length >= 2) cambios.push({ entra: ps[0], sale: ps[1], min: k.clock && k.clock.displayValue });
     }
-    return { est: st.type && st.type.state, fin: st.type && st.type.completed, reloj: st.displayClock || (st.type && st.type.shortDetail) || "", det: st.type && st.type.shortDetail, gl: h.score, gv: a.score, jug, cambios, ts: Date.now(), sf: sf ? await sf : null };
+    return { est: st.type && st.type.state, fin: st.type && st.type.completed, reloj: entre(st) ? "Entretiempo" : st.displayClock || (st.type && st.type.shortDetail) || "", et: entre(st) ? 1 : 0, det: st.type && st.type.shortDetail, gl: h.score, gv: a.score, jug, cambios, ts: Date.now(), sf: sf ? await sf : null };
   }
 
   function buscarJug(x, nombre) {
@@ -120,6 +120,8 @@
   }
   
   // Una pata registrada { jug, s, L } contra el partido en vivo
+  // Entretiempo: ESPN deja el reloj clavado en "45'+5'" y lo dice en el estado (STATUS_HALFTIME / "HT")
+  const entre = st => !!st && !!st.type && (/HALFTIME/i.test(st.type.name || "") || /^(HT|Halftime|Entretiempo)$/i.test(st.type.shortDetail || "") || /half ?time/i.test(st.type.description || ""));
   function pata(x, pt) {
     if (!x) return { sin: "sin datos" };
     const usaSofa = !STAT[pt.s] || x.soloSofa || x.sin;
