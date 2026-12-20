@@ -56,8 +56,14 @@ for (const x of pend) {
   // Mismo jugador: el apellido tiene que estar en el nombre de la API ("F. Nmecha", "Felix Nmecha"); si hay nombre o inicial, que coincida
   const mismo = (a, b) => { const A = norm(a).split(" "), Bn = norm(b).split(" "); const ap = A[A.length - 1];
     if (!Bn.includes(ap) && !globalThis.FB.mismoJugador(a, b)) return false; return A.length < 2 || Bn.length < 2 || Bn[0][0] === A[0][0] || globalThis.FB.mismoJugador(a, b); };
-  const cand = J.p.filter(([n]) => mismo(x.p.jug, n)); if (cand.length !== 1) { console.log(`No ubico a ${x.p.jug} en ${J.n} (${cand.length} candidatos: ${J.p.filter(([n]) => norm(n).includes(norm(x.p.jug).split(" ").pop())).map(([n]) => n).join(", ") || "ninguno"})`); continue; }
-  const st = cand[0][1]; if (!st.games || !st.games.minutes) { console.log(`${x.p.jug} no jugó en ${J.n}: la dejo para revisar a mano`); continue; }
+  const cand = J.p.filter(([n]) => mismo(x.p.jug, n));
+  // En todas las casas de Jhoan, si el jugador no juega la pata se anula. "No jugó" = no figura entre los que jugaron
+  // (ni siquiera su apellido) o figura con 0 minutos. Si hay más de un candidato, no decido.
+  const ap = norm(x.p.jug).split(" ").pop(), parecidos = J.p.filter(([n]) => norm(n).split(" ").includes(ap));
+  const anular = () => { ((parches[x.t.id] = parches[x.t.id] || { id: x.t.id, p: {} }).p)[x.k] = { set: { nulo: 1, res: null, val: null, auto: 1, af: 1 } }; marcadas++; console.log(`⚪ ${x.p.jug} no jugó en ${J.n}: pata anulada`); };
+  if (!cand.length && !parecidos.length) { anular(); continue; }
+  if (cand.length !== 1) { console.log(`No ubico a ${x.p.jug} en ${J.n} (${cand.length} candidatos: ${parecidos.map(([n]) => n).join(", ") || "ninguno"})`); continue; }
+  const st = cand[0][1]; if (!st.games || !st.games.minutes) { anular(); continue; }
   const val = VALOR[x.p.s](st); if (val == null) continue;
   const res = val > x.p.L ? 1 : 0;
   ((parches[x.t.id] = parches[x.t.id] || { id: x.t.id, p: {} }).p)[x.k] = { set: { res, val, auto: 1, af: 1 } };
