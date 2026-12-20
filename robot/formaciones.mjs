@@ -1,0 +1,109 @@
+// Formaciones desde el Instagram oficial de cada club (API oficial de Meta, business_discovery).
+// Partidos: los de tus tickets pendientes. Cerca del inicio mira las últimas publicaciones de los dos clubes
+// y Claude decide cuál imagen es la formación titular.
+// PRUEBA=1: no manda nada a Telegram; imprime la lista y las imágenes encontradas (en base64) para revisarlas.
+import { gistId, leer, escribir } from "./lib.mjs";
+const G = "https://graph.facebook.com/v21.0";
+const TOK = (process.env.META_TOKEN || "").trim(), AK = (process.env.ANTHROPIC_API_KEY || "").trim();
+const PRUEBA = process.env.PRUEBA === "1";
+const ANTES = +(process.env.ANTES || 90) * 60e3, DESPUES = +(process.env.DESPUES || 150) * 60e3; // ventana alrededor del inicio
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+const hhmm = ms => new Date(ms - 3 * 3600e3).toISOString().slice(5, 16).replace("T", " ");
+
+async function graph(path) {
+  const r = await fetch(`${G}/${path}${path.includes("?") ? "&" : "?"}access_token=${TOK}`);
+  const j = await r.json().catch(() => ({}));
+  if (j.error) throw new Error(`${j.error.code}: ${j.error.message}`);
+  return j;
+}
+async function claude(content, max = 400) {
+  for (const model of ["claude-haiku-5-5", "claude-sonnet-5-5"]) {
+    const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
+      headers: { "x-api-key": AK, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model, max_tokens: max, messages: [{ role: "user", content }] }) });
+    const j = await r.json().catch(() => ({}));
+    if (j.content) return j.content.map(c => c.text || "").join("");
+    console.log("Claude", model, r.status, JSON.stringify(j.error || j).slice(0, 200));
+  }
+  return "";
+}
+const jsonDe = t => { try { return JSON.parse((t.match(/[\[{][\s\S]*[\]}]/) || ["null"])[0]); } catch { return null; } };
+
+// 1) Partidos de tickets pendientes
+const id = await gistId();
+const [R, CAL, IGC] = await Promise.all([leer(id, "reg.json"), leer(id, "calendario.json"), leer(id, "ig-clubes.json")]);
+const clubes = IGC || {}; // nombre de equipo → usuario de IG (o null si no tiene)
+const porId = Object.fromEntries(((CAL && CAL.p) || []).map(p => [String(p.id), p]));
+const P = {};
+for (const t of Object.values((R && R.r) || {})) {
+  if (R.del?.[t.id] || !["pendiente", "cashout"].includes(t.estado)) continue;
+  for (const p of t.patas || []) {
+    if (p.res != null || p.nulo || !p.cal) continue;
+    const c = porId[String(p.cal)]; if (!c) continue;
+    const x = P[c.id] = P[c.id] || { id: c.id, h: Date.parse(c.h), eq: c.e.map(e => e[1]), liga: c.l, jug: new Set() };
+    x.jug.add(p.jug);
+  }
+}
+const ahora = Date.now();
+const lista = Object.values(P).filter(x => x.h > ahora - DESPUES).sort((a, b) => a.h - b.h);
+console.log(`\n=== Partidos con tickets pendientes (${lista.length}) ===`);
+for (const x of lista) console.log(`${hhmm(x.h)}  ${x.eq.join(" vs ")}  [${x.liga}]  ${[...x.jug].slice(0, 4).join(", ")}${x.jug.size > 4 ? "…" : ""}`);
+
+// 2) Los que están cerca del inicio o en juego
+const cerca = lista.filter(x => x.h - ahora < ANTES && ahora - x.h < DESPUES);
+console.log(`\n=== Ahora (de ${ANTES / 60e3} min antes a ${DESPUES / 60e3} min después del inicio): ${cerca.length} ===`);
+if (!cerca.length || !TOK) process.exit(0);
+
+// 3) Usuarios de Instagram de los clubes que faltan: Claude los propone y Meta confirma que existan
+const me = await graph("me/accounts?fields=instagram_business_account");
+const IG = me.data.find(p => p.instagram_business_account)?.instagram_business_account.id;
+const faltan = [...new Set(cerca.flatMap(x => x.eq))].filter(n => !(n in clubes));
+if (faltan.length && AK) {
+  const t = await claude([{ type: "text", text: `Dame el usuario oficial de Instagram (la cuenta principal del primer equipo masculino) de cada club. Respondé solo JSON {"Nombre": "usuario"} sin @. Si no estás seguro, poné también hasta 2 alternativas así: {"Nombre": ["usuario1","usuario2"]}.\n${faltan.join("\n")}` }], 600);
+  const prop = jsonDe(t) || {};
+  for (const n of faltan) {
+    const cands = [].concat(prop[n] || []).filter(Boolean);
+    clubes[n] = null;
+    for (const u of cands) {
+      try { const b = await graph(`${IG}?fields=${encodeURIComponent(`business_discovery.username(${u}){username,followers_count}`)}`);
+        if ((b.business_discovery?.followers_count || 0) > 20000) { clubes[n] = b.business_discovery.username; break; } } catch (e) { }
+    }
+    console.log(`IG de ${n}: ${clubes[n] ? "@" + clubes[n] : "no encontrado"} (propuestos: ${cands.join(", ")})`);
+  }
+  try { await escribir(id, { "ig-clubes.json": clubes }); } catch (e) { console.log("no guardé ig-clubes:", e.message); }
+}
+
+// 4) Publicaciones de cada club cerca del partido → Claude mira si es la formación
+async function esFormacion(url) {
+  const r = await fetch(url); if (!r.ok) return null;
+  const b = Buffer.from(await r.arrayBuffer());
+  const t = await claude([{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b.toString("base64") } },
+    { type: "text", text: `¿Esta imagen es el anuncio oficial de la formación titular (el once inicial con los nombres de los jugadores) de un partido de fútbol? Respondé solo JSON {"xi": true/false, "por": "motivo corto"}.` }], 150);
+  const j = jsonDe(t) || {};
+  return { xi: !!j.xi, por: j.por || t.slice(0, 60), b };
+}
+for (const x of cerca) {
+  console.log(`\n--- ${x.eq.join(" vs ")} · inicio ${hhmm(x.h)} ---`);
+  for (const n of x.eq) {
+    const u = clubes[n]; if (!u) { console.log(`${n}: sin Instagram conocido`); continue; }
+    let media = [];
+    try {
+      const f = `business_discovery.username(${u}){media.limit(15){media_type,timestamp,caption,media_url,permalink,children{media_type,media_url}}}`;
+      media = (await graph(`${IG}?fields=${encodeURIComponent(f)}`)).business_discovery.media?.data || [];
+    } catch (e) { console.log(`@${u}: ${e.message}`); continue; }
+    const vent = media.filter(m => { const t = Date.parse(m.timestamp.replace(/\+0000$/, "Z")); return t > x.h - 3 * 3600e3 && t < x.h + 20 * 60e3 && m.media_type !== "VIDEO"; });
+    console.log(`@${u}: ${media.length} publicaciones, ${vent.length} con imagen entre 3 h antes y 20 min después del inicio`);
+    let hallada = null;
+    for (const m of vent.reverse()) { // de la más vieja a la más nueva: la formación suele salir ~1 h antes
+      const imgs = m.media_type === "CAROUSEL_ALBUM" ? (m.children?.data || []).filter(c => c.media_type === "IMAGE").slice(0, 2).map(c => c.media_url) : [m.media_url];
+      for (const url of imgs.filter(Boolean)) {
+        const v = await esFormacion(url);
+        console.log(`  ${hhmm(Date.parse(m.timestamp.replace(/\+0000$/, "Z")))} ${m.media_type} ${v ? (v.xi ? "✅ FORMACIÓN" : "—") : "?"} ${v?.por || ""} · ${(m.caption || "").replace(/\s+/g, " ").slice(0, 70)}`);
+        if (v?.xi) { hallada = { m, v }; break; }
+      }
+      if (hallada) break;
+    }
+    if (hallada && PRUEBA) console.log(`IMG|${u}|${hallada.m.permalink}|${hallada.v.b.toString("base64")}`);
+    if (!hallada) console.log(`  ${n}: todavía no hay formación`);
+  }
+}
