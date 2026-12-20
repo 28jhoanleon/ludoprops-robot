@@ -392,9 +392,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612201750"></script>
-<script src="vivo.js?v=202612201750"></script>
-<script src="logic.js?v=202612201750"></script>
+<script src="../config.js?v=202612201759"></script>
+<script src="vivo.js?v=202612201759"></script>
+<script src="logic.js?v=202612201759"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -419,7 +419,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612201750";
+const VER = "202612201759";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -2024,7 +2024,9 @@ function pillEst(r) {
   if (r.estado === "anulada") return `<span class="pl2">Anulada</span>`;
   const is = r.patas.map(infoP).filter(Boolean), v = is.find(i => enJuego(i) && VIV[i.mid] && VIV[i.mid].est === "in");
   if (v) return `<span class="pl2 vivo"><i class="punto"></i>${esc(VIV[v.mid].reloj)}</span>`;
-  if (is.some(empezo)) return `<span class="pl2 vivo"><i class="punto"></i>En juego</span>`;
+  if (is.some(i => VIV[i.mid] && VIV[i.mid].est === "post") && !is.some(i => enJuego(i) && VIV[i.mid] && VIV[i.mid].est === "in")) return `<span class="pl2">Final · esperando resultado</span>`;
+  // Sin datos en vivo: pasadas ~2 h del inicio ya no digo "En juego"
+  if (is.some(empezo)) return is.every(i => Date.now() - Date.parse(i.hora) > 115 * 60000) ? `<span class="pl2">Terminando · esperando resultado</span>` : `<span class="pl2 vivo"><i class="punto"></i>En juego</span>`;
   const fut = is.filter(i => new Date(i.hora) > Date.now()).sort((a, b) => new Date(a.hora) - new Date(b.hora))[0];
   return fut ? `<span class="pl2">${new Date(fut.hora).toDateString() === new Date().toDateString() ? "" : new Date(fut.hora).toLocaleDateString("es-AR", { weekday: "short", day: "numeric" }) + " "}${hora(fut.hora)}</span>` : `<span class="pl2">Esperando</span>`;
 }
