@@ -20,7 +20,7 @@ async function claude(content, max = 400, modelos = ["claude-haiku-5-5", "claude
   for (const model of modelos) {
     const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
       headers: { "x-api-key": AK, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: max, messages: [{ role: "user", content }] }) });
+      body: JSON.stringify({ model, max_tokens: max + 1500, messages: [{ role: "user", content }] }) });
     const j = await r.json().catch(() => ({}));
     const txt = (j.content || []).map(c => c.text || "").join("").trim();
     if (txt) return txt;
