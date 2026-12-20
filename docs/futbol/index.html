@@ -391,9 +391,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612201051"></script>
-<script src="vivo.js?v=202612201051"></script>
-<script src="logic.js?v=202612201051"></script>
+<script src="../config.js?v=202612201146"></script>
+<script src="vivo.js?v=202612201146"></script>
+<script src="logic.js?v=202612201146"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -418,7 +418,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612201051";
+const VER = "202612201146";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -453,6 +453,19 @@ function revisarCrearApuesta() {
   if (n) { lsw("fb2_reg", REG); REG.forEach(r => /crear/i.test(r.tipo || "") && guardarReg(r.id)) }
   return n;
 }
+// El texto del partido del ticket ("Tottenham vs Brighton + Hull vs Leeds"), si lo hay, manda: una pata nunca se ata a un
+// partido que no esté ahí (un Crear Apuesta de Tottenham–Brighton del 29 no puede caer en Brighton–Ipswich del 20)
+function partidoDelTicket(r, nombres) {
+  const segs = String(r.partido || "").split(/\s*\+\s*/).map(x => x.split(/\s+(?:vs?\.?|v)\s+/i)).filter(x => x.length === 2 && x[0] && x[1]);
+  if (!segs.length) return true;
+  const AL = { "man utd": "manchester united", "man united": "manchester united", "man city": "manchester city", spurs: "tottenham", wolves: "wolverhampton", "nott m forest": "nottingham forest", "nottm forest": "nottingham forest", psg: "paris saint germain", inter: "internazionale", "atl madrid": "atletico madrid", "atleti": "atletico madrid" };
+  const al = x => { const k = String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim(); return AL[k] || x; };
+  const co = (x, n) => eqCoincide(al(x), n) || eqCoincide(x, n);
+  // Si ningún nombre del texto se reconoce en ningún lado, no frena nada (mejor atar que dejar colgada la pata)
+  const reconoce = segs.some(([a, b]) => nombres.some(n => co(a, n) || co(b, n)));
+  if (!reconoce) return true;
+  return segs.some(([a, b]) => nombres.some(n => co(a, n)) && nombres.some(n => co(b, n)));
+}
 function reubicarManuales(Dx) {
   if (!Dx || !Dx.partidos) return 0; let n = 0;
   const tk = tkEq;
@@ -465,12 +478,12 @@ function reubicarManuales(Dx) {
     const enFecha = p => !pt.fj || new Date(new Date(p.hora).getTime() - 3 * 3600e3).toISOString().slice(0, 10) === pt.fj; // la fecha del ticket es la del partido (hora argentina): "1. FC Köln" del sábado no es el Viktoria Köln del viernes
     // En un Crear Apuesta, el partido tiene que incluir el equipo de cada pata que lo conoce (y el de las que ya están ubicadas)
     const una = /crear/i.test(r.tipo || ""), otrosEq = una ? r.patas.filter(o => o !== pt && o.eq).map(o => o.eq) : [], otroMid = una ? (r.patas.find(o => o !== pt && o.mid) || {}).mid : null;
-    for (const p of Dx.partidos) { if (pt.mid && p.id !== pt.mid) continue; if (!pt.pid && !enFecha(p)) continue;
+    for (const p of Dx.partidos) { if (pt.mid && p.id !== pt.mid) continue; if (!enFecha(p) || !partidoDelTicket(r, p.eq.map(q => q.n))) continue;
       if (otroMid && p.id !== otroMid) continue; if (otrosEq.some(o => !p.eq.some(e => eqCoincide(o, e.n)))) continue;
       for (const j of p.j || []) if (pt.pid ? String(j.id) === String(pt.pid) : (!(dos && !/\s/.test(j.n.trim())) && mismoEq((p.eq[j.eq] || {}).n || "") && FB.mismoJugador(pt.jug, j.n))) { if (m) { m = "doble"; break } m = { p, j } } }
     if (m === "doble") continue;
     if (!m) { // el jugador no figura en la lista del partido (suplente, recién llegado): lo ubico por su equipo y la fecha, y se liquida por nombre con ESPN
-      const ok = (pt.eq && (pt.fj || otroMid)) ? Dx.partidos.filter(p => (!otroMid || p.id === otroMid) && enFecha(p) && p.eq.some(e => eqCoincide(pt.eq, e.n)) && !otrosEq.some(o => !p.eq.some(e => eqCoincide(o, e.n)))) : [];
+      const ok = (pt.eq && (pt.fj || otroMid)) ? Dx.partidos.filter(p => (!otroMid || p.id === otroMid) && enFecha(p) && partidoDelTicket(r, p.eq.map(q => q.n)) && p.eq.some(e => eqCoincide(pt.eq, e.n)) && !otrosEq.some(o => !p.eq.some(e => eqCoincide(o, e.n)))) : [];
       if (ok.length !== 1) continue;
       const p = ok[0]; Object.assign(pt, { mid: p.id, liga: p.liga, hora: p.hora, eqn: p.eq.map(q => q.n), manual: 0, sinLista: 1 }); delete pt.cal; delete pt.calS; n++;
       if (!r.partido) r.partido = partidoTxt(p);
@@ -516,7 +529,7 @@ function enlazarCal() {
       if (malo) { delete pt.cal; delete pt.calS; delete pt.hora; delete pt.liga; delete pt.eqn; r.mod = Date.now(); n++; }
     }
     const libres = r.patas.filter(pt => !pt.mid && !pt.cal && pt.res == null && !pt.nulo); if (!libres.length) continue;
-    const cands = pt => { const ids = equiposDe(pt); return CAL.p.filter(p => p.e.some(e => ids.includes(e[0])) && (pt.fj ? fArt(p.h) === pt.fj : true) && Date.parse(p.h) >= desde // un partido que ya había terminado cuando apostaste no puede ser
+    const cands = pt => { const ids = equiposDe(pt); return CAL.p.filter(p => p.e.some(e => ids.includes(e[0])) && (pt.fj ? fArt(p.h) === pt.fj : true) && partidoDelTicket(r, p.e.map(e => e[1])) && Date.parse(p.h) >= desde // un partido que ya había terminado cuando apostaste no puede ser
       && (!pt.eq || p.e.some(e => eqParecido(pt.eq, e[1]) || eqParecido(pt.eq, e[2])))) }; // y si la pata sabe su equipo, ese equipo tiene que jugar
     const asignar = (pt, p) => { const k = p.e.findIndex(e => equiposDe(pt).includes(e[0]));
       Object.assign(pt, { cal: p.id, calS: p.s, hora: p.h, eqn: p.e.map(e => e[1]), fj: fArt(p.h), liga: p.l }); if (!pt.eq && k >= 0) pt.eq = p.e[k][1]; n++ };
