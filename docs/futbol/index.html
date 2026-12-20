@@ -392,9 +392,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612201541"></script>
-<script src="vivo.js?v=202612201541"></script>
-<script src="logic.js?v=202612201541"></script>
+<script src="../config.js?v=202612201624"></script>
+<script src="vivo.js?v=202612201624"></script>
+<script src="logic.js?v=202612201624"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -419,7 +419,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612201541";
+const VER = "202612201624";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -726,7 +726,7 @@ function cardDescuento() {
     ${filas || '<div class="sub" style="margin-top:8px">Todavía no hay tickets con datos. Cargá capturas de Crear Apuesta (tuyas o ajenas, terminadas o no) y se va llenando.</div>'}
     ${AJE.length ? `<div class="sub" style="margin-top:10px">Tickets ajenos o ya terminados cargados: <b>${AJE.length}</b> · no cuentan en tus números</div>` : ""}</div>`;
 }
-function vApp() { return vApp0() + cardDescuento() }
+function vApp() { return vApp0() + origenHtml() + cardDescuento() }
 function vApp0() {
   const dias = AUD && AUD.dias ? Object.keys(AUD.dias).sort().reverse() : [];
   if (!dias.length) return `<div class="glass vacio">Todavía no hay auditorías. Cada mañana el robot compara lo que la app recomendó el día anterior con lo que pasó, y lo muestra acá.</div>` + calHtml();
@@ -753,6 +753,19 @@ function vApp0() {
    ${tablaG([filaG("<b>Todas</b>", S.simples), filaG("Top 10", S.top10), ...Object.keys(MERC).map(k => filaG(MERC[k], S.st[k]))])}
    ${calHtml()}
    ${S.d < 7 ? `<div class="sub">Con ${S.d} día${S.d > 1 ? "s" : ""} todavía es poca muestra: a partir de 1–2 semanas los números por mercado empiezan a ser firmes.</div>` : ""}</article>`;
+}
+// Tus tickets según de dónde salieron: los que la app reconoce como suyos (📱), mitad app (🧩) y los que armaste vos
+function origenHtml() {
+  const num = v => typeof v === "number" ? v : +String(v || "").replace(/\./g, "").replace(",", ".") || 0;
+  const G = { app: { t: "📱 De la app", n: 0, g: 0, ap: 0, co: 0 }, mixto: { t: "🧩 Mitad app", n: 0, g: 0, ap: 0, co: 0 }, propio: { t: "✍️ Armados por vos", n: 0, g: 0, ap: 0, co: 0 } };
+  for (const r of REG) { const x = G[r.orig]; if (!x || !["ganada", "perdida", "cashout"].includes(r.estado) || !r.stake) continue;
+    const st = num(r.stake), cob = r.estado === "perdida" ? 0 : num(r.cobro) || (r.estado === "ganada" ? st * num(r.cuota) : 0);
+    x.n++; x.ap += st; x.co += cob; if (cob > st) x.g++; }
+  const filas = Object.values(G).filter(x => x.n);
+  if (!filas.length) return `<article class="glass card"><div class="quien">📱 De la app vs. armados por vos</div><div class="sub" style="margin-top:6px">Desde el 20/12 la app reconoce sola si un ticket salió de lo que te ofreció. Cuando se cierren los primeros marcados, acá vas a ver cuánto rinde cada grupo.</div></article>`;
+  return `<article class="glass card"><div class="quien">📱 De la app vs. armados por vos</div>
+   <div class="scroll"><table class="aud"><thead><tr><th></th><th class="n">Tickets</th><th class="n">Ganaron</th><th class="n">Neto</th><th class="n">ROI</th></tr></thead><tbody>${filas.map(x => `<tr><td>${x.t}</td><td class="n">${x.n}</td><td class="n">${x.g}</td><td class="n ${x.co - x.ap >= 0 ? "pos" : "neg"}">${x.co - x.ap < 0 ? "−" : "+"}${plata(Math.abs(x.co - x.ap))}</td><td class="n">${Math.round((x.co - x.ap) / x.ap * 100)}%</td></tr>`).join("")}</tbody></table></div>
+   <div class="sub">Solo tickets cerrados y marcados (desde el 20/12). Con pocos tickets un solo premio grande mueve todo: mirarlo con 2–3 semanas de datos.</div></article>`;
 }
 /* ---------- En vivo (ESPN) ---------- */
 let VIV = {}, vivoCorriendo = 0;

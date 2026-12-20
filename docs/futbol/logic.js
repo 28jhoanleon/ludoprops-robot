@@ -465,7 +465,8 @@
     const unicos = res.filter(t => { const k = t.patas.map(e => e.j.id + e.s + e.L).sort().join(); if (vistos.has(k)) return false; vistos.add(k); return true; })
       .sort((a, b) => b.ev - a.ev || b.prob - a.prob);
     // Primero los de remates (de ahí sale tu plata); el roce y los arqueros, con cupo para que no tapen al resto
-    const cupo = { "Partido con roce": 4, "Arqueros con trabajo": 2 }, usados = {};
+    // Auditoría 8–19 dic: "Partido con roce" 0 de 65 (−65u, solo 4 a una pata); "Ataque de…" 1 de 34 (+191u). Roce queda con 2 lugares.
+    const cupo = { "Partido con roce": 2, "Arqueros con trabajo": 2 }, usados = {};
     return unicos.filter(t => { const k = t.titulo; if (!(k in cupo)) return true; usados[k] = (usados[k] || 0) + 1; return usados[k] <= cupo[k]; })
       .sort((a, b) => (a.titulo in cupo) - (b.titulo in cupo) || b.ev - a.ev).slice(0, 12);
   }
