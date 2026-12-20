@@ -8,3 +8,11 @@ for (const t of r.rosters || []) for (const a of (t.roster || []).filter(a => a.
   console.log("JUG", t.team.displayName, "|", a.athlete.displayName, "|", (a.stats || []).map(z => `${z.name}=${z.value}`).join(" "));
 // Totales del equipo (para comparar faltas)
 for (const t of (r.boxscore && r.boxscore.teams) || []) console.log("EQ", t.team.displayName, (t.statistics || []).filter(z => /foul|tackl/i.test(z.name)).map(z => `${z.name}=${z.displayValue}`).join(" "));
+
+// ¿Trae los remates con minuto? (commentary / plays / keyEvents)
+console.log("CLAVES", Object.keys(r).join(","));
+const com = r.commentary || [], ke = r.keyEvents || [];
+const tiros = com.filter(c => /attempt|shot|saved|save/i.test((c.text || "") + (c.play && c.play.type && c.play.type.text || "")));
+console.log("COMMENTARY", com.length, "con tiros", tiros.length);
+for (const c of tiros.slice(0, 8)) console.log("TIRO", c.time && c.time.displayValue, "|", (c.play && c.play.type && c.play.type.text) || "", "|", (c.play && (c.play.participants || []).map(z => z.athlete && z.athlete.displayName).join("/")) || "", "|", (c.text || "").slice(0, 120));
+console.log("KEYEVENTS tipos", [...new Set(ke.map(k => k.type && k.type.text))].join(", "));
