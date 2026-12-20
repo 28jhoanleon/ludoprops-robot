@@ -24,3 +24,4 @@ jobs:
           ANTES: "${{ inputs.antes }}"
           DESPUES: "${{ inputs.despues }}"
           TODOS: "${{ inputs.todos }}"
+          LIM: "${{ inputs.todos == '1' && '45' || '15' }}"

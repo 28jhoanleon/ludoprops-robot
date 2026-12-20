@@ -92,7 +92,7 @@ for (const x of cerca) {
     const u = clubes[n]; if (!u) { console.log(`${n}: sin Instagram conocido`); continue; }
     let media = [];
     try {
-      const f = `business_discovery.username(${u}){media.limit(15){media_type,timestamp,caption,media_url,permalink,children{media_type,media_url}}}`;
+      const f = `business_discovery.username(${u}){media.limit(${process.env.LIM || 15}){media_type,timestamp,caption,media_url,permalink,children{media_type,media_url}}}`;
       media = (await graph(`${IG}?fields=${encodeURIComponent(f)}`)).business_discovery.media?.data || [];
     } catch (e) { console.log(`@${u}: ${e.message}`); continue; }
     const vent = media.filter(m => { const t = Date.parse(m.timestamp.replace(/\+0000$/, "Z")); return t > x.h - 3 * 3600e3 && t < x.h + 20 * 60e3 && m.media_type !== "VIDEO"; });
