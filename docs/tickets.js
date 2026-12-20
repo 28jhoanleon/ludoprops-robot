@@ -337,7 +337,8 @@
       if (!f) return { e: "⏳", t: "1º cuarto", n };
       const ok = p.u ? f.v < p.l : f.v > p.l;
       if (f.fin || (!p.u && ok) || (p.u && f.v > p.l)) { p.res = ok ? "g" : "p"; p.fin = f.v; guardar(); return { e: ok ? "✅" : "❌", t: ok ? "Cumplida" : "No llegó", v: f.v, n, fin: 1 }; }
-      return { e: "🟡", t: "1º cuarto en juego · lleva " + f.v, v: f.v, n };
+      const row1 = (st.data || []).find(x => x.n == p.n), s1 = window.LP.liveFind({ n: p.n, pk: "pts", l: 0, mn: row1 && row1.mn }, L0); // si está en cancha, igual que en las otras patas
+      return { e: "🟡", t: "1º cuarto en juego · lleva " + f.v + (s1 && s1.min ? " · " + Math.round(s1.min) + " min" : ""), v: f.v, n, enc: s1 ? s1.enc : null };
     }
     const live = liveDe(st), row = (st.data || []).find(x => x.n == p.n);
     const q = { n: p.n, pk: p.pk, l: p.l, mn: row && row.mn };
