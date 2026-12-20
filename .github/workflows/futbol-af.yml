@@ -1,0 +1,24 @@
+name: futbol-af
+run-name: "Liquidar con API-Football${{ inputs.seco == '1' && ' (prueba)' || '' }}"
+on:
+  schedule:
+    - cron: "41 */3 * * *" # cada 3 horas
+  workflow_dispatch:
+    inputs:
+      seco: { description: "1 = solo mostrar, no guardar", required: false, default: "0" }
+concurrency: { group: registro, cancel-in-progress: false }
+jobs:
+  liquidar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/futbol-af.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+          SECO: ${{ inputs.seco || '0' }}
