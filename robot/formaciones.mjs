@@ -29,7 +29,7 @@ async function claude(content, max = 400, modelos = ["claude-haiku-5-5", "claude
   }
   return "";
 }
-const jsonDe = t => { try { return JSON.parse((t.match(/[\[{][\s\S]*[\]}]/) || ["null"])[0]); } catch { const x = /"xi"\s*:\s*(true|false)/.exec(t); return x ? { xi: x[1] === "true", por: t.replace(/[{}"]/g, "").slice(0, 80) } : null; } };
+const jsonDe = t => { try { return JSON.parse((t.match(/[\[{][\s\S]*[\]}]/) || ["null"])[0]); } catch { const x = /"xi"\s*:\s*(true|false)/.exec(t), nn = /"nombres"\s*:\s*(\d+)/.exec(t); return x ? { xi: x[1] === "true", nombres: nn ? +nn[1] : 0, por: t.replace(/[{}"]/g, "").slice(0, 80) } : null; } };
 
 const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim();
 const RUIDO = new Set(["fc", "cf", "sc", "afc", "club", "de", "ac", "as", "sv", "fk", "cd", "ud", "rc", "ca", "the", "calcio", "united", "city", "den"]);
@@ -100,9 +100,11 @@ async function esFormacion(url, caption) {
   const r = await fetch(url); if (!r.ok) { console.log("  no bajó la imagen:", r.status); return null; }
   const b = Buffer.from(await r.arrayBuffer());
   const t = await claude([{ type: "image", source: { type: "base64", media_type: tipo(b), data: b.toString("base64") } },
-    { type: "text", text: `Texto de la publicación: "${(caption || "").slice(0, 300)}"\n¿Esta imagen es el anuncio oficial de la formación titular de un partido de fútbol (el once inicial con los nombres de los jugadores, ej. "Starting XI", "Startelf", "Formación", "Once inicial")? Respondé SOLO este JSON en una línea, con el motivo en menos de 10 palabras: {"xi": true, "por": "..."}` }], 300);
+    { type: "text", text: `Texto de la publicación: "${(caption || "").slice(0, 300)}"\n¿Esta imagen es el anuncio oficial de la formación titular de un partido de fútbol (el once inicial, ej. "Starting XI", "Startelf", "Formación", "Once inicial")? Contá cuántos nombres de jugadores distintos se leen escritos en la imagen (no cuentes el título ni el club). Una foto de un solo jugador con el título "XI" NO es la formación. Respondé SOLO este JSON en una línea, con el motivo en menos de 10 palabras: {"xi": true, "nombres": 11, "por": "..."}` }], 300);
   const j = jsonDe(t) || {};
-  return { xi: !!j.xi, por: j.por || t.slice(0, 60), b };
+  // Tiene que ser la lista: al menos 9 nombres legibles (evita la foto de un jugador con el título "XI")
+  const n = +j.nombres || 0;
+  return { xi: !!j.xi && n >= 9, por: `${j.por || t.slice(0, 60)} (${n} nombres)`, b };
 }
 const TG = (process.env.TG_TOKEN || "").trim(), CHAT = process.env.TG_CHAT, TEMA = process.env.TG_TEMA_FORM;
 async function mandar(b, texto) {
