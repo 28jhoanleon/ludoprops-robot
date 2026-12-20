@@ -9,8 +9,9 @@ for (const d of ult) for (const [s, g] of Object.entries(AUD.dias[d].st || {})) 
 for (const [s, x] of Object.entries(st)) console.log("AUDST", s, JSON.stringify({ n: x.n, salio: +(x.h / x.n).toFixed(3), prometia: +(x.espRaw / x.n).toFixed(3), u: +x.u.toFixed(1) }));
 // Techo por guion
 const T = {};
-for (const d of dias) for (const t of (AUD.dias[d].techo && AUD.dias[d].techo.det) || []) { const k = (t.t || "?").replace(/^Ataque de .*/, "Ataque de X"); const x = T[k] = T[k] || { n: 0, h: 0, u: 0, falta: 0 }; x.n++; if (t.ok) { x.h++; x.u += t.c - 1 } else x.u -= 1; x.falta += t.falta || 0; }
-for (const [k, x] of Object.entries(T)) console.log("TECHO", k, JSON.stringify({ n: x.n, ganados: x.h, u: +x.u.toFixed(1), patasFalladasProm: +(x.falta / x.n).toFixed(1) }));
+for (const d of dias) for (const t of (AUD.dias[d].techo && AUD.dias[d].techo.det) || []) { const k = (t.t || "?").replace(/^Ataque de .*/, "Ataque de X"); const x = T[k] = T[k] || { n: 0, h: 0, u: 0, falta: 0, f1: 0, f2: 0, c: 0, pat: 0, pok: 0 }; x.n++; x.c += t.c; if (t.falta === 1) x.f1++; if (t.falta === 2) x.f2++; for (const pa of t.patas || []) { if (pa.ok === true || pa.ok === false) { x.pat++; if (pa.ok === true) x.pok++; } } if (t.ok) { x.h++; x.u += t.c - 1 } else x.u -= 1; x.falta += t.falta || 0; }
+for (const [k, x] of Object.entries(T)) console.log("TECHO", k, JSON.stringify({ n: x.n, ganados: x.h, u: +x.u.toFixed(1), patasFalladasProm: +(x.falta / x.n).toFixed(1), aUnaPata: x.f1, aDos: x.f2, cuotaProm: Math.round(x.c / x.n), patasQueSalen: +(x.pok / x.pat).toFixed(2) }));
+const dTech = {}; for (const d of dias) { const te = AUD.dias[d].techo; if (te) dTech[d] = `${te.h}/${te.n} f1=${(te.det || []).filter(t => t.falta === 1).length}`; } console.log("TECHODIA", JSON.stringify(dTech));
 // Tickets del registro cerrados
 const tks = Object.values(R.r).filter(t => !R.del[t.id] && ["ganada", "perdida", "cashout"].includes(t.estado) && t.stake);
 const grupo = t => { const ss = [...new Set((t.patas || []).map(p => p.s === "al_arco" ? "remates" : p.s))]; return ss.length === 1 ? ss[0] : ss.length ? "mixto(" + ss.sort().join("+") + ")" : "sin patas"; };
