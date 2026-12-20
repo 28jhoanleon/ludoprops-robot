@@ -56,6 +56,12 @@ for (const t of Object.values((R && R.r) || {})) {
       const h = Date.parse(p.hora), nombres = [p.eq, ...(p.eqn || [])].filter(Boolean);
       c = ((CAL && CAL.p) || []).find(e => Math.abs(Date.parse(e.h) - h) < 3 * 3600e3 && e.e.some(q => nombres.some(n => parecido(n, q[1]) || parecido(n, q[2]))));
     }
+    // Patas cargadas a mano que todavía no se ataron a nada (la app las ata recién cuando la abrís): busco por equipo y fecha
+    if (!c && p.eq && (p.fj || p.hora)) {
+      const dia = p.fj || new Date(Date.parse(p.hora) - 3 * 3600e3).toISOString().slice(0, 10);
+      const cand = ((CAL && CAL.p) || []).filter(e => new Date(Date.parse(e.h) - 3 * 3600e3).toISOString().slice(0, 10) === dia && e.e.some(q => parecido(p.eq, q[1]) || parecido(p.eq, q[2])));
+      if (cand.length === 1) c = cand[0];
+    }
     if (!c) continue;
     const x = P[c.id] = P[c.id] || { id: c.id, h: Date.parse(c.h), eq: c.e.map(e => e[1]), liga: c.l, s: c.s, jug: new Set() };
     x.jug.add(p.eq ? `${p.jug} (${p.eq})` : p.jug);
