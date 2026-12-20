@@ -391,9 +391,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612200553"></script>
-<script src="vivo.js?v=202612200553"></script>
-<script src="logic.js?v=202612200553"></script>
+<script src="../config.js?v=202612200933"></script>
+<script src="vivo.js?v=202612200933"></script>
+<script src="logic.js?v=202612200933"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -418,7 +418,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612200553";
+const VER = "202612200933";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -950,7 +950,7 @@ const ID = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6
 
 function cuotaInput(e) {
   const k = FB.clave(e.p, e.j, e.s, e.L);
-  if (e.cuota && e.fuente !== "tuya") return `<div class="cuota"><b>${fmtC(e.cuota)}</b><div class="sub">bet365${e.betano ? " · Betano " + fmtC(e.betano) : ""}</div></div>`;
+  if (e.cuota && e.fuente !== "tuya") return `<div class="cuota"><b>${fmtC(e.cuota)}</b><div class="sub">${e.fuente === "Betano" ? "Betano" + (e.b365 ? " · bet365 " + fmtC(e.b365) : "") : "bet365" + (e.betano ? " · Betano " + fmtC(e.betano) : "")}</div></div>`;
   return `<div class="cuota"><label for="c-${esc(k)}">${e.fuente === "tuya" ? "Tu cuota" : "Cuota bet365"}</label><br><input class="miC" id="c-${esc(k)}" data-k="${esc(k)}" inputmode="decimal" placeholder="ej. 2.50" value="${e.fuente === "tuya" ? e.cuota : ""}"></div>`;
 }
 const escalon = x => x.s === "tarjetas" ? "Tarjeta" : (x.L + 0.5) + "+";
@@ -1181,7 +1181,7 @@ function xiAviso() {
 function vPicks() {
   const ps = ordenar(A.picks.filter(e => okP(e.p)), "picks");
   return xiAviso() + ayuda("Una tarjeta por jugador y mercado, en su escalón con más edge.", "Entran titulares con ✅ valor (edge mayor a +3 pts: acierto de los últimos 40 con Suplente+ menos 1/cuota de bet365) y al menos 10 partidos con su club; el resto queda en Explorar.<br><br><b>Puntaje (0–100)</b>: cuánto vale apostar según el criterio de Kelly (edge ponderado por la cuota, usando un piso prudente del acierto para no creerle a muestras chicas) por la confianza del dato (racha, cruce, sede, XI y lectura del partido).<br><br><b>Escalera</b>: ★ marca el escalón con más edge. Bajar la línea no arregla una pata mala: la cuota cae casi en la misma proporción que sube el acierto.<br><br><b>Barras</b>: verdes si el acierto supera el break-even de la cuota, ámbar si no.") +
-    (ps.length ? barra("picks", "Simples", Math.min(LIM.picks, ps.length), ps.length) + listaReg(ps.slice(0, LIM.picks), e => [e], tarjetaSimple, e => e.j.n + " (" + eqDe(e).n + ")") + (ps.length > LIM.picks ? `<button class="btn s mas-btn" data-act="mas" data-v="picks">Ver ${Math.min(20, ps.length - LIM.picks)} más</button>` : "") : `<div class="glass vacio">Ninguna pata con edge en los partidos que quedan.</div>`);
+    (ps.length ? barra("picks", "Simples", Math.min(LIM.picks, ps.length), ps.length) + listaReg(ps.slice(0, LIM.picks), e => [e], tarjetaSimple, e => e.j.n + " (" + eqDe(e).n + ")") + (ps.length > LIM.picks ? `<button class="btn s mas-btn" data-act="mas" data-v="picks">Ver ${Math.min(20, ps.length - LIM.picks)} más</button>` : "") : `<div class="glass vacio">Ninguna pata con edge en los partidos que quedan. Simples muestra solo remates y al arco, con puntaje 40 o más y cuota hasta 3,5 (lo que rindió en la auditoría); el resto está en Explorar.</div>`);
 }
 let MODO_TK = ls("fb2_tk", "valor");
 function tarjetaTecho(t) {

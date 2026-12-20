@@ -15,6 +15,12 @@
   const CLASE = { valor: "✅ Valor", justa: "➖ Justa", floja: "⚠ Floja", mala: "❌ Mala", sin: "Sin cuota" };
   const VENTANAS = [10, 20, 40, 0]; // 0 = total disponible
   const MIN_N = 10; // menos partidos que esto: solo en Explorar (muestra demasiado corta para recomendar)
+  /* Filtros de Simples (y de las combinadas que salen de ellas), decididos con 12 días de auditoría (8–19 dic):
+     - Solo remates y al arco: faltas, recibidas, entradas y tarjetas perdieron como simples (ROI −10% a −80% en el top 20).
+     - Puntaje mínimo 40: debajo de 40 el top 20 rindió −49% / −64%; de 40 para arriba, −10% / +5%.
+     - Cuota máxima 3,5: las de más de 3,5 salieron 8% contra 16% que pedía la cuota (prometían 31%).
+     Los demás mercados siguen en Explorar, Partidos y en los tickets armados. */
+  const MERC_SIMPLES = new Set(["remates", "al_arco"]), PJ_MIN = 40, CUOTA_MAX = 3.5;
 
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100;
@@ -118,7 +124,9 @@
     const q = p.q && p.q[s + "|" + L] && p.q[s + "|" + L][String(j.id)];
     const manual = mis && mis[clave(p, j, s, L)];
     const b365 = q && q[0] || null, betano = q && q[1] || null;
-    const cuota = manual || b365 || null;
+    // La mejor cuota disponible entre bet365 y Betano (la tuya, si la cargaste, manda)
+    const mejorCasa = betano && (!b365 || betano > b365) ? "Betano" : b365 ? "bet365" : null;
+    const cuota = manual || (mejorCasa === "Betano" ? betano : b365) || null;
     const be = cuota ? 1 / cuota : null;
     // Calibración automática por mercado (sale de la auditoría diaria; 1 = sin ajuste)
     const hit = Math.min(0.99, W[40].pct * ((C.cal && C.cal[s]) || 1)), hitRaw = W[40].pct;
@@ -126,7 +134,7 @@
     return {
       p, j, s, L, W, WV, vDisp, sede, sedeTxt: T.local ? "de local" : "de visitante", avg, avg20, ult10,
       piso: Math.min(...ult10), techo: Math.max(...ult10), n: idx.length, hit, hitRaw, cuota, b365, betano,
-      fuente: manual ? "tuya" : b365 ? "bet365" : null, be, edge, clase: clase(edge), cr: cruce(p, j, s, C),
+      fuente: manual ? "tuya" : mejorCasa, be, edge, clase: clase(edge), cr: cruce(p, j, s, C),
       justa: hit > 0 ? 1 / hit : null, desde: hit > 0.03 ? 1 / (hit - 0.03) : null
     };
   }
@@ -296,7 +304,7 @@
           const mejor = conC.length ? conC.reduce((a, b) => b.edge > a.edge ? b : a) : null;
           evs.forEach(e => { e.escalera = evs; e.mejorEscalon = mejor === e; e.alertas = alertas(e); e.sup = sup; e.st = stake(e); e.co = cashoutSimple(e); e.alineada = alineada(e, lecturas[p.id]); e.pj = puntajeSimple(e); todos.push(e); });
           if (s === "atajadas") { if (j.tit) arq.push({ j, p, evs, mejor, cr: evs[0].cr, sup }); continue; }
-          if (mejor && mejor.clase === "valor" && j.tit && mejor.n >= MIN_N) picks.push(mejor);
+          if (mejor && mejor.clase === "valor" && j.tit && mejor.n >= MIN_N && MERC_SIMPLES.has(s) && mejor.pj && mejor.pj.v >= PJ_MIN && mejor.cuota <= CUOTA_MAX) picks.push(mejor);
         }
       }
     }
@@ -829,11 +837,11 @@
 
   /* ---------- Calibración desde la auditoría ----------
      Por mercado, en los últimos 30 días auditados: cuánto salió de verdad contra lo que prometía la app.
-     Se activa sola con 10 días y 60 simples del mercado; el factor queda entre 0.70 y 1.05. */
+     Se activa sola con 10 días y 60 simples del mercado; el factor queda entre 0.55 y 1.05. */
   const CAL_DIAS = 10, CAL_N = 60;
   /* Calibración con todo, retroactiva: la auditoría del robot (últimos 30 días) más TODAS las patas cerradas de tus
      tickets registrados y de los ajenos que cargaste (cada una con la probabilidad que la app le daba). Por mercado:
-     factor = lo que salió / lo que esperaba, acotado a 0.70–1.05, cuando el mercado junta 60+ patas. */
+     factor = lo que salió / lo que esperaba, acotado a 0.55–1.05 (al arco y tarjetas salían a 0.63–0.64 y el tope de 0.70 no alcanzaba), cuando el mercado junta 60+ patas. */
   function calibracion(AUD, extra) {
     const dias = AUD && AUD.dias ? Object.keys(AUD.dias).sort().slice(-30) : [];
     const ex = (extra || []).filter(p => p && p.p40 != null && (p.res === 0 || p.res === 1) && !p.nulo);
@@ -843,7 +851,7 @@
       for (const d of dias) { const g = AUD.dias[d].st && AUD.dias[d].st[s]; if (g) { n += g.n; h += g.h; esp += g.espRaw != null ? g.espRaw : g.esp; } }
       const mis = ex.filter(p => p.s === s), mn = mis.length, mh = mis.filter(p => p.res === 1).length, me = mis.reduce((a, p) => a + p.p40, 0);
       out.det[s] = { n: n + mn, h: h + mh, esp: esp + me, robot: { n, h, esp }, tuyas: { n: mn, h: mh, esp: me } };
-      if (out.activa && n + mn >= CAL_N && esp + me > 0) out.f[s] = Math.round(Math.min(1.05, Math.max(0.7, (h + mh) / (esp + me))) * 100) / 100;
+      if (out.activa && n + mn >= CAL_N && esp + me > 0) out.f[s] = Math.round(Math.min(1.05, Math.max(0.55, (h + mh) / (esp + me))) * 100) / 100;
     }
     return out;
   }
