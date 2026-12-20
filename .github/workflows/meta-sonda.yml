@@ -1,0 +1,20 @@
+name: meta-sonda
+run-name: "Sonda Meta · ${{ inputs.club }}"
+on:
+  workflow_dispatch:
+    inputs:
+      club: { required: true, default: "officialbhafc,realmadrid,riverplate" }
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node robot/meta-sonda.mjs
+        env:
+          META_TOKEN: "${{ secrets.META_TOKEN }}"
+          META_APP_ID: "${{ secrets.META_APP_ID }}"
+          META_APP_SECRET: "${{ secrets.META_APP_SECRET }}"
+          CLUB: "${{ inputs.club }}"
