@@ -301,13 +301,13 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .bt-d{padding:0 14px 12px}
 .lgs{list-style:none;margin:0;padding:2px 0 0;position:relative}
 .lgs::before{content:"";position:absolute;left:9px;top:14px;bottom:22px;width:1.5px;background:var(--borde)}
-.lg{display:grid;grid-template-columns:20px 1fr;gap:10px;padding:7px 0}
+.lg{display:grid;grid-template-columns:20px 1fr;gap:8px;padding:4px 0}
 .lg-i{position:relative;z-index:1;width:20px;height:20px;margin-top:1px;background:var(--bg,#fff);border-radius:50%}.lg-i svg{width:20px;height:20px;display:block}
 .lg-t{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.3}.lg-t b{font-weight:650}.lg.ok .lg-t b{color:var(--g)}.lg.mal .lg-t b{color:#e5484d}.lg.banco .lg-t b{color:var(--mu)}.lg.banco .b3{opacity:.4}.lg.nula .lg-t b{color:var(--mu);text-decoration:line-through}
 .supb{flex:none;font-size:9.5px;font-weight:800;letter-spacing:.02em;padding:1px 5px;border:1.5px solid currentColor;border-radius:4px;color:var(--mu)}
 .lg-c{margin-left:auto;font-size:12.5px;font-weight:750;font-variant-numeric:tabular-nums}
 .lg-s{font-size:12px;color:var(--mu);margin-top:1px}
-.b3{position:relative;height:4px;border-radius:4px;background:rgba(127,127,127,.22);margin:12px 26px 12px 0}
+.b3{position:relative;height:4px;border-radius:4px;background:rgba(127,127,127,.22);margin:13px 26px 7px 0}
 .b3-f{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--tx);opacity:.75}.b3.ok .b3-f{background:var(--g);opacity:1}.b3.mal .b3-f{background:#e5484d;opacity:1}.b3.vivo .b3-f{background:#ff5a1f;opacity:1}
 .b3-t{position:absolute;top:-4px;width:1.5px;height:12px;background:var(--mu)}.b3-t span{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--mu);font-style:normal}
 .b3-v{position:absolute;top:50%;transform:translate(-50%,-50%);min-width:22px;padding:1px 6px;border-radius:999px;background:var(--tx);color:var(--bg,#fff);font-size:11.5px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
@@ -360,6 +360,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .orig{font-size:12px;font-weight:600;padding:1px 7px;border-radius:9px;background:rgba(90,120,255,.14);color:var(--tx,#223);white-space:nowrap}
 .reg-sec{font-weight:700;font-size:15px;margin:14px 4px 6px;display:flex;align-items:center;gap:8px;width:calc(100% - 8px);background:none;border:0;color:inherit;font-family:inherit;text-align:left;cursor:pointer;padding:4px 0}.reg-sec .sec-fl{margin-left:auto;opacity:.6;font-size:13px}.reg-sec .cnt{font-weight:600}
+.seg4 button{font-size:13px;padding-left:4px;padding-right:4px}.seg4 .sub{font-size:10.5px}
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
@@ -381,9 +382,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 <nav class="glass tabbar" id="tabs" role="tablist" aria-label="Secciones">
  <button data-v="picks" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg><span>Simples</span></button>
  <button data-v="tickets" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v1.5a2 2 0 0 0 0 4v1.5a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2V14a2 2 0 0 0 0-4z"/><path d="M14 7v1.5M14 11v2M14 15.5V17"/></svg><span>Tickets</span></button>
- <button data-v="arqueros" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.4 8.6-7 10-3.6-1.4-7-5-7-10V6z"/></svg><span>Arqueros</span></button>
  <button data-v="partidos" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.6"/></svg><span>Partidos</span></button>
- <button data-v="previa" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="15" r="3.5"/><circle cx="17" cy="15" r="3.5"/><path d="M10.5 15h3M5 11.5 7 5h2.5l1 4M19 11.5 17 5h-2.5l-1 4"/></svg><span>Previa</span></button>
  <button data-v="explorar" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span>Explorar</span></button>
  <button data-v="registro" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9.5 11h6M9.5 14.5h6M9.5 18h3.5"/></svg><span>Registro</span></button>
 </nav>
@@ -393,9 +392,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612201733"></script>
-<script src="vivo.js?v=202612201733"></script>
-<script src="logic.js?v=202612201733"></script>
+<script src="../config.js?v=202612201747"></script>
+<script src="vivo.js?v=202612201747"></script>
+<script src="logic.js?v=202612201747"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -420,7 +419,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612201733";
+const VER = "202612201747";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -436,6 +435,11 @@ let D = ls("fb_datos", null), A = null, MIS = ls("fb_mis", {}), CA = ls("fb_ca",
 // Patas que no estaban en los datos (otro día, jugador nuevo): las busco por nombre en hoy y en los próximos días
 // Equipos que nombra un texto (tokens de 3+ letras) y si un nombre de equipo coincide con alguno
 const tkEq = t => FB.normT(t || "").split(/[^a-z0-9]+/).filter(x => x.length > 2);
+// Nombre corto de un equipo para que entre en la tarjeta: "Brighton & Hove Albion" → "Brighton", "Manchester United" → "Man United"
+const EQ_CORTO = { "manchester united": "Man United", "manchester city": "Man City", "nottingham forest": "Forest", "tottenham hotspur": "Tottenham", "wolverhampton wanderers": "Wolves", "west ham united": "West Ham", "newcastle united": "Newcastle", "sheffield united": "Sheffield Utd", "borussia monchengladbach": "Gladbach", "borussia dortmund": "Dortmund", "bayer leverkusen": "Leverkusen", "eintracht frankfurt": "Frankfurt", "bayern munchen": "Bayern", "paris saint-germain": "PSG", "atletico madrid": "Atlético", "athletic club": "Athletic", "real sociedad": "R. Sociedad", "deportivo alaves": "Alavés", "feyenoord rotterdam": "Feyenoord", "heart of midlothian": "Hearts" };
+const eqCorto = n => { const k = String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); if (EQ_CORTO[k]) return EQ_CORTO[k];
+  const w = String(n || "").replace(/\s*&.*$/, "").split(/\s+/).filter(x => !/^(FC|CF|AFC|SC|SSC|AC|AS|SK|CD|UD|RC|SV|VfB|VfL|1\.|Calcio|Town|Albion|Hotspur|City|United)$/i.test(x));
+  return w.length ? w.slice(0, 2).join(" ") : String(n || "") };
 const eqCoincide = (a, b) => { const A1 = tkEq(a), B1 = tkEq(b); return A1.length && B1.length && A1.some(w => B1.some(v => v === w || (v.length >= 5 && w.length >= 5 && (v.startsWith(w) || w.startsWith(v))))) };
 // Crear Apuesta = un solo partido: si una pata quedó atada a un partido que no incluye el equipo de otra pata (Ndoye es del
 // Forest y quedó en Fleetwood–Everton), ese partido está mal: suelto las patas sin resultado para que se vuelvan a ubicar.
@@ -1243,8 +1247,12 @@ function tarjetaComb(t) {
    ${fila("⚖️", "Ojo", "Combinar no agrega ventaja: multiplica la de cada pata y también el riesgo. Si una falla, se cae todo. La auditoría compara cada día estas combinadas contra jugar las mismas patas sueltas.")}
    ${fila("💸", "Cashout", "Si las primeras patas ya salieron y la última está atrasada, mandala a la calculadora: suele convenir cerrar con ganancia.")}</div>${acciones(id, t.patas)}` : miniAcc(id, t.patas)}${tog(k, "Por qué, registrar y más")}</article>`;
 }
+// Sub-pestañas: Tickets (Valor · Combis · Techo · Arqueros) y Partidos (Partidos · Previa)
+function segTk() { const on = v => vista === "tickets" && MODO_TK === v ? "on" : "";
+  return `<div class="seg glass seg4" role="tablist"><button class="${on("valor")}" data-act="modoTk" data-v="valor">🎯 Valor <span class="sub">8–30</span></button><button class="${on("comb")}" data-act="modoTk" data-v="comb">🧩 Combis <span class="sub">2.5–8</span></button><button class="${on("techo")}" data-act="modoTk" data-v="techo">🚀 Techo <span class="sub">25–600</span></button><button class="${vista === "arqueros" ? "on" : ""}" data-act="irVista" data-v="arqueros">🧤 Arqueros <span class="sub">atajadas</span></button></div>` }
+function segPa() { return `<div class="seg glass" role="tablist"><button class="${vista === "partidos" ? "on" : ""}" data-act="irVista" data-v="partidos">⚽ Partidos</button><button class="${vista === "previa" ? "on" : ""}" data-act="irVista" data-v="previa">🔭 Previa</button></div>` }
 function vTickets() {
-  const seg = `<div class="seg glass" role="tablist"><button class="${MODO_TK === "valor" ? "on" : ""}" data-act="modoTk" data-v="valor">🎯 Valor <span class="sub">8–30</span></button><button class="${MODO_TK === "comb" ? "on" : ""}" data-act="modoTk" data-v="comb">🧩 Combis <span class="sub">2.5–8</span></button><button class="${MODO_TK === "techo" ? "on" : ""}" data-act="modoTk" data-v="techo">🚀 Techo <span class="sub">25–600</span></button></div>`;
+  const seg = segTk();
   if (MODO_TK === "comb") {
     const cs = (A.comb || []).filter(t => t.ps.every(okP));
     return seg + ayuda("2 o 3 simples fuertes de partidos distintos, cuota 2.5–8.", "Solo patas de remates, remates al arco, barridas y faltas cometidas (los mercados que vienen funcionando en la auditoría), con probabilidad ≥55% en los últimos 40, con valor y titulares. Una sola pata por partido en cada combinada, así no dependen del mismo resultado.<br><br>No agregan ventaja sobre jugarlas sueltas: la multiplican, igual que el riesgo. En <b>Registro → 🤖 La app</b> vas a ver cada día cómo rinden contra las mismas patas como simples.") +
@@ -2070,7 +2078,7 @@ function filaApuesta(r) {
   const sts = r.patas.map(estPata), ok = sts.filter(s => s.k === "ok").length, vivo = sts.some(s => s.k === "vivo");
   const fuera = sts.filter(s => s.k === "banco" || s.k === "nula").length, cs = sts.map((s, k) => s.k === "banco" || s.k === "nula" ? 1 : s.k === "ok" ? 1 : s.c != null ? s.c : s.k === "vivo" ? null : r.patas[k].p40 ?? null), chance = vivo && cs.every(c => c != null) ? cs.reduce((a, c) => a * c, 1) : null;
   const pts_ = r.patas.map((p, k) => `<span class="rs-${sts[k].k}">${esc(p.jug.split(" ").slice(-1)[0])} ${esc(p.sel.split(" ")[0])}</span>`).join(", ");
-  const partidos = [...new Set(r.patas.map(p => { const i = infoP(p); return i ? i.eq.join(" v ") : "" }))].filter(Boolean).join(", ");
+  const partidos = [...new Set(r.patas.map(p => { const i = infoP(p); return i ? i.eq.map(eqCorto).join(" v ") : "" }))].filter(Boolean).join(", ");
   return `<li class="bt glass ${r.estado} ${ab ? "abierta" : ""}"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="${ab}">
      <span class="bt-1"><b class="bt-m">${r.stake ? plata(r.stake) : "—"}</b><span class="bt-tipo">${esc(r.tipo)}</span><span class="bt-pa">${esc(partidos)}</span></span>${pillEst(r)}
      ${(n => n && r.estado === "pendiente" ? `<span class="bt-xi">⚠ ${n === 1 ? esc(r.patas[sts.findIndex(s => s.pre)].jug.split(" ").slice(-1)[0]) + " no es titular" : n + " no son titulares"} · esa${n > 1 ? "s patas se anulan" : " pata se anula"}</span>` : "")(sts.filter(s => s.pre).length)}
@@ -2123,7 +2131,7 @@ function vRegistro() {
   const resumen = `<div class="glass resumen"><div><span class="sub">En juego</span><b>${pc(enJ)}</b></div><div><span class="sub">Potencial</span><b>${pc(pot)}</b></div><div><span class="sub">Resultado</span><b class="${cob - inv >= 0 ? "pos" : "neg"}">${cob - inv >= 0 ? "+" : "−"}${pc(Math.abs(cob - inv))}</b></div>
    <div class="res-b"><button class="ibtn" data-act="impNuevo" aria-label="Cargar ticket desde captura" title="Cargar ticket">📷</button><button class="ibtn" data-act="irCalc" aria-label="Calculadora de cashout" title="Calculadora de cashout">🧮</button></div></div>`;
   const seg = `<div class="seg-fila"><div class="seg glass" role="tablist"><button class="${REG_TAB === "abiertas" ? "on" : ""}" data-act="regTab" data-v="abiertas">Abiertas <span class="cnt">${abiertas.length}</span></button><button class="${REG_TAB === "resueltas" ? "on" : ""}" data-act="regTab" data-v="resueltas">Resueltas <span class="cnt">${resueltas.length}</span></button><button class="${REG_TAB === "app" ? "on" : ""}" data-act="regTab" data-v="app">🤖 La app</button></div></div>`;
-  const imp = (NOTA_IMP ? `<div class="glass nota-l"><span>✅ ${esc(NOTA_IMP)}</span></div>` : "") + avisosCard() + (IMP ? vImport() : "") + (!ls("ghTok", "") && REG.length ? `<div class="glass nota-l"><span class="sub">🔄 Para compartir el registro entre iPhone y PC, cargá el token con 🤖 (en Simples).</span></div>` : "");
+  const imp = (NOTA_IMP ? `<div class="glass nota-l"><span>✅ ${esc(NOTA_IMP)}</span></div>` : "") + avisosCard() + (IMP ? vImport() : "") + (!ls("ghTok", "") && REG.length && !ls("fb_tokNo", 0) ? `<div class="glass nota-l"><span class="sub">🔄 Para compartir el registro entre iPhone y PC, cargá el token con 🤖 (en Simples).</span><button class="lnk" data-act="tokNo" aria-label="No mostrar más">✕</button></div>` : "");
   if (REG_TAB === "app") return resumen + seg + imp + vApp();
   if (REG_TAB === "resueltas") {
     const patas = RG.flatMap(r => r.patas.filter(p => p.res === 1 || p.res === 0)), conE = patas.filter(p => p.edge != null && p.edge > 0.03);
@@ -2159,13 +2167,14 @@ function vRegistro() {
   // Secciones: en vivo, terminados esperando liquidar, hoy por empezar, y los próximos días
   const hoyF = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), fdia = ms => new Date(ms - 3 * 3600e3).toISOString().slice(0, 10);
   const termino = r => !vivo(r) && r.patas.every(pt => { const i = infoP(pt); return pt.res != null || pt.nulo || (i && i.hora && Date.parse(i.hora) < Date.now() - 2 * 3600e3) });
-  const sec = r => vivo(r) ? "vivo" : termino(r) ? "fin" : !isFinite(prox(r)) || !prox(r) ? "sin" : fdia(prox(r)) === hoyF ? "hoy" : "dia:" + fdia(prox(r));
+  const perdido = r => r.estado === "pendiente" && r.patas.some(pt => estPata(pt).k === "mal");
+  const sec = r => perdido(r) ? "perdido" : vivo(r) ? "vivo" : termino(r) ? "fin" : !isFinite(prox(r)) || !prox(r) ? "sin" : fdia(prox(r)) === hoyF ? "hoy" : "dia:" + fdia(prox(r));
   const nomDia = d => { const t = new Date(d + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "short" }); return t.charAt(0).toUpperCase() + t.slice(1) };
-  const TIT = { vivo: "🔴 En vivo", fin: "⏳ Terminados, esperando el resultado", hoy: "🕒 Hoy, por empezar", sin: "❔ Sin partido ubicado" };
+  const TIT = { perdido: "❌ Ya perdidos", vivo: "🔴 En vivo", fin: "⏳ Terminados, esperando el resultado", hoy: "🕒 Hoy, por empezar", sin: "❔ Sin partido ubicado" };
   const orden = ["vivo", "fin", "hoy"], grupos = new Map();
   for (const r of lista) { const k = sec(r); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(r); }
-  const claves = [...grupos.keys()].sort((a, b) => (orden.includes(a) ? orden.indexOf(a) : a === "sin" ? 99 : 10) - (orden.includes(b) ? orden.indexOf(b) : b === "sin" ? 99 : 10) || a.localeCompare(b));
-  return resumen + seg + imp + filCasa + claves.map(k => { const kc = k, cerr = !!SEC_CERR[kc];
+  const claves = [...grupos.keys()].sort((a, b) => (orden.includes(a) ? orden.indexOf(a) : a === "perdido" ? 100 : a === "sin" ? 99 : 10) - (orden.includes(b) ? orden.indexOf(b) : b === "perdido" ? 100 : b === "sin" ? 99 : 10) || a.localeCompare(b));
+  return resumen + seg + imp + filCasa + claves.map(k => { const kc = k, cerr = SEC_CERR[kc] != null ? !!SEC_CERR[kc] : kc === "perdido"; // "Ya perdidos" arranca contraída
     return `<button class="reg-sec" data-act="secTog" data-v="${kc}" aria-expanded="${!cerr}">${TIT[k] || "📅 " + nomDia(k.slice(4))} <span class="cnt">${grupos.get(k).length}</span><span class="sec-fl">${cerr ? "▸" : "▾"}</span></button>${cerr ? "" : `<ul class="bts">${grupos.get(k).map(filaApuesta).join("")}</ul>`}` }).join("");
 }
 function render() {
@@ -2175,7 +2184,7 @@ function render() {
   A = FB.analizar(D, MIS, calK().f);
   liquidar();
   misJugadas();
-  const t = D.fecha ? new Date(D.fecha + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" }) : "";
+  const t = D.fecha ? new Date(D.fecha + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "short" }).replace(".", "") : "";
   $("dia").textContent = t.charAt(0).toUpperCase() + t.slice(1);
   const ps = D.partidos.filter(okP);
   $("kpis").innerHTML = [[ps.length, "partidos"], [A.picks.filter(e => okP(e.p)).length, "simples con edge"], [A.tickets.filter(x => okP(x.p)).length, "tickets"], [A.arq.filter(g => okP(g.p)).length, "arqueros"]].map(([n, l]) => `<div class="kpi lente"><b>${n}</b><span>${l}</span></div>`).join("");
@@ -2187,7 +2196,7 @@ function render() {
   if (liga && !ligas[liga]) liga = "";
   $("ligas").innerHTML = ["cashout", "registro"].includes(vista) ? "" : `<button class="chip ${!liga ? "on" : ""}" data-l="">Todas</button>` + Object.entries(ligas).map(([id, n]) => `<button class="chip ${liga === id ? "on" : ""}" data-l="${id}">${esc(n)}</button>`).join("");
   marcarTabs();
-  $("main").innerHTML = ({ picks: vPicks, tickets: vTickets, arqueros: vArqueros, partidos: vPartidos, previa: vPrevia, explorar: vExplorar, cashout: vCashout, registro: vRegistro }[vista])();
+  $("main").innerHTML = ({ picks: vPicks, tickets: vTickets, arqueros: () => segTk() + vArqueros(), partidos: () => segPa() + vPartidos(), previa: () => segPa() + vPrevia(), explorar: vExplorar, cashout: vCashout, registro: vRegistro }[vista])();
   cerrarVistos();
 }
 // Busca en los datos de hoy la pata registrada (por id; las viejas, por nombre)
@@ -2220,7 +2229,7 @@ function misJugadas() {
    ${c.prob + c.ult ? `<span class="xi xi-prob" style="margin:0">⏳ ${c.prob + c.ult} jugador${c.prob + c.ult > 1 ? "es" : ""} esperando el XI</span>` : ""}
    ${c.banco ? `<span class="xi xi-banco" style="margin:0">❌ Al banco: ${esc(banco.join(", "))}</span>` : ""}</button>`;
 }
-function marcarTabs() { document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === vista || (vista === "cashout" && b.dataset.v === "registro"))); document.body.classList.toggle("en-reg", vista === "registro" || vista === "cashout") }
+function marcarTabs() { document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === vista || (vista === "cashout" && b.dataset.v === "registro") || (vista === "arqueros" && b.dataset.v === "tickets") || (vista === "previa" && b.dataset.v === "partidos"))); document.body.classList.toggle("en-reg", vista === "registro" || vista === "cashout") }
 let rr = 0;
 function rerender() { if (rr) return; rr = 1; setTimeout(() => { rr = 0; const y = window.scrollY, a = document.activeElement, of = a && a.dataset && a.dataset.ofe, pos = of ? a.selectionStart : 0; render(); window.scrollTo({ top: y });
   if (of) { const n = document.querySelector(`[data-ofe="${of}"]`); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(pos, pos) } catch (e) {} } } }, 0) }
@@ -2287,10 +2296,12 @@ $("main").addEventListener("click", e => {
     else { const run = b.dataset.run; CAMP.act = CAMP.act.filter(a => String(a.run) !== run); const c = $("campAct"); if (c) c.innerHTML = campActHtml(); if (+run) fetch(base + "/runs/" + run + "/cancel", { method: "POST", headers: h }).catch(() => { }) }
     return }
   if (act === "regCasa") { REG_CASA = b.dataset.v; lsw("fb2_casaF", REG_CASA); render(); return }
-  if (act === "secTog") { const k = b.dataset.v; SEC_CERR[k] = !SEC_CERR[k]; lsw("fb2_secCerr", SEC_CERR); render(); return }
+  if (act === "secTog") { const k = b.dataset.v; SEC_CERR[k] = !(SEC_CERR[k] != null ? SEC_CERR[k] : k === "perdido"); lsw("fb2_secCerr", SEC_CERR); render(); return }
   if (act === "regTab") { REG_TAB = b.dataset.v; lsw("fb2_regtab", REG_TAB); if (REG_TAB === "app") cargarAUD(); render(); return }
   if (act === "audDia") { AUD_DIA = b.dataset.v; render(); return }
-  if (act === "modoTk") { MODO_TK = b.dataset.v; lsw("fb2_tk", MODO_TK); render(); return }
+  if (act === "modoTk") { MODO_TK = b.dataset.v; lsw("fb2_tk", MODO_TK); if (vista !== "tickets") { vista = "tickets"; lsw("fb2_vista", vista) } render(); return }
+  if (act === "tokNo") { lsw("fb_tokNo", 1); render(); return }
+  if (act === "irVista") { vista = b.dataset.v; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
   if (act === "grp") { const k = b.dataset.k; GRP[k] = b.getAttribute("aria-expanded") !== "true"; rerender(); return }
   if (act === "tog") { const k = b.dataset.k; ABIERTO.has(k) ? ABIERTO.delete(k) : ABIERTO.add(k); rerender(); return }
   if (act === "impNuevo") { IMP = IMP ? null : { estado: "nuevo" }; rerender(); return }
