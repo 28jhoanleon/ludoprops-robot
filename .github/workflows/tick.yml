@@ -43,3 +43,8 @@ jobs:
       actions: write
     uses: ./.github/workflows/futbol-xi.yml
     secrets: inherit
+
+  # Formaciones desde el Instagram de los clubes (acá porque el cron de GitHub de cada 5 min casi no corre)
+  formaciones:
+    uses: ./.github/workflows/formaciones.yml
+    secrets: inherit
