@@ -60,4 +60,4 @@ for (const { e, txt } of ARQ.values()) { const { v, est, det } = await val(e); c
 const vistosC = new Set();
 for (const c of COMB) { const k = c.patas.map(x => x.e.j.id + "|" + x.e.L).sort().join(); if (vistosC.has(k)) continue; vistosC.add(k);
   const rs = []; for (const x of c.patas) { const { v } = await val(x.e); rs.push(`${x.e.j.n} ${x.e.L + 0.5}+ (${v ?? "-"}${v == null || v === "nj" ? "" : v > x.e.L ? " ✅" : " ❌"})`); }
-  console.log(`COMBO | ${c.patas.length} arqueros, prob ${Math.round(c.prob * 100)}% | ${rs.join(" · ")}`); }
+  console.log(`COMBO ${c.segura === 2 ? "💰" : c.segura ? "🛡️" : "🚀"} | ${c.patas.length} arqueros, prob ${Math.round(c.prob * 100)}%${c.cuota ? " @" + c.cuota.toFixed(1) : ""} | ${rs.join(" · ")}`); }

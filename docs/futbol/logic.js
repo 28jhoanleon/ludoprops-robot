@@ -367,7 +367,7 @@
      esas cuotas, así que no pueden entrar al Techo normal (que compara contra la cuota). Acá elijo por arquero el
      escalón más alto con chance razonable y digo desde qué cuota conviene; las combinadas, entre partidos distintos. */
   function arqAlta(arq, lecturas) {
-    const lista = [], lista3 = []; // lista3: el escalón 3+ de cada arquero con buena chance (para las combinadas seguras)
+    const lista = [], lista3 = [], listaC = {}; // listaC: por arquero, la línea con cuota de bet365 de más valor (para las combinadas con cuota)
     for (const g of arq) {
       if (g.j.baja) continue;
       let best = null;
@@ -383,6 +383,9 @@
         const c = e.b365 || null, valor = c ? pr * c : null;          // cuota real de bet365 (Odds-API), si está
         const x = { e, pr, minC: 1 / pr * 1.05, c, valor };
         if (e.L === 2.5 && pr >= 0.6) lista3.push(x);
+        // Backtest 18–20/12 con cuotas reales: las combinadas del mismo horario con cada pata a @1.5 o más y chance ≥45%
+        // fueron las que ganaron plata (dobles +81%, triples +103% a +168% de ROI; pocas, hay que seguir midiendo)
+        if (c && c >= 1.5 && pr >= 0.45 && e.L <= 4.5) { const k = g.j.id; if (!listaC[k] || pr * c > listaC[k].pr * listaC[k].c) listaC[k] = x; }
         // Con cuota: el escalón de más valor (si dos valen parecido, el más alto). Sin cuota: el más alto que pasa.
         if (!best) best = x;
         else if (c && best.c) { if (valor > best.valor * 1.03 || (valor >= best.valor * 0.97 && e.L > best.e.L)) best = x; }
@@ -397,11 +400,11 @@
     // Combinadas de arqueros de partidos que empiezan a la misma hora (±20 min): avanzan juntas y el cash out se puede
     // ir siguiendo; mezclar un partido de las 11 con uno de las 17 deja el ticket colgado medio día.
     const turnos = [];
-    for (const [k, l] of [["xs", porPr], ["x3", lista.filter(x => x.e.L === 2.5).sort((a, b) => b.pr - a.pr)]]) for (const x of l) { const t = new Date(x.e.p.hora).getTime(); let g = turnos.find(g => Math.abs(g.t - t) <= 20 * 60000); if (!g) turnos.push(g = { t, xs: [], x3: [] }); g[k].push(x) }
+    for (const [k, l] of [["xs", porPr], ["x3", lista.filter(x => x.e.L === 2.5).sort((a, b) => b.pr - a.pr)], ["xc", Object.values(listaC).sort((a, b) => b.pr * b.c - a.pr * a.c)]]) for (const x of l) { const t = new Date(x.e.p.hora).getTime(); let g = turnos.find(g => Math.abs(g.t - t) <= 20 * 60000); if (!g) turnos.push(g = { t, xs: [], x3: [], xc: [] }); g[k].push(x) }
     const combos = [];
     // Por turno: la de más cuota (los escalones más altos) y una "segura" con los arqueros que la app marca en 3+
     // (el 20/12 salieron 12 de 13). No uso el 3+ de los que la app marca en 4+/5+: el 20/12 esos fallaron (Krahl, Feller).
-    for (const g of turnos) for (const [n, xs, segura] of [[2, g.xs, 0], [3, g.xs, 0], [2, g.x3, 1], [3, g.x3, 1]]) {
+    for (const g of turnos) for (const [n, xs, segura] of [[2, g.xc, 2], [3, g.xc, 2], [2, g.x3, 1], [3, g.x3, 1], [2, g.xs, 0], [3, g.xs, 0]]) {
       const ps = [], vistos = new Set(); // los dos arqueros del mismo partido también valen (Crear Apuesta, como Perri + Caprile)
       for (const x of xs) { if (vistos.has(x.e.j.id)) continue; vistos.add(x.e.j.id); ps.push(x); if (ps.length === n) break }
       if (ps.length < n) continue;
@@ -412,8 +415,9 @@
     // Las mejores primero (más chance), sin repetir arqueros entre las de 2 y las de 3 del mismo turno
     const ya = new Set(), unicos = combos.filter(c => { const k = c.patas.map(x => x.e.j.id + "|" + x.e.L).sort().join(); if (ya.has(k)) return false; ya.add(k); return true });
     unicos.sort((a, b) => b.prob - a.prob);
-    // Hasta 4 seguras (solo 3+) y 4 de cuota alta, para que unas no tapen a las otras
-    return { lista, combos: [...unicos.filter(c => c.segura).slice(0, 4), ...unicos.filter(c => !c.segura).slice(0, 4)] };
+    // Primero las de cuota real (por valor), después las seguras 3+ y unas pocas de cuota alta
+    const conC = unicos.filter(c => c.segura === 2).sort((a, b) => (b.valor || 0) - (a.valor || 0));
+    return { lista, combos: [...conC.slice(0, 4), ...unicos.filter(c => c.segura === 1).slice(0, 3), ...unicos.filter(c => !c.segura).slice(0, 2)] };
   }
   function candTecho(todos, filtro) {
     const porJug = {};
