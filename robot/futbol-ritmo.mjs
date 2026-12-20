@@ -76,11 +76,12 @@ if (marcadas) await escribir(id, { "auditoria.json": AU });
 // 2b) Tus tickets
 const R = (await leer(id, "reg.json")) || { r: {} }, AV = (await leer(id, "avance.json")) || {};
 let tus = 0;
+for (const k of Object.keys(AV)) { const t = R.r[k]; if (t && (t.patas || []).some(p => !p.nulo && !CUENTA[p.s])) delete AV[k]; } // limpia avances viejos mal calculados
 for (const t of Object.values(R.r)) { if (AV[t.id] || !t.patas || !t.patas.length) continue;
   const dia = t.patas.map(p => p.fj || (p.hora && fArt(Date.parse(p.hora)))).find(Boolean); if (!fechas.includes(dia)) continue;
   const a = avancePatas(t.patas.filter(p => !p.nulo).map(p => ({ n: p.jug, eq: p.eq, s: p.s, need: p.L != null ? p.L + 0.5 : null, pa: (p.eqn || []).join(" vs ") })), dia);
   if (a) { AV[t.id] = { av: a, d: dia }; tus++; } }
-if (tus) await escribir(id, { "avance.json": AV });
+await escribir(id, { "avance.json": AV });
 console.log(`Avance: ${marcadas} de la auditoría, ${tus} tickets tuyos`);
 // 3) Perfil de cada jugador (todos los días guardados): remates totales y antes del 60'
 const g = await (await fetch(`https://api.github.com/gists/${id}`, { headers: { Authorization: "Bearer " + process.env.GIST_TOKEN } })).json();
