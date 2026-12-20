@@ -1284,7 +1284,7 @@ function arqAltaHtml() {
     <div class="scroll"><table><thead><tr><th>Arquero</th><th class="n">Línea</th><th class="n">Chance</th><th class="n hm">Últ. 10</th><th class="n">bet365</th></tr></thead><tbody>
     ${l.slice(0, 10).map(x => `<tr><td>${esc(x.e.j.n)}<div class="sub">${esc(x.e.p.eq[x.e.j.eq].n)} vs ${esc(x.e.p.eq[1 - x.e.j.eq].n)} · ${hora(x.e.p.hora)}${x.e.j.tit ? "" : " · XI sin confirmar"}</div></td><td class="n"><b>${x.e.L + 0.5}+</b></td><td class="n">${pct(x.pr)}</td><td class="n hm">${x.e.W[10].h}/${x.e.W[10].n}</td><td class="n">${x.c ? `<b>@${fmtC(x.c)}</b><div>${val(x.valor)}</div>` : `<span class="sub">desde</span> <b>@${fmtC(x.minC)}</b>`}</td></tr>`).join("")}
     </tbody></table></div>
-    ${cs.map(c => `<div class="dato" style="margin-top:8px;display:block">${c.patas.length === 2 ? "Doble" : "Triple"}: ${c.patas.map(nom).join(" + ")}<br><span class="sub">Sale ~1 en ${Math.round(1 / c.prob)} · ${c.cuota ? `bet365 paga <b>@${fmtC(c.cuota)}</b> ${val(c.valor)}` : `conviene si bet365 paga <b>@${fmtC(c.minC)}</b> o más`}</span></div>`).join("")}
+    ${cs.map(c => `<div class="dato" style="margin-top:8px;display:block">${c.patas.length === 2 ? "Doble" : "Triple"}${c.hora ? ` <span class="sub">· todos a las ${hora(new Date(c.hora).toISOString())}</span>` : ""}: ${c.patas.map(nom).join(" + ")}<br><span class="sub">Sale ~1 en ${Math.round(1 / c.prob)} · ${c.cuota ? `bet365 paga <b>@${fmtC(c.cuota)}</b> ${val(c.valor)}` : `conviene si bet365 paga <b>@${fmtC(c.minC)}</b> o más`}</span></div>`).join("")}
   </article>`;
 }
 function vArqueros() {

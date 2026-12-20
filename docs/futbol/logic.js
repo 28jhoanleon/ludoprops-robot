@@ -393,16 +393,22 @@
     lista.sort((a, b) => ((b.valor || 0) >= 1) - ((a.valor || 0) >= 1) || b.e.L - a.e.L || b.pr - a.pr);
     // Para las combinadas: con cuota, solo las de valor y por valor; sin cuota, por chance × línea
     const porPr = lista.filter(x => !x.c || x.valor >= 1).sort((a, b) => (b.valor || b.pr * (b.e.L + 0.5)) - (a.valor || a.pr * (a.e.L + 0.5)));
+    // Combinadas de arqueros de partidos que empiezan a la misma hora (±20 min): avanzan juntas y el cash out se puede
+    // ir siguiendo; mezclar un partido de las 11 con uno de las 17 deja el ticket colgado medio día.
+    const turnos = [];
+    for (const x of porPr) { const t = new Date(x.e.p.hora).getTime(); let g = turnos.find(g => Math.abs(g.t - t) <= 20 * 60000); if (!g) turnos.push(g = { t, xs: [] }); g.xs.push(x) }
     const combos = [];
-    for (const n of [2, 3]) {
+    for (const g of turnos) for (const n of [2, 3]) {
       const ps = [], vistos = new Set();
-      for (const x of porPr) { if (vistos.has(x.e.p.id)) continue; vistos.add(x.e.p.id); ps.push(x); if (ps.length === n) break }
+      for (const x of g.xs) { if (vistos.has(x.e.p.id)) continue; vistos.add(x.e.p.id); ps.push(x); if (ps.length === n) break }
       if (ps.length < n) continue;
       const prob = ps.reduce((a, x) => a * x.pr, 1), conC = ps.every(x => x.c);
       const cuota = conC ? ps.reduce((a, x) => a * x.c, 1) : null;
-      combos.push({ patas: ps, prob, minC: 1 / prob * 1.05, cuota, valor: cuota ? prob * cuota : null });
+      combos.push({ patas: ps, prob, minC: 1 / prob * 1.05, cuota, valor: cuota ? prob * cuota : null, hora: g.t });
     }
-    return { lista, combos };
+    // Las mejores primero (más chance), sin repetir arqueros entre las de 2 y las de 3 del mismo turno
+    combos.sort((a, b) => b.prob - a.prob);
+    return { lista, combos: combos.slice(0, 6) };
   }
   function candTecho(todos, filtro) {
     const porJug = {};
