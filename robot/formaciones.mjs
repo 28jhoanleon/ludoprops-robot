@@ -152,7 +152,13 @@ for (const x of cerca) {
     if (!hallada) { console.log(`  ${n}: todavía no hay formación`); continue; }
     if (PRUEBA) { console.log(`IMG|${u}|${hallada.m.permalink}|${hallada.v.b.toString("base64")}`); continue; }
     const texto = `📋 Formación de ${n}\n⚽ ${x.eq.join(" vs ")} · ${hora(x.h)}${LIGAS[x.s] ? ` · ${LIGAS[x.s]}` : ""}`;
-    if (await mandar(hallada.v.b, texto)) { EST.env[clave] = Date.now(); cambios = true; console.log("  enviada a FORMACIONES"); }
+    // Justo antes de mandar, vuelvo a leer el estado por si otra corrida ya la mandó
+    const ya = ((await leer(id, "formaciones-estado.json")) || {}).env || {};
+    if (ya[clave]) { EST.env[clave] = ya[clave]; console.log("  ya la mandó otra corrida"); continue; }
+    if (await mandar(hallada.v.b, texto)) {
+      EST.env[clave] = Date.now(); cambios = true; console.log("  enviada a FORMACIONES");
+      try { await escribir(id, { "formaciones-estado.json": EST }); } catch (e) { console.log("estado:", e.message); }
+    }
   }
 }
 if (!PRUEBA && (cambios || Object.keys(EST.sinIG).length)) {
