@@ -1,0 +1,19 @@
+name: futbol-ofertas
+run-name: "Ofertas de la app y origen de tickets"
+on:
+  workflow_dispatch:
+    inputs:
+      seco: { required: false, default: "0" }
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency: { group: registro, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/futbol-ofertas.mjs
+        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", SECO: "${{ inputs.seco }}" }
