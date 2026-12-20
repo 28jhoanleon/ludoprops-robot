@@ -52,7 +52,9 @@ if (APP && SEC) {
 for (const club of CLUB.split(",").map((s) => s.trim()).filter(Boolean)) {
   try {
     const f = `business_discovery.username(${club}){username,followers_count,media.limit(6){media_type,timestamp,caption,media_url,permalink,children{media_url}}}`;
-    const b = await get(`${G}/${igId}?fields=${encodeURIComponent(f)}&access_token=${pag.access_token}`);
+    let b;
+    try { b = await get(`${G}/${igId}?fields=${encodeURIComponent(f)}&access_token=${tok}`); console.log(`(@${club} con token de usuario)`); }
+    catch (e1) { console.log(`usuario: ${e1.message}`); b = await get(`${G}/${igId}?fields=${encodeURIComponent(f)}&access_token=${pag.access_token}`); console.log(`(@${club} con token de página)`); }
     const bd = b.business_discovery;
     console.log(`\n@${bd.username} · ${bd.followers_count} seguidores`);
     for (const m of bd.media?.data || []) {
