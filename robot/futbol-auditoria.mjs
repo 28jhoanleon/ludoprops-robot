@@ -89,6 +89,9 @@ function auditar(D) {
     tickets: tks(A.tickets, t => t.cuota), techo: tks(A.techo || [], t => t.cuota), comb: tks(A.comb || [], t => t.cuota),
     // Las mismas patas de las combinadas jugadas como simples (1u cada una), para comparar
     combSueltas: grupo([...new Set((A.comb || []).flatMap(t => t.patas))]),
+    // Arqueros: sueltas con cuota de bet365 (por línea) y combinadas del mismo horario (con cuota / seguras 3+ / altas)
+    arqS: grupo(((A.arqAlta && A.arqAlta.lista) || []).filter(x => x.c).map(x => x.e)),
+    arqC: tks(((A.arqAlta && A.arqAlta.combos) || []).map(c => ({ patas: c.patas.map(x => x.e), cuota: c.cuota || 0, titulo: c.segura === 2 ? "Arqueros con cuota" : c.segura ? "Arqueros seguros 3+" : "Arqueros cuota alta" })), t => t.cuota || 1),
     picks: top.slice(0, 20).map(e => ({ ...corto(e), pj: e.pj.v }))
   };
 }
