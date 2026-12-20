@@ -43,6 +43,7 @@ const [R, CAL, IGC, EST0] = await Promise.all([leer(id, "reg.json"), leer(id, "c
 const EST = EST0 || {}; EST.env = EST.env || {}; EST.visto = EST.visto || {}; EST.sinIG = EST.sinIG || {};
 for (const k of ["env", "visto", "sinIG"]) for (const [a, t] of Object.entries(EST[k])) if (Date.now() - t > 4 * 864e5) delete EST[k][a];
 const clubes = IGC || {}; // nombre de equipo → usuario de IG (o null si no tiene)
+for (const [n, u] of Object.entries({ Torino: "torinofc1906" })) if (!clubes[n]) clubes[n] = u; // los que Claude no adivina
 const porId = Object.fromEntries(((CAL && CAL.p) || []).map(p => [String(p.id), p]));
 const P = {};
 for (const t of Object.values((R && R.r) || {})) {
