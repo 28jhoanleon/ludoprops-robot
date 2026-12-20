@@ -31,6 +31,11 @@ async function claude(content, max = 400, modelos = ["claude-haiku-5-5", "claude
 }
 const jsonDe = t => { try { return JSON.parse((t.match(/[\[{][\s\S]*[\]}]/) || ["null"])[0]); } catch { const x = /"xi"\s*:\s*(true|false)/.exec(t); return x ? { xi: x[1] === "true", por: t.replace(/[{}"]/g, "").slice(0, 80) } : null; } };
 
+const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim();
+const RUIDO = new Set(["fc", "cf", "sc", "afc", "club", "de", "ac", "as", "sv", "fk", "cd", "ud", "rc", "ca", "the", "calcio", "united", "city", "den"]);
+const tk = t => norm(t).split(/\s+/).filter(w => w.length > 2 && !RUIDO.has(w));
+const parecido = (a, b) => { const A = tk(a), B = tk(b); return A.length && B.length && A.some(x => B.some(y => x === y || x.startsWith(y) || y.startsWith(x))); };
+
 // 1) Partidos de tickets pendientes
 const id = await gistId();
 const [R, CAL, IGC, EST0] = await Promise.all([leer(id, "reg.json"), leer(id, "calendario.json"), leer(id, "ig-clubes.json"), leer(id, "formaciones-estado.json")]);
@@ -43,8 +48,14 @@ const P = {};
 for (const t of Object.values((R && R.r) || {})) {
   if (R.del?.[t.id] || (process.env.TODOS !== "1" && !["pendiente", "cashout"].includes(t.estado))) continue;
   for (const p of t.patas || []) {
-    if ((process.env.TODOS !== "1" && (p.res != null || p.nulo)) || !p.cal) continue;
-    const c = porId[String(p.cal)]; if (!c) continue;
+    if (process.env.TODOS !== "1" && (p.res != null || p.nulo)) continue;
+    // Patas atadas al calendario (cal) o a un partido de LudoProps (mid): en ese caso busco el partido en el calendario por hora y equipos
+    let c = p.cal ? porId[String(p.cal)] : null;
+    if (!c && p.mid && p.hora) {
+      const h = Date.parse(p.hora), nombres = [p.eq, ...(p.eqn || [])].filter(Boolean);
+      c = ((CAL && CAL.p) || []).find(e => Math.abs(Date.parse(e.h) - h) < 3 * 3600e3 && e.e.some(q => nombres.some(n => parecido(n, q[1]) || parecido(n, q[2]))));
+    }
+    if (!c) continue;
     const x = P[c.id] = P[c.id] || { id: c.id, h: Date.parse(c.h), eq: c.e.map(e => e[1]), liga: c.l, s: c.s, jug: new Set() };
     x.jug.add(p.eq ? `${p.jug} (${p.eq})` : p.jug);
   }
