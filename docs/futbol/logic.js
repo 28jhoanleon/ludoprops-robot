@@ -397,9 +397,10 @@
     // Combinadas de arqueros de partidos que empiezan a la misma hora (±20 min): avanzan juntas y el cash out se puede
     // ir siguiendo; mezclar un partido de las 11 con uno de las 17 deja el ticket colgado medio día.
     const turnos = [];
-    for (const [k, l] of [["xs", porPr], ["x3", lista3.sort((a, b) => b.pr - a.pr)]]) for (const x of l) { const t = new Date(x.e.p.hora).getTime(); let g = turnos.find(g => Math.abs(g.t - t) <= 20 * 60000); if (!g) turnos.push(g = { t, xs: [], x3: [] }); g[k].push(x) }
+    for (const [k, l] of [["xs", porPr], ["x3", lista.filter(x => x.e.L === 2.5).sort((a, b) => b.pr - a.pr)]]) for (const x of l) { const t = new Date(x.e.p.hora).getTime(); let g = turnos.find(g => Math.abs(g.t - t) <= 20 * 60000); if (!g) turnos.push(g = { t, xs: [], x3: [] }); g[k].push(x) }
     const combos = [];
-    // Por turno: la de más cuota (los escalones más altos) y una "segura" solo con 3+ (los 3+ salieron 12 de 13 el 20/12)
+    // Por turno: la de más cuota (los escalones más altos) y una "segura" con los arqueros que la app marca en 3+
+    // (el 20/12 salieron 12 de 13). No uso el 3+ de los que la app marca en 4+/5+: el 20/12 esos fallaron (Krahl, Feller).
     for (const g of turnos) for (const [n, xs, segura] of [[2, g.xs, 0], [3, g.xs, 0], [2, g.x3, 1], [3, g.x3, 1]]) {
       const ps = [], vistos = new Set();
       for (const x of xs) { if (vistos.has(x.e.p.id)) continue; vistos.add(x.e.p.id); ps.push(x); if (ps.length === n) break }
