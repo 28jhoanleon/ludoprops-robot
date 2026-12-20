@@ -400,18 +400,19 @@
     for (const [k, l] of [["xs", porPr], ["x3", lista3.sort((a, b) => b.pr - a.pr)]]) for (const x of l) { const t = new Date(x.e.p.hora).getTime(); let g = turnos.find(g => Math.abs(g.t - t) <= 20 * 60000); if (!g) turnos.push(g = { t, xs: [], x3: [] }); g[k].push(x) }
     const combos = [];
     // Por turno: la de más cuota (los escalones más altos) y una "segura" solo con 3+ (los 3+ salieron 12 de 13 el 20/12)
-    for (const g of turnos) for (const [n, xs] of [[2, g.xs], [3, g.xs], [2, g.x3], [3, g.x3]]) {
+    for (const g of turnos) for (const [n, xs, segura] of [[2, g.xs, 0], [3, g.xs, 0], [2, g.x3, 1], [3, g.x3, 1]]) {
       const ps = [], vistos = new Set();
       for (const x of xs) { if (vistos.has(x.e.p.id)) continue; vistos.add(x.e.p.id); ps.push(x); if (ps.length === n) break }
       if (ps.length < n) continue;
       const prob = ps.reduce((a, x) => a * x.pr, 1), conC = ps.every(x => x.c);
       const cuota = conC ? ps.reduce((a, x) => a * x.c, 1) : null;
-      combos.push({ patas: ps, prob, minC: 1 / prob * 1.05, cuota, valor: cuota ? prob * cuota : null, hora: g.t });
+      combos.push({ patas: ps, prob, minC: 1 / prob * 1.05, cuota, valor: cuota ? prob * cuota : null, hora: g.t, segura });
     }
     // Las mejores primero (más chance), sin repetir arqueros entre las de 2 y las de 3 del mismo turno
     const ya = new Set(), unicos = combos.filter(c => { const k = c.patas.map(x => x.e.j.id + "|" + x.e.L).sort().join(); if (ya.has(k)) return false; ya.add(k); return true });
     unicos.sort((a, b) => b.prob - a.prob);
-    return { lista, combos: unicos.slice(0, 8) };
+    // Hasta 4 seguras (solo 3+) y 4 de cuota alta, para que unas no tapen a las otras
+    return { lista, combos: [...unicos.filter(c => c.segura).slice(0, 4), ...unicos.filter(c => !c.segura).slice(0, 4)] };
   }
   function candTecho(todos, filtro) {
     const porJug = {};
