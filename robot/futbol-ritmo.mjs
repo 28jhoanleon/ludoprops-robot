@@ -57,7 +57,7 @@ function partidoDe(nombres, dia) {
 function avancePatas(patas, dia) { // patas: [{ n, eq, s, need, pa }]
   const r = [0, 0, 0], tot = { n: 0 }; let ok = 0;
   for (const p of patas) {
-    if (!CUENTA[p.s] || !p.need) continue;
+    if (!CUENTA[p.s] || !p.need) return null; // faltas, barridas, tarjetas: ESPN no da el minuto por jugador → sin avance
     const pm = partidoDe([p.eq, ...(p.pa || "").split(/ vs | v /)], dia); if (!pm) return null;
     const ev = pm.t.filter(x => CUENTA[p.s].includes(x[3]) && FB.mismoJugador(p.n, x[1]));
     [45.9, 60, 75].forEach((m, k) => { r[k] += Math.min(p.need, ev.filter(x => x[0] <= m).length); });
