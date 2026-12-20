@@ -1,0 +1,21 @@
+name: espn-stats-sonda
+run-name: "ESPN stats (solo lectura)"
+on:
+  workflow_dispatch:
+    inputs:
+      fuente: { required: false, default: "foto" }
+      q: { required: false, default: "" }
+      arch: { required: false, default: "futbol.json" }
+      desde: { required: false, default: "" }
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/espn-stats-sonda.mjs
+        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", Q: "${{ inputs.q }}", ARCH: "${{ inputs.arch }}" }
