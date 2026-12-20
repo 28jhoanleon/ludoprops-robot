@@ -44,7 +44,7 @@ export default {
     // P90 de los partidos que muestro, y ventanas: temporada (desde el 1/7), últimos 5, 10 y 20
     const p90 = minOk.length && minOk.reduce((a, o) => a + o.m, 0) > 0 ? minOk.reduce((a, o) => a + o.v, 0) / minOk.reduce((a, o) => a + o.m, 0) * 90 : null;
     const lista = modo === "tit" ? tits : todos, hoy = new Date(), mesHoy = hoy.getUTCMonth() + 1;
-    let anio = hoy.getUTCFullYear(), mesAnt = 13; const temp = [];
+    let anio = hoy.getUTCFullYear(), mesAnt = mesHoy; const temp = []; // arranca en el mes actual: un partido de diciembre visto en enero es del año anterior
     for (const o of lista) { if (!o.c || !o.c[0]) break; const mes = +o.c[0].slice(0, 2); if (mes > mesAnt) anio--; mesAnt = mes; // la lista va del más nuevo al más viejo
       const ini = mesHoy >= 7 ? hoy.getUTCFullYear() : hoy.getUTCFullYear() - 1; if (anio < ini || (anio === ini && mes < 7)) break; temp.push(o.v); }
     const ok = a => a.filter(v => v > L).length, tempK = (mesHoy >= 7 ? hoy.getUTCFullYear() : hoy.getUTCFullYear() - 1) % 100;
