@@ -359,6 +359,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .orig{font-size:12px;font-weight:600;padding:1px 7px;border-radius:9px;background:rgba(90,120,255,.14);color:var(--tx,#223);white-space:nowrap}
+.reg-sec{font-weight:700;font-size:15px;margin:14px 4px 6px;display:flex;align-items:center;gap:8px}.reg-sec .cnt{font-weight:600}
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
@@ -392,9 +393,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612201653"></script>
-<script src="vivo.js?v=202612201653"></script>
-<script src="logic.js?v=202612201653"></script>
+<script src="../config.js?v=202612201730"></script>
+<script src="vivo.js?v=202612201730"></script>
+<script src="logic.js?v=202612201730"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -419,7 +420,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612201653";
+const VER = "202612201730";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -2110,7 +2111,9 @@ function calHtml() {
 }
 function vRegistro() {
   const sigue = r => r.estado === "cashout" && !r.sinCO && r.patas.some(p => p.res == null && !p.nulo);
-  const casas = [...new Set(REG.map(r => r.casa || "Otra"))], RG = REG_CASA === "todas" || !casas.includes(REG_CASA) ? REG : REG.filter(r => (r.casa || "Otra") === REG_CASA);
+  const enTab = r => REG_TAB === "resueltas" ? r.estado !== "pendiente" : (r.estado === "pendiente" || sigue(r));
+  const cntCasa = c => REG.filter(r => (r.casa || "Otra") === c && enTab(r)).length;
+  const casas = [...new Set(REG.map(r => r.casa || "Otra"))].filter(c => cntCasa(c) || REG_CASA === c).sort((a, b) => (a === "Otra") - (b === "Otra") || cntCasa(b) - cntCasa(a)), RG = REG_CASA === "todas" || !casas.includes(REG_CASA) ? REG : REG.filter(r => (r.casa || "Otra") === REG_CASA);
   const abiertas = RG.filter(r => r.estado === "pendiente" || sigue(r)), resueltas = RG.filter(r => r.estado !== "pendiente");
   const filCasa = casas.length > 1 ? `<div class="fil fil-casa">${["todas", ...casas].map(c => `<button class="${(REG_CASA === c || (c === "todas" && !casas.includes(REG_CASA))) ? "on" : ""}" data-act="regCasa" data-v="${esc(c)}">${c === "todas" ? "Todas las casas" : casaTag(c) + ` <span class="cnt">${REG.filter(r => (r.casa || "Otra") === c && (REG_TAB === "resueltas" ? r.estado !== "pendiente" : r.estado === "pendiente" || sigue(r))).length}</span>`}</button>`).join("")}</div>` : "";
   const inv = resueltas.reduce((a, r) => a + (r.stake || 0), 0), cob = resueltas.reduce((a, r) => a + cobrado(r), 0);
@@ -2151,7 +2154,17 @@ function vRegistro() {
     return van / tot };
   const ord = new Map(abiertas.map(r => [r.id, vivo(r) ? avance(r) * 10 + Math.max(0, chanceT(r)) : null]));
   const lista = abiertas.slice().sort((a, b) => (+vivo(b)) - (+vivo(a)) || (vivo(a) ? ord.get(b.id) - ord.get(a.id) : 0) || prox(a) - prox(b));
-  return resumen + seg + imp + filCasa + (lista.length ? `<ul class="bts">${lista.map(filaApuesta).join("")}</ul>` : `<div class="glass vacio">No tenés apuestas abiertas. Registrá una desde Simples o Tickets, o cargá la captura con 📷.</div>`);
+  if (!lista.length) return resumen + seg + imp + filCasa + `<div class="glass vacio">No tenés apuestas abiertas. Registrá una desde Simples o Tickets, o cargá la captura con 📷.</div>`;
+  // Secciones: en vivo, terminados esperando liquidar, hoy por empezar, y los próximos días
+  const hoyF = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), fdia = ms => new Date(ms - 3 * 3600e3).toISOString().slice(0, 10);
+  const termino = r => !vivo(r) && r.patas.every(pt => { const i = infoP(pt); return pt.res != null || pt.nulo || (i && i.hora && Date.parse(i.hora) < Date.now() - 2 * 3600e3) });
+  const sec = r => vivo(r) ? "vivo" : termino(r) ? "fin" : !isFinite(prox(r)) || !prox(r) ? "sin" : fdia(prox(r)) === hoyF ? "hoy" : "dia:" + fdia(prox(r));
+  const nomDia = d => { const t = new Date(d + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "short" }); return t.charAt(0).toUpperCase() + t.slice(1) };
+  const TIT = { vivo: "🔴 En vivo", fin: "⏳ Terminados, esperando el resultado", hoy: "🕒 Hoy, por empezar", sin: "❔ Sin partido ubicado" };
+  const orden = ["vivo", "fin", "hoy"], grupos = new Map();
+  for (const r of lista) { const k = sec(r); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(r); }
+  const claves = [...grupos.keys()].sort((a, b) => (orden.includes(a) ? orden.indexOf(a) : a === "sin" ? 99 : 10) - (orden.includes(b) ? orden.indexOf(b) : b === "sin" ? 99 : 10) || a.localeCompare(b));
+  return resumen + seg + imp + filCasa + claves.map(k => `<div class="reg-sec">${TIT[k] || "📅 " + nomDia(k.slice(4))} <span class="cnt">${grupos.get(k).length}</span></div><ul class="bts">${grupos.get(k).map(filaApuesta).join("")}</ul>`).join("");
 }
 function render() {
   for (const k of Object.keys(OBJ)) delete OBJ[k];
