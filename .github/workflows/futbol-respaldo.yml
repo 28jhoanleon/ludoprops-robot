@@ -1,0 +1,27 @@
+name: Robot fútbol (respaldo)
+# GitHub a veces se saltea corridas programadas (el 20/12 no corrió la de las 8:40 y la app quedó con el sábado).
+# Si a las 9:20 / 12:20 (Argentina) los datos no son del día, lanza el robot.
+on:
+  schedule:
+    - cron: "20 12,15 * * *"
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - id: f
+        run: |
+          node -e 'import("./robot/lib.mjs").then(async L => { const id = await L.gistId(); const D = await L.leer(id, "futbol.json"); const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); console.log("datos:", D && D.fecha, "hoy:", hoy); (await import("node:fs")).appendFileSync(process.env.GITHUB_OUTPUT, "ok=" + (D && D.fecha === hoy ? "1" : "0") + "\n"); })'
+        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}" }
+      - if: steps.f.outputs.ok == '0'
+        run: gh workflow run futbol.yml --ref main && echo "Lancé el robot"
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
