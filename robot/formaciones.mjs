@@ -117,6 +117,8 @@ const LIGAS = { "uefa.champions": "Champions League", "uefa.europa": "Europa Lea
   "fra.1": "Ligue 1", "fra.2": "Ligue 2", "fra.coupe_de_france": "Copa de Francia", "ned.1": "Eredivisie", "ned.2": "Eerste Divisie", "ned.cup": "Copa de Países Bajos", "por.1": "Liga de Portugal", "por.taca.portugal": "Copa de Portugal", "bel.1": "Liga de Bélgica", "tur.1": "Superliga de Turquía",
   "sco.1": "Premiership escocesa", "aut.1": "Bundesliga austríaca", "den.1": "Superliga danesa", "sui.1": "Superliga suiza", "gre.1": "Superliga griega", "ksa.1": "Liga saudí", "usa.1": "MLS", "mex.1": "Liga MX", "arg.1": "Liga Profesional", "bra.1": "Brasileirão",
   "conmebol.libertadores": "Copa Libertadores", "conmebol.sudamericana": "Copa Sudamericana", "afc.champions": "Champions de Asia", "ind.1": "Superliga india", "jpn.1": "J1 League", "pol.1": "Ekstraklasa", "cze.1": "Liga checa" };
+// Texto que suele acompañar la formación: si aparece, reviso todas las fotos del carrusel
+const PISTA = /\bXI\b|start|elf\b|formazione|formaci[oó]n|alineaci|onze|basis|line.?up|titular|\bll\b/i;
 const hora = ms => new Date(ms - 3 * 3600e3).toISOString().slice(11, 16);
 let cambios = false;
 for (const x of cerca) {
@@ -135,7 +137,7 @@ for (const x of cerca) {
     let hallada = null;
     for (const m of vent.reverse()) { // de la más vieja a la más nueva: la formación suele salir ~1 h antes
       if (EST.visto[m.permalink] && !PRUEBA) continue;
-      const imgs = m.media_type === "CAROUSEL_ALBUM" ? (m.children?.data || []).filter(c => c.media_type === "IMAGE").slice(0, 2).map(c => c.media_url) : [m.media_url];
+      const imgs = m.media_type === "CAROUSEL_ALBUM" ? (m.children?.data || []).filter(c => c.media_type === "IMAGE").slice(0, PISTA.test(m.caption || "") ? 10 : 3).map(c => c.media_url) : [m.media_url];
       let ok = true;
       for (const url of imgs.filter(Boolean)) {
         const v = await esFormacion(url, m.caption);
