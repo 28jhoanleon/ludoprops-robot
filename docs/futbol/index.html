@@ -359,7 +359,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .orig{font-size:12px;font-weight:600;padding:1px 7px;border-radius:9px;background:rgba(90,120,255,.14);color:var(--tx,#223);white-space:nowrap}
-.reg-sec{font-weight:700;font-size:15px;margin:14px 4px 6px;display:flex;align-items:center;gap:8px}.reg-sec .cnt{font-weight:600}
+.reg-sec{font-weight:700;font-size:15px;margin:14px 4px 6px;display:flex;align-items:center;gap:8px;width:calc(100% - 8px);background:none;border:0;color:inherit;font-family:inherit;text-align:left;cursor:pointer;padding:4px 0}.reg-sec .sec-fl{margin-left:auto;opacity:.6;font-size:13px}.reg-sec .cnt{font-weight:600}
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
@@ -393,9 +393,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612201730"></script>
-<script src="vivo.js?v=202612201730"></script>
-<script src="logic.js?v=202612201730"></script>
+<script src="../config.js?v=202612201733"></script>
+<script src="vivo.js?v=202612201733"></script>
+<script src="logic.js?v=202612201733"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -420,7 +420,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612201730";
+const VER = "202612201733";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1955,6 +1955,7 @@ function patasDet(r) {
    <div class="sub" style="margin-top:6px">Se marcan solas al terminar (con Suplente+). Si tu casa liquidó distinto, tocá ✓ o ✕.</div>`;
 }
 /* ---------- Apuestas: lista al estilo de las casas (bet365 / Betano), más limpia ---------- */
+let SEC_CERR = ls("fb2_secCerr", {}); // secciones de Abiertas contraídas (se recuerdan)
 let REG_FIL = "todas", REG_CASA = ls("fb2_casaF", "todas");
 const corto3 = n => String(n || "").replace(/^(FC|CF|SSC|SK|AFC|RB|CA|AS|SC)\s+/i, "").slice(0, 3).toUpperCase();
 const MERC_C = { remates: "Remates", al_arco: "Remates al arco", recibidas: "Faltas recibidas", faltas: "Faltas cometidas", entradas: "Barridas", atajadas: "Atajadas", tarjetas: "Tarjeta" };
@@ -2164,7 +2165,8 @@ function vRegistro() {
   const orden = ["vivo", "fin", "hoy"], grupos = new Map();
   for (const r of lista) { const k = sec(r); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(r); }
   const claves = [...grupos.keys()].sort((a, b) => (orden.includes(a) ? orden.indexOf(a) : a === "sin" ? 99 : 10) - (orden.includes(b) ? orden.indexOf(b) : b === "sin" ? 99 : 10) || a.localeCompare(b));
-  return resumen + seg + imp + filCasa + claves.map(k => `<div class="reg-sec">${TIT[k] || "📅 " + nomDia(k.slice(4))} <span class="cnt">${grupos.get(k).length}</span></div><ul class="bts">${grupos.get(k).map(filaApuesta).join("")}</ul>`).join("");
+  return resumen + seg + imp + filCasa + claves.map(k => { const kc = k, cerr = !!SEC_CERR[kc];
+    return `<button class="reg-sec" data-act="secTog" data-v="${kc}" aria-expanded="${!cerr}">${TIT[k] || "📅 " + nomDia(k.slice(4))} <span class="cnt">${grupos.get(k).length}</span><span class="sec-fl">${cerr ? "▸" : "▾"}</span></button>${cerr ? "" : `<ul class="bts">${grupos.get(k).map(filaApuesta).join("")}</ul>`}` }).join("");
 }
 function render() {
   for (const k of Object.keys(OBJ)) delete OBJ[k];
@@ -2285,6 +2287,7 @@ $("main").addEventListener("click", e => {
     else { const run = b.dataset.run; CAMP.act = CAMP.act.filter(a => String(a.run) !== run); const c = $("campAct"); if (c) c.innerHTML = campActHtml(); if (+run) fetch(base + "/runs/" + run + "/cancel", { method: "POST", headers: h }).catch(() => { }) }
     return }
   if (act === "regCasa") { REG_CASA = b.dataset.v; lsw("fb2_casaF", REG_CASA); render(); return }
+  if (act === "secTog") { const k = b.dataset.v; SEC_CERR[k] = !SEC_CERR[k]; lsw("fb2_secCerr", SEC_CERR); render(); return }
   if (act === "regTab") { REG_TAB = b.dataset.v; lsw("fb2_regtab", REG_TAB); if (REG_TAB === "app") cargarAUD(); render(); return }
   if (act === "audDia") { AUD_DIA = b.dataset.v; render(); return }
   if (act === "modoTk") { MODO_TK = b.dataset.v; lsw("fb2_tk", MODO_TK); render(); return }
