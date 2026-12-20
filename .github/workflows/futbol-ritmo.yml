@@ -1,0 +1,21 @@
+name: futbol-ritmo
+run-name: "Ritmo de los partidos (minuto de cada remate)"
+on:
+  schedule:
+    - cron: "37 3,15,18,21 * * *"
+  workflow_dispatch:
+    inputs:
+      dias: { required: false, default: "2" }
+jobs:
+  ritmo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: { group: ritmo, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/futbol-ritmo.mjs
+        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", DIAS: "${{ inputs.dias || '2' }}" }
