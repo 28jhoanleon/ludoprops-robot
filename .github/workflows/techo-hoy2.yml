@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       fuente: { required: false, default: "foto" }
+      q: { required: false, default: "" }
 jobs:
   ver:
     runs-on: ubuntu-latest
@@ -15,4 +16,4 @@ jobs:
       - run: npm ci --ignore-scripts
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
       - run: node robot/techo-hoy2.mjs
-        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", FUENTE: "${{ inputs.fuente }}" }
+        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", FUENTE: "${{ inputs.fuente }}", Q: "${{ inputs.q }}" }

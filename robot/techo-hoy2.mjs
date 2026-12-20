@@ -2,13 +2,32 @@
 import { gistId, leer } from "./lib.mjs";
 import "../docs/futbol/logic.js";
 const FB = globalThis.FB, id = await gistId();
+const fArtD = h => new Date(Date.parse(h) - 3 * 3600e3).toISOString().slice(0, 10);
 const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 const AU = (await leer(id, "auditoria.json")) || { dias: {} }, RG = (await leer(id, "reg.json")) || { r: {} };
 const LEGS = Object.values(RG.r).flatMap(r => (r.patas || []).map(p => ({ s: p.s, p40: p.p40r != null ? p.p40r : p.p40, res: p.res, nulo: p.nulo })));
 const RES = ((await leer(id, "res.json")) || {}).p || {}, XI = (await leer(id, "xi.json")) || {};
-const D = process.env.FUENTE === "futbol" ? await leer(id, "futbol.json") : ((await leer(id, "foto-" + hoy + ".json")) || (await leer(id, "futbol.json")));
-FB.aplicarXI(D, XI);
-const A = FB.analizar(D, {}, FB.calibracion(AU, LEGS).f);
+// Fuente: la foto del día, futbol.json actual, o TODAS las versiones de hoy de futbol.json (historial del gist): así aparecen
+// los Techo que la app mostró en cada momento (los partidos ya jugados salen de las lecturas más nuevas)
+const API = "https://api.github.com", H = { Authorization: "Bearer " + process.env.GIST_TOKEN, Accept: "application/vnd.github+json" };
+const versiones = [];
+if (process.env.FUENTE === "hist") {
+  const vistos = new Set();
+  for (let page = 1; page <= 3; page++) {
+    const cs = await (await fetch(`${API}/gists/${id}/commits?per_page=100&page=${page}`, { headers: H })).json();
+    if (!Array.isArray(cs) || !cs.length) break;
+    for (const c of cs) {
+      if (fArtD(c.committed_at) !== hoy) continue;
+      const g = await (await fetch(`${API}/gists/${id}/${c.version}`, { headers: H })).json();
+      const f = g.files && g.files["futbol.json"]; if (!f || vistos.has(f.raw_url)) continue; vistos.add(f.raw_url);
+      try { const d = JSON.parse(f.truncated ? await (await fetch(f.raw_url, { headers: H })).text() : f.content); if (d.fecha === hoy) versiones.push(d); } catch { }
+    }
+  }
+  console.log("versiones de hoy:", versiones.length);
+} else versiones.push(process.env.FUENTE === "futbol" ? await leer(id, "futbol.json") : ((await leer(id, "foto-" + hoy + ".json")) || (await leer(id, "futbol.json"))));
+const CALF = FB.calibracion(AU, LEGS).f, TECHO = new Map();
+for (const D of versiones) { FB.aplicarXI(D, XI); const A0 = FB.analizar(D, {}, CALF); for (const t of A0.techo || []) { const k = t.patas.map(e => e.j.id + e.s + e.L).sort().join(","); if (!TECHO.has(k)) TECHO.set(k, t); } }
+const A = { techo: [...TECHO.values()].filter(t => !process.env.Q || t.patas.some(e => e.p.eq.some(q => q.n.toLowerCase().includes(process.env.Q.toLowerCase())))) };
 // Resultados en vivo / finales desde ESPN (res.json recién se llena a la noche)
 const CAL = (await leer(id, "calendario.json")) || { p: [] };
 const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim();
@@ -28,7 +47,7 @@ const val = async e => { const x = await espn(e.p); if (!x || !x.ros.length) ret
   if (!a.starter && x.est !== "pre") return { v: "nj", est: x.est, det: x.det };
   const z = (a.stats || []).find(z => z.name === CAMPO[e.s]); return { v: z ? +z.value : (x.est === "pre" ? null : 0), est: x.est, det: x.det }; };
 const hora = h => new Date(Date.parse(h) - 3 * 3600e3).toISOString().slice(11, 16);
-console.log("foto", D.fecha, "techo", (A.techo || []).length);
+console.log("techo", A.techo.length);
 for (const t of A.techo || []) {
   const est = []; for (const e of t.patas) { const { v, est: es, det } = await val(e); const ok = v === "nj" ? "nula" : v == null ? "?" : v > e.L ? "✅" : es === "post" ? "❌" : "…"; est.push({ ok, txt: `${e.j.n} (${e.p.eq[e.j.eq].n}) ${FB.sel(e.s, e.L)} → ${v ?? "-"} ${ok}`, e: es === "post" ? "terminado" : det || es }); }
   const fin = est.every(x => x.e === "terminado"), gan = est.every(x => x.ok === "✅" || x.ok === "nula"), perd = est.some(x => x.ok === "❌");
