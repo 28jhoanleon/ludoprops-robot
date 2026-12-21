@@ -33,7 +33,7 @@ $("refr").textContent="↻ …";
 const raw=n=>"https://gist.githubusercontent.com/"+(CFG.user||"28jhoanleon")+"/"+CFG.gist+"/raw/"+n+"?t="+Date.now();
 const traer=async n=>{try{const r=await fetch(raw(n),{cache:"no-store"});if(r.ok)return await r.json();if(r.status==404)return null}catch(e){}
 const r=await fetch((CFG.api||"https://api.github.com")+"/gists/"+CFG.gist,{cache:"no-store"});if(!r.ok)throw new Error(r.status==403?"límite de GitHub, probá en unos minutos":"error "+r.status);return gistFile((await r.json()).files,n)};
-try{const d=await traer("data.json");let l=null;try{l=await traer("live.json")}catch(e){}try{const rr=await traer("rend.json");if(rr){REND=rr;lsw("rend",rr)}}catch(e){}try{const au=await traer("audit.json");if(au){AUD=au;lsw("audit",au)}}catch(e){}try{if(!JUG||Date.now()-(JUG.ts||0)>864e5){const j=await traer("jug.json");if(j){JUG=j;lsw("jug",j)}}}catch(e){}
+try{const d=await traer("data.json");let l=null;try{l=await traer("live.json")}catch(e){}try{const rr=await traer("rend.json");if(rr){REND=rr;lsw("rend",rr)}}catch(e){}try{const au=await traer("audit.json");if(au){AUD=au;lsw("audit",au);if(au.cal)Object.assign(window.LP.CAL,au.cal)}}catch(e){}try{if(!JUG||Date.now()-(JUG.ts||0)>864e5){const j=await traer("jug.json");if(j){JUG=j;lsw("jug",j)}}}catch(e){}
 if(d){REM=d;lsw("remoto",d)}if(l){LIVE=l;lsw("vivo",l)}aplicarRT();render()}catch(e){render();$("est").textContent="No pude traer los datos ("+e.message+"). Muestro lo último guardado."}
 $("refr").textContent="↻ Actualizar"}
 /* ---- 🧩 Combinadas armadas por la app (💎 sin cuota de la casa entran con cuota ≈) ---- */
@@ -123,7 +123,8 @@ e.innerHTML='<details class="glass card cmb"'+(UNDo?" open":"")+'><summary><span
 LU.map(x=>{const p=x.p,rv=L.rival(p),am=L.avisoMin(p);return'<div class="cbl">'+logo(p.eq,"s")+'<span class="in"><b>'+esc(p.n)+' <span class="sub">('+esc(L.corto(p.eq))+' vs '+esc(L.corto(p.rv))+')</span></b><span class="sub">'+(TT[key(p)]?'🕘 '+TT[key(p)]+' · ':'')+'<b>menos de '+String(p.l).replace(".",",")+'</b> '+esc(mName(p).toLowerCase())+' ('+Math.floor(p.l)+' o menos) · últ. '+(100-p.u)+'% · temp '+(100-p.t)+'%'+(rv&&rv.e!="⚪"?' · rival '+(rv.e=="🔴"?"🟢":"🔴"):'')+(am?' · ⚠️ '+esc(am):'')+'</span></span><span class="c">'+Math.round(x.a.pr*100)+'%</span></div>'}).join("")+
 '<div class="sub" style="margin-top:10px">% = chance estimada de que quede por debajo. "rival 🟢" acá significa que el rival defiende bien (bueno para el under).</div></details>';
 const d=e.querySelector("details");d.addEventListener("toggle",()=>{UNDo=d.open?1:0;lsw("undOpen",UNDo)})}
-let JUG=ls("jug",null);let AUD=ls("audit",null),AUDd=ls("audDia","");
+let JUG=ls("jug",null);let AUD=ls("audit",null),AUDd=ls("audDia","");if(AUD&&AUD.cal)Object.assign(window.LP.CAL,AUD.cal); // calibración desde el arranque: si no, la 1ª vista mostraba ✅ sin calibrar
+
 /* ---- 🎟️ Tus apuestas (y ajenas) dentro del Registro ---- */
 function tusHtml(sel,D){const L=window.LP,$m=x=>(x<0?"−":"")+"$"+Math.round(Math.abs(x)).toLocaleString("es-AR");let h="";
 for(const [w,tit] of [["mio","🎟️ TUS APUESTAS"],["aj","👥 TICKETS AJENOS"]]){const T={n:0,g:0,cash:0,ap:0,co:0,sc:0,nq:0},M={};
