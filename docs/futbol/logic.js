@@ -431,7 +431,7 @@
       if (e.W[10].pct < e.W[40].pct - 0.05) continue;          // en baja: afuera
       if (e.cr && e.cr.lado === "under") continue;              // el rival lo frena
       const valor = prR * c;                                    // ≥ 1 = la casa paga más de lo que dice su historia
-      if (valor < 0.85) continue;
+      if (valor < ((globalThis.FB_OPC && globalThis.FB_OPC.valorTecho) || 0.85)) continue;
       const k = e.p.id + "|" + e.j.id;
       // Por jugador, el escalón más alto que todavía tiene sentido (más cuota con valor parecido)
       const x = { e, pr, c, valor };
@@ -873,6 +873,6 @@
     return out;
   }
 
-  const FB = { prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+  const FB = { candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();
