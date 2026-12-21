@@ -65,8 +65,8 @@ for (const x of pend) {
   if (cand.length !== 1) { console.log(`No ubico a ${x.p.jug} en ${J.n} (${cand.length} candidatos: ${parecidos.map(([n]) => n).join(", ") || "ninguno"})`); continue; }
   const st = cand[0][1];
   // Regla de las casas: si no arrancó de titular, la pata se anula (aunque haya entrado después)
-  // Sin Suplente+ (x.p.ss): si entró desde el banco cuenta lo suyo; se anula solo si no jugó
-  if (!st.games || !st.games.minutes || (st.games.substitute && !x.p.ss)) { anular(); continue; }
+  if (!st.games || !st.games.minutes || st.games.substitute) { anular(); continue; }
+  // Sin Suplente+ (x.p.ss): no suma al que entró; si lo cambiaron sin llegar, la pata queda perdida
   let val = VALOR[x.p.s](st); if (val == null) continue;
   // Suplente+: si lo cambiaron, suma lo que hizo el que entró en su lugar (un pedido más, guardado)
   let sup = 0;

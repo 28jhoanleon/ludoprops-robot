@@ -395,9 +395,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612211343"></script>
-<script src="vivo.js?v=202612211343"></script>
-<script src="logic.js?v=202612211343"></script>
+<script src="../config.js?v=202612211403"></script>
+<script src="vivo.js?v=202612211403"></script>
+<script src="logic.js?v=202612211403"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -422,7 +422,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612211343";
+const VER = "202612211403";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -876,7 +876,7 @@ function liquidar() {
       if (x.e === "terminado" && Object.keys(x.j || {}).length < 10) { if (porEspn()) continue; if (p.auto) { Object.assign(p, { res: null, nulo: 0, val: null, sin: null, auto: 0 }); cambio++ } continue; }
       let res = null, nulo = 0, val = null, sin = null;
       if (x.e === "cancelado") nulo = 1;
-      else { const jj = x.j && x.j[p.pid]; if (p.ss) { /* sin Suplente+: solo lo suyo; se anula si no jugó */ if (!jj || !jj.m) nulo = 1; else { const v = jj.s && jj.s[p.s]; val = v ? v[1] : 0; sin = val; res = val > p.L ? 1 : 0 } } else if (!jj || jj.t === 0) nulo = 1; /* si no fue titular, la pata se anula aunque haya entrado */ else { const v = jj.s && jj.s[p.s]; val = v ? v[0] : 0; sin = v ? v[1] : 0; res = val > p.L ? 1 : 0 } }
+      else { const jj = x.j && x.j[p.pid]; if (p.ss) { /* sin Suplente+: si no fue titular se anula; si no, cuenta solo lo suyo */ if (!jj || jj.t === 0) nulo = 1; else { const v = jj.s && jj.s[p.s]; val = v ? v[1] : 0; sin = val; res = val > p.L ? 1 : 0 } } else if (!jj || jj.t === 0) nulo = 1; /* si no fue titular, la pata se anula aunque haya entrado */ else { const v = jj.s && jj.s[p.s]; val = v ? v[0] : 0; sin = v ? v[1] : 0; res = val > p.L ? 1 : 0 } }
       if (p.res !== res || !!p.nulo !== !!nulo || p.val !== val || !p.auto) { Object.assign(p, { res, nulo, val, sin, auto: 1 }); cambio++ }
     }
     if (r.estado === "cashout") { const P = r.patas, h = P.some(p => p.res === 0) ? "perdida" : P.every(p => p.res === 1 || p.nulo) && P.some(p => p.res === 1) ? "ganada" : P.every(p => p.nulo) ? "anulada" : null; if (h !== (r.sinCO || null)) { r.sinCO = h; cambio++ } continue }
@@ -1960,7 +1960,7 @@ function editar(r) {
   return `<div class="reg-ed"><div><label>Monto $</label><input data-r="${r.id}" data-f="stake" inputmode="decimal" value="${r.stake || ""}"></div><div><label>Cuota</label><input data-r="${r.id}" data-f="cuota" inputmode="decimal" value="${r.cuota || ""}"></div>
    <div><label>Casa</label><select data-r="${r.id}" data-f="casa">${CASAS.map(c => `<option ${c === (r.casa || "bet365") ? "selected" : ""}>${c}</option>`).join("")}</select></div>
    <div><label>Estado</label><select data-r="${r.id}" data-f="estado">${ESTADOS.map(([v, n]) => `<option value="${v}" ${r.estado === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
-   <div><label>Suplente+</label><select data-r="${r.id}" data-f="ss"><option value="" ${r.patas.some(p => p.ss) ? "" : "selected"}>Sí (si no es titular, se anula)</option><option value="1" ${r.patas.length && r.patas.every(p => p.ss) ? "selected" : ""}>No (si entra desde el banco, cuenta)</option></select></div></div>
+   <div><label>Suplente+</label><select data-r="${r.id}" data-f="ss"><option value="" ${r.patas.some(p => p.ss) ? "" : "selected"}>Sí (si lo cambian, suma el que entra)</option><option value="1" ${r.patas.length && r.patas.every(p => p.ss) ? "selected" : ""}>No (si lo cambian, la pata se pierde)</option></select></div></div>
    ${r.estado === "cashout" || r.estado === "ganada" ? `<div class="acc"><label>${r.estado === "ganada" ? "Cobré $ (si la casa recalculó)" : "Cobrado $"}</label><input data-r="${r.id}" data-f="cobro" inputmode="decimal" value="${esc(r.cobro || "")}"></div>` : ""}`;
 }
 // Lista de patas del desplegado: antes del partido (datos), o con su resultado y la corrección a mano
@@ -1988,15 +1988,15 @@ function estPata(pt) {
   const i = infoP(pt), x = i && VIV[i.mid];
   if (pt.res === 1 || pt.res === 0 || pt.nulo) return { k: pt.nulo ? "nula" : pt.res ? "ok" : "mal", val: pt.val, nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
   if (i && enJuego(i) && x && !x.sin && x.est !== "pre") { const v = VIVO.pata(x, pt);
-    if (pt.ss && v.banco) return { k: "vivo", val: v.val, nec: v.nec, nota: "en el banco · sin Suplente+: si entra, cuenta lo suyo; si no juega, se anula", c: null };
-    if (v.noJuega) return x.est === "post" ? { k: "nula", nota: v.fuera ? "no estuvo en el partido" : pt.ss ? "no jugó" : "no fue titular", nec: v.nec } : { k: "banco", nota: v.fuera ? "no está en la lista del partido · se anula" : v.val ? `entró desde el banco (${v.val}) · no cuenta, se anula` : "no es titular · se anula", nec: v.nec };
+    if (v.perdida && !v.noJuega) return { k: "mal", val: v.val, nec: v.nec, nota: "lo cambiaron · sin Suplente+: pata perdida" };
+    if (v.noJuega) return x.est === "post" ? { k: "nula", nota: v.fuera ? "no estuvo en el partido" : "no fue titular", nec: v.nec } : { k: "banco", nota: v.fuera ? "no está en la lista del partido · se anula" : v.val ? `entró desde el banco (${v.val}) · no cuenta, se anula` : "no es titular · se anula", nec: v.nec };
     // Ritmo: cuánto lleva contra lo que necesita a esta altura (para el cash out: 3/4 al 38' no es lo mismo que 2/4 al 65')
     const mR = x.est === "in" ? minutoDe(x) : 0, espR = v.nec && mR ? v.nec * Math.min(mR, 90) / 90 : null;
     const ritmo = espR != null && !v.ok && !v.sin && v.val != null ? `${v.val}/${Math.ceil(v.nec)} al ${Math.floor(mR)}' · ${v.val >= espR + 0.5 ? "adelantado" : v.val < espR - 0.5 ? "atrasado" : "al día"}` : "";
     return { k: v.ok ? "ok" : "vivo", val: v.val, nec: v.nec, nota: [(v.sin && !v.man ? "sin dato en vivo" : v.sale ? `salió${v.rep ? " · suma " + v.rep.split(" ").slice(-1)[0] : ""}` : v.man ? "cargado a mano" : ""), ritmo].filter(Boolean).join(" · "), c: chanceViva(pt, x, v), man: v.sin || v.man } }
   if (empezo(i) && (!x || x.sin || x.error)) return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5, nota: "en juego · esta liga no tiene datos en vivo, se liquida al terminar" };
   if (i && !empezo(i) && new Date(i.hora).getTime() > Date.now() - 5 * 60000) { const xp = xiPata(pt);
-    if (xp === "banco") return pt.ss ? { k: "pend", nota: "arranca en el banco (XI oficial) · sin Suplente+: cuenta solo si entra", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 } : { k: "banco", pre: 1, nota: "no es titular (XI oficial) · se va a anular", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
+    if (xp === "banco") return { k: "banco", pre: 1, nota: "no es titular (XI oficial) · se va a anular", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
     if (xp === "tit") return { k: "pend", nota: "titular confirmado", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 } }
   if (!i && !pt.mid) return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5, nota: "no encuentro el partido todavía" };
   return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
