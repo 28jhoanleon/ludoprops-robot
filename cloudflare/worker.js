@@ -208,7 +208,8 @@ function teclado(pid, s, L, disp, lin, P) {
   return { inline_keyboard: filas };
 }
 // Botones de la tarjeta: cambia la imagen en el mismo mensaje
-const botonesParar = L => ({ inline_keyboard: L.slice(0, 12).map((r, i) => [{ text: `⏹️ ${i + 1}. ${nombreRun(r).replace(/ \(buscándolo\)$/, "")}`.slice(0, 60), callback_data: "p|" + r.id }]) });
+const cortoP = t => String(t).replace(/\b(FC|AFC|CF|SC|AC|SV|VfB|TSG|1\.|Calcio|Club|de Fútbol)\b\.?/g, "").replace(/\s+/g, " ").replace(/ vs /, " – ").trim();
+const botonesParar = L => ({ inline_keyboard: L.slice(0, 12).map((r, i) => [{ text: `⏹️ ${i + 1}. ${cortoP(nombreRun(r).replace(/^⏳ | \(buscándolo\)$/g, ""))}`.slice(0, 60), callback_data: "p|" + r.id }]) });
 async function boton(env, q) {
   const [tipo, pid, s, Lx, tx] = String(q.data || "").split("|");
   if (tipo === "p") { // cortar un campeo desde el botón (solo admins)
@@ -361,17 +362,20 @@ async function comando(env, m) {
       if (!L.length) return responder("No estoy campeando nada ahora.");
       // Estado de cada uno: lo guarda el robot del campeo en el gist (qué vio de cada casa y cuándo)
       const hace = ts => { const m = Math.round((Date.now() - ts) / 60e3); return m < 1 ? "recién" : m < 60 ? `hace ${m} min` : `hace ${Math.round(m / 60)} h`; };
+      // Una línea por partido: nombre corto, cuándo juegan y cómo está cada casa (🟢 bet365 · 🟠 Betano)
+      const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+      const fecha = iso => { const d = new Date(Date.parse(iso) - 3 * 3600e3); return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
       const filas = await Promise.all(L.map(async (r, i) => {
         const mid = (String(r.display_title || "").match(/^Campeo (\S+) · /) || [])[1];
-        const st = mid ? await fetch(GIST + `campeo-${mid.replace(/[^\w]/g, "")}.json?t=${Date.now()}`).then(x => x.ok ? x.json() : null).catch(() => null) : null;
-        let t = `${i + 1}. <b>${h(nombreRun(r))}</b>`;
-        if (st && st.casas) {
-          const casa = (k, n) => { const c = st.casas[k]; if (!c) return null; const ab = Object.entries(c.m || {}).filter(([, v]) => v >= 3).map(([s2]) => s2 === "al_arco" ? "al arco" : s2); return `${n}: ${c.ab || ab.length ? "✅ abrió" + (ab.length ? ` (${ab.join(", ")})` : "") : "⏳ todavía no"}`; };
-          t += "\n    " + [casa("b365", "🟢 bet365"), casa("betano", "🟠 Betano")].filter(Boolean).join(" · ") + `\n    <i>revisado ${hace(st.ts)}${st.hora ? " · juegan " + h(cuando(st.hora)) : ""}</i>`;
-        } else t += "\n    <i>arrancando…</i>";
-        return t;
+        const st = mid && mid !== "0" ? await fetch(GIST + `campeo-${mid.replace(/[^\w]/g, "")}.json?t=${Date.now()}`).then(x => x.ok ? x.json() : null).catch(() => null) : null;
+        const nom = h(cortoP(nombreRun(r).replace(/^⏳ | \(buscándolo\)$/g, "")));
+        if (!st || !st.casas) return `${i + 1}. ${mid === "0" ? "🔎" : "⏳"} <b>${nom}</b> · <i>${mid === "0" ? "buscándolo" : "arrancando"}</i>`;
+        const ic = k => { const c = st.casas[k]; return c && (c.ab || Object.values(c.m || {}).some(v => v >= 3)) ? "✅" : "⏳"; };
+        const viejo = st.ts && Date.now() - st.ts > 40 * 60e3 ? " ⚠️" : ""; // hace rato que no revisa
+        return `${i + 1}. <b>${nom}</b> · ${st.hora ? fecha(st.hora) : ""}\n      🟢${ic("b365")} 🟠${ic("betano")}${viejo}`;
       }));
-      return tg(env, "sendMessage", { chat_id: m.chat.id, text: "<b>Campeando ahora:</b>\n" + filas.join("\n") + "\n\nPara cortar uno, tocá su botón (o respondé a su aviso con /parar).", parse_mode: "HTML", disable_web_page_preview: true, reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}), reply_markup: botonesParar(L) });
+      const abiertos = filas.filter(f => /🟢✅|🟠✅/.test(f)).length;
+      return tg(env, "sendMessage", { chat_id: m.chat.id, text: `<b>Campeando ${L.length}</b>${abiertos ? ` · ${abiertos} ya abrieron` : ""}\n\n` + filas.join("\n") + "\n\n<i>🟢 bet365 · 🟠 Betano · ✅ abrió · ⏳ todavía no\nPara cortar uno, tocá su botón.</i>", parse_mode: "HTML", disable_web_page_preview: true, reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}), reply_markup: botonesParar(L) });
     }
     if (cmd === "/parar") {
       const L = await activos(env); if (!L.length) return responder("No estoy campeando nada ahora.");
