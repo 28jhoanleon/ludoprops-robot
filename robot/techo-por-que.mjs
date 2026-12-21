@@ -14,6 +14,7 @@ for (const arch of (process.env.ARCH || "futbol.json").split(",")) {
     const ev = A.todos.filter(e => e.p.id === p.id);
     const lec = A.lecturas[p.id] || {};
     console.log(`\n## ${nom} ${p.hora} · evs=${ev.length} · abierto=${!!lec.abierto} · techos=${A.techo.filter(t => t.ps.some(x => x.id === p.id)).map(t => t.titulo + " @" + t.cuota.toFixed(0)).join(", ") || "ninguno"}`);
+    { const c = FB.candTecho(ev, e => FB.atacanteT(0)(e) || FB.atacanteT(1)(e)); console.log("   CAND " + p.hora + " " + c.map(x => `${x.e.j.n} ${x.e.L + 0.5}+ @${x.c} pr${x.pr.toFixed(2)}`).join(" | ")); }
     const conCuota = ev.filter(e => e.s === "remates").length, b = ev.filter(e => e.s === "remates" && (e.betano || e.b365)).length;
     console.log(`   remates: ${conCuota} líneas, con cuota ${b}`);
     for (const e of ev.filter(e => e.s === "remates" && e.L >= 2.5).sort((a, b) => a.j.n.localeCompare(b.j.n) || a.L - b.L)) {
