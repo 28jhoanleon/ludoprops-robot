@@ -78,7 +78,12 @@ console.log(`\n=== Ahora (de ${ANTES / 60e3} min antes a ${DESPUES / 60e3} min d
 if (!cerca.length || !TOK) process.exit(0);
 
 // 3) Usuarios de Instagram de los clubes que faltan: Claude los propone y Meta confirma que existan
-const me = await graph("me/accounts?fields=instagram_business_account");
+let me;
+try { me = await graph("me/accounts?fields=instagram_business_account"); }
+catch (e) { // Meta cortó el acceso de la app (no es un error nuestro): lo dejo anotado y no tiro abajo el tick
+  console.log("META NO RESPONDE:", e.message, "→ revisar la app en developers.facebook.com");
+  process.exit(0);
+}
 const IG = me.data.find(p => p.instagram_business_account)?.instagram_business_account.id;
 const faltan = [...new Set(cerca.flatMap(x => x.eq))].filter(n => !clubes[n] && !(Date.now() - (EST.sinIG[n] || 0) < 6 * 3600e3));
 if (faltan.length && AK) {
