@@ -395,9 +395,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612211233"></script>
-<script src="vivo.js?v=202612211233"></script>
-<script src="logic.js?v=202612211233"></script>
+<script src="../config.js?v=202612211318"></script>
+<script src="vivo.js?v=202612211318"></script>
+<script src="logic.js?v=202612211318"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -422,7 +422,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612211233";
+const VER = "202612211318";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -613,9 +613,9 @@ function unirTicket(a, b) {
   const hecha = p => p && (p.res != null || p.nulo);
   r.patas.forEach((p, k) => { const q = (v.patas || [])[k]; if (!q || q.jug !== p.jug) return;
     if ((q.fix && !p.fix) || (hecha(q) && !hecha(p))) { for (const f of ["res", "val", "nulo", "auto", "cap", "fix", "man"]) { if (q[f] !== undefined) p[f] = q[f]; else delete p[f] } }
-    if (q.suelta && !p.suelta) { for (const f of ["mid", "hora", "eqn", "liga"]) delete p[f]; Object.assign(p, { manual: 1, suelta: 1 }); return } // la soltaron a propósito (estaba en un partido equivocado)
-    if (q.mid && !p.mid && (!p.suelta || q.suelta)) Object.assign(p, { mid: q.mid, hora: q.hora, eqn: q.eqn, liga: q.liga, pid: p.pid || q.pid });
-    if (q.cal && !p.cal && !p.mid) Object.assign(p, { cal: q.cal, calS: q.calS, hora: q.hora, eqn: q.eqn, fj: q.fj, liga: q.liga, eq: p.eq || q.eq }) });
+    if (q.suelta && !p.suelta) { for (const f of ["mid", "cal", "calS", "hora", "eqn", "liga"]) delete p[f]; Object.assign(p, { manual: 1, suelta: 1 }); return } // la soltaron a propósito (estaba en un partido equivocado)
+    if (q.mid && !p.mid && !p.suelta) Object.assign(p, { mid: q.mid, hora: q.hora, eqn: q.eqn, liga: q.liga, pid: p.pid || q.pid });
+    if (q.cal && !p.cal && !p.mid && !p.suelta) Object.assign(p, { cal: q.cal, calS: q.calS, hora: q.hora, eqn: q.eqn, fj: q.fj, liga: q.liga, eq: p.eq || q.eq }) });
   if (r.estado === "pendiente" && v.estado && v.estado !== "pendiente") { r.estado = v.estado; for (const f of ["cobro", "sinCO", "autoEst", "coTs"]) if (v[f] !== undefined && r[f] === undefined) r[f] = v[f] }
   return r;
 }
@@ -2014,13 +2014,36 @@ function barra365(st) {
 // Posición del jugador, chiquita al lado del nombre: DEL delantero, MED mediocampista, DEF defensor, ARQ arquero
 const POS_N = { DEL: ["DEL", "Delantero"], MED: ["MED", "Mediocampista"], DEF: ["DEF", "Defensor"], POR: ["ARQ", "Arquero"] };
 const posP = pos => POS_N[pos] ? `<span class="posj p-${pos}" title="${POS_N[pos][1]}">${POS_N[pos][0]}</span>` : "";
+// Patas de partidos lejanos (todavía sin cargar): posición y cuánto acierta, sacado del historial del jugador que junta el robot
+const HP = {}; let HP_TIMER = 0, HP_CARGANDO = 0;
+function histPata(pt) {
+  if (pt.s === "tarjetas") return null;
+  const key = FB.normT(pt.jug) + "|" + FB.normT(pt.eq || "") + "|" + pt.s + "|" + pt.L;
+  if (key in HP) return HP[key];
+  HP[key] = null; HP_CARGANDO++;
+  (async () => {
+    try {
+      if (!JB_IDX) JB_IDX = (await gistRaw("jug-idx.json")) || {};
+      let c = pt.pid && JB_IDX[pt.pid] ? [[String(pt.pid), JB_IDX[pt.pid]]] : Object.entries(JB_IDX).filter(([, v]) => FB.mismoJugador(pt.jug, v[0]));
+      if (c.length > 1 && pt.eq) { const e = c.filter(([, v]) => FB.normT(v[1]).split(" ").some(w => w.length >= 4 && FB.normT(pt.eq).includes(w))); if (e.length) c = e; }
+      if (c.length > 1) { const ex = c.filter(([, v]) => FB.normT(v[0]) === FB.normT(pt.jug)); if (ex.length) c = ex; }
+      if (!c.length) return;
+      c.sort((a, b) => (b[1][4] || 0) - (a[1][4] || 0)); // el más reciente
+      const es = JB_H[c[0][0]] || await jbHist(c[0][0]); if (!es) return;
+      const h = es.find(e => e.s === pt.s && e.L === pt.L);
+      HP[key] = { pos: c[0][1][2], eq: c[0][1][1], h };
+    } catch (e) { } finally { HP_CARGANDO--; clearTimeout(HP_TIMER); HP_TIMER = setTimeout(() => { if (!HP_CARGANDO) rerender(); }, 150); }
+  })();
+  return null;
+}
 function filaPata(r, pt, k) {
-  const st = estPata(pt), ub = ubicar(pt), eq = pt.eq || (ub ? eqDe({ p: ub.p, j: ub.j }).n : ""), pos = pt.pos || (ub && ub.j.pos);
+  const st = estPata(pt), ub = ubicar(pt), H = st.k === "pend" && pt.p40 == null && r.estado === "pendiente" ? histPata(pt) : null;
+  const eq = pt.eq || (ub ? eqDe({ p: ub.p, j: ub.j }).n : "") || (H && H.eq) || "", pos = pt.pos || (ub && ub.j.pos) || (H && H.pos);
   const paso = st.man && r.estado === "pendiente" ? `<span class="paso"><button class="mini-b" data-act="man" data-r="${r.id}" data-i="${k}" data-d="-1" aria-label="Restar">−</button><button class="mini-b" data-act="man" data-r="${r.id}" data-i="${k}" data-d="1" aria-label="Sumar">+</button></span>` : "";
   const corr = r.estado !== "pendiente" || st.k === "ok" || st.k === "mal" ? `<span class="corr"><button class="mini-b ${pt.res === 1 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${k}" data-v="1" aria-label="Marcar que salió">✓</button><button class="mini-b ${pt.res === 0 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${k}" data-v="0" aria-label="Marcar que no salió">✕</button></span>` : "";
   return `<li class="lg ${st.k}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b">
     <div class="lg-t"><b>${esc(pt.jug)}: ${esc(pt.sel)}</b><span class="supb">S+</span>${st.c != null && st.k === "vivo" ? `<span class="lg-c">${pct(st.c)}</span>` : ""}</div>
-    <div class="lg-s">${posP(pos)}${esc(eq)}${eq ? " · " : ""}${MERC_C[pt.s] || ""}${st.nota ? " · " + esc(st.nota) : ""}${st.k === "nula" && !st.nota ? " · anulada (no jugó)" : st.k === "nula" ? " · se anula" : ""}${st.k === "pend" && pt.p40 != null ? " · acierta " + pct(pt.p40) : ""}</div>
+    <div class="lg-s">${posP(pos)}${esc(eq)}${eq ? " · " : ""}${MERC_C[pt.s] || ""}${st.nota ? " · " + esc(st.nota) : ""}${st.k === "nula" && !st.nota ? " · anulada (no jugó)" : st.k === "nula" ? " · se anula" : ""}${st.k === "pend" && pt.p40 != null ? " · acierta " + pct(pt.p40) : H && H.h ? ` · acierta ${pct(H.h.hit)} (últ. 10: ${H.h.W[10].h}/${H.h.W[10].n})` : ""}</div>
     ${barra365(st)}${paso || corr ? `<div class="lg-a">${paso}${ABIERTO.has("e" + r.id) ? corr : ""}</div>` : ""}</div></li>`;
 }
 function partidosDe(r) {

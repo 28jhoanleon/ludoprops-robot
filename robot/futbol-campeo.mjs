@@ -1,7 +1,7 @@
 // Campeo de cuotas: mira un partido en LudoProps cada pocos minutos y avisa al celu cuando Betano o bet365
 // abren los mercados de jugadores (remates, al arco, faltas…). Lo pide la web con el botón 🔔 de Partidos.
 // GitHub corta un trabajo a las 6 horas: si el partido todavía no empezó, el robot se vuelve a disparar solo.
-import { avisar as avisarApp, gistId, escribir, borrar } from "./lib.mjs";
+import { avisar as avisarApp, gistId, escribir, borrar, leer } from "./lib.mjs";
 // Cada aviso va a la app (push) y, si están los secretos TG_TOKEN y TG_CHAT, también a un grupo de Telegram
 const TG_TOKEN = (process.env.TG_TOKEN || "").trim(), TG_CHAT = (process.env.TG_CHAT || "").trim(), TG_TEMA = (process.env.TG_TEMA || "").trim(); // TG_TEMA: tema del grupo (vacío = General)
 async function telegram(titulo, cuerpo, url) {
@@ -75,6 +75,7 @@ let oaId = /^oa\d+$/.test(String(MID)) ? String(MID).slice(2) : null; // "oa123"
 const SOLO_OA = !!oaId;
 const nrm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const GENOA = /^(fc|cf|ac|as|sc|ss|ssc|afc|cd|ud|rc|rcd|club|calcio|de|the|and|07|1)$/;
+let ultOA = 0; // última vez que Odds-API respondió (para saber entre qué horas abrió bet365)
 async function bet365OA() {
   if (!OA_KEY) return null;
   try {
@@ -91,7 +92,9 @@ async function bet365OA() {
     // Link del partido en bet365 (Odds-API lo da en .com; en Argentina es bet365.bet.ar con la misma ruta)
     const u = o.urls && o.urls.Bet365; if (u && /^https:\/\/(www\.)?bet365\./.test(u) && !LINKS.b365) LINKS.b365 = u.replace(/^https:\/\/(www\.)?bet365\.[a-z.]+/, "https://www.bet365.bet.ar");
     const M = (o.bookmakers || {}).Bet365 || [], R = {};
-    for (const [s, nom] of Object.entries(OA_MERC)) { const m = M.find(x => x.name === nom); if (m) R[s] = new Set((m.odds || []).map(x => x.label)).size; }
+    for (const [s, nom] of Object.entries(OA_MERC)) { const m = M.find(x => x.name === nom); if (m) { R[s] = new Set((m.odds || []).map(x => x.label)).size;
+      const u = m.updatedAt || m.updated_at || m.lastUpdate || m.last_update || (m.odds && m.odds[0] && (m.odds[0].updatedAt || m.odds[0].updated_at)); if (u) (R.__u = R.__u || {})[s] = u;
+      if (!globalThis.__vistoForma) { globalThis.__vistoForma = 1; console.log("Odds-API forma del mercado:", Object.keys(m).join(","), "| cuota:", Object.keys((m.odds || [])[0] || {}).join(",")); } } }
     return R;
   } catch (e) { console.log("Odds-API:", e.message); return null; }
 }
@@ -100,7 +103,7 @@ async function bet365OA() {
 async function estado(soloOA) {
   const E = { betano: {}, b365: {} };
   const oa = await bet365OA();
-  if (oa) for (const [s, n] of Object.entries(oa)) E.b365[s] = Math.max(E.b365[s] || 0, n);
+  if (oa) { for (const [s, n] of Object.entries(oa)) if (s !== "__u") E.b365[s] = Math.max(E.b365[s] || 0, n); if (oa.__u) E.__u = oa.__u; ultOA = Date.now(); }
   if (SOLO_OA || soloOA) return oa ? E : null; // soloOA: vuelta rápida de 1 minuto, LudoProps se mira cada 4 // LudoProps no lo tiene: solo bet365
   for (const [s, L] of MERC) {
     const c = await get(`cuotas?id=${MID}&stat=${s}&linea=${L}`).catch(() => null);
@@ -141,6 +144,7 @@ if (RONDA === "0") {
 }
 while (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < Math.min(fin, limite)) {
   await dormir(60e3); vuelta++;
+  const antesOA = ultOA;
   // bet365 (Odds-API) cada 1 minuto; Betano (LudoProps) cada 4
   const rapida = OA_KEY && vuelta % 4 !== 0;
   const E = await estado(rapida).catch(() => null); if (!E) continue;
@@ -152,7 +156,13 @@ while (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < Math.min(fin, l
     const n = Math.max(...MERC.filter(([, , nm]) => ab.includes(nm)).map(([st]) => E[k][st] || 0));
     console.log(`${CASAS[k][1]} abrió: ${ab.join(", ")}`);
     ultimaEscritura = 0; // que se vea enseguida en /campeos
-    await avisar(`${CASAS[k][1]} abrió ${ab[0]}`, `${TXT}: ${ab.join(" y ")} (${n} jugadores con cuota). Tocá para ir al partido.`, "campeo-" + MID + "-" + k + "-" + ab.join("-").replace(/\s+/g, ""), LINKS[k] || url, "futbol");
+    // Velocidad: a qué hora lo vi, cuándo había mirado antes sin el mercado y, si Odds-API lo dice, cuándo lo cargó bet365
+    const hhmm = ms => new Date(ms - 3 * 3600e3).toISOString().slice(11, 16);
+    const st0 = MERC.find(([, , nm]) => ab.includes(nm))[0], upd = E.__u && E.__u[st0] ? Date.parse(E.__u[st0]) : null;
+    const vel = k === "b365" && antesOA ? { visto: Date.now(), antes: antesOA, upd: isNaN(upd) ? null : upd } : null;
+    if (vel) { console.log(`Velocidad bet365: visto ${hhmm(vel.visto)}, revisión anterior sin mercado ${hhmm(vel.antes)}${vel.upd ? ", Odds-API lo actualizó " + hhmm(vel.upd) : ""}`);
+      try { const V = (await leer(GID, "velocidad.json")) || { L: [] }; V.L.push({ mid: MID, txt: TXT, casa: k, merc: st0, ...vel }); V.L = V.L.slice(-300); await escribir(GID, { "velocidad.json": V }); } catch (e) { console.log("velocidad:", e.message); } }
+    await avisar(`${CASAS[k][1]} abrió ${ab[0]}`, `${TXT}: ${ab.join(" y ")} (${n} jugadores con cuota)${vel ? ` · lo vi a las ${hhmm(vel.visto)} (a las ${hhmm(vel.antes)} todavía no estaba)` : ""}. Tocá para ir al partido.`, "campeo-" + MID + "-" + k + "-" + ab.join("-").replace(/\s+/g, ""), LINKS[k] || url, "futbol");
   }
   if (escribir1 || ultimaEscritura === 0) { await guardarEstado(E); ultimaEscritura = Date.now(); }
 }
