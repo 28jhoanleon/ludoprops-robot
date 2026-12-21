@@ -458,7 +458,7 @@
     return out.sort((a, b) => b.ev - a.ev).slice(0, 2);
   }
   /* Techitos dobles (experimental): en cada partido, un Crear Apuesta de 3 atacantes de cualquiera de los dos equipos
-     (los mismos filtros del Techo), combinado con el de otro partido que empieza a la misma hora (±20 min), así los dos
+     (los mismos filtros del Techo; cada bloque @6 a @60 sueltas, que en el Crear Apuesta paga menos), combinado con el de otro partido que empieza a la misma hora (±20 min), así los dos
      bloques avanzan juntos y el cash out se puede ir siguiendo. Como tu Chelsea–Villa + Athletic–Betis @490. */
   function armarTechitos(D, todos) {
     const mini = [];
@@ -466,7 +466,7 @@
       const c = candTecho(todos.filter(e => e.p.id === p.id), e => atacante(0)(e) || atacante(1)(e)), opc = [];
       for (let i = 0; i + 3 <= Math.min(c.length, 6); i++) for (let j = i + 1; j + 1 < Math.min(c.length, 6) + 1; j++) for (let k = j + 1; k < Math.min(c.length, 6); k++) {
         const ps = [c[i], c[j], c[k]]; if (new Set(ps.map(x => x.e.j.id)).size < 3) continue;
-        const cu = ps.reduce((a, x) => a * x.c, 1); if (cu < 6 || cu > 45) continue;
+        const cu = ps.reduce((a, x) => a * x.c, 1); if (cu < 6 || cu > 60) continue;
         const pr = Math.min(0.6, ps.reduce((a, x) => a * x.pr, 1) * CORR * CORR);
         opc.push({ p, ps, cu, pr });
       }
