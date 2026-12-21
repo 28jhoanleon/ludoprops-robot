@@ -419,8 +419,8 @@
     const conC = unicos.filter(c => c.segura === 2).sort((a, b) => (b.valor || 0) - (a.valor || 0));
     return { lista, combos: [...conC.slice(0, 4), ...unicos.filter(c => c.segura === 1).slice(0, 3), ...unicos.filter(c => !c.segura).slice(0, 2)] };
   }
-  function candTecho(todos, filtro) {
-    const porJug = {};
+  function candTecho(todos, filtro, todasLineas) {
+    const porJug = {}, todas = [];
     for (const e of todos) {
       if (!filtro(e) || !e.j.tit || e.j.baja || e.n < MIN_N || !posTiro(e)) continue;
       const c = e.betano || e.b365; if (!c || c < 1.6 || c > 9) continue;
@@ -434,10 +434,10 @@
       if (valor < ((globalThis.FB_OPC && globalThis.FB_OPC.valorTecho) || 0.85)) continue;
       const k = e.p.id + "|" + e.j.id;
       // Por jugador, el escalón más alto que todavía tiene sentido (más cuota con valor parecido)
-      const x = { e, pr, c, valor };
+      const x = { e, pr, c, valor }; todas.push(x);
       if (!porJug[k] || x.c * Math.min(1.2, x.valor) > porJug[k].c * Math.min(1.2, porJug[k].valor)) porJug[k] = x;
     }
-    return Object.values(porJug).sort((a, b) => b.valor - a.valor || b.pr - a.pr);
+    return (todasLineas ? todas : Object.values(porJug)).sort((a, b) => b.valor - a.valor || b.pr - a.pr);
   }
   function armarUnTecho(titulo, emoji, cand, mismo, lec, op) {
     const out = [], MIN = (op && op.min) || TECHO_MIN, MAX = (op && op.max) || TECHO_MAX;
@@ -463,14 +463,15 @@
   function armarTechitos(D, todos) {
     const mini = [];
     for (const p of D.partidos || []) {
-      const c = candTecho(todos.filter(e => e.p.id === p.id), e => atacante(0)(e) || atacante(1)(e)), opc = [];
-      for (let i = 0; i + 3 <= Math.min(c.length, 6); i++) for (let j = i + 1; j + 1 < Math.min(c.length, 6) + 1; j++) for (let k = j + 1; k < Math.min(c.length, 6); k++) {
+      const c = candTecho(todos.filter(e => e.p.id === p.id), e => atacante(0)(e) || atacante(1)(e), true).slice(0, 12), opc = [], N = c.length;
+      // Todas las líneas de cada atacante: 3 jugadores distintos; prefiero la chance (como armás vos: 3+/4+ que salen) sobre la cuota
+      for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) for (let k = j + 1; k < N; k++) {
         const ps = [c[i], c[j], c[k]]; if (new Set(ps.map(x => x.e.j.id)).size < 3) continue;
         const cu = ps.reduce((a, x) => a * x.c, 1); if (cu < 6 || cu > 60) continue;
         const pr = Math.min(0.6, ps.reduce((a, x) => a * x.pr, 1) * CORR * CORR);
-        opc.push({ p, ps, cu, pr });
+        opc.push({ p, ps, cu, pr, nota: pr * Math.sqrt(cu) });
       }
-      opc.sort((a, b) => b.pr * b.cu - a.pr * a.cu); if (opc[0]) mini.push(opc[0]);
+      opc.sort((a, b) => b.nota - a.nota); if (opc[0]) mini.push(opc[0]);
     }
     const out = [], usos = {};
     const pares = [];
