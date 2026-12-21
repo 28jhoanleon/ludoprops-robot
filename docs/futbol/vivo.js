@@ -4,6 +4,7 @@
 (function () {
   const BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
   const LIGAS = [
+    [/saudi|saudita|arabia/, "ksa.1"], // primero: "Saudi Pro League" si no cae en "pro league" (Bélgica)
     [/champions league$|^champions league/, "uefa.champions"], [/europa league/, "uefa.europa"], [/conference league/, "uefa.europa.conf"],
     [/^premier league$/, "eng.1"], [/championship/, "eng.2"], [/league one/, "eng.3"], [/league two/, "eng.4"], [/fa cup/, "eng.fa"], [/efl cup|carabao/, "eng.league_cup"],
     [/laliga$|la liga$|primera division de espana|^laliga ea/, "esp.1"], [/laliga 2|la liga 2|segunda division/, "esp.2"], [/copa del rey/, "esp.copa_del_rey"],
@@ -12,7 +13,7 @@
     [/^ligue 1/, "fra.1"], [/^ligue 2/, "fra.2"], [/eredivisie/, "ned.1"], [/eerste divisie/, "ned.2"],
     [/primeira liga|liga portugal$/, "por.1"], [/pro league|belgica/, "bel.1"], [/super lig|turquia/, "tur.1"],
     [/premiership|escocia/, "sco.1"], [/bundesliga de austria|austria/, "aut.1"], [/superliga de dinamarca|dinamarca/, "den.1"],
-    [/saudi|saudita|arabia/, "ksa.1"], [/mls/, "usa.1"], [/liga mx/, "mex.1"], [/liga profesional|argentina/, "arg.1"],
+    [/mls/, "usa.1"], [/liga mx/, "mex.1"], [/liga profesional|argentina/, "arg.1"],
     [/brasileirao|brasil/, "bra.1"], [/libertadores/, "conmebol.libertadores"], [/sudamericana/, "conmebol.sudamericana"],
     [/afc champions league elite/, "afc.champions"], [/peru/, "per.1"], [/egipto|egypt/, "egy.1"]
   ];
