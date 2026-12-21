@@ -31,9 +31,9 @@ const val = e => { const r = RES[e.p.id]; if (!r || r.e !== "terminado") return 
 const ev = (patas) => { const vs = patas.map(val); if (vs.some(v => v == null)) return null; const ss = patas.map((e, i) => vs[i] === "nj" ? "nj" : vs[i] > e.L); return { ok: ss.every(x => x === true || x === "nj"), falta: ss.filter(x => x === false).length, txt: patas.map((e, i) => `${e.j.n} (${e.p.eq[e.j.eq].n}) ${e.L + 0.5}+ [${vs[i]}]`).join(", ") }; };
 const hm = h => new Date(Date.parse(h) - 3 * 3600e3).toISOString().slice(11, 16);
 // ---------- 1) Techo 0.85 vs 0.75 ----------
-for (const umbral of [0.85, 0.75]) {
-  globalThis.FB_OPC = { valorTecho: umbral }; const tot = { n: 0, h: 0, u: 0, f1: 0 };
-  console.log(`\n===== TECHO valor ≥ ${umbral} =====`);
+for (const [umbral, alArco] of [[0.85, false], [0.85, true]]) {
+  globalThis.FB_OPC = { valorTecho: umbral, alArco }; const tot = { n: 0, h: 0, u: 0, f1: 0 };
+  console.log(`\n===== TECHO valor ≥ ${umbral}${alArco ? " + AL ARCO 2+" : ""} =====`);
   for (const [f, D0] of Object.entries(fotos).sort()) {
     const D = JSON.parse(JSON.stringify(D0)); FB.aplicarXI(D, XI); const A = FB.analizar(D, {}, cal); if (!A) continue;
     let n = 0, h = 0, u = 0, f1 = 0; const lin = [];
@@ -42,7 +42,7 @@ for (const umbral of [0.85, 0.75]) {
     tot.n += n; tot.h += h; tot.u += u; tot.f1 += f1;
     console.log(`${f}: ${h}/${n} ganados · ${f1} a una pata · ${u >= 0 ? "+" : ""}${u.toFixed(1)}u`); lin.forEach(l => console.log(l));
   }
-  console.log(`TOTAL ${umbral}: ${tot.h}/${tot.n} ganados · ${tot.f1} a una pata · ${tot.u >= 0 ? "+" : ""}${tot.u.toFixed(1)}u`);
+  console.log(`TOTAL ${umbral}${alArco ? " +arco" : ""}: ${tot.h}/${tot.n} ganados · ${tot.f1} a una pata · ${tot.u >= 0 ? "+" : ""}${tot.u.toFixed(1)}u`);
 }
 // ---------- 2) Techitos dobles (la función real de la app) + qué tan cerca pasaron con el ritmo (60' y 75') ----------
 const RIT = {}; for (const f of Object.keys(fotos)) RIT[f] = (await leer(id, "ritmo-" + f + ".json")) || { ev: {} };
@@ -52,9 +52,9 @@ const tl = (e, f) => { const ns = e.p.eq.map(q => FB.normT(q.n)); let best = nul
   return bp >= 1 ? best : null; };
 const enMin = (e, f, m) => { const x = tl(e, f); if (!x) return null; return x.t.filter(t => CU[e.s].includes(t[3]) && FB.mismoJugador(e.j.n, t[1]) && t[0] <= m).length; };
 const pasoA = (patas, f, m) => { let ok = 0; for (const e of patas) { const v = enMin(e, f, m); if (v == null) return null; if (v > e.L) ok++; } return ok; };
-for (const umbral of [0.85, 0.75]) {
-  globalThis.FB_OPC = { valorTecho: umbral };
-  console.log(`\n===== TECHITOS DOBLES (app) valor ≥ ${umbral} =====`);
+for (const [umbral, alArco] of [[0.85, false], [0.85, true]]) {
+  globalThis.FB_OPC = { valorTecho: umbral, alArco };
+  console.log(`\n===== TECHITOS DOBLES (app)${alArco ? " + AL ARCO" : ""} valor ≥ ${umbral} =====`);
   const tot = { n: 0, h: 0, b1: 0, c60: [], c75: [] };
   for (const [f, D0] of Object.entries(fotos).sort()) {
     const D = JSON.parse(JSON.stringify(D0)); FB.aplicarXI(D, XI); const A = FB.analizar(D, {}, cal); if (!A) continue;
@@ -69,7 +69,7 @@ for (const umbral of [0.85, 0.75]) {
     }
   }
   const prom = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : "-";
-  console.log(`TOTAL ${umbral}: ${tot.h}/${tot.n} ganados · ${tot.b1} con un bloque completo · promedio de patas cumplidas al 60' ${prom(tot.c60)}/6, al 75' ${prom(tot.c75)}/6 · con 5/6 al 75': ${tot.c75.filter(x => x >= 5).length}`);
+  console.log(`TOTAL ${umbral}${alArco ? " +arco" : ""}: ${tot.h}/${tot.n} ganados · ${tot.b1} con un bloque completo · promedio de patas cumplidas al 60' ${prom(tot.c60)}/6, al 75' ${prom(tot.c75)}/6 · con 5/6 al 75': ${tot.c75.filter(x => x >= 5).length}`);
 }
 // ---------- 3) Tus tickets que cruzan partidos del mismo horario ----------
 console.log("\n===== TUS TICKETS CRUZANDO PARTIDOS DEL MISMO HORARIO =====");

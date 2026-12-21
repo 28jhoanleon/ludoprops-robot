@@ -348,7 +348,7 @@
   const TECHO_MIN = 40, TECHO_MAX = 600, CORR = 1.12;
   // Ataque y Partido abierto: 3 o 4 patas de @25 a @200 (para jugar con cash out), solo atacantes con 3+ remates o más
   const TECHO_ATAQUE = { sizes: [3, 4], min: 25, max: 200 };
-  const atacante = lado => e => e.s === "remates" && e.L >= 2.5 && e.j.eq === lado && (e.j.pos === "DEL" || e.j.pos === "MED");
+  const atacante = lado => e => (e.s === "remates" && e.L >= 2.5 || (globalThis.FB_OPC && globalThis.FB_OPC.alArco && e.s === "al_arco" && e.L >= 1.5)) && e.j.eq === lado && (e.j.pos === "DEL" || e.j.pos === "MED");
   function probTecho(e, sinCal) {
     const w10 = e.W[10].pct, w20 = e.W[20].pct, w40 = e.W[40].pct;
     if (w10 == null || w40 == null) return null;
