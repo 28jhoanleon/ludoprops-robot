@@ -18,7 +18,7 @@ for (const arch of (process.env.ARCH || "futbol.json").split(",")) {
     for (const e of ev.filter(e => e.s === "remates" && e.L >= 2.5).sort((a, b) => a.j.n.localeCompare(b.j.n) || a.L - b.L)) {
       const c = e.betano || e.b365, w10 = e.W[10].pct, w40 = e.W[40].pct, mot = [];
       if (!(e.j.pos === "DEL" || e.j.pos === "MED")) mot.push("pos " + e.j.pos);
-      if (!e.j.tit) mot.push("no titular"); if (e.j.baja) mot.push("baja"); if (e.n < 5) mot.push("n=" + e.n);
+      if (!e.j.tit) mot.push("no titular"); if (e.j.baja) mot.push("baja"); if (e.n < 10) mot.push("n=" + e.n);
       if (!c) mot.push("sin cuota"); else if (c < 1.6 || c > 9) mot.push("cuota " + c);
       if (w10 != null && w40 != null && w10 < w40 - 0.05) mot.push(`en baja ${Math.round(w10 * 100)}<${Math.round(w40 * 100)}`);
       if (e.cr && e.cr.lado === "under") mot.push("rival lo frena");

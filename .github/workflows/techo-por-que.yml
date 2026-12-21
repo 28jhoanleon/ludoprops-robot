@@ -13,5 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
       - run: node robot/techo-por-que.mjs
         env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", Q: "${{ inputs.q }}", ARCH: "${{ inputs.arch }}" }
