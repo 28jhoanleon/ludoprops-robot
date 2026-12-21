@@ -657,8 +657,11 @@
     const a = Array.isArray(leido) ? leido : tokNom(leido), b = Array.isArray(cand) ? cand : tokNom(cand);
     if (!a.length || !b.length) return 0;
     if (b.length === 1 && b[0].length >= 4 && a.some(t => tokIgual(t, b[0]))) return 0.75; // jugador de un solo nombre ("Ewandro", "Fabiano")
-    const ok = a.filter(t => b.some(u => tokIgual(t, u))).length;
-    if (!b.some(u => tokIgual(a[a.length - 1], u)) && !(a.length === 1 && ok)) return 0; // el apellido tiene que estar
+    const ape = b.some(u => tokIgual(a[a.length - 1], u));
+    // Con el apellido igual, un nombre acortado también vale: "Abde" = "Abdessamad", "Nico" = "Nicolás", "Alex" = "Alexander"
+    const corto = (t, u) => t.length >= 3 && u.length >= 3 && (u.startsWith(t) || t.startsWith(u));
+    const ok = a.filter((t, i) => b.some(u => tokIgual(t, u) || (ape && i < a.length - 1 && corto(t, u)))).length;
+    if (!ape && !(a.length === 1 && ok)) return 0; // el apellido tiene que estar
     const falta = a.length - ok;
     if (falta > (a.length >= 3 ? 1 : 0)) return 0;
     return ok / a.length + ok / b.length * 0.3;
