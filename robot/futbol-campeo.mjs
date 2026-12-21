@@ -43,6 +43,7 @@ async function buscar() {
     const dia = await get("dia?fecha=" + f).catch(() => null); await dormir(600);
     for (const l of (dia && dia.ligas) || []) for (const p of l.partidos || []) {
       const a = p.local && p.local.nombre, b = p.visita && p.visita.nombre;
+      if (/\b(w|women|woman|womens|femenino|femenina|feminino|femmes|frauen|ladies|wsl|nwsl|liga f|fem)\b/.test(norm(a + " " + b + " " + (l.nombre || "")))) continue; // femenino: nunca
       if (a && b && tokLink.some(w => pega(w, a)) && tokLink.some(w => pega(w, b))) return { mid: String(p.id), txt: `${a} vs ${b}`, hora: p.fecha };
     }
   }

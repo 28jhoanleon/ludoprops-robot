@@ -15,7 +15,7 @@ const AYUDA = `<b>Campeo de cuotas</b> (remates y remates al arco, Betano y bet3
   + `/campear <i>Equipo Equipo</i> o <i>link de Betano</i>\n   Confirmo el partido y aviso acá cuando abran los mercados. Si todavía no está publicado, lo espero.\n`
   + `/estadisticas <i>Jugador</i>  Tarjeta con sus últimos partidos; con los botones cambiás de mercado y de línea.\n`
   + `   También: mandá la foto de un ticket con /estadisticas en el texto (o respondé a la foto con /estadisticas) y te paso una tarjeta por cada pata.\n`
-  + `/campeos  Lista lo que estoy campeando.\n/parar <i>número</i>  Corta uno de la lista.\n\n`
+  + `/campeos  Lista lo que estoy campeando.\n/parar  Corta uno: respondé a su aviso con /parar, o tocá su botón en /campeos (también <code>/parar 2</code> o <code>/parar chelsea</code>).\n\n`
   + `/estadisticas lo puede usar cualquiera; el campeo, solo los administradores.`;
 
 const h = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -34,7 +34,7 @@ export default {
         { command: "estadisticas", description: "Tarjeta de un jugador: /estadisticas Manzambi" },
         { command: "campear", description: "Avisar cuando abran remates: /campear Roma Frosinone" },
         { command: "campeos", description: "Qué partidos estoy campeando" },
-        { command: "parar", description: "Cortar un campeo: /parar 1" },
+        { command: "parar", description: "Cortar un campeo (respondé a su aviso o tocá el botón)" },
         { command: "ayuda", description: "Cómo usar el bot" }] });
       const yo = await tg(env, "getMe");
       const g = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows`, { headers: ghH(env) });
@@ -83,8 +83,8 @@ async function esAdmin(env, chat, user) {
 
 async function activos(env) {
   const L = [];
-  for (const st of ["in_progress", "queued"]) { const r = await gh(env, `actions/workflows/futbol-campeo.yml/runs?status=${st}&per_page=50`); L.push(...(r.workflow_runs || [])); }
-  return L.sort((a, b) => a.id - b.id);
+  for (const st of ["in_progress", "queued", "requested", "waiting", "pending"]) { const r = await gh(env, `actions/workflows/futbol-campeo.yml/runs?status=${st}&per_page=50`); L.push(...(r.workflow_runs || [])); }
+  return [...new Map(L.map(r => [r.id, r])).values()].sort((a, b) => a.id - b.id);
 }
 // Busca el partido en LudoProps (hoy y los próximos 10 días) con las palabras que escribieron
 const LP = "https://ludoprops.com/futbol/api/";
@@ -92,6 +92,10 @@ const LPH = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (iPhone; CP
 const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const GENERICAS = /^(eredivisie|premier|league|liga|serie|bundesliga|ligue|copa|club|real|united|city|sporting|athletic|atletico|deportivo|vs|contra)$/;
 const pega = (w, n) => norm(n).split(" ").some(v => v === w || (w.length >= 5 && v.length >= 5 && (v.startsWith(w) || w.startsWith(v))));
+// Partidos de mujeres: el grupo no los campea (aunque los nombren igual que los de hombres)
+const FEM = /\b(w|women|woman|womens|femenino|femenina|feminino|feminina|femmes|feminine|frauen|ladies|wsl|nwsl|liga f|fem)\b/;
+// Cuántas palabras de lo que escribieron coinciden con los dos equipos (incluye "united", "city", etc. para desempatar)
+const puntos = (texto, a, b) => norm(texto).split(" ").filter(w => w.length >= 3 && !/^(vs|contra|cup|copa|masculino|fa)$/.test(w)).filter(w => pega(w, a) || pega(w, b) || norm(a + " " + b).split(" ").includes(w)).length;
 async function buscarPartido(texto) {
   const tok = norm(texto).split(" ").filter(w => w.length >= 4 && !GENERICAS.test(w));
   if (tok.length < 2) return { error: "pocas" };
@@ -101,14 +105,16 @@ async function buscarPartido(texto) {
   const hall = [];
   for (const dia of res) for (const l of (dia && dia.ligas) || []) for (const p of l.partidos || []) {
     const a = p.local && p.local.nombre, b = p.visita && p.visita.nombre; if (!a || !b) continue;
+    if (FEM.test(norm(a + " " + b + " " + (l.nombre || "")))) continue; // femenino: nunca
     const A = tok.filter(w => pega(w, a)), B = tok.filter(w => pega(w, b));
-    if (A.length && B.length && A.some(w => !B.includes(w) || A.length > 1)) hall.push({ mid: String(p.id), txt: `${a} vs ${b}`, hora: p.fecha, liga: l.nombre || "" });
+    if (A.length && B.length && A.some(w => !B.includes(w) || A.length > 1)) hall.push({ mid: String(p.id), txt: `${a} vs ${b}`, hora: p.fecha, liga: l.nombre || "", pt: puntos(texto, a, b) });
   }
-  // Primero los de primera: juveniles, femeninos y reservas solo si los pidieron (U21, Sub-19, Women, II…)
-  const JUV = /\b(u ?\d{2}|sub ?\d{2}|women|woman|femenino|feminino|femmes|frauen|ladies|ii|b|reserves?|youth|juvenil)\b/;
+  // Primero el que más coincide con lo que escribieron (Manchester United gana a Manchester City); después juveniles y
+  // reservas solo si los pidieron (U21, Sub-19, II…); y por último el más cercano
+  const JUV = /\b(u ?\d{2}|sub ?\d{2}|ii|b|reserves?|youth|juvenil)\b/;
   const pidioJuv = JUV.test(norm(texto));
   const pena = x => (!pidioJuv && JUV.test(norm(x.txt))) ? 1 : 0;
-  hall.sort((x, y) => pena(x) - pena(y) || Date.parse(x.hora) - Date.parse(y.hora));
+  hall.sort((x, y) => y.pt - x.pt || pena(x) - pena(y) || Date.parse(x.hora) - Date.parse(y.hora));
   return { lista: hall };
 }
 // Odds-API.io (bet365): para partidos que LudoProps no tiene (Argentina, Brasil y más)
@@ -119,9 +125,9 @@ async function buscarOA(env, texto) {
   const L = await fetch(`https://api.odds-api.io/v3/events?apiKey=${env.ODDSAPI_KEY}&sport=football&bookmaker=Bet365&status=pending&to=${iso(Date.now() + 30 * 864e5)}&limit=5000`).then(r => r.ok ? r.json() : null).catch(() => null);
   if (!Array.isArray(L)) return null;
   const JUV = /\b(u ?\d{2}|women|woman|femenino|reserves?|youth|ii)\b/, pidioJuv = JUV.test(norm(texto));
-  const hall = L.filter(e => { const A = tok.filter(w => pega(w, e.home)), B = tok.filter(w => pega(w, e.away)); return A.length && B.length && A.some(w => !B.includes(w) || A.length > 1); })
-    .map(e => ({ mid: "oa" + e.id, txt: `${e.home} vs ${e.away}`, hora: e.date, liga: (e.league && e.league.name) || "" }))
-    .sort((x, y) => ((!pidioJuv && JUV.test(norm(x.txt + " " + x.liga))) - (!pidioJuv && JUV.test(norm(y.txt + " " + y.liga)))) || Date.parse(x.hora) - Date.parse(y.hora));
+  const hall = L.filter(e => !FEM.test(norm(e.home + " " + e.away + " " + ((e.league && e.league.name) || "")))).filter(e => { const A = tok.filter(w => pega(w, e.home)), B = tok.filter(w => pega(w, e.away)); return A.length && B.length && A.some(w => !B.includes(w) || A.length > 1); })
+    .map(e => ({ mid: "oa" + e.id, txt: `${e.home} vs ${e.away}`, hora: e.date, liga: (e.league && e.league.name) || "", pt: puntos(texto, e.home, e.away) }))
+    .sort((x, y) => y.pt - x.pt || ((!pidioJuv && JUV.test(norm(x.txt + " " + x.liga))) - (!pidioJuv && JUV.test(norm(y.txt + " " + y.liga)))) || Date.parse(x.hora) - Date.parse(y.hora));
   return hall;
 }
 const cuando = iso => new Date(Date.parse(iso) - 3 * 3600e3).toLocaleString("es-AR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -202,8 +208,19 @@ function teclado(pid, s, L, disp, lin, P) {
   return { inline_keyboard: filas };
 }
 // Botones de la tarjeta: cambia la imagen en el mismo mensaje
+const botonesParar = L => ({ inline_keyboard: L.slice(0, 12).map((r, i) => [{ text: `⏹️ ${i + 1}. ${nombreRun(r).replace(/ \(buscándolo\)$/, "")}`.slice(0, 60), callback_data: "p|" + r.id }]) });
 async function boton(env, q) {
   const [tipo, pid, s, Lx, tx] = String(q.data || "").split("|");
+  if (tipo === "p") { // cortar un campeo desde el botón (solo admins)
+    if (!(await esAdmin(env, env.TG_CHAT, q.from))) return tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Solo los administradores pueden cortar campeos", show_alert: true });
+    const L = await activos(env), r = L.find(x => String(x.id) === pid);
+    if (!r) return tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Ese campeo ya no está andando" });
+    await gh(env, `actions/runs/${r.id}/cancel`, { method: "POST" });
+    const quedan = L.filter(x => x.id !== r.id);
+    await tg(env, "editMessageReplyMarkup", { chat_id: q.message.chat.id, message_id: q.message.message_id, reply_markup: quedan.length ? botonesParar(quedan) : { inline_keyboard: [] } });
+    await tg(env, "sendMessage", { chat_id: q.message.chat.id, text: `⏹️ Corté el campeo de <b>${h(nombreRun(r))}</b>${q.from.first_name ? " (lo pidió " + h(q.from.first_name) + ")" : ""}.`, parse_mode: "HTML", ...(q.message.message_thread_id ? { message_thread_id: q.message.message_thread_id } : {}) });
+    return tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Cortado" });
+  }
   if (tipo !== "e") return tg(env, "answerCallbackQuery", { callback_query_id: q.id });
   const parte = await gistJ(`jug-${parteJug(pid)}.json`), x = parte && parte[pid];
   if (!x || !x.s || !x.s[s]) return tg(env, "answerCallbackQuery", { callback_query_id: q.id, text: "No tengo esos datos" });
@@ -354,13 +371,21 @@ async function comando(env, m) {
         } else t += "\n    <i>arrancando…</i>";
         return t;
       }));
-      return responder("<b>Campeando ahora:</b>\n" + filas.join("\n") + "\n\nPara cortar uno: <code>/parar número</code>");
+      return tg(env, "sendMessage", { chat_id: m.chat.id, text: "<b>Campeando ahora:</b>\n" + filas.join("\n") + "\n\nPara cortar uno, tocá su botón (o respondé a su aviso con /parar).", parse_mode: "HTML", disable_web_page_preview: true, reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}), reply_markup: botonesParar(L) });
     }
     if (cmd === "/parar") {
-      const L = await activos(env), n = parseInt(arg, 10);
-      if (!n || !L[n - 1]) return responder(L.length ? "Decime cuál con el número de /campeos, por ejemplo <code>/parar 1</code>." : "No estoy campeando nada ahora.");
-      await gh(env, `actions/runs/${L[n - 1].id}/cancel`, { method: "POST" });
-      return responder(`⏹️ Corté el campeo de <b>${h(nombreRun(L[n - 1]))}</b>.`);
+      const L = await activos(env); if (!L.length) return responder("No estoy campeando nada ahora.");
+      // Cuál cortar: respondiendo al aviso del campeo, por número de /campeos, por nombre ("/parar chelsea") o, si hay uno solo, ese
+      const resp = m.reply_to_message && (m.reply_to_message.text || m.reply_to_message.caption) || "";
+      let elegidos = [];
+      const n = parseInt(arg, 10);
+      if (n && L[n - 1] && /^\d+$/.test(arg)) elegidos = [L[n - 1]];
+      else if (arg) elegidos = L.filter(r => norm(arg).split(" ").filter(w => w.length >= 4).some(w => pega(w, nombreRun(r))));
+      else if (resp) { const t = (resp.match(/Campeo (.+?)\n/) || resp.match(/campeo de (.+?)\./) || [])[1]; if (t) elegidos = L.filter(r => norm(nombreRun(r)).includes(norm(t)) || norm(t).includes(norm(nombreRun(r).replace(/^⏳ | \(buscándolo\)$/g, "")))); }
+      else if (L.length === 1) elegidos = L;
+      if (elegidos.length !== 1) return tg(env, "sendMessage", { chat_id: m.chat.id, text: elegidos.length > 1 ? "Hay varios con ese nombre, tocá el que querés cortar:" : "¿Cuál corto? Tocalo:", reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}), reply_markup: botonesParar(elegidos.length > 1 ? elegidos : L) });
+      await gh(env, `actions/runs/${elegidos[0].id}/cancel`, { method: "POST" });
+      return responder(`⏹️ Corté el campeo de <b>${h(nombreRun(elegidos[0]))}</b>.`);
     }
   } catch (e) { console.log("Error:", e.message); return responder("No pude hacerlo, probá de nuevo en un rato."); }
 }
