@@ -310,7 +310,7 @@
     }
     picks.sort((a, b) => b.pj.v - a.pj.v || b.edge - a.edge);
     arq.sort((a, b) => ((b.mejor && b.mejor.clase === "valor") ? 1 : 0) - ((a.mejor && a.mejor.clase === "valor") ? 1 : 0) || b.cr.f * b.evs[0].avg - a.cr.f * a.evs[0].avg);
-    return { C, todos, picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
+    return { C, todos, picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), techitos: armarTechitos(D, todos), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
   }
 
   /* ---------- Modo ticket ---------- */
@@ -456,6 +456,37 @@
       }
     }
     return out.sort((a, b) => b.ev - a.ev).slice(0, 2);
+  }
+  /* Techitos dobles (experimental): en cada partido, un Crear Apuesta de 3 atacantes de cualquiera de los dos equipos
+     (los mismos filtros del Techo), combinado con el de otro partido que empieza a la misma hora (±20 min), así los dos
+     bloques avanzan juntos y el cash out se puede ir siguiendo. Como tu Chelsea–Villa + Athletic–Betis @490. */
+  function armarTechitos(D, todos) {
+    const mini = [];
+    for (const p of D.partidos || []) {
+      const c = candTecho(todos.filter(e => e.p.id === p.id), e => atacante(0)(e) || atacante(1)(e)), opc = [];
+      for (let i = 0; i + 3 <= Math.min(c.length, 6); i++) for (let j = i + 1; j + 1 < Math.min(c.length, 6) + 1; j++) for (let k = j + 1; k < Math.min(c.length, 6); k++) {
+        const ps = [c[i], c[j], c[k]]; if (new Set(ps.map(x => x.e.j.id)).size < 3) continue;
+        const cu = ps.reduce((a, x) => a * x.c, 1); if (cu < 6 || cu > 45) continue;
+        const pr = Math.min(0.6, ps.reduce((a, x) => a * x.pr, 1) * CORR * CORR);
+        opc.push({ p, ps, cu, pr });
+      }
+      opc.sort((a, b) => b.pr * b.cu - a.pr * a.cu); if (opc[0]) mini.push(opc[0]);
+    }
+    const out = [], usos = {};
+    const pares = [];
+    for (let i = 0; i < mini.length; i++) for (let j = i + 1; j < mini.length; j++) {
+      const a = mini[i], b = mini[j]; if (Math.abs(Date.parse(a.p.hora) - Date.parse(b.p.hora)) > 20 * 60000) continue;
+      const prob = a.pr * b.pr, cuota = a.cu * b.cu; pares.push({ a, b, prob, cuota, ev: prob * cuota - 1 });
+    }
+    pares.sort((x, y) => y.ev - x.ev || y.prob - x.prob);
+    for (const x of pares) {
+      if ((usos[x.a.p.id] || 0) >= 2 || (usos[x.b.p.id] || 0) >= 2) continue;
+      usos[x.a.p.id] = (usos[x.a.p.id] || 0) + 1; usos[x.b.p.id] = (usos[x.b.p.id] || 0) + 1;
+      const ps = [...x.a.ps, ...x.b.ps];
+      out.push({ tipo: "techito", titulo: "Techito doble", emoji: "🎯", p: x.a.p, ps: [x.a.p, x.b.p], patas: ps.map(y => y.e), pr: ps.map(y => y.pr), cs: ps.map(y => y.c), cuota: x.cuota, ind: x.prob, prob: x.prob, ev: x.ev, mismo: false, bloques: [{ p: x.a.p, cuota: x.a.cu, pr: x.a.pr }, { p: x.b.p, cuota: x.b.cu, pr: x.b.pr }] });
+      if (out.length >= 3) break;
+    }
+    return out;
   }
   function armarTecho(D, todos, lecturas) {
     const res = [];

@@ -44,33 +44,32 @@ for (const umbral of [0.85, 0.75]) {
   }
   console.log(`TOTAL ${umbral}: ${tot.h}/${tot.n} ganados · ${tot.f1} a una pata · ${tot.u >= 0 ? "+" : ""}${tot.u.toFixed(1)}u`);
 }
-// ---------- 2) Techitos dobles (mismo horario) ----------
+// ---------- 2) Techitos dobles (la función real de la app) + qué tan cerca pasaron con el ritmo (60' y 75') ----------
+const RIT = {}; for (const f of Object.keys(fotos)) RIT[f] = (await leer(id, "ritmo-" + f + ".json")) || { ev: {} };
+const CU = { remates: ["R", "A", "G"], al_arco: ["A", "G"] };
+const tl = (e, f) => { const ns = e.p.eq.map(q => FB.normT(q.n)); let best = null, bp = 0;
+  for (const x of Object.values((RIT[f] || {}).ev || {})) { if (x.sin) continue; const pt = x.e.filter(n => ns.some(m => FB.normT(n).split(" ").some(w => w.length > 3 && m.includes(w)))).length; if (pt > bp) { bp = pt; best = x; } }
+  return bp >= 1 ? best : null; };
+const enMin = (e, f, m) => { const x = tl(e, f); if (!x) return null; return x.t.filter(t => CU[e.s].includes(t[3]) && FB.mismoJugador(e.j.n, t[1]) && t[0] <= m).length; };
+const pasoA = (patas, f, m) => { let ok = 0; for (const e of patas) { const v = enMin(e, f, m); if (v == null) return null; if (v > e.L) ok++; } return ok; };
 for (const umbral of [0.85, 0.75]) {
   globalThis.FB_OPC = { valorTecho: umbral };
-  console.log(`\n===== TECHITOS DOBLES valor ≥ ${umbral} =====`);
-  const tot = { n: 0, h: 0, f1: 0, u: 0, ti: 0, tih: 0 };
+  console.log(`\n===== TECHITOS DOBLES (app) valor ≥ ${umbral} =====`);
+  const tot = { n: 0, h: 0, b1: 0, c60: [], c75: [] };
   for (const [f, D0] of Object.entries(fotos).sort()) {
     const D = JSON.parse(JSON.stringify(D0)); FB.aplicarXI(D, XI); const A = FB.analizar(D, {}, cal); if (!A) continue;
-    const mini = [];
-    for (const p of D.partidos || []) {
-      const deP = A.todos.filter(e => e.p.id === p.id);
-      const c = FB.candTecho(deP, e => FB.atacanteT(0)(e) || FB.atacanteT(1)(e));
-      let best = null;
-      for (let i = 0; i + 3 <= Math.min(c.length, 6); i++) { const ps = c.slice(i, i + 3); if (new Set(ps.map(x => x.e.j.id)).size < 3) continue;
-        const cu = ps.reduce((a, x) => a * x.c, 1); if (cu < 6 || cu > 45) continue; const pr = ps.reduce((a, x) => a * x.pr, 1) * 1.12 * 1.12;
-        if (!best || pr * cu > best.pr * best.cu) best = { ps: ps.map(x => x.e), cu, pr, p }; }
-      if (best) { const r = ev(best.ps); if (r) { best.r = r; mini.push(best); tot.ti++; if (r.ok) tot.tih++; } }
+    for (const t of A.techitos || []) {
+      const r = ev(t.patas); if (!r) continue; tot.n++; if (r.ok) tot.h++;
+      const bA = t.patas.slice(0, 3), bB = t.patas.slice(3), rA = ev(bA), rB = ev(bB); if (rA.ok !== rB.ok) tot.b1++;
+      const m = [60, 75].map(mm => [pasoA(bA, f, mm), pasoA(bB, f, mm)]);
+      const txt = m.map(([a, b], k) => a == null || b == null ? `${k ? 75 : 60}' sin dato` : `${k ? 75 : 60}' ${a + b}/6 (bloques ${a}/3 y ${b}/3)`).join(" · ");
+      if (m[0][0] != null) tot.c60.push(m[0][0] + m[0][1]); if (m[1][0] != null) tot.c75.push(m[1][0] + m[1][1]);
+      console.log(`${f} ${hm(t.p.hora)} @${Math.round(t.cuota)} sueltas ${r.ok ? "✅" : rA.ok || rB.ok ? "🟡 un bloque" : "❌"} · ${txt} · final ${6 - r.falta}/6`);
+      console.log(`   [${t.bloques[0].p.eq.map(q => q.n).join("-")} @${t.bloques[0].cuota.toFixed(1)}: ${rA.txt}] + [${t.bloques[1].p.eq.map(q => q.n).join("-")} @${t.bloques[1].cuota.toFixed(1)}: ${rB.txt}]`);
     }
-    const lin = [];
-    for (let i = 0; i < mini.length; i++) for (let j = i + 1; j < mini.length; j++) {
-      const a = mini[i], b = mini[j]; if (Math.abs(Date.parse(a.p.hora) - Date.parse(b.p.hora)) > 20 * 60000) continue;
-      const ok = a.r.ok && b.r.ok, falta = (a.r.ok ? 0 : 1) + (b.r.ok ? 0 : 1), cu = a.cu * b.cu * 0.55; // el Crear Apuesta paga ~0.75 de la cuota multiplicada por bloque
-      tot.n++; if (ok) { tot.h++; tot.u += cu - 1 } else tot.u -= 1; if (!ok && falta === 1) tot.f1++;
-      if (ok || falta === 1) lin.push(`   ${ok ? "✅" : "🟡 un bloque"} ${hm(a.p.hora)} @~${Math.round(cu)}: [${a.p.eq.map(q => q.n).join("-")}: ${a.r.txt} ${a.r.ok ? "✔" : "✘"}] + [${b.p.eq.map(q => q.n).join("-")}: ${b.r.txt} ${b.r.ok ? "✔" : "✘"}]`);
-    }
-    console.log(`${f}: techitos ${mini.filter(m => m.r.ok).length}/${mini.length} salieron`); lin.slice(0, 8).forEach(l => console.log(l)); if (lin.length > 8) console.log(`   … ${lin.length - 8} más`);
   }
-  console.log(`TOTAL ${umbral}: techitos solos ${tot.tih}/${tot.ti} · dobles ${tot.h}/${tot.n} ganados · ${tot.f1} con un bloque adentro · ${tot.u >= 0 ? "+" : ""}${tot.u.toFixed(1)}u`);
+  const prom = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : "-";
+  console.log(`TOTAL ${umbral}: ${tot.h}/${tot.n} ganados · ${tot.b1} con un bloque completo · promedio de patas cumplidas al 60' ${prom(tot.c60)}/6, al 75' ${prom(tot.c75)}/6 · con 5/6 al 75': ${tot.c75.filter(x => x >= 5).length}`);
 }
 // ---------- 3) Tus tickets que cruzan partidos del mismo horario ----------
 console.log("\n===== TUS TICKETS CRUZANDO PARTIDOS DEL MISMO HORARIO =====");
@@ -86,3 +85,11 @@ for (const t of Object.values(RG.r)) {
   if (mismo && (t.estado === "ganada" || t.estado === "cashout")) a.ej.push(`${t.estado} $${t.stake} @${t.cuota} → $${Math.round(cobro)} · ${grupos.map(g => g.map(p => p.jug.split(" ").slice(-1)[0] + " " + (p.L + 0.5) + "+").join("/")).join(" + ")}`);
 }
 for (const [k, a] of Object.entries(agg)) { console.log(`${k}: ${a.n} tickets · ${a.g} ganados · ${a.co} cash out · apostado $${Math.round(a.st)} · cobrado $${Math.round(a.cob)} (${a.st ? Math.round((a.cob / a.st - 1) * 100) : 0}%)`); a.ej.slice(0, 15).forEach(e => console.log("   " + e)); }
+
+// ---------- 4) Tus tickets por rango de cuota ----------
+console.log("\n===== TUS TICKETS POR CUOTA =====");
+const rg = {}; for (const t of Object.values(RG.r)) { if (t.estado === "pendiente" || t.estado === "anulada" || !t.cuota) continue;
+  const k = t.cuota < 25 ? "a <25" : t.cuota <= 200 ? "b 25–200" : t.cuota <= 600 ? "c 200–600" : "d >600"; const a = rg[k] = rg[k] || { n: 0, g: 0, co: 0, st: 0, cob: 0, top: [] };
+  const cob = t.estado === "ganada" ? t.stake * t.cuota : (+t.cobro || 0); a.n++; a.st += +t.stake || 0; a.cob += cob; if (t.estado === "ganada") a.g++; if (t.estado === "cashout" && cob) a.co++;
+  if (cob > (t.stake || 0) * 3) a.top.push(`${t.estado} ${t.casa} $${t.stake} @${t.cuota} → $${Math.round(cob)}`); }
+for (const [k, a] of Object.entries(rg).sort()) { console.log(`${k.slice(2)}: ${a.n} tickets · ${a.g} ganados · ${a.co} cash out con cobro · apostado $${Math.round(a.st)} · cobrado $${Math.round(a.cob)} (${a.st ? Math.round((a.cob / a.st - 1) * 100) : 0}%)`); a.top.sort((x, y) => +y.split("$").pop() - +x.split("$").pop()).slice(0, 6).forEach(x => console.log("   " + x)); }

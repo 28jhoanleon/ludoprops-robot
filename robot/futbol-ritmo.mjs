@@ -70,7 +70,7 @@ const need = sel => { const m = String(sel || "").match(/(\d+)\+/); return m ? +
 const AU = await leer(id, "auditoria.json");
 let marcadas = 0;
 if (AU && AU.dias) for (const d of fechas) { const X = AU.dias[d]; if (!X || !archivos[d]) continue;
-  for (const k of ["techo", "tickets", "comb"]) for (const t of (X[k] && X[k].det) || []) { if (t.av) continue;
+  for (const k of ["techo", "techitos", "tickets", "comb"]) for (const t of (X[k] && X[k].det) || []) { if (t.av) continue;
     const a = avancePatas(t.patas.map(p => ({ n: p.n, eq: p.eq, s: p.s, need: need(p.sel), pa: t.pa })), d); if (a) { t.av = a; marcadas++; } } }
 if (marcadas) await escribir(id, { "auditoria.json": AU });
 // 2b) Tus tickets
