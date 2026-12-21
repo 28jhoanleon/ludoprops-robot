@@ -1,0 +1,17 @@
+name: techo-por-que
+run-name: "Por qué no hay Techo (solo lectura)"
+on:
+  workflow_dispatch:
+    inputs:
+      q: { required: false, default: "" }
+      arch: { required: false, default: "futbol.json" }
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node robot/techo-por-que.mjs
+        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", Q: "${{ inputs.q }}", ARCH: "${{ inputs.arch }}" }
