@@ -1,7 +1,7 @@
 // Solo lectura: por qué un partido no tiene Techo. Para cada atacante (remates 3+ o más) dice qué filtro lo saca.
 import { gistId, leer } from "./lib.mjs";
 import "../docs/futbol/logic.js";
-const FB = globalThis.FB, id = await gistId();
+const FB = globalThis.FB, id = await gistId(); if (process.env.ALARCO) globalThis.FB_OPC = { alArco: true };
 const Q = (process.env.Q || "").toLowerCase().split(",").map(s => s.trim()).filter(Boolean);
 for (const arch of (process.env.ARCH || "futbol.json").split(",")) {
   const D = await leer(id, arch.trim()); if (!D) { console.log("sin", arch); continue; }
