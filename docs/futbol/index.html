@@ -395,9 +395,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612211318"></script>
-<script src="vivo.js?v=202612211318"></script>
-<script src="logic.js?v=202612211318"></script>
+<script src="../config.js?v=202612211343"></script>
+<script src="vivo.js?v=202612211343"></script>
+<script src="logic.js?v=202612211343"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -422,7 +422,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612211318";
+const VER = "202612211343";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -876,7 +876,7 @@ function liquidar() {
       if (x.e === "terminado" && Object.keys(x.j || {}).length < 10) { if (porEspn()) continue; if (p.auto) { Object.assign(p, { res: null, nulo: 0, val: null, sin: null, auto: 0 }); cambio++ } continue; }
       let res = null, nulo = 0, val = null, sin = null;
       if (x.e === "cancelado") nulo = 1;
-      else { const jj = x.j && x.j[p.pid]; if (!jj || jj.t === 0) nulo = 1; /* si no fue titular, la pata se anula aunque haya entrado */ else { const v = jj.s && jj.s[p.s]; val = v ? v[0] : 0; sin = v ? v[1] : 0; res = val > p.L ? 1 : 0 } }
+      else { const jj = x.j && x.j[p.pid]; if (p.ss) { /* sin Suplente+: solo lo suyo; se anula si no jugó */ if (!jj || !jj.m) nulo = 1; else { const v = jj.s && jj.s[p.s]; val = v ? v[1] : 0; sin = val; res = val > p.L ? 1 : 0 } } else if (!jj || jj.t === 0) nulo = 1; /* si no fue titular, la pata se anula aunque haya entrado */ else { const v = jj.s && jj.s[p.s]; val = v ? v[0] : 0; sin = v ? v[1] : 0; res = val > p.L ? 1 : 0 } }
       if (p.res !== res || !!p.nulo !== !!nulo || p.val !== val || !p.auto) { Object.assign(p, { res, nulo, val, sin, auto: 1 }); cambio++ }
     }
     if (r.estado === "cashout") { const P = r.patas, h = P.some(p => p.res === 0) ? "perdida" : P.every(p => p.res === 1 || p.nulo) && P.some(p => p.res === 1) ? "ganada" : P.every(p => p.nulo) ? "anulada" : null; if (h !== (r.sinCO || null)) { r.sinCO = h; cambio++ } continue }
@@ -1959,7 +1959,8 @@ function estadoAb(r) {
 function editar(r) {
   return `<div class="reg-ed"><div><label>Monto $</label><input data-r="${r.id}" data-f="stake" inputmode="decimal" value="${r.stake || ""}"></div><div><label>Cuota</label><input data-r="${r.id}" data-f="cuota" inputmode="decimal" value="${r.cuota || ""}"></div>
    <div><label>Casa</label><select data-r="${r.id}" data-f="casa">${CASAS.map(c => `<option ${c === (r.casa || "bet365") ? "selected" : ""}>${c}</option>`).join("")}</select></div>
-   <div><label>Estado</label><select data-r="${r.id}" data-f="estado">${ESTADOS.map(([v, n]) => `<option value="${v}" ${r.estado === v ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
+   <div><label>Estado</label><select data-r="${r.id}" data-f="estado">${ESTADOS.map(([v, n]) => `<option value="${v}" ${r.estado === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+   <div><label>Suplente+</label><select data-r="${r.id}" data-f="ss"><option value="" ${r.patas.some(p => p.ss) ? "" : "selected"}>Sí (si no es titular, se anula)</option><option value="1" ${r.patas.length && r.patas.every(p => p.ss) ? "selected" : ""}>No (si entra desde el banco, cuenta)</option></select></div></div>
    ${r.estado === "cashout" || r.estado === "ganada" ? `<div class="acc"><label>${r.estado === "ganada" ? "Cobré $ (si la casa recalculó)" : "Cobrado $"}</label><input data-r="${r.id}" data-f="cobro" inputmode="decimal" value="${esc(r.cobro || "")}"></div>` : ""}`;
 }
 // Lista de patas del desplegado: antes del partido (datos), o con su resultado y la corrección a mano
@@ -1987,14 +1988,15 @@ function estPata(pt) {
   const i = infoP(pt), x = i && VIV[i.mid];
   if (pt.res === 1 || pt.res === 0 || pt.nulo) return { k: pt.nulo ? "nula" : pt.res ? "ok" : "mal", val: pt.val, nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
   if (i && enJuego(i) && x && !x.sin && x.est !== "pre") { const v = VIVO.pata(x, pt);
-    if (v.noJuega) return x.est === "post" ? { k: "nula", nota: v.fuera ? "no estuvo en el partido" : "no fue titular", nec: v.nec } : { k: "banco", nota: v.fuera ? "no está en la lista del partido · se anula" : v.val ? `entró desde el banco (${v.val}) · no cuenta, se anula` : "no es titular · se anula", nec: v.nec };
+    if (pt.ss && v.banco) return { k: "vivo", val: v.val, nec: v.nec, nota: "en el banco · sin Suplente+: si entra, cuenta lo suyo; si no juega, se anula", c: null };
+    if (v.noJuega) return x.est === "post" ? { k: "nula", nota: v.fuera ? "no estuvo en el partido" : pt.ss ? "no jugó" : "no fue titular", nec: v.nec } : { k: "banco", nota: v.fuera ? "no está en la lista del partido · se anula" : v.val ? `entró desde el banco (${v.val}) · no cuenta, se anula` : "no es titular · se anula", nec: v.nec };
     // Ritmo: cuánto lleva contra lo que necesita a esta altura (para el cash out: 3/4 al 38' no es lo mismo que 2/4 al 65')
     const mR = x.est === "in" ? minutoDe(x) : 0, espR = v.nec && mR ? v.nec * Math.min(mR, 90) / 90 : null;
     const ritmo = espR != null && !v.ok && !v.sin && v.val != null ? `${v.val}/${Math.ceil(v.nec)} al ${Math.floor(mR)}' · ${v.val >= espR + 0.5 ? "adelantado" : v.val < espR - 0.5 ? "atrasado" : "al día"}` : "";
     return { k: v.ok ? "ok" : "vivo", val: v.val, nec: v.nec, nota: [(v.sin && !v.man ? "sin dato en vivo" : v.sale ? `salió${v.rep ? " · suma " + v.rep.split(" ").slice(-1)[0] : ""}` : v.man ? "cargado a mano" : ""), ritmo].filter(Boolean).join(" · "), c: chanceViva(pt, x, v), man: v.sin || v.man } }
   if (empezo(i) && (!x || x.sin || x.error)) return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5, nota: "en juego · esta liga no tiene datos en vivo, se liquida al terminar" };
   if (i && !empezo(i) && new Date(i.hora).getTime() > Date.now() - 5 * 60000) { const xp = xiPata(pt);
-    if (xp === "banco") return { k: "banco", pre: 1, nota: "no es titular (XI oficial) · se va a anular", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
+    if (xp === "banco") return pt.ss ? { k: "pend", nota: "arranca en el banco (XI oficial) · sin Suplente+: cuenta solo si entra", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 } : { k: "banco", pre: 1, nota: "no es titular (XI oficial) · se va a anular", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
     if (xp === "tit") return { k: "pend", nota: "titular confirmado", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 } }
   if (!i && !pt.mid) return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5, nota: "no encuentro el partido todavía" };
   return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
@@ -2042,7 +2044,7 @@ function filaPata(r, pt, k) {
   const paso = st.man && r.estado === "pendiente" ? `<span class="paso"><button class="mini-b" data-act="man" data-r="${r.id}" data-i="${k}" data-d="-1" aria-label="Restar">−</button><button class="mini-b" data-act="man" data-r="${r.id}" data-i="${k}" data-d="1" aria-label="Sumar">+</button></span>` : "";
   const corr = r.estado !== "pendiente" || st.k === "ok" || st.k === "mal" ? `<span class="corr"><button class="mini-b ${pt.res === 1 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${k}" data-v="1" aria-label="Marcar que salió">✓</button><button class="mini-b ${pt.res === 0 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${k}" data-v="0" aria-label="Marcar que no salió">✕</button></span>` : "";
   return `<li class="lg ${st.k}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b">
-    <div class="lg-t"><b>${esc(pt.jug)}: ${esc(pt.sel)}</b><span class="supb">S+</span>${st.c != null && st.k === "vivo" ? `<span class="lg-c">${pct(st.c)}</span>` : ""}</div>
+    <div class="lg-t"><b>${esc(pt.jug)}: ${esc(pt.sel)}</b>${pt.ss ? '<span class="supb" style="opacity:.55;text-decoration:line-through" title="Sin Suplente+">S+</span>' : '<span class="supb">S+</span>'}${st.c != null && st.k === "vivo" ? `<span class="lg-c">${pct(st.c)}</span>` : ""}</div>
     <div class="lg-s">${posP(pos)}${esc(eq)}${eq ? " · " : ""}${MERC_C[pt.s] || ""}${st.nota ? " · " + esc(st.nota) : ""}${st.k === "nula" && !st.nota ? " · anulada (no jugó)" : st.k === "nula" ? " · se anula" : ""}${st.k === "pend" && pt.p40 != null ? " · acierta " + pct(pt.p40) : H && H.h ? ` · acierta ${pct(H.h.hit)} (últ. 10: ${H.h.W[10].h}/${H.h.W[10].n})` : ""}</div>
     ${barra365(st)}${paso || corr ? `<div class="lg-a">${paso}${ABIERTO.has("e" + r.id) ? corr : ""}</div>` : ""}</div></li>`;
 }
@@ -2388,6 +2390,7 @@ $("main").addEventListener("click", e => {
     nok.forEach(q => { const m = pataManual(q), c = q.x ? q.x.p : q.ctx; r.patas.push({ jug: q.x ? q.x.j.n : q.claude && q.txt ? q.txt : m.nom, eq: q.x && q.x.hist ? q.eqH || q.eqJug || "" : q.x ? eqDe({ p: q.x.p, j: q.x.j }).n : q.eqJug || "", fj: q.fecha || undefined, pos: q.x ? q.x.j.pos : undefined, p40: q.hist ? q.hist.hit : undefined, pid: q.x ? q.x.j.id : undefined, ...(c ? { mid: c.id, liga: c.liga, hora: c.hora, eqn: c.eq.map(e => e.n) } : {}), s: q.s, L: q.N ? q.N - 0.5 : 0.5, sel: m.sel, cuota: q.cuota || null, res: null, manual: 1 }) });
     { const a = r.patas.filter(p => !p.manual), b = r.patas.filter(p => p.manual); let i = 0, j = 0; r.patas = todas.map(q => q.e ? a[i++] : b[j++]).filter(Boolean).concat(a.slice(i), b.slice(j)) } // mismo orden que la captura
     todas.forEach((q, k) => { if (q.anulada && r.patas[k]) Object.assign(r.patas[k], { nulo: 1, res: null, auto: 0 }) }); // pata anulada por la casa
+    if (/bet365/i.test(r.casa || "") && todas.length && todas.every(q => q.sinSup)) r.patas.forEach(p => p.ss = 1); // bet365 sin el distintivo S+: esa liga no tiene Suplente+
     // Resultado de cada pata leído de la captura (ticket ya terminado o cerrado): sirve para saber qué hubiera pasado sin el cash out
     todas.forEach((q, k) => { const pt = r.patas[k]; if (!pt || pt.res != null || pt.nulo) return; if (q.nulC) Object.assign(pt, { nulo: 1, res: null }); else if (q.resC != null) Object.assign(pt, { res: q.resC, val: q.valC != null ? q.valC : pt.val, auto: 0, cap: 1 }) });
     if (IMP.r.estado) { r.estado = IMP.r.estado; r.autoEst = 0; if (IMP.r.cobro) r.cobro = IMP.r.cobro } // ticket ya terminado: entra liquidado
@@ -2429,7 +2432,7 @@ $("main").addEventListener("change", e => {
   if (t.classList.contains("miC")) { const v = numC(t.value); if (v > 1.01) MIS[t.dataset.k] = r2(v); else delete MIS[t.dataset.k]; lsw("fb_mis", MIS); rerender(); return }
   if (t.classList.contains("caI")) { const v = numC(t.value); if (v > 1.01) CA[t.dataset.k] = r2(v); else delete CA[t.dataset.k]; lsw("fb_ca", CA); rerender(); return }
   if (t.dataset.c || (t.dataset.p != null && t.dataset.f)) return; // la calculadora se actualiza con "input"
-  if (t.dataset.r && t.dataset.f) { const r = REG.find(x => x.id === t.dataset.r), f = t.dataset.f; if (r) { if (f === "estado") r.autoEst = 0; r[f] = f === "stake" ? (num(t.value) || null) : f === "cuota" ? (numC(t.value) > 1 ? r2(numC(t.value)) : null) : t.value; guardarReg(r.id); rerender() } return }
+  if (t.dataset.r && t.dataset.f) { const r = REG.find(x => x.id === t.dataset.r), f = t.dataset.f; if (r) { if (f === "ss") { r.patas.forEach(p => { if (t.value) p.ss = 1; else delete p.ss; if (p.auto) Object.assign(p, { res: null, nulo: 0, val: null, auto: 0 }) }); r.mod = Date.now(); liquidar(); guardarReg(r.id); rerender(); return } if (f === "estado") r.autoEst = 0; r[f] = f === "stake" ? (num(t.value) || null) : f === "cuota" ? (numC(t.value) > 1 ? r2(numC(t.value)) : null) : t.value; guardarReg(r.id); rerender() } return }
   if (t.id === "exS") { EX.s = t.value; EX.L = LINEAS[EX.s][Math.min(1, LINEAS[EX.s].length - 1)] }
   if (t.id === "exL") EX.L = +t.value;
   if (t.id === "exC") EX.cl = t.value;

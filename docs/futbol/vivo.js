@@ -150,6 +150,9 @@
       return manual("no lo encuentro en la planilla de " + src);
     }
     let val = val0(j), rep = null;
+    // Sin Suplente+ (ligas donde bet365 no lo da): cuenta solo lo del jugador; si entró desde el banco también cuenta,
+    // y se anula únicamente si no jugó ni un minuto
+    if (pt.ss) return { val, nec, ok: val >= nec, sale: j.sale, noJuega: !j.tit && !j.entra && x.est === "post", banco: !j.tit && !j.entra && x.est === "in", src };
     if (j.sale) { // Suplente+: cuenta lo que haga el que entró por él
       const c = fuente.cambios.find(c => c.sale === j.id), r = c && fuente.jug.find(z => z.id === c.entra);
       if (r) { rep = r.n; val += val0(r); }

@@ -65,11 +65,12 @@ for (const x of pend) {
   if (cand.length !== 1) { console.log(`No ubico a ${x.p.jug} en ${J.n} (${cand.length} candidatos: ${parecidos.map(([n]) => n).join(", ") || "ninguno"})`); continue; }
   const st = cand[0][1];
   // Regla de las casas: si no arrancó de titular, la pata se anula (aunque haya entrado después)
-  if (!st.games || !st.games.minutes || st.games.substitute) { anular(); continue; }
+  // Sin Suplente+ (x.p.ss): si entró desde el banco cuenta lo suyo; se anula solo si no jugó
+  if (!st.games || !st.games.minutes || (st.games.substitute && !x.p.ss)) { anular(); continue; }
   let val = VALOR[x.p.s](st); if (val == null) continue;
   // Suplente+: si lo cambiaron, suma lo que hizo el que entró en su lugar (un pedido más, guardado)
   let sup = 0;
-  if (val <= x.p.L && st.games.minutes < 85 && x.p.s !== "atajadas") {
+  if (!x.p.ss && val <= x.p.L && st.games.minutes < 85 && x.p.s !== "atajadas") {
     if (!J.ev) { const e = await pedir(`/fixtures/events?fixture=${fid}&type=subst`); if (e) J.ev = (e.response || []).map(v => [v.player?.name, v.assist?.name]); }
     const yo = cand[0][0], par = (J.ev || []).find(([a, b]) => a === yo || b === yo);
     if (par) { const otro = par[0] === yo ? par[1] : par[0], so = (J.p.find(([n]) => n === otro) || [])[1];

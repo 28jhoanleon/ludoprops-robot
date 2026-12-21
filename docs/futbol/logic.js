@@ -701,7 +701,7 @@
       const x = (p && buscar(z.jugador, p, [])) || buscar(z.jugador, null, eqs, bq && bq.fecha);
       const N = s === "tarjetas" ? 1 : z.linea ? +z.linea : null;
       const e = x ? A.todos.find(y => y.p.id === x.p.id && y.j.id === x.j.id && y.s === s && (s === "tarjetas" || y.L === N - 0.5)) || null : null;
-      return { txt: z.jugador, nom: normT(z.jugador || ""), s, N, x, e, cuota: num(z.cuota), ctx: (x && x.p) || p || null, bloque: (z.bloque || 0) + 1, cBloque: bq ? num(bq.cuota) : null, anulada: !!z.anulada, eqTxt: eqs.join(" "), eqJug: z.equipo || "", fecha: (bq && bq.fecha) || null, resC: z.res === "ganada" ? 1 : z.res === "perdida" ? 0 : null, nulC: z.res === "anulada" ? 1 : 0, valC: z.valor != null && z.valor !== "" && !isNaN(+z.valor) ? +z.valor : null, claude: 1 };
+      return { txt: z.jugador, nom: normT(z.jugador || ""), s, N, x, e, cuota: num(z.cuota), ctx: (x && x.p) || p || null, bloque: (z.bloque || 0) + 1, cBloque: bq ? num(bq.cuota) : null, anulada: !!z.anulada, sinSup: z.sup === false ? 1 : 0, eqTxt: eqs.join(" "), eqJug: z.equipo || "", fecha: (bq && bq.fecha) || null, resC: z.res === "ganada" ? 1 : z.res === "perdida" ? 0 : null, nulC: z.res === "anulada" ? 1 : 0, valC: z.valor != null && z.valor !== "" && !isNaN(+z.valor) ? +z.valor : null, claude: 1 };
     });
     const stake = t.stake != null ? String(t.stake) : null, pot = t.pot != null ? String(t.pot) : null;
     let cuota = num(t.cuota);
