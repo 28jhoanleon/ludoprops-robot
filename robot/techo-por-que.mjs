@@ -7,7 +7,8 @@ for (const arch of (process.env.ARCH || "futbol.json").split(",")) {
   const D = await leer(id, arch.trim()); if (!D) { console.log("sin", arch); continue; }
   FB.aplicarXI(D, (await leer(id, "xi.json")) || {});
   const A = FB.analizar(D, {}, null); if (!A) { console.log("no analiza", arch); continue; }
-  console.log(`== ${arch} fecha=${D.fecha} partidos=${(D.partidos || []).length} techo=${A.techo.length}`);
+  console.log(`== ${arch} fecha=${D.fecha} partidos=${(D.partidos || []).length} techo=${A.techo.length} techitos=${(A.techitos || []).length}`);
+  for (const t of A.techitos || []) console.log("  TECHITO", t.bloques.map(b => b.p.eq.map(q => q.n).join("-") + " @" + b.cuota.toFixed(1)).join(" + "), "| " + t.patas.map(e => e.j.n + " (" + e.p.eq[e.j.eq].n + ") " + (e.L + 0.5) + "+").join(", "));
   for (const p of D.partidos || []) {
     const nom = p.eq.map(q => q.n).join(" vs "); if (Q.length && !Q.some(q => nom.toLowerCase().includes(q))) continue;
     const ev = A.todos.filter(e => e.p.id === p.id);
