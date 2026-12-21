@@ -156,13 +156,13 @@ while (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < Math.min(fin, l
     const n = Math.max(...MERC.filter(([, , nm]) => ab.includes(nm)).map(([st]) => E[k][st] || 0));
     console.log(`${CASAS[k][1]} abrió: ${ab.join(", ")}`);
     ultimaEscritura = 0; // que se vea enseguida en /campeos
-    // Velocidad: a qué hora lo vi, cuándo había mirado antes sin el mercado y, si Odds-API lo dice, cuándo lo cargó bet365
+    // Velocidad (solo para nosotros, no va al grupo): a qué hora lo vi, cuándo había mirado antes sin el mercado y, si Odds-API lo dice, cuándo lo cargó bet365
     const hhmm = ms => new Date(ms - 3 * 3600e3).toISOString().slice(11, 16);
     const st0 = MERC.find(([, , nm]) => ab.includes(nm))[0], upd = E.__u && E.__u[st0] ? Date.parse(E.__u[st0]) : null;
     const vel = k === "b365" && antesOA ? { visto: Date.now(), antes: antesOA, upd: isNaN(upd) ? null : upd } : null;
     if (vel) { console.log(`Velocidad bet365: visto ${hhmm(vel.visto)}, revisión anterior sin mercado ${hhmm(vel.antes)}${vel.upd ? ", Odds-API lo actualizó " + hhmm(vel.upd) : ""}`);
       try { const V = (await leer(GID, "velocidad.json")) || { L: [] }; V.L.push({ mid: MID, txt: TXT, casa: k, merc: st0, ...vel }); V.L = V.L.slice(-300); await escribir(GID, { "velocidad.json": V }); } catch (e) { console.log("velocidad:", e.message); } }
-    await avisar(`${CASAS[k][1]} abrió ${ab[0]}`, `${TXT}: ${ab.join(" y ")} (${n} jugadores con cuota)${vel ? ` · lo vi a las ${hhmm(vel.visto)} (a las ${hhmm(vel.antes)} todavía no estaba)` : ""}. Tocá para ir al partido.`, "campeo-" + MID + "-" + k + "-" + ab.join("-").replace(/\s+/g, ""), LINKS[k] || url, "futbol");
+    await avisar(`${CASAS[k][1]} abrió ${ab[0]}`, `${TXT}: ${ab.join(" y ")} (${n} jugadores con cuota). Tocá para ir al partido.`, "campeo-" + MID + "-" + k + "-" + ab.join("-").replace(/\s+/g, ""), LINKS[k] || url, "futbol");
   }
   if (escribir1 || ultimaEscritura === 0) { await guardarEstado(E); ultimaEscritura = Date.now(); }
 }
