@@ -11,9 +11,9 @@ const LIGAS = [
   [/^serie a$/, "ita.1"], [/^serie b$/, "ita.2"], [/coppa italia/, "ita.coppa_italia"],
   [/^bundesliga$/, "ger.1"], [/2\. bundesliga/, "ger.2"], [/dfb pokal/, "ger.dfb_pokal"],
   [/^ligue 1/, "fra.1"], [/^ligue 2/, "fra.2"], [/eredivisie/, "ned.1"], [/eerste divisie/, "ned.2"],
-  [/primeira liga|liga portugal$/, "por.1"], [/pro league|belgica/, "bel.1"], [/super lig|turquia/, "tur.1"],
+  [/saudi|saudita|arabia/, "ksa.1"], [/primeira liga|liga portugal$/, "por.1"], [/pro league|belgica/, "bel.1"], [/super lig|turquia/, "tur.1"],
   [/premiership|escocia/, "sco.1"], [/bundesliga de austria|austria/, "aut.1"], [/superliga de dinamarca|dinamarca/, "den.1"],
-  [/saudi|saudita|arabia/, "ksa.1"], [/mls/, "usa.1"], [/liga mx/, "mex.1"], [/liga profesional|argentina/, "arg.1"],
+  [/mls/, "usa.1"], [/liga mx/, "mex.1"], [/liga profesional|argentina/, "arg.1"],
   [/brasileirao|brasil/, "bra.1"], [/libertadores/, "conmebol.libertadores"], [/sudamericana/, "conmebol.sudamericana"],
   [/afc champions league elite/, "afc.champions"], [/peru/, "per.1"], [/egipto|egypt/, "egy.1"]
 ];
