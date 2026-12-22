@@ -37,7 +37,7 @@ export async function gistId() {
 /* ---------- Datos privados ----------
    El repo y el gist se pueden ver sin permiso, así que tus apuestas se guardan cifradas. La clave sale de VAPID_PRIVATE
    (secreto del repo), nunca se escribe en ningún lado. Sin ese secreto, leer un archivo cifrado da error (nunca lo pisa). */
-export const PRIVADOS = new Set(["reg.json", "subs.json", "avance.json", "avisos-reg.json", "arq-base.json"]);
+export const PRIVADOS = new Set(["reg.json", "subs.json", "avance.json", "avisos-reg.json", "arq-base.json", "tkc.json", "atk.json"]);
 const FBR = globalThis.FBR;
 let LLAVE = null;
 export const llaveReg = () => { const v = (process.env.VAPID_PRIVATE || "").trim(); if (!v) throw new Error("Falta VAPID_PRIVATE para abrir los datos privados"); return LLAVE = LLAVE || FBR.hkdf(FBR.de64(v), "registro-v1"); };
@@ -158,6 +158,24 @@ export async function finalesESPN(fecha) {
         x.pa = x.pts + x.ast; x.pr = x.pts + x.reb; x.ra = x.reb + x.ast; x.pra = x.pts + x.reb + x.ast; x.fg2m = fgm - f3m; x.fg2a = fga - f3a;
         x.dd = [x.pts, x.reb, x.ast, x.stl, x.blk].filter(v => v >= 10).length >= 2 ? 1 : 0; P.push(x); } } }
   return { listo, P, n: ev.length };
+}
+
+/* 🎟️ Tickets de NBA: viven cifrados en tkc.json (antes estaban a la vista en tk.json). `aplicar(T)` devuelve los ids tocados y se puede
+   repetir: guarda, vuelve a leer y comprueba que lo suyo quedó, por si otro robot escribió a la vez. */
+export async function leerTk(id, fresco) {
+  const T = (await leer(id, "tkc.json", fresco)) || (await leer(id, "tk.json")) || {}; T.t = T.t || {}; T.del = T.del || {}; return T;
+}
+export async function cambiarTk(id, aplicar) {
+  for (let v = 0; v < 6; v++) {
+    const T = await leerTk(id, true), ids = [...new Set(await aplicar(T))]; if (!ids.length) return 0;
+    for (const [k, t] of Object.entries(T.del)) if (Date.now() - t > 30 * 86400e3) delete T.del[k]; // borrados de hace más de 30 días
+    const lim = new Date(Date.now() - 120 * 86400e3).toISOString().slice(0, 10); for (const [k, t] of Object.entries(T.t)) if ((t.fecha || "") < lim) delete T.t[k];
+    T.ts = Date.now(); const queda = Object.fromEntries(ids.map(i => [i, T.t[i] ? LP.canonTk(T.t[i]) : null]));
+    await escribir(id, { "tkc.json": T }); await new Promise(ok => setTimeout(ok, 1500 + Math.random() * 1500));
+    const N = await leerTk(id, true); if (ids.every(i => (N.t[i] ? LP.canonTk(N.t[i]) : null) === queda[i])) return ids.length;
+    console.log("Otro robot guardó tickets a la vez: reintento.");
+  }
+  throw new Error("No pude guardar los tickets: demasiados cambios a la vez");
 }
 
 // ⚙️ Aplica la calibración del Registro (audit.json) a la probabilidad de la app

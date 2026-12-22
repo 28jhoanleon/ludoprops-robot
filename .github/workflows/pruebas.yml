@@ -2,7 +2,7 @@ name: Pruebas automáticas
 on:
   push:
     branches: [main]
-    paths: ["docs/futbol/**", "robot/**", "pruebas/**", ".github/workflows/**", "package*.json"]
+    paths: ["docs/**", "robot/**", "pruebas/**", ".github/workflows/**", "package*.json"]
   workflow_dispatch:
 permissions: { contents: read }
 concurrency: { group: pruebas, cancel-in-progress: true }
@@ -16,5 +16,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run prueba:logica
+      - run: npm run prueba:nba
       - run: npx playwright install --with-deps chromium
       - run: npm run prueba:app
+      - run: npm run prueba:nba-app

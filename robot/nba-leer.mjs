@@ -6,6 +6,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import "../docs/futbol/registro.js"; // cifrado: la captura llega cifrada y la lectura vuelve cifrada para quien la mandó
+const FBR = globalThis.FBR, PUB = (process.env.PUB || "").trim(), VPUB = (fs.readFileSync(new URL("../docs/config.js", import.meta.url), "utf8").match(/"vapid":"([^"]+)"/) || [])[1];
+const abrirCap = async c => { if (!c || !c.startsWith("x1.")) return c; const [, e, iv, d] = c.split("."); return FBR.b64(await FBR.abrirMio(FBR.jwkDe(VPUB, process.env.VAPID_PRIVATE), { e, iv, d }, true)); };
 const { LOTE, N, CASAS = "", VIDEO = "", GITHUB_REPOSITORY, GITHUB_TOKEN, GIST_TOKEN } = process.env, n = +N;
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 const GH = "https://api.github.com", HG = t => ({ Authorization: "Bearer " + t, Accept: "application/vnd.github+json", "User-Agent": "ludoprops-robot" });
@@ -17,7 +20,7 @@ async function gistId() {
 }
 const id = await gistId();
 const fin = async r => {
-  const files = { [`lec-${LOTE}.json`]: { content: JSON.stringify({ ...r, ts: Date.now() }) } };
+  const files = { [`lec-${LOTE}.json`]: { content: JSON.stringify(PUB && !r.error ? { ...(await FBR.cifrarPara(PUB, r)), ts: Date.now() } : { ...r, ts: Date.now() }) } };
   // Borro lecturas viejas (más de un día) para no llenar el gist
   try { const g = await (await fetch(`${GH}/gists/${id}`, { headers: HG(GIST_TOKEN) })).json();
     for (const [k, f] of Object.entries(g.files || {})) if (/^(lec|cap)-/.test(k) && k !== `lec-${LOTE}.json`) { let ts = 0; try { ts = JSON.parse(f.content).ts || 0 } catch { } if (Date.now() - ts > 864e5) files[k] = null } } catch { }
@@ -43,14 +46,16 @@ const borrarArtefactos = async () => { for (let k = 0; k < n; k++) { try { const
 if (caps.some(c => !c)) { await fin({ error: `Llegaron ${caps.filter(Boolean).length} de ${n} pantallas. Probá de nuevo en un rato.` }); await borrarArtefactos(); process.exit(0) }
 if (!process.env.ANTHROPIC_API_KEY) { await fin({ error: "Falta la clave ANTHROPIC_API_KEY en los secretos del repositorio." }); await borrarArtefactos(); process.exit(0) }
 const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+for (let k = 0; k < n; k++) caps[k] = await abrirCap(caps[k]);
 const PROMPT = `Sos un lector de tickets de apuestas de la NBA (mercados de jugadores). Te paso ${n} ${VIDEO ? "cuadros sacados de una grabación de pantalla, en orden: la persona fue deslizando por uno o varios tickets, así que los cuadros SE SUPERPONEN y la misma pata puede verse en varios cuadros. Contá cada pata UNA sola vez por ticket (el mismo jugador sí puede repetirse en tickets distintos). Ignorá cuadros con otra pantalla o con notificaciones encima" : "captura(s) de pantalla"} de Betano, bet365, Stake o Betsson, en orden. Hoy es ${hoy} (hora Argentina).
 Puede ser un solo ticket partido en varias capturas (las capturas pueden superponerse: contá cada pata UNA sola vez) o varios tickets distintos, cada uno con su monto y su pie (ganancias potenciales / cash out). Devolvé SOLO un JSON, sin texto alrededor:
 {"tickets":[{"casa":"Betano|bet365|Stake|Betsson|Otra","monto":12000,"cuota":3.14,"pot":37714.28,"fecha":"AAAA-MM-DD","estado":null,"cobro":null,"bono":false,
  "patas":[{"jugador":"Nombre completo","equipo":"LAL","mercado":"pts","linea":34.5,"under":false,"anulada":false,"res":null,"valor":null}]}]}
 Reglas:
-- Mercados de equipo (p. ej. "Team Threes Made", triples del equipo, puntos del equipo): mercado "equipo", jugador = el equipo.
+- Mercados de equipo ("Team Threes Made", triples del equipo, puntos del equipo): mercado eq_pts, eq_reb, eq_ast o eq_fg3m, y jugador = nombre completo del equipo en inglés (p. ej. "Golden State Warriors").
+- Cualquier mercado que no esté en estas listas (ganador del partido, hándicap, total de puntos, máximo anotador, H2H…): mercado "otro", jugador = el jugador o equipo, y "texto" = la selección tal como figura. NUNCA lo fuerces a otro mercado ni lo omitas.
 - En Stake, "X Leg Same Game Multi" o "X Leg Multi" es UN ticket (un Multi puede juntar varios Same Game Multi de distintos partidos: todas sus patas van en ese ticket). "Pending" en una pata de un partido terminado = todavía sin liquidar (res null).
-- mercado (uno de): pts, reb, ast, pra (pts+reb+ast), pa (pts+ast), pr (pts+reb), ra (reb+ast), fg3m (triples convertidos / "triples"), fg3a (triples intentados), ftm, fta, fgm, fga, stl (robos), blk (tapas/tapones), tov (pérdidas), pf (faltas), dd (doble-doble, linea 0.5).
+- mercado (uno de): pts, reb, ast, pra (pts+reb+ast), pa (pts+ast), pr (pts+reb), ra (reb+ast), fg3m (triples convertidos / "triples"), fg3a (triples intentados), ftm, fta, fgm, fga, stl (robos), blk (tapas/tapones), tov (pérdidas), pf (faltas), dd (doble-doble, linea 0.5), sb (robos+tapones), pb (puntos+tapones), prb (puntos+rebotes+tapones), fg2m (dobles anotados), fg2a (dobles intentados).
 - Si la pata es del "1º cuarto"/"1er cuarto"/"1st quarter": 1q_pts, 1q_reb o 1q_ast.
 - linea: "N+" → N-0.5 (35+ → 34.5, 1+ → 0.5). "Más de 4.5"/"Over 4.5"/"Sobre 4.5" → 4.5. "Menos de 4.5"/"Under 4.5" → 4.5 con under:true.
 - jugador: nombre y apellido completos (aunque el ticket muestre solo inicial o apellido, completalo). equipo: sigla NBA de 3 letras del equipo actual del jugador (usá el partido del bloque para decidir).

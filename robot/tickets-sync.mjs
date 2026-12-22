@@ -1,21 +1,27 @@
-// Sincroniza los tickets de NBA entre dispositivos: la web manda los cambios (CAMBIOS = {up:[tickets], del:[ids]})
-// y este robot los mezcla en tk.json del gist (gana la versión con "mod" más nuevo; los borrados quedan anotados).
-import { gistId, leer, escribir } from "./lib.mjs";
+// Sincroniza los tickets de NBA entre dispositivos. La web manda los cambios cifrados: {up:[tickets], del:[ids]}.
+// Se mezclan en tkc.json (cifrado) con LP.unirTk: manda la última edición tuya y los resultados se suman pata por pata.
+// {ver:1, para:clavePública} devuelve los tickets cifrados para quien los pide (en el registro de GitHub solo se ve texto ilegible).
+import { LP, gistId, leer, borrar, leerTk, cambiarTk, jwkRobot, escribir } from "./lib.mjs";
+const FBR = globalThis.FBR;
 let C; try { C = JSON.parse(process.env.CAMBIOS || "{}"); } catch { console.log("CAMBIOS inválido"); process.exit(0); }
+if (C.e && C.d) { try { C = await FBR.abrirMio(jwkRobot(), C); } catch (e) { console.log("No pude abrir el mensaje:", e.message); process.exit(1); } }
 const id = await gistId();
-const T = (await leer(id, "tk.json")) || { t: {}, del: {} };
-T.t = T.t || {}; T.del = T.del || {};
-let n = 0;
-for (const x of C.up || []) {
-  if (!x || !x.id) continue;
-  if (T.del[x.id] && (x.mod || 0) <= T.del[x.id]) continue; // borrado después de esta versión
-  delete T.del[x.id];
-  if (!T.t[x.id] || (x.mod || 0) >= (T.t[x.id].mod || 0)) { T.t[x.id] = x; n++; }
+// Pasaje único: de tk.json (a la vista) a tkc.json (cifrado)
+if (await leer(id, "tk.json")) {
+  if (!(await leer(id, "tkc.json"))) { const T = await leerTk(id); await escribir(id, { "tkc.json": T }); console.log("Tickets pasados al archivo cifrado."); }
+  const N = await leer(id, "tkc.json", true); if (N && N.t) { await borrar(id, ["tk.json"]); console.log("Borré el archivo sin cifrar."); }
 }
-for (const d of C.del || []) { T.del[d] = Date.now(); delete T.t[d]; n++; }
-// Borrados de más de 30 días y tickets de más de 120 días ya no hacen falta
-for (const [k, t] of Object.entries(T.del)) if (Date.now() - t > 30 * 86400e3) delete T.del[k];
-const lim = new Date(Date.now() - 120 * 86400e3).toISOString().slice(0, 10);
-for (const [k, t] of Object.entries(T.t)) if ((t.fecha || "") < lim) delete T.t[k];
-T.ts = Date.now();
-if (n) { await escribir(id, { "tk.json": T }); console.log(`Tickets: ${n} cambios, ${Object.keys(T.t).length} guardados.`); } else console.log("Sin cambios.");
+const n = await cambiarTk(id, T => {
+  const tocados = [];
+  for (const x of C.up || []) {
+    if (!x || !x.id || !Array.isArray(x.patas)) continue;
+    if (T.del[x.id] && (x.mod || 0) <= T.del[x.id]) continue; // borrado después de esta versión
+    const v = T.t[x.id], u = v ? LP.unirTk(v, x) : x; // si empatan, manda lo guardado
+    if (v && LP.canonTk(u) === LP.canonTk(v)) continue;
+    delete T.del[x.id]; T.t[x.id] = u; tocados.push(x.id);
+  }
+  for (const d of C.del || []) if (!T.del[d] || T.t[d]) { T.del[d] = Date.now(); delete T.t[d]; tocados.push(d); }
+  return tocados;
+});
+console.log(n ? `Tickets: ${n} cambios guardados.` : "Sin cambios.");
+if (C.ver && C.para) console.log("CIFRADO " + JSON.stringify(await FBR.cifrarPara(C.para, await leerTk(id, true))));

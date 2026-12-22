@@ -3,7 +3,10 @@
   const A = () => window.APP;
   const $ = id => document.getElementById(id);
   const ls = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
-  const lsw = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  let LLENO = 0; // el celular se quedó sin lugar: lo aviso en la pantalla (antes los tickets dejaban de guardarse en silencio)
+  const lsw = (k, v) => { const x = JSON.stringify(v); try { localStorage.setItem(k, x); if (k == "tickets") LLENO = 0; } catch (e) {
+    for (const b of ["audit", "rend", "vivo", "jug"]) try { localStorage.removeItem(b); } catch (y) {} // copias que se vuelven a bajar solas
+    try { localStorage.setItem(k, x); if (k == "tickets") LLENO = 0; } catch (y) { if (k == "tickets") LLENO = 1; } } };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const coma = x => String(x).replace(".", ",");
@@ -16,7 +19,9 @@
   const MERC = [["pts", "Puntos"], ["reb", "Rebotes"], ["ast", "Asistencias"], ["pra", "Pts + Reb + Ast"], ["pa", "Pts + Ast"], ["pr", "Pts + Reb"], ["ra", "Reb + Ast"],
     ["fg3m", "Triples convertidos"], ["fg3a", "Triples intentados"], ["ftm", "Tiros libres convertidos"], ["fta", "Tiros libres intentados"], ["fgm", "Tiros de campo convertidos"],
     ["fga", "Tiros de campo intentados"], ["stl", "Robos"], ["blk", "Tapas"], ["tov", "Pérdidas"], ["pf", "Faltas"], ["dd", "Doble-doble"],
-    ["1q_pts", "1º cuarto: puntos"], ["1q_reb", "1º cuarto: rebotes"], ["1q_ast", "1º cuarto: asistencias"]];
+    ["1q_pts", "1º cuarto: puntos"], ["1q_reb", "1º cuarto: rebotes"], ["1q_ast", "1º cuarto: asistencias"], ["fg2m", "Dobles convertidos"], ["fg2a", "Dobles intentados"],
+    ["sb", "Robos + Tapas"], ["pb", "Pts + Tapas"], ["prb", "Pts + Reb + Tapas"],
+    ["eq_pts", "Equipo: puntos"], ["eq_reb", "Equipo: rebotes"], ["eq_ast", "Equipo: asistencias"], ["eq_fg3m", "Equipo: triples"], ["otro", "Otro (lo marcás vos)"]];
   const MN = Object.fromEntries(MERC);
 
   /* ---------- Lectura del texto del ticket ---------- */
@@ -203,7 +208,7 @@
         const w = Math.min(W, bmp.width), h = Math.round(hh * w / bmp.width), c = document.createElement("canvas"); c.width = w; c.height = h;
         const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(bmp, 0, y0, bmp.width, hh, 0, 0, w, h);
         const d = g.getImageData(0, 0, w, h), px = d.data; for (let i = 0; i < px.length; i += 4) { const l = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; px[i] = px[i + 1] = px[i + 2] = l; } g.putImageData(d, 0, 0);
-        const b64 = c.toDataURL("image/jpeg", q).split(",")[1]; if (b64.length < 58000) { ok = b64; break; } }
+        const b64 = c.toDataURL("image/jpeg", q).split(",")[1]; if (b64.length < 56000) { ok = b64; break; } }
       if (!ok) throw new Error("La captura es demasiado larga: cortala en dos."); out.push(ok); }
     return out;
   }
@@ -270,25 +275,27 @@
   const esVideo = f => /^video\//.test(f.type) || /\.(mov|mp4|m4v|webm)$/i.test(f.name || "");
   const lecMsg = t => { LECT = t; const m = $("tkMsg"); if (m) m.textContent = t; };
   async function leerConClaude(files) {
-    const tok = ls("ghTok", ""), CFG = window.LP_CONFIG || {}, lote = Math.random().toString(36).slice(2, 12);
+    const tok = ls("ghTok", ""), par = await miPar(), lote = Math.random().toString(36).slice(2, 12);
     lecMsg("🤖 Preparando las capturas…"); const imgs = [], video = files.some(esVideo);
     for (const f of files) { if (!esVideo(f)) { imgs.push(...await piezas(f)); continue; }
       const cs = await cuadrosDeVideo(f, x => lecMsg("🎬 Sacando cuadros del video… " + Math.round(x * 100) + "%")); for (const c of cs) imgs.push(...await piezas(c)); }
     if (imgs.length > 40) throw new Error("Son demasiadas capturas juntas (" + imgs.length + ").");
     for (let k = 0; k < imgs.length; k++) {
       lecMsg("🤖 Mandando captura " + (k + 1) + " de " + imgs.length + " a Claude…");
-      const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/nba-leer.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { lote, i: String(k), n: String(imgs.length), img: imgs[k], casas: "", video: video ? "1" : "" } }) });
-      if (!r.ok) throw new Error(r.status == 401 || r.status == 403 ? "GitHub rechazó el token (le falta el permiso Actions)." : "No pude mandar la captura (" + r.status + ").");
+      const c = await FBR.cifrarPara(CFG.vapid, FBR.de64(imgs[k])); // la captura viaja cifrada y la lectura vuelve cifrada para este dispositivo
+      try { await despachar(tok, "nba-leer.yml", { lote, i: String(k), n: String(imgs.length), img: "x1." + c.e + "." + c.iv + "." + c.d, casas: "", video: video ? "1" : "", pub: par.pub }); }
+      catch (e) { throw new Error(e.message == "token" ? "GitHub rechazó el token (le falta el permiso Actions)." : "No pude mandar la captura (" + e.message + ")."); }
     }
     lsw("tkLec", { lote, n: imgs.length, t0: Date.now() }); await esperarLectura();
   }
   let ESPER = 0;
   async function esperarLectura() {
-    const L = ls("tkLec", null), CFG = window.LP_CONFIG || {}; if (!L || ESPER) return; ESPER = 1;
+    const L = ls("tkLec", null); if (!L || ESPER) return; ESPER = 1;
     try {
       let lec = null;
       while (Date.now() - L.t0 < 15 * 60000) {
-        lec = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/lec-" + L.lote + ".json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+        lec = await fetch(RAW("lec-" + L.lote + ".json"), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+        if (lec && lec.d) lec = await FBR.abrirMio((await miPar()).jwk, lec);
         if (lec) break; lecMsg("🤖 Claude está leyendo" + (L.n > 1 ? " las " + L.n + " capturas" : "") + "… (≈ 1 minuto, " + Math.round((Date.now() - L.t0) / 1000) + " s). Podés salir de la app, sigue sola.");
         await new Promise(ok => setTimeout(ok, 5000));
       }
@@ -299,17 +306,16 @@
       const conv = t => { const monto = +t.monto || null, pot = +t.pot || null;
         return { fecha: /^\d{4}-\d\d-\d\d$/.test(t.fecha || "") ? t.fecha : hoy(), casa: casaOK(t.casa), cuota: +t.cuota || (pot && monto ? +(pot / monto).toFixed(2) : null), monto,
           ...(t.bono ? { bono: 1 } : {}), ...(t.estado == "cashout" && +t.cobro ? { cash: +t.cobro } : {}),
-          patas: (t.patas || []).map(p => { const raw = String(p.jugador || "").trim(), n = encuentra(raw, N), pk = MERC.some(m => m[0] == p.mercado) ? p.mercado : "pts";
-            const o = { n: n || raw, pk, l: isFinite(+p.linea) ? +p.linea : 0.5 }; if (p.under) o.u = 1; if (p.anulada) o.anul = 1; if (!n) o.dudosa = true; return o; }) }; };
+          patas: (t.patas || []).map(p => { const raw = String(p.jugador || "").trim(), pk = MERC.some(m => m[0] == p.mercado) ? p.mercado : "otro", eq = /^eq_/.test(pk) && U.triDe(raw), n = pk == "otro" ? raw || "Pata" : /^eq_/.test(pk) ? eq && U.TEAM[eq] : encuentra(raw, N);
+            const o = { n: n || raw, pk, l: isFinite(+p.linea) ? +p.linea : 0.5 }; if (p.under) o.u = 1; if (p.anulada) o.anul = 1; if (pk == "otro") { o.txt = String(p.texto || "").slice(0, 120); if (p.res == "ganada" || p.res == "perdida") { o.res = p.res == "ganada" ? "g" : "p"; o.man = 1; } } if (!n) o.dudosa = true; return o; }) }; };
       const ape = n => norm(n || "").split(/\s+/).filter(x => x && !/^(jr|sr|ii|iii|iv)\.?$/.test(x)).pop() || "";
       const ya = r => TK.find(m => r.monto && m.monto && Math.abs(m.monto - r.monto) <= r.monto * 0.01 && (!r.cuota || !m.cuota || Math.abs(m.cuota - r.cuota) <= r.cuota * 0.03) &&
         r.patas.filter(q => m.patas.some(p => ape(p.n) == ape(q.n) && p.l == q.l)).length >= Math.ceil(r.patas.length * 0.8));
-      let eqs = 0; (lec.tickets || []).forEach(t => { const n0 = (t.patas || []).length; t.patas = (t.patas || []).filter(p => p.mercado != "equipo"); eqs += n0 - t.patas.length; });
       const todos = (lec.tickets || []).map(conv).filter(r => r.patas.length), nuevos = todos.filter(r => !ya(r)), rep = todos.length - nuevos.length;
       if (!todos.length) throw new Error("Claude no encontró ningún ticket en las capturas.");
       LECT = ""; if (!nuevos.length) { lecMsg("Ese ticket ya lo tenías cargado: no lo dupliqué."); return; }
       COLA = nuevos.slice(1); BORR = nuevos[0]; ticketsCard(); A().irTab && A().irTab("tk");
-      lecMsg("🤖 Claude leyó " + (nuevos.length > 1 ? nuevos.length + " tickets. Este es el 1 de " + nuevos.length + ": revisalo y guardalo." : BORR.patas.length + " patas. Revisalo y guardalo.") + (rep ? " (" + rep + " ya estaba" + (rep > 1 ? "n" : "") + " cargado" + (rep > 1 ? "s" : "") + ")" : "") + (eqs ? " Ojo: " + eqs + " pata" + (eqs > 1 ? "s" : "") + " de equipo (p. ej. triples del equipo) no las puedo seguir y quedaron afuera." : ""));
+      lecMsg("🤖 Claude leyó " + (nuevos.length > 1 ? nuevos.length + " tickets. Este es el 1 de " + nuevos.length + ": revisalo y guardalo." : BORR.patas.length + " patas. Revisalo y guardalo.") + (rep ? " (" + rep + " ya estaba" + (rep > 1 ? "n" : "") + " cargado" + (rep > 1 ? "s" : "") + ")" : "") + ((k => k ? " Ojo: " + k + (k > 1 ? " patas no las puedo seguir: las marcás vos" : " pata no la puedo seguir: la marcás vos") + " en el ticket cuando termine." : "")(BORR.patas.filter(p => p.pk == "otro").length)));
     } catch (e) { lsw("tkLec", null); lecMsg("🤖 " + (e.message || e)); }
     finally { ESPER = 0; }
   }
@@ -332,6 +338,10 @@
     const st = A().st(), n = p.pk == "dd" ? 1 : Math.floor(p.l) + 1;
     if (p.anul) return { e: "⊘", t: "Anulada", n, anul: 1 };
     if (p.res) return { e: p.res == "g" ? "✅" : "❌", t: p.res == "g" ? "Cumplida" : "No llegó", v: p.fin, n, fin: 1 };
+    if (p.pk == "otro") return { e: "✍️", t: p.txt || "", n, man: 1 }; // no la puedo seguir: queda pendiente hasta que la marques
+    if (/^eq_/.test(p.pk)) { const L0 = liveDe(st), f = L0 && window.LP.eqFind(p, L0.games); if (!f) return { e: "⏳", t: "", n };
+      const ok = p.u ? f.v < p.l : f.v > p.l; if (f.fin || (!p.u && ok) || (p.u && f.v > p.l)) { p.res = ok ? "g" : "p"; p.fin = f.v; guardar(); return { e: ok ? "✅" : "❌", t: ok ? "Cumplida" : "No llegó", v: f.v, n, fin: 1 }; }
+      return { e: "🟡", t: "todo el equipo", v: f.v, n }; }
     if (/^1q_/.test(p.pk)) { // 1º cuarto: jugada a jugada de ESPN en tiempo real
       const L0 = liveDe(st), f = L0 && window.LP.q1Find(p, L0.games);
       if (!f) return { e: "⏳", t: "1º cuarto", n };
@@ -367,53 +377,74 @@
 
   /* ---------- Guardado ---------- */
   let TK = ls("tickets", []), BORR = null, CASHED = null, OPN = {}, vis = [];
-  /* ---------- Sincronización entre dispositivos (tk.json del gist, vía el robot nba-tickets) ---------- */
-  let SH = ls("tkSyncH", null), SP = ls("tkSyncP", { pend: {}, del: [] }), syncT = 0, SYNC = ls("tkSyncE", { est: "", ts: 0 });
-  const hashT = t => { const c = Object.assign({}, t); delete c.mod; return JSON.stringify(c); };
-  if (!SH) { SH = {}; TK.forEach(t => { t.mod = t.mod || Date.now(); SH[t.id] = hashT(t); SP.pend[t.id] = 1; }); lsw("tickets", TK); lsw("tkSyncH", SH); lsw("tkSyncP", SP); }
+  /* ---------- Sincronización entre dispositivos: tkc.json del gist, cifrado, vía el robot nba-tickets ----------
+     "mod" cambia solo cuando editás algo vos; los resultados automáticos no lo tocan. Al juntar dos copias manda la última edición y los
+     resultados se suman pata por pata (LP.unirTk): un dispositivo con datos viejos ya no pisa a los demás. */
+  const U = window.LP, FBR = window.FBR, CFG = window.LP_CONFIG || {}, USR = CFG.user || "28jhoanleon", RAW = n => "https://gist.githubusercontent.com/" + USR + "/" + CFG.gist + "/raw/" + n + "?t=" + Date.now();
+  let SH = ls("tkSyncH", null), SP = ls("tkSyncP", { pend: {}, del: [] }), syncT = 0, SYNC = ls("tkSyncE", { est: "", ts: 0 }), SR = {};
+  const difR = t => U.canonTk(Object.assign({}, t, { mod: 0 }));
+  if (!SH || ls("tkSyncV", 0) != 2) { const nuevo = !SH; SH = {}; TK.forEach(t => { if (!t.mod) t.mod = nuevo ? Date.now() : 1; SH[t.id] = U.nucleoTk(t); if (nuevo) SP.pend[t.id] = 1; }); lsw("tickets", TK); lsw("tkSyncH", SH); lsw("tkSyncP", SP); lsw("tkSyncV", 2); }
+  TK.forEach(t => { SR[t.id] = difR(t); });
   function guardar() {
     const now = Date.now(), ids = new Set(TK.map(t => t.id));
-    TK.forEach(t => { const h = hashT(t); if (SH[t.id] !== h) { SH[t.id] = h; t.mod = now; SP.pend[t.id] = 1; } });
-    Object.keys(SH).forEach(i => { if (!ids.has(i)) { delete SH[i]; delete SP.pend[i]; if (!SP.del.includes(i)) SP.del.push(i); } });
+    TK.forEach(t => { const h = U.nucleoTk(t), r = difR(t); if (SH[t.id] !== h) { SH[t.id] = h; t.mod = now; SP.pend[t.id] = 1; } else if (SR[t.id] !== r) SP.pend[t.id] = 1; SR[t.id] = r; });
+    Object.keys(SH).forEach(i => { if (!ids.has(i)) { delete SH[i]; delete SR[i]; delete SP.pend[i]; if (!SP.del.includes(i)) SP.del.push(i); } });
     lsw("tickets", TK); lsw("tkSyncH", SH); lsw("tkSyncP", SP); clearTimeout(syncT); syncT = setTimeout(subir, 4000);
   }
   const estSync = (est) => { SYNC = { est, ts: Date.now() }; lsw("tkSyncE", SYNC); };
+  const despachar = async (tok, wf, inputs) => { const r = await fetch("https://api.github.com/repos/" + USR + "/ludoprops-robot/actions/workflows/" + wf + "/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs }) });
+    if (r.status == 401 || r.status == 403 || r.status == 404) throw new Error("token"); if (!r.ok) throw new Error("GitHub " + r.status); };
+  const mandar = async (tok, wf, o) => despachar(tok, wf, { cambios: JSON.stringify(await FBR.cifrarPara(CFG.vapid, o)) }); // el registro de GitHub es público: viaja cifrado
+  /* Llave para leer tus datos: es la misma de la app de fútbol. Cada dispositivo la pide una vez con el token y el robot se la deja cifrada */
+  async function miPar() { let d = ls("fb_dev", null); if (!d) { d = Object.assign({ id: Math.random().toString(36).slice(2, 12).padEnd(8, "0") }, await FBR.par()); lsw("fb_dev", d); } return d; }
+  let LLT = 0;
+  async function llave() {
+    const k = ls("fb_llave", null); if (k) return FBR.de64(k);
+    const d = await miPar(), L = await fetch(RAW("llaves.json"), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (L && L[d.id]) { const x = await FBR.abrirMio(d.jwk, L[d.id]); lsw("fb_llave", x.k); return FBR.de64(x.k); }
+    const tok = ls("ghTok", ""); if (!tok) return null;
+    if (Date.now() - ls("fb_devPed", 0) > 10 * 60000) { lsw("fb_devPed", Date.now()); await mandar(tok, "futbol-reg.yml", { dev: { id: d.id, pub: d.pub } }); }
+    estSync("habilitando"); clearTimeout(LLT); LLT = setTimeout(bajar, 20000); return null;
+  }
+  async function privado(n) { const r = await fetch(RAW(n), { cache: "no-store" }); if (!r.ok) return null; const X = await r.json(); if (!X.cif) return X; const k = await llave(); if (!k) return null; try { return await FBR.abrir(k, X); } catch (e) { lsw("fb_llave", null); lsw("fb_devPed", 0); return null; } }
+  let SUB = 0;
   async function subir() {
     const tok = ls("ghTok", ""); if (!tok) { estSync("sin token"); return; }
-    const up = Object.keys(SP.pend).map(i => TK.find(x => x.id === i)).filter(Boolean), del = SP.del.slice();
+    if (SUB) { clearTimeout(syncT); syncT = setTimeout(subir, 5000); return; }
+    // Un cambio deja de estar pendiente recién cuando lo veo guardado (bajar): si el robot falla, se manda de nuevo a los 4 minutos
+    const E = SP.env = SP.env || {}, tarde = t => !t || Date.now() - t > 4 * 60000, firma = x => { let h = 0; for (const c of SR[x.id] || "") h = (h * 31 + c.charCodeAt(0)) | 0; return (x.mod || 0) + "·" + h; };
+    const up = Object.keys(SP.pend).map(i => TK.find(x => x.id === i)).filter(x => x && (!E[x.id] || E[x.id].f !== firma(x) || tarde(E[x.id].t))), del = SP.del.filter(i => !E["-" + i] || tarde(E["-" + i].t));
     if (!up.length && !del.length) return;
-    const tandas = []; let t = { up: [], del }; for (const x of up) { t.up.push(x); if (JSON.stringify(t).length > 55000) { t.up.pop(); tandas.push(t); t = { up: [x], del: [] }; } } tandas.push(t);
-    try {
-      const CFG = window.LP_CONFIG || {};
-      for (const c of tandas) {
-        const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/nba-tickets.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { cambios: JSON.stringify(c) } }) });
-        if (r.status == 401 || r.status == 403 || r.status == 404) { estSync("token rechazado"); return; }
-        if (!r.ok) throw new Error("GitHub " + r.status);
-      }
-      up.forEach(x => delete SP.pend[x.id]); SP.del = SP.del.filter(i => !del.includes(i)); lsw("tkSyncP", SP); estSync("ok");
-    } catch (e) { estSync("error"); }
+    const pesa = o => new Blob([JSON.stringify(o)]).size, tandas = []; let t = { up: [], del }; for (const x of up) { t.up.push(x); if (pesa(t) > 42000 && t.up.length > 1) { t.up.pop(); tandas.push(t); t = { up: [x], del: [] }; } } tandas.push(t);
+    SUB = 1;
+    try { for (const c of tandas) { await mandar(tok, "nba-tickets.yml", c); c.up.forEach(x => { E[x.id] = { f: firma(x), t: Date.now() }; }); c.del.forEach(i => { E["-" + i] = { t: Date.now() }; }); } estSync("ok"); clearTimeout(syncT); syncT = setTimeout(bajar, 70000); }
+    catch (e) { estSync(e.message == "token" ? "token rechazado" : "error"); }
+    finally { SUB = 0; lsw("tkSyncP", SP); }
     pintarSync();
   }
   async function bajar() {
-    const CFG = window.LP_CONFIG || {}; if (!CFG.gist) return;
+    if (!CFG.gist) return;
     try {
-      const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/tk.json?t=" + Date.now(), { cache: "no-store" });
-      if (!r.ok) { if (Object.keys(SP.pend).length || SP.del.length) subir(); return; }
-      const X = await r.json(); let cambio = 0;
-      for (const d of Object.keys(X.del || {})) { const i = TK.findIndex(x => x.id === d); if (i >= 0 && (TK[i].mod || 0) <= X.del[d]) { TK.splice(i, 1); delete SH[d]; delete SP.pend[d]; cambio++; } }
-      for (const x of Object.values(X.t || {})) { if (SP.del.includes(x.id)) continue; const i = TK.findIndex(y => y.id === x.id);
-        if (i < 0) { TK.push(x); SH[x.id] = hashT(x); cambio++; } else if ((x.mod || 0) > (TK[i].mod || 0)) { TK[i] = x; SH[x.id] = hashT(x); delete SP.pend[x.id]; cambio++; } }
-      for (const x of TK) { const y = X.t && X.t[x.id]; if (!y || (x.mod || 0) > (y.mod || 0)) SP.pend[x.id] = 1; }
-      lsw("tkSyncH", SH); lsw("tkSyncP", SP);
-      if (cambio) { lsw("tickets", TK); if (!BORR && !CASHED) ticketsCard(); A().tabsUpd && A().tabsUpd(); }
+      const X = await privado("tkc.json"); if (!X || !X.t) { pintarSync(); return; } // sin leer la nube no sé qué falta subir
+      let cambio = 0;
+      for (const d of Object.keys(X.del || {})) { const i = TK.findIndex(x => x.id === d); if (i >= 0 && (TK[i].mod || 0) <= X.del[d]) { TK.splice(i, 1); delete SH[d]; delete SR[d]; delete SP.pend[d]; cambio++; } }
+      for (const x of Object.values(X.t)) { if (SP.del.includes(x.id)) continue; const i = TK.findIndex(y => y.id === x.id), u = i < 0 ? x : U.unirTk(x, TK[i]);
+        if (i < 0) TK.push(u); else if (U.canonTk(u) !== U.canonTk(TK[i])) TK[i] = u; else continue; SH[x.id] = U.nucleoTk(u); SR[x.id] = difR(u); cambio++; }
+      SP.env = SP.env || {}; SP.pend = {};
+      for (const x of TK) { const y = X.t[x.id]; if (!y || U.canonTk(U.unirTk(y, x)) !== U.canonTk(y)) SP.pend[x.id] = 1; else delete SP.env[x.id]; }
+      SP.del = SP.del.filter(i => { if (X.t[i]) return true; delete SP.env["-" + i]; return false; });
+      lsw("tkSyncH", SH); lsw("tkSyncP", SP); if (SYNC.est == "habilitando") estSync("ok");
+      if (cambio) { lsw("tickets", TK); if (!BORR && !CASHED) ticketsCard(); A().tabsUpd && A().tabsUpd(); } else pintarSync();
       if (Object.keys(SP.pend).length || SP.del.length) subir();
     } catch (e) { }
   }
   function syncHtml() {
     const tok = ls("ghTok", ""), pend = Object.keys(SP.pend).length + SP.del.length;
+    if (LLENO) return '<div class="sync al">⚠️ Este dispositivo se quedó sin lugar y no puede guardar los tickets acá. Los que ya se sincronizaron están a salvo en la nube.</div>';
+    if (SYNC.est == "habilitando") return '<div class="sync"><span class="sub">🔐 Habilitando este dispositivo para leer tus tickets cifrados (≈ 1 minuto)…</span></div>';
     if (!tok) return '<div class="sync"><span class="sub">🔄 Para ver tus tickets también en la PC (y recibir avisos de ellos), conectá el robot:</span><input type="password" id="tkTok" placeholder="github_pat_… (el token de cron-job.org)"><button class="btn s" id="tkTokOk">Conectar</button></div>';
     if (SYNC.est == "token rechazado") return '<div class="sync al">🔄 GitHub rechazó el token (venció o le falta el permiso Actions). <button class="btn s" id="tkTokX">Cambiar token</button></div>';
-    return '<div class="sync"><span class="sub">🔄 ' + (pend ? "Sincronizando " + pend + " cambio(s)…" : SYNC.est == "error" ? "No pude sincronizar: reintento solo." : "Sincronizado entre tus dispositivos") + '</span></div>';
+    return '<div class="sync"><span class="sub">🔄 ' + (pend ? "Sincronizando " + pend + " cambio(s)…" : SYNC.est == "error" ? "No pude sincronizar: reintento solo." : "🔐 Cifrado y sincronizado entre tus dispositivos") + '</span></div>';
   }
   function pintarSync() { const e = document.querySelector("#tickets .sync"); if (e) e.outerHTML = syncHtml(); bindSync(); }
   function bindSync() {
@@ -452,7 +483,7 @@
   }
   function juegoDe(n) {
     const st = A().st(), live = liveDe(st), G = ((st.REM && st.REM.g) || []).map(g => ({ k: g[3] || g[0] + g[1], a: g[0], b: g[1], hora: g[2], id: g[3] }));
-    const row = (st.data || []).find(x => x.n == n); let g = row && G.find(x => x.a == row.eq || x.b == row.eq);
+    const row = (st.data || []).find(x => x.n == n), eqd = row ? row.eq : U.triDe(n); let g = eqd && G.find(x => x.a == eqd || x.b == eqd);
     if (!g && live) for (const lg of live.games) if ((lg.tablas || []).some(tb => (tb.rows || []).some(r => window.LP.sameName(r[0], n)))) { g = G.find(x => x.id == lg.id) || { k: lg.id, a: lg.a, b: lg.b, id: lg.id }; break; }
     return g || null;
   }
@@ -476,6 +507,7 @@
   }
   function pataHtml(p, E) {
     if (E.anul) return '<div class="pt an"><div class="ptn"><b>' + esc(p.n) + ' - ' + (p.pk == "dd" ? "Doble-doble" : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase())) + '</b><span class="pe anl">' + (p.dnp ? "No jugó" : "Anulada") + '</span></div></div>';
+    if (p.pk == "otro") { const r = p.res; return '<div class="pt ' + (r == "g" ? "ok" : r == "p" ? "ko" : "") + '"><div class="ptn"><b>' + esc(p.n) + (p.txt ? ' - ' + esc(p.txt) : '') + '</b><span class="pe">' + (r ? (r == "g" ? '<span style="color:#30d158">✓ Cumplida</span>' : '<span style="color:#ff453a">✕ No llegó</span>') : '') + '</span></div><div class="sub">Esta pata no la puedo seguir sola: marcala vos. <button class="btn s" data-man="g" data-k="' + esc(U.pataK(p)) + '">✓ Salió</button><button class="btn s" data-man="p" data-k="' + esc(U.pataK(p)) + '">✕ No salió</button></div></div>'; }
     const dot = E.e == "✅" ? "ok" : E.e == "❌" ? "ko" : E.v != null ? "on" : "";
     const tit = p.pk == "dd" ? "Doble-doble" : p.u ? "menos de " + coma(p.l) + " " + esc((MN[p.pk] || p.pk).toLowerCase()) : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase());
     const est = { "🟢": '<span style="color:#30d158">Va bien</span>', "🟡": '<span style="color:#ffd60a">Justo</span>', "🔴": '<span style="color:#ff453a">Viene atrás</span>', "✅": '<span style="color:#30d158">✓ Cumplida</span>', "❌": '<span style="color:#ff453a">✕ No llegó</span>' }[E.e] || "";
@@ -564,7 +596,7 @@
       $("tkCancel").onclick = () => siguiente("");
       $("tkSave").onclick = () => { leerEditor(); const prev = TK.find(x => x.id == BORR.id);
       BORR.patas = BORR.patas.filter(p => p.n).map(p => { const q = prev && prev.patas.find(x => x.n == p.n && x.pk == p.pk && x.l == p.l && !!x.u == !!p.u); // si la pata no cambió, conserva su resultado
-        return Object.assign({ n: p.n, pk: p.pk, l: p.l }, p.anul ? { anul: 1 } : {}, p.u ? { u: 1 } : {}, q && q.res ? { res: q.res, fin: q.fin } : {}, q && q.dnp ? { dnp: 1 } : {}); }); if (!BORR.patas.length) { msg("Falta al menos una pata."); return; }
+        return Object.assign({ n: p.n, pk: p.pk, l: p.l }, p.anul ? { anul: 1 } : {}, p.u ? { u: 1 } : {}, p.f ? { f: p.f } : {}, p.txt ? { txt: p.txt } : {}, p.pk == "otro" && p.man && p.res ? { res: p.res, man: 1 } : {}, q && q.res ? { res: q.res, fin: q.fin } : {}, q && q.man ? { man: 1 } : {}, q && q.dnp ? { dnp: 1 } : {}); }); if (!BORR.patas.length) { msg("Falta al menos una pata."); return; }
         BORR.id = BORR.id || Date.now().toString(36); const otros = jugRepetidos(BORR); TK = TK.filter(x => x.id != BORR.id); TK.push(BORR); guardar(); setTimeout(() => liquidar(true).catch(() => {}), 300); siguiente("✅ Ticket guardado." + (otros.length ? " Ojo: " + otros.join(", ") + (otros.length > 1 ? " ya están" : " ya está") + " en otro ticket tuyo." : "")); };
       document.querySelectorAll("[data-tkdel]").forEach(b => b.onclick = () => { leerEditor(); BORR.patas.splice(+b.dataset.tkdel, 1); ticketsCard(); });
     }
@@ -576,12 +608,11 @@
         if (!(v >= 0)) { $("cashIn").placeholder = "Poné un número"; $("cashIn").value = ""; return; } const t = TK.find(x => x.id == CASHED); if (t) t.cash = v; CASHED = null; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); };
       $("cashNo").onclick = () => { CASHED = null; ticketsCard(); }; }
     document.querySelectorAll("[data-tke]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.tke); if (!t) return; BORR = JSON.parse(JSON.stringify(t)); BORR.patas.forEach(p => { delete p.res; delete p.fin; }); CASHED = null; ticketsCard(); $("tickets").scrollIntoView({ behavior: "smooth" }); });
+    document.querySelectorAll("[data-man]").forEach(b => b.onclick = () => { const d = b.closest("[data-tid]"), t = d && TK.find(x => x.id == d.dataset.tid), p = t && t.patas.find(x => U.pataK(x) == b.dataset.k); if (!p) return; p.res = b.dataset.man; p.man = 1; delete p.fin; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); });
     document.querySelectorAll("[data-tkx]").forEach(b => b.onclick = () => { if (!confirm("¿Borrar este ticket?")) return; TK = TK.filter(t => t.id != b.dataset.tkx); guardar(); ticketsCard(); });
   }
 
   /* ---------- Ideas en vivo ---------- */
-  function Phi(z) { const t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
-  const CORE = { pts: 1, reb: 1, ast: 1, pra: 1, pa: 1, pr: 1, ra: 1, fg3m: 1 };
   let SELI = {};
   function ideas(g) {
     const st = A().st(), m = A().marcador(g); if (/final/i.test(g.cabeza || "")) return [];
@@ -629,6 +660,8 @@
         if (!G.length) continue;
         pend.forEach(t => t.patas.forEach(p => {
           if (p.res || p.anul || (p.f || t.fecha) != f) return;
+          if (p.pk == "otro") return;
+          if (/^eq_/.test(p.pk)) { const f = U.eqFind(p, G); if (f) { p.res = (p.u ? f.v < p.l : f.v > p.l) ? "g" : "p"; p.fin = f.v; cambio++; } return; }
           if (/^1q_/.test(p.pk)) { const f = window.LP.q1Find(p, G); if (f) { p.res = (p.u ? f.v < p.l : f.v > p.l) ? "g" : "p"; p.fin = f.v; cambio++; } return; }
           const s = window.LP.liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: G });
           if (s && s.v != null) { p.res = (p.u ? s.v < p.l : s.v > p.l) ? "g" : "p"; p.fin = s.v; cambio++; }
@@ -644,5 +677,5 @@
   setTimeout(liquidar, 1500); setInterval(liquidar, 5 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { LIQ = 0; setTimeout(liquidar, 800); } });
 
-  window.TK = { guardarSilencioso(t) { const firma = x => x.patas.map(p => p.n + "|" + p.pk + "|" + p.l).sort().join(","), f = firma(t); if (TK.some(x => x.fecha == hoy() && firma(x) == f)) return; TK.push(Object.assign({ id: Date.now().toString(36), fecha: hoy(), monto: null }, t)); guardar(); if (!BORR && !CASHED) ticketsCard(); A().tabsUpd && A().tabsUpd(); }, nuevo(t) { BORR = Object.assign({ fecha: hoy(), monto: null }, t); ticketsCard(); setTimeout(() => { const m = $("tkMonto"); if (m) { m.scrollIntoView({ behavior: "smooth", block: "center" }); m.focus(); } }, 100); }, estadoPata, slider, ideasHtml, ticketsEnJuego, selHtml, bindLive, render() { try { if (!BORR && !CASHED) ticketsCard(); } catch (x) { console.error(x); } try { ideasCard(); } catch (x) { console.error(x); } }, leerTicket };
+  window.TK = { privado, guardarSilencioso(t) { const firma = x => x.patas.map(p => p.n + "|" + p.pk + "|" + p.l).sort().join(","), f = firma(t); if (TK.some(x => x.fecha == hoy() && firma(x) == f)) return; TK.push(Object.assign({ id: Date.now().toString(36), fecha: hoy(), monto: null }, t)); guardar(); if (!BORR && !CASHED) ticketsCard(); A().tabsUpd && A().tabsUpd(); }, nuevo(t) { BORR = Object.assign({ fecha: hoy(), monto: null }, t); ticketsCard(); setTimeout(() => { const m = $("tkMonto"); if (m) { m.scrollIntoView({ behavior: "smooth", block: "center" }); m.focus(); } }, 100); }, estadoPata, slider, ideasHtml, ticketsEnJuego, selHtml, bindLive, render() { try { if (!BORR && !CASHED) ticketsCard(); } catch (x) { console.error(x); } try { ideasCard(); } catch (x) { console.error(x); } }, leerTicket };
 })();

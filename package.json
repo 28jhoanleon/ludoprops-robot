@@ -5,9 +5,11 @@
   "scripts": {
     "scrape": "node robot/scrape.mjs",
     "tick": "node robot/tick.mjs",
-    "test": "npm run prueba:logica && npm run prueba:app",
+    "test": "npm run prueba:logica && npm run prueba:app && npm run prueba:nba && npm run prueba:nba-app",
     "prueba:logica": "node --test pruebas/logica.mjs",
-    "prueba:app": "node pruebas/app.mjs"
+    "prueba:app": "node pruebas/app.mjs",
+    "prueba:nba": "node --test pruebas/nba.mjs",
+    "prueba:nba-app": "node pruebas/nba-app.mjs"
   },
   "dependencies": {
     "playwright": "1.49.1",

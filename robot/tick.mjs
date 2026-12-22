@@ -1,8 +1,11 @@
 // Corre cada 10 minutos: avisos (resumen, 30 min antes, lesiones) y en vivo.
-import { LP, gistId, leer, escribir, guardarConfig, avisar, navegador, URL_LP, finalesESPN, TOKEN_VENCE, calibrar } from "./lib.mjs";
+import { LP, gistId, leer, leerTk, escribir, guardarConfig, avisar as push, navegador, URL_LP, finalesESPN, TOKEN_VENCE, calibrar } from "./lib.mjs";
 import { leerBox, extraer } from "./extract.mjs";
 import { execSync } from "node:child_process";
 
+// 🔕 Jhoan no quiere notificaciones de NBA: todo se ve en la app. Solo queda el aviso de que vence el token (sin él se frena todo).
+// Para volver a prenderlas: AVISOS_NBA=1 en tick.yml
+const avisar = async (...a) => process.env.AVISOS_NBA === "1" || a[2] === "token" ? push(...a) : false;
 const id = await gistId();
 await calibrar(id);
 guardarConfig(id);
@@ -71,20 +74,14 @@ if (data.fecha && state.rendOk !== data.fecha && ok.length && (data.fecha < fech
   } catch (e) { console.log("Rendimiento: no pude leer ESPN", e.message); }
 }
 
-// 6) Vigía: si hay partidos en juego y tickets tuyos abiertos, arranca el que avisa los tiempos muertos al celular
-try {
-  const enVentana = games.some(g => g.st && now >= g.st - 5 * 60000 && now <= g.st + 3.2 * 3600000);
-  if (process.env.VIGIA === "1" && enVentana && process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) { // apagado: Jhoan prefiere verlo en la app, sin notificaciones
-    const tk = (await leer(id, "tk.json")) || { t: {} };
-    const hay = Object.values(tk.t || {}).some(t => !t.aj && t.cash == null && t.patas.some(p => !p.res && !p.anul) && (t.fecha === data.fecha || t.patas.some(p => p.f === data.fecha)));
-    if (hay) {
-      const H = { Authorization: "Bearer " + process.env.GITHUB_TOKEN, Accept: "application/vnd.github+json" }, base = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/actions/workflows/vigia.yml`;
-      const corr = await (await fetch(base + "/runs?per_page=5", { headers: H })).json();
-      const activo = (corr.workflow_runs || []).some(r => r.status != "completed");
-      if (!activo) { const r = await fetch(base + "/dispatches", { method: "POST", headers: H, body: JSON.stringify({ ref: "main" }) }); console.log("Vigía:", r.status == 204 ? "arrancado" : "no pude arrancarlo (" + r.status + ")"); }
-    }
+// 6) Registro: el reloj de GitHub lo corría entre las 12 y las 16. Lo pido apenas falta el día de ayer (desde las 6), como mucho una vez por hora
+if (h >= 6 && process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) try {
+  const aud = (await leer(id, "audit.json")) || {}, ayer = new Date(Date.parse(fecha + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
+  if (!(aud.dias || {})[ayer] && !(aud.sin || {})[ayer] && Date.now() - (+state.audTs || 0) > 60 * 60000) {
+    const r = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/actions/workflows/auditoria.yml/dispatches`, { method: "POST", headers: { Authorization: "Bearer " + process.env.GITHUB_TOKEN, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main" }) });
+    console.log("Registro:", r.status == 204 ? "pedido" : "no pude pedirlo (" + r.status + ")"); state.audTs = Date.now(); cambio = true;
   }
-} catch (e) { console.log("Vigía: " + e.message); }
+} catch (e) { console.log("Registro: " + e.message); }
 
 // 5) Titulares: LudoProps pasa de "titular probable" a "titular confirmado" ~30 min antes. Releo la tabla (liviana) cada 15 min en esa ventana
 {
@@ -165,7 +162,7 @@ if (vivos.length) {
 
   // Avisos de TUS tickets (tk.json, sincronizados desde la web)
   try {
-    const TKS = Object.values(((await leer(id, "tk.json")) || {}).t || {}).filter(t => t.fecha === data.fecha && t.cash == null && !t.aj);
+    const TKS = Object.values((await leerTk(id)).t).filter(t => t.fecha === data.fecha && t.cash == null && !t.aj);
     state.tkAv = Object.fromEntries(Object.entries(state.tkAv || {}).filter(([k]) => k.startsWith(data.fecha)));
     state.tkMin = state.tkMin || {};
     const eqDe = n => { const r = data.r.find(p => p.n === n); return r ? LP.corto(r.eq) : ""; };

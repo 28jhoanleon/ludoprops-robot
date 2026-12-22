@@ -44,7 +44,22 @@ const MAIN={pts:1,reb:1,ast:1,fg3m:1,pa:1,pr:1,pra:1,ra:1};
 const dvpAj=p=>{const d=p.dvp;return!d?0:d<=5?4:d<=10?2:d>=26?-6:d>=21?-3:0};
 /* ⚙️ Calibración automática (audit.json): por mercado, cuánto sale de verdad vs lo que la app prometía */
 const CAL={};
-const prob=p=>Math.max(0,Math.min(.99,(((p.u||0)+(p.t||0)+((p.mod||p.u)||0))/300)*(CAL[pkOf(p)]||1)+dvpAj(p)/100+fAj(p)/100));
+const probCon=(p,c)=>Math.max(0,Math.min(.99,(((p.u||0)+(p.t||0)+((p.mod||p.u)||0))/300)*c+dvpAj(p)/100+fAj(p)/100));
+const prob=p=>probCon(p,CAL[pkOf(p)]||1);
+/* La misma cuenta sin calibrar: con ella se arma la calibración y se elige la lista en prueba (así se midió) */
+const crudo=p=>probCon(p,1);
+/* 🔗 Betano: mercados con etiqueta "CA" (Creador de Apuestas), los únicos que se combinan entre sí dentro de un partido.
+   El resto (1º cuarto, tiros intentados, tiros de campo, faltas) solo se combina con otros partidos (visto en su app el 22/12/2026). */
+const CA={pts:1,reb:1,ast:1,fg3m:1,pra:1,pr:1,pa:1,ra:1,fg2m:1,stl:1,blk:1,tov:1,ftm:1,dd:1,sb:1,pb:1,prb:1};
+const juegoK=p=>(p.fecha||"")+"|"+[TM[p.eq]||p.eq||"?",TM[p.rv]||p.rv||"?"].sort().join("-");
+/* ¿Entra esta pata con las que ya elegí? (regla de Betano) */
+const entraBetano=(L,p)=>{const m=L.filter(x=>juegoK(x)==juegoK(p));return!m.length||(m.length<13&&!!CA[pkOf(p)]&&m.every(x=>CA[pkOf(x)]))};
+/* Partidos de una combinada que Betano no va a dejar combinar */
+function choqueBetano(L){const g={};L.forEach(p=>{(g[juegoK(p)]=g[juegoK(p)]||[]).push(p)});return Object.values(g).filter(x=>x.length>1&&(x.length>13||x.some(p=>!CA[pkOf(p)])))}
+/* 🧪 Lista en prueba: 75%+ sin calibrar, con cuota, en mercados CA o de 1º cuarto; una por jugador (la de más chance).
+   Del 7 al 21/12: CA 73% contra 66% que pedía la cuota (168 líneas), 1º cuarto 74% contra 62% (42 líneas). */
+const cuotaDe=p=>p.c||p.cb||p.c3||0;
+function enPrueba(rows){const b={};(rows||[]).forEach((p,i)=>{const pk=pkOf(p),mx=p.mx;if(!(CA[pk]||/^1q_/.test(pk))||!(cuotaDe(p)>1.05)||p.les||(mx&&mx.vu==0&&mx.aus>=2))return;const c=crudo(p);if(c<.75)return;const j=p.id||p.n;if(!b[j]||c>b[j].c)b[j]={i,c}});return Object.values(b).sort((x,y)=>y.c-x.c).map(x=>x.i)}
 /* 📈 Forma reciente: promedio de sus últimos 5 contra su habitual (últimos 20 que trae LudoProps; v va del más viejo al más nuevo) */
 function forma(p){const v=(p.v||[]).filter(x=>x!=null&&!isNaN(x));if(v.length<10)return null;const a5=v.slice(-5).reduce((s,x)=>s+x,0)/5,aH=v.reduce((s,x)=>s+x,0)/v.length;if(aH<=0)return null;
 const r=a5/aH,dif=a5-aH,lim=Math.max(1,p.l*.1),alta=r>=1.2&&dif>=lim&&a5>p.l,baja=r<=.8&&-dif>=lim&&a5<p.l;return{a5:+a5.toFixed(1),aH:+aH.toFixed(1),d:Math.round((r-1)*100),alta,baja}}
@@ -115,7 +130,7 @@ function splitMA(v){const m=String(v).match(/(\d+)\s*[-/]\s*(\d+)/);return m?[+m
 function liveStat(row,ci,pk){const g=k=>ci[k]!=null?row[ci[k]]:null;const n=k=>num(g(k));
 const fg3=g("fg3")!=null?splitMA(g("fg3")):[0,null],fg=g("fg")!=null?splitMA(g("fg")):[0,null],ft=g("ft")!=null?splitMA(g("ft")):[0,null];
 const S={pts:n("pts"),reb:n("reb"),ast:n("ast"),stl:n("stl"),blk:n("blk"),tov:n("tov"),pf:n("pf"),fg3m:fg3[0],fg3a:ci.fg3a!=null?n("fg3a"):fg3[1],fgm:fg[0],fga:ci.fga!=null?n("fga"):fg[1],ftm:ft[0],fta:ci.fta!=null?n("fta"):ft[1]};
-S.dd=[S.pts,S.reb,S.ast,S.stl,S.blk].filter(x=>x>=10).length>=2?1:0;S.pa=S.pts+S.ast;S.pr=S.pts+S.reb;S.pra=S.pts+S.reb+S.ast;S.ra=S.reb+S.ast;S.fg2m=S.fgm-S.fg3m;S.fg2a=S.fga!=null&&S.fg3a!=null?S.fga-S.fg3a:null;
+S.sb=S.stl+S.blk;S.pb=S.pts+S.blk;S.prb=S.pts+S.reb+S.blk;S.dd=[S.pts,S.reb,S.ast,S.stl,S.blk].filter(x=>x>=10).length>=2?1:0;S.pa=S.pts+S.ast;S.pr=S.pts+S.reb;S.pra=S.pts+S.reb+S.ast;S.ra=S.reb+S.ast;S.fg2m=S.fgm-S.fg3m;S.fg2a=S.fga!=null&&S.fg3a!=null?S.fga-S.fg3a:null;
 const mv=String(g("min")||"");const mm=mv.match(/(\d+):(\d+)/);S.min=mm?+mm[1]+(+mm[2])/60:num(mv);
 return pk in S?{v:S[pk],min:S.min,pf:S.pf}:null}
 function liveFind(p,live){if(!live||!live.games)return null;for(const pasada of [1,2])for(const gm of live.games){if(gm.m&&gm.m.a&&gm.a&&![gm.a,gm.b].includes(gm.m.a)&&![gm.a,gm.b].includes(gm.m.b))continue;for(const tb of gm.tablas||[]){const ci=colIdx(tb.h||[]);if(ci.pts==null&&ci.reb==null&&ci.ast==null)continue;
@@ -163,7 +178,18 @@ if(p.scoringPlay)a["1q_pts"]+=p.scoreValue||0;if(/rebound/i.test(ty)&&!/team/i.t
 Object.values(nom).forEach(n=>{o[n]=o[n]||{"1q_pts":0,"1q_reb":0,"1q_ast":0}});return o}
 function q1Find(p,games){for(const g of games||[]){if(!g.q1)continue;const k=Object.keys(g.q1).find(n=>sameName(n,p.n));if(!k)continue;const v=g.q1[k][p.pk];if(v==null)continue;
 const fin=(g.per||0)>1||/final|entretiempo/i.test(g.cabeza||"");return{v,fin,gm:g}}return null}
+/* 🏀 Patas de equipo ("triples del equipo 14+"): n = nombre del equipo, pk = eq_pts | eq_reb | eq_ast | eq_fg3m */
+function triDe(n){const x=norm(n);if(!x)return null;const U=String(n).trim().toUpperCase();if(TEAM[U])return U;return Object.keys(TEAM).find(t=>{const l=norm(TEAM[t]),c=norm(corto(t));return x==l||x==c||x.split(" ").includes(c)||(l.indexOf(x)==0&&x.length>4)})||null}
+function eqFind(p,games){const t=triDe(p.n),k=String(p.pk).slice(3);if(!t)return null;for(const g of games||[]){if(g.a!=t&&g.b!=t)continue;const tb=(g.tablas||[]).find(x=>x.eq==t);if(!tb)return null;const ci=colIdx(tb.h||[]);let v=0;for(const r of tb.rows||[]){const s=liveStat(r,ci,k);if(!s)return null;v+=s.v||0}return{v,fin:/final/i.test(g.cabeza||""),gm:g}}return null}
+/* 🎟️ Mezcla dos copias del mismo ticket. Lo que editaste (fecha, cuota, monto, patas) sale de la versión más nueva; los resultados se
+   suman pata por pata, pero solo si las dos copias hablan del mismo día: así un dispositivo con la fecha vieja no pisa a los demás. */
+const pataK=p=>[p.n,p.pk,p.l,p.u?1:0].join("|");
+function unirTk(a,b){const igual=(a.mod||0)==(b.mod||0),[n,v]=(a.mod||0)>=(b.mod||0)?[a,b]:[b,a],r=Object.assign({},n,{patas:(n.patas||[]).map(p=>Object.assign({},p))});
+r.patas.forEach(p=>{if(p.res||p.anul)return;const q=(v.patas||[]).find(x=>pataK(x)==pataK(p));if(!q||(q.f||v.fecha)!=(p.f||r.fecha))return;if(q.res){p.res=q.res;if(q.fin!=null)p.fin=q.fin;if(q.man)p.man=1}else if(igual&&q.anul){p.anul=1;if(q.dnp)p.dnp=1}});return r}
+const canonTk=v=>JSON.stringify(v,(k,x)=>x&&typeof x=="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,y)=>{if(x[y]!==undefined)o[y]=x[y];return o},{}):x);
+/* Lo que decidís vos en un ticket (sin los resultados automáticos): solo si cambia esto la copia pasa a ser "más nueva" */
+const nucleoTk=t=>canonTk(Object.assign({},t,{mod:undefined,patas:(t.patas||[]).map(p=>{const o=Object.assign({},p);if(!p.man){delete o.res;delete o.fin}if(p.dnp){delete o.anul;delete o.dnp}return o})}));
 function rival(p){const d=p.dvp;if(!d)return null;return d<=10?{t:"defiende mal ese mercado ("+d+"º de 30)",e:"🟢",c:"#30d158"}:d>=21?{t:"defiende bien ese mercado ("+d+"º de 30)",e:"🔴",c:"#ff453a"}:{t:"defensa normal ("+d+"º de 30)",e:"⚪",c:""}}
 function avisoMin(p){const mx=p.mx;if(!mx)return null;if(mx.vu==0&&mx.aus==1)return"No jugó el último partido (¿descanso o molestia?)";if(mx.vu==0&&mx.aus>=2)return"No jugó los últimos "+mx.aus+" partidos: si juega hoy, vuelve de lesión";if(mx.aus>=2&&mx.vu<=3)return"Vuelve de lesión: se perdió "+mx.aus+" partidos y lleva "+mx.vu+" desde que volvió ("+mx.m3+" min promedio)";if(mx.ms>=20&&mx.m3<mx.ms*.8)return"Minutos en baja: "+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio";return null}
-G.LP={forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={crudo,CA,juegoK,entraBetano,choqueBetano,enPrueba,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

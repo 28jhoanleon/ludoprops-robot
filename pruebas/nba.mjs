@@ -1,0 +1,38 @@
+// Pruebas de la app de NBA: lógica compartida, mezcla de tickets y reglas de Betano
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { execFileSync } from "node:child_process";
+new Function(fs.readFileSync(new URL("../docs/logic.js", import.meta.url), "utf8"))(); const L = globalThis.LP;
+const P = (n, pk, l, x) => ({ n, id: n, pk, l, u: 80, t: 80, tn: 20, mod: 80, cb: 1.6, eq: "LAL", rv: "DEN", fecha: "2026-12-22", v: [], ...x });
+const T = (mod, patas, x) => ({ id: "a", mod, fecha: "2026-12-16", casa: "Betano", cuota: 5, monto: 100, patas, ...x });
+
+test("los archivos de la app se pueden leer", () => { for (const f of ["app.js", "tickets.js", "logic.js"]) execFileSync("node", ["--check", "docs/" + f]); });
+test("Betano: dentro de un partido solo se combinan los mercados CA", () => {
+  const pts = P("A", "pts", 10.5), reb = P("B", "reb", 5.5), q1 = P("C", "1q_pts", 2.5), otro = P("D", "1q_pts", 2.5, { eq: "BOS", rv: "NYK" });
+  assert.ok(L.entraBetano([pts], reb)); assert.ok(!L.entraBetano([pts], q1)); assert.ok(!L.entraBetano([q1], reb)); assert.ok(L.entraBetano([q1], otro));
+  assert.equal(L.choqueBetano([pts, reb, otro]).length, 0); assert.equal(L.choqueBetano([pts, q1, otro]).length, 1);
+});
+test("el mismo partido se reconoce desde los dos equipos, con sigla o con número", () => {
+  assert.equal(L.juegoK(P("A", "pts", 1, { eq: "LAL", rv: "1610612743" })), L.juegoK(P("B", "pts", 1, { eq: "DEN", rv: "LAL" })));
+});
+test("lista en prueba: 75%+, con cuota, sin lesión, sin tiros ni faltas y una por jugador", () => {
+  const R = [P("A", "pts", 10.5), P("A", "reb", 5.5, { u: 95, t: 95, mod: 95 }), P("B", "fga", 8.5, { u: 95, t: 95, mod: 95 }), P("C", "ast", 2.5, { cb: 0 }), P("D", "ast", 2.5, { les: "duda" }), P("E", "ast", 2.5, { u: 60 }), P("F", "1q_reb", .5)];
+  assert.deepEqual(L.enPrueba(R).map(i => R[i].n + R[i].pk), ["Areb", "F1q_reb"]);
+});
+test("la calibración cambia la chance pero no la medida cruda", () => { const p = P("A", "pts", 10.5), c = L.crudo(p); L.CAL.pts = .5; assert.ok(L.prob(p) < c); assert.equal(L.crudo(p), c); delete L.CAL.pts; });
+test("tickets: una copia vieja con otra fecha no pisa la corregida (caso Queta/Gafford)", () => {
+  const buena = T(200, [{ n: "Q", pk: "reb", l: 7.5 }]), vieja = T(100, [{ n: "Q", pk: "reb", l: 7.5, anul: 1, dnp: 1 }], { fecha: "2026-12-15" });
+  for (const r of [L.unirTk(buena, vieja), L.unirTk(vieja, buena)]) { assert.equal(r.fecha, "2026-12-16"); assert.ok(!r.patas[0].anul); }
+});
+test("tickets: los resultados de dos dispositivos se suman", () => {
+  const a = T(100, [{ n: "X", pk: "pts", l: 9.5, res: "g", fin: 12 }, { n: "Y", pk: "pts", l: 9.5 }]), b = T(150, [{ n: "X", pk: "pts", l: 9.5 }, { n: "Y", pk: "pts", l: 9.5, res: "p", fin: 3 }], { monto: 500 });
+  const r = L.unirTk(a, b); assert.equal(r.monto, 500); assert.deepEqual(r.patas.map(p => p.res), ["g", "p"]); assert.equal(L.canonTk(L.unirTk(r, a)), L.canonTk(r));
+});
+test("tickets: un resultado automático no cuenta como edición; uno marcado a mano, sí", () => {
+  const p = { n: "X", pk: "pts", l: 9.5 }, o = { n: "Z", pk: "otro", l: .5 };
+  assert.equal(L.nucleoTk(T(1, [p])), L.nucleoTk(T(9, [{ ...p, res: "g", fin: 12 }]))); assert.equal(L.nucleoTk(T(1, [p])), L.nucleoTk(T(1, [{ ...p, anul: 1, dnp: 1 }])));
+  assert.notEqual(L.nucleoTk(T(1, [o])), L.nucleoTk(T(1, [{ ...o, res: "g", man: 1 }])));
+});
+test("patas de equipo: suma a todo el equipo correcto", () => {
+  const h = ["Jugador", "MIN", "3PT", "PTS", "REB", "AST"], g = { a: "GSW", b: "TOR", cabeza: "Final", tablas: [{ eq: "GSW", h, rows: [["S C", "30", "5-9", "20", "4", "6"], ["B P", "28", "3-7", "14", "3", "5"]] }, { eq: "TOR", h, rows: [["I Q", "33", "1-6", "10", "2", "9"]] }] };
+  const f = L.eqFind({ n: "Golden State Warriors", pk: "eq_fg3m", l: 13.5 }, [g]); assert.equal(f.v, 8); assert.ok(f.fin); assert.equal(L.eqFind({ n: "Raptors", pk: "eq_pts" }, [g]).v, 10); assert.equal(L.eqFind({ n: "Lakers", pk: "eq_pts" }, [g]), null);
+});
+test("nombres: no confunde hermanos ni homónimos", () => { assert.ok(!L.sameName("Amen Thompson", "Ausar Thompson")); assert.ok(!L.sameName("Miles Bridges", "Mikal Bridges")); assert.ok(L.sameName("Nikola Jokic", "Nikola Jokić")); });

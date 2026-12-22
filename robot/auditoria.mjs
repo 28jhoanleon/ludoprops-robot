@@ -1,6 +1,6 @@
 // 📋 Registro: audita TODAS las líneas de una jornada contra los resultados reales (ESPN) y guarda audit.json.
 // Uso: DIAS=auto (ayer y días que falten) | DIAS=todo (retroactivo con el historial del gist) | DIAS=2026-12-08,2026-12-09
-import { LP, gistId, leer, escribir } from "./lib.mjs";
+import { LP, gistId, leer, leerTk, cambiarTk, escribir } from "./lib.mjs";
 import { plantillas } from "./plantillas.mjs";
 
 const API = "https://api.github.com", TOKEN = process.env.GIST_TOKEN;
@@ -12,14 +12,14 @@ const id = await gistId();
 
 /* ---------- Resultados reales: box score + 1º cuarto (jugada a jugada) ---------- */
 export async function resultados(fecha) {
-  const sb = await js(`${B}/scoreboard?dates=${fecha.replace(/-/g, "")}`); const ev = (sb && sb.events) || [];
+  const sb = await js(`${B}/scoreboard?dates=${fecha.replace(/-/g, "")}`); if (!sb) throw new Error("ESPN no responde"); const ev = sb.events || [];
   const st = e => ((((e.competitions || [])[0] || {}).status || {}).type) || {}, susp = e => /postpon|cancel|suspend/i.test(st(e).name || "");
   const jugados = ev.filter(e => !susp(e)), listo = jugados.length > 0 && jugados.every(e => st(e).state === "post");
-  if (!ev.length) { console.log(fecha, "→ ESPN no tiene partidos ese día"); return null; }
+  if (!ev.length) { console.log(fecha, "→ ESPN no tiene partidos ese día"); return "sin"; }
   if (!listo) return null;
   const P = [];
   for (const e of jugados) {
-    const su = await js(`${B}/summary?event=${e.id}`); if (!su) continue;
+    const su = await js(`${B}/summary?event=${e.id}`); if (!su) throw new Error("no pude bajar un partido de ESPN"); // un día a medias mediría mal
     const porId = {};
     for (const t of (su.boxscore?.players || [])) {
       const st = (t.statistics || [])[0] || {}, L = st.labels || [], eq = TRI[t.team.abbreviation] || t.team.abbreviation;
@@ -29,7 +29,7 @@ export async function resultados(fecha) {
         const [fgm, fga] = ma("FG"), [f3m, f3a] = ma("3PT"), [ftm, fta] = ma("FT");
         const x = { n: a.athlete.displayName, eq, min: +g("MIN"), pts: +g("PTS"), reb: +g("REB"), ast: +g("AST"), stl: +g("STL"), blk: +g("BLK"), tov: +g("TO"), pf: +g("PF"), fgm, fga, fg3m: f3m, fg3a: f3a, ftm, fta, "1q_pts": 0, "1q_reb": 0, "1q_ast": 0 };
         x.pa = x.pts + x.ast; x.pr = x.pts + x.reb; x.ra = x.reb + x.ast; x.pra = x.pts + x.reb + x.ast; x.fg2m = fgm - f3m; x.fg2a = fga - f3a;
-        x.dd = [x.pts, x.reb, x.ast, x.stl, x.blk].filter(v => v >= 10).length >= 2 ? 1 : 0;
+        x.sb = x.stl + x.blk; x.pb = x.pts + x.blk; x.prb = x.pts + x.reb + x.blk; x.dd = [x.pts, x.reb, x.ast, x.stl, x.blk].filter(v => v >= 10).length >= 2 ? 1 : 0;
         P.push(x); porId[a.athlete.id] = x;
       }
     }
@@ -82,23 +82,25 @@ export async function lineasDelDia(fecha) {
 }
 
 /* ---------- Combinadas armadas (mismas reglas que la web) ---------- */
-function arma(C, max) { C = C.slice().sort((a, b) => b.pr - a.pr); const out = [], jug = new Set(), pj = {};
-  for (const x of C) { if (out.length >= max) break; const k = x.p.eq + "|" + x.p.rv; if (jug.has(x.p.n) || (pj[k] || 0) >= 2) continue; jug.add(x.p.n); pj[k] = (pj[k] || 0) + 1; out.push(x); } return out; }
+function arma(C, max, betano) { C = C.slice().sort((a, b) => b.pr - a.pr); const out = [], jug = new Set(), pj = {};
+  for (const x of C) { if (out.length >= max) break; const k = LP.juegoK(x.p); if (jug.has(x.p.n) || (pj[k] || 0) >= 2 || (betano && !LP.entraBetano(out.map(y => y.p), x.p))) continue; jug.add(x.p.n); pj[k] = (pj[k] || 0) + 1; out.push(x); } return out; }
 
 /* ---------- Auditoría de un día ---------- */
 const vacio = () => ({ n: 0, g: 0, sp: 0, nq: 0, sn: 0, u: 0 });
 function suma(A, x, pr) { A.n++; A.g += x.hit; A.sp += pr; if (x.q > 1) { A.nq++; A.sn += 1 / x.q; A.u += x.hit ? x.q - 1 : -1; } }
-async function auditar(fecha) {
-  const P = await resultados(fecha); if (!P) { console.log(fecha, "→ los partidos no terminaron (o ESPN no responde)"); return null; }
+async function auditar(fecha, cal) {
+  const P = await resultados(fecha); if (P === "sin") return "sin"; if (!P) { console.log(fecha, "→ los partidos no terminaron (o ESPN no responde)"); return null; }
   const D = await lineasDelDia(fecha); if (!D) { console.log(fecha, "→ no encontré líneas guardadas de ese día en el historial"); return null; }
   const R = LP.adjuntar(LP.expandir(D.r).map(p => Object.assign({}, p, { fecha, un: D.un })), D);
-  const AN = LP.clasificar(R, "todas");
+  // Igual que en la app: con la calibración que había ese día (solo con días anteriores, para no hacer trampa)
+  for (const k of Object.keys(LP.CAL)) delete LP.CAL[k]; Object.assign(LP.CAL, cal || {});
+  const AN = LP.clasificar(R, "todas"), NUE = new Set(LP.enPrueba(R)), CRU = [];
   const G = {}, Mk = {}, L = [];
   const add = (obj, k, x, pr) => { (obj[k] = obj[k] || vacio()); suma(obj[k], x, pr); };
   R.forEach((p, i) => {
     const pk = LP.pkOf(p), j = P.find(y => LP.sameName(y.n, p.n) && (!p.eq || !y.eq || y.eq === p.eq)) || P.find(y => LP.sameName(y.n, p.n));
     if (!j || j.dnp || j[pk] == null || isNaN(j[pk])) return;
-    const v = j[pk], a = AN[i], q = p.cb || p.c3 || p.c || 0, pr = LP.prob(p), x = { hit: v > p.l ? 1 : 0, q };
+    const v = j[pk], a = AN[i], q = p.cb || p.c3 || p.c || 0, pr = LP.prob(p), pc = LP.crudo(p), x = { hit: v > p.l ? 1 : 0, q };
     const k = a.top ? "top" : a.k;
     if (a.k == "ok") { add(G, "ok", x, pr); if (a.top) add(G, "top", x, pr); if (/^1q_/.test(pk)) add(G, "q1ok", x, pr); }
     else if (a.k == "dud") { add(G, "dud", x, pr); if (/^1q_/.test(pk)) add(G, "dq1", x, pr); } else add(G, "no", x, pr);
@@ -107,7 +109,10 @@ async function auditar(fecha) {
     if (fo && fo.alta) add(G, "fAlta", x, pr); if (fo && fo.baja) add(G, "fBaja", x, pr);
     if (sc && sc.pc >= 70 && sc.prom > p.l) add(G, "sube", x, pr); if (sc && sc.pc <= 35) add(G, "sinPeor", x, pr);
     if (p.dvp && p.dvp <= 3 && p.u >= 60) add(G, "dvp3", x, pr); if (rch >= 5) add(G, "racha5", x, pr);
-    if (a.k == "ok" || a.k == "dud") { add(Mk, pk, x, pr); L.push({ n: p.n, eq: p.eq, pk, l: p.l, v, hit: x.hit, q, pr: +pr.toFixed(3), k, cb: p.cb || 0, c3: p.c3 || 0, rv: p.rv }); }
+    if (NUE.has(i)) { add(G, "n75", x, pr); add(G, /^1q_/.test(pk) ? "n75q" : "n75c", x, pr); L.push({ n: p.n, eq: p.eq, pk, l: p.l, v, hit: x.hit, q, pr: +pr.toFixed(3), k: "n75", cb: p.cb || 0, c3: p.c3 || 0, rv: p.rv }); }
+    else if (pc >= .75 && q > 1.05 && !LP.CA[pk] && !/^1q_/.test(pk)) add(G, "n75x", x, pr); // tiros y faltas: Betano no los combina, los mido aparte
+    CRU.push([p.n, p.eq, pk, p.l, v, x.hit, q, +pc.toFixed(3), k]);
+    if (a.k == "ok" || a.k == "dud") { add(Mk, pk, x, pc); Mk[pk].sc = (Mk[pk].sc || 0) + pr; L.push({ n: p.n, eq: p.eq, pk, l: p.l, v, hit: x.hit, q, pr: +pr.toFixed(3), k, cb: p.cb || 0, c3: p.c3 || 0, rv: p.rv }); }
     const u = LP.anU(p); if (u.k == "ok") { const xu = { hit: v < p.l ? 1 : 0, q: 0 }; add(G, "under", xu, u.pr); L.push({ n: p.n, eq: p.eq, pk, l: p.l, v, hit: xu.hit, q: 0, pr: +u.pr.toFixed(3), k: "under" }); }
   });
   // Top 10 del día (✅ y 🟡 de partido completo, por probabilidad)
@@ -119,11 +124,11 @@ async function auditar(fecha) {
   const casa = cuenta(x => x.c3) > cuenta(x => x.cb) ? "c3" : "cb", CN = casa == "c3" ? "bet365" : "Betano";
   const C = okL.filter(x => x[casa] > 1.05 && (x.k == "top" || (LP.CORE[x.pk] && x.pk != "fg3m"))).map(x => ({ p: x, pr: x.pr })), T = C.filter(x => x.p.k == "top"), O = C.filter(x => x.p.k != "top");
   const cmb = [], firmas = new Set();
-  for (const [tid, tn, pool] of [["top", "💎 Solo top", T], ["ok", "✅ Jugables", O], ["mix", "🔀 Mixta", null]]) {
+  for (const [tid, tn, pool] of [["top", "💎 Solo top", T], ["ok", "✅ Jugables", O], ["mix", "🔀 Mixta", null], ["n75", "🧪 En prueba", L.filter(x => x.k == "n75" && x[casa] > 1.05).map(x => ({ p: x, pr: x.pr }))]]) {
     if (tid == "mix" && (!T.length || !O.length)) continue;
     for (const [lk, ln, mx] of [["s", "Doble", 2], ["m", "Triple", 3], ["t", "Techo", 5]]) {
       const usados = new Set((cmb.find(c => c.t.startsWith("✅") && c.p.length >= 3) || { p: [] }).p.map(x => x.n));
-      const Lg = tid == "mix" ? arma(T.map(x => ({ ...x, pr: x.pr + 1 })).concat(O.map(x => usados.has(x.p.n) ? { ...x, pr: x.pr - .5 } : x)), mx) : arma(pool, mx);
+      const bet = casa == "cb", Lg = tid == "mix" ? arma(T.map(x => ({ ...x, pr: x.pr + 1 })).concat(O.map(x => usados.has(x.p.n) ? { ...x, pr: x.pr - .5 } : x)), mx, bet) : arma(pool, mx, bet);
       if (Lg.length < 2) continue; const f = Lg.map(x => x.p.n + x.p.pk).sort().join(); if (firmas.has(f)) continue; firmas.add(f);
       const q = Lg.reduce((s, x) => s * x.p[casa], 1), g = Lg.every(x => x.p.hit) ? 1 : 0, su = Lg.reduce((s, x) => s + (x.p.hit ? x.p[casa] - 1 : -1), 0);
       cmb.push({ t: tn + " · " + ln, casa: CN, q: +q.toFixed(2), g, u: +(g ? q - 1 : -1).toFixed(2), su: +su.toFixed(2), p: Lg.map(x => ({ n: x.p.n, eq: x.p.eq, pk: x.p.pk, l: x.p.l, v: x.p.v, hit: x.p.hit })) });
@@ -138,11 +143,14 @@ async function auditar(fecha) {
   for (const t of Object.values((TKS && TKS.t) || {})) { if (t.fecha !== fecha && !t.patas.some(p => p.f === fecha)) continue; const who = t.aj ? "aj" : "mio";
     let falla = false, desc = false, alguna = false;
     t.patas.forEach((p, i) => { if (p.anul || (p.f || t.fecha) !== fecha) return; const j = jug(p.n);
+      if (/^eq_/.test(p.pk)) { const t3 = LP.triDe(p.n), k3 = p.pk.slice(3), E = P.filter(y => y.eq == t3 && !y.dnp); if (!t3 || !E.length) { desc = true; return; }
+        const v = E.reduce((s, y) => s + (y[k3] || 0), 0), hit = (p.u ? v < p.l : v > p.l) ? 1 : 0; alguna = true; if (!hit) falla = true; if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), res: hit ? "g" : "p", fin: v }); return; }
+      if (p.pk == "otro") { if (p.res) { alguna = true; if (p.res == "p") falla = true; } else desc = true; return; } // la marcás vos en la app
       if (!j) { desc = true; return; } // nombre que no encuentro: no la toco
-      if (j.dnp) { if (!p.res) PARCHES.push({ id: t.id, i, anul: 1, dnp: 1 }); return; }
+      if (j.dnp) { if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), anul: 1, dnp: 1 }); return; }
       const v = j[p.pk]; if (v == null || isNaN(v)) { desc = true; return; }
       const hit = (p.u ? v < p.l : v > p.l) ? 1 : 0; alguna = true; if (!hit) falla = true;
-      if (!p.res) PARCHES.push({ id: t.id, i, res: hit ? "g" : "p", fin: v });
+      if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), res: hit ? "g" : "p", fin: v });
       const ln = R.find(y => LP.sameName(y.n, p.n) && LP.pkOf(y) == p.pk && y.l == p.l), pr = ln ? LP.prob(ln) : 0;
       const o = (TKM[who] = TKM[who] || {})[p.pk] = (TKM[who] || {})[p.pk] || { n: 0, g: 0, sp: 0, na: 0 }; o.n++; o.g += hit; if (ln) { o.sp += pr; o.na++; } });
     if (!alguna || (desc && !falla && t.cash == null)) continue;
@@ -150,38 +158,51 @@ async function auditar(fecha) {
     d.n++; d.ap += st; if (t.cuota) { d.sc += 1 / t.cuota; d.nq++; }
     if (t.cash != null) { d.cash++; d.co += t.cash; } else if (!falla) { d.g++; d.co += (t.monto || 0) * (t.cuota || 0) - (t.bono ? (t.monto || 0) : 0); } }
   console.log(`${fecha}: ${R.length} líneas (${D.n} lecturas del robot) · ✅ ${G.ok ? G.ok.g + "/" + G.ok.n : "0"} · 💎 ${G.top ? G.top.g + "/" + G.top.n : "0"} · 🟡 ${G.dud ? G.dud.g + "/" + G.dud.n : "0"} · ⬇️ ${G.under ? G.under.g + "/" + G.under.n : "0"} · combinadas ${cmb.filter(c => c.g).length}/${cmb.length}`);
-  return { G, M: Mk, L: L.filter(x => x.k != "no"), cmb, ts: Date.now(), nl: R.length, TK: TKD, TKM };
+  // Lo que baja el celular va liviano (solo ✅, 💎 y la lista en prueba); todas las líneas quedan en audit-l.json, que usa solo el robot
+  return { d: { G, M: Mk, L: L.filter(x => x.k == "ok" || x.k == "top" || x.k == "n75"), cmb, ts: Date.now(), nl: R.length }, L: CRU, TK: { TK: TKD, TKM } };
 }
 
 let IDEAS = {}, TKS = { t: {} }; const PARCHES = []; // a nivel de módulo: auditarDia() los usa
 if (!process.env.SOLO_FUNCS) {
-IDEAS = (await leer(id, "ideas.json")) || {}; TKS = (await leer(id, "tk.json")) || { t: {} };
+IDEAS = (await leer(id, "ideas.json")) || {}; TKS = await leerTk(id);
 /* ---------- Qué días auditar ---------- */
-const aud = (await leer(id, "audit.json")) || { dias: {} };
+const aud = (await leer(id, "audit.json")) || {}; aud.dias = aud.dias || {}; aud.sin = aud.sin || {};
+const TKA = (await leer(id, "atk.json")) || { dias: {} }, LIN = (await leer(id, "audit-l.json")) || {};
+// Pasaje único: la plata de tus tickets sale de audit.json (que es público) y va a atk.json (cifrado); las líneas sueltas, a audit-l.json
+let cambios = 0;
+for (const [f, d] of Object.entries(aud.dias)) {
+  if (d.TK || d.TKM) { TKA.dias[f] = TKA.dias[f] || { TK: d.TK || {}, TKM: d.TKM || {} }; delete d.TK; delete d.TKM; cambios++; }
+  if ((d.L || []).some(x => x.k == "dud" || x.k == "under")) { LIN[f] = LIN[f] || d.L.filter(x => x.k != "under").map(x => [x.n, x.eq, x.pk, x.l, x.v, x.hit, x.q, x.pr, x.k]); d.L = d.L.filter(x => x.k == "ok" || x.k == "top"); cambios++; }
+}
+/* ⚙️ Calibración: con 10+ días, en cada mercado con 60+ jugables, cuánto salió de verdad contra lo que prometía SIN calibrar */
+const calDe = fs => { const acc = {}, cal = {}; if (fs.length < 10) return cal;
+  fs.forEach(f => Object.entries(aud.dias[f].M || {}).forEach(([k, a]) => { const o = acc[k] = acc[k] || { n: 0, g: 0, sp: 0 }; o.n += a.n; o.g += a.g; o.sp += a.sp; }));
+  for (const [k, o] of Object.entries(acc)) if (o.n >= 60 && o.sp > 0) cal[k] = +Math.max(.7, Math.min(1.15, o.g / o.sp)).toFixed(3); return cal; };
 const hoy = LP.artParts().fecha, ayer = new Date(Date.parse(hoy + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
 let dias = String(process.env.DIAS || "auto").trim();
 const rango = (a, b) => { const o = []; for (let t = Date.parse(a + "T12:00:00Z"); t <= Date.parse(b + "T12:00:00Z"); t += 864e5) o.push(new Date(t).toISOString().slice(0, 10)); return o; };
 let lista;
 if (dias === "todo") lista = rango(process.env.DESDE || "2026-11-25", ayer);
-else if (dias === "auto") lista = rango(new Date(Date.parse(ayer + "T12:00:00Z") - 3 * 864e5).toISOString().slice(0, 10), ayer).filter(f => !aud.dias[f]);
-else lista = dias.split(",").map(s => s.trim()).filter(Boolean);
+else if (dias === "auto") lista = rango(new Date(Date.parse(ayer + "T12:00:00Z") - 6 * 864e5).toISOString().slice(0, 10), ayer).filter(f => !aud.dias[f] && !aud.sin[f]);
+else lista = dias.split(",").map(s => s.trim()).filter(Boolean).sort();
 console.log("Días a auditar:", lista.join(", ") || "ninguno");
-let cambios = 0;
-for (const f of lista) { try { const r = await auditar(f); if (r) { aud.dias[f] = r; cambios++; } } catch (e) { console.log(f, "error:", e.message); } }
-if (PARCHES.length) { // las patas que la web no pudo cerrar (1º cuarto, días viejos, ajenos)
-  const T = (await leer(id, "tk.json")) || { t: {} }; let n = 0;
-  for (const x of PARCHES) { const t = T.t[x.id], p = t && t.patas[x.i]; if (!p || p.res || p.anul) continue; if (x.anul) { p.anul = 1; p.dnp = 1; } else { p.res = x.res; p.fin = x.fin; } t.mod = Date.now(); n++; }
-  if (n) { T.ts = Date.now(); await escribir(id, { "tk.json": T }); console.log("🎟️ Tickets: cerré", n, "patas pendientes"); }
+const errores = {};
+for (const f of lista) { try {
+  const r = await auditar(f, calDe(Object.keys(aud.dias).filter(x => x < f)));
+  if (r === "sin") { aud.sin[f] = 1; cambios++; } else if (r) { aud.dias[f] = r.d; TKA.dias[f] = r.TK; LIN[f] = r.L; cambios++; }
+} catch (e) { errores[f] = String(e.message).slice(0, 120); console.log(f, "error:", e.message); } }
+if (PARCHES.length) { // las patas que la web no pudo cerrar (1º cuarto, días viejos, ajenos). Son resultados: no cambian "mod", así nunca pisan una edición tuya
+  const n = await cambiarTk(id, T => { const toc = []; for (const x of PARCHES) { const t = T.t[x.id], p = t && t.patas[x.i]; if (!p || p.res || p.anul || LP.pataK(p) !== x.k) continue; if (x.anul) { p.anul = 1; p.dnp = 1; } else { p.res = x.res; p.fin = x.fin; } toc.push(x.id); } return toc; });
+  if (n) console.log("🎟️ Tickets: cerré patas en", n, "tickets");
 }
-if (cambios) {
-  const ks = Object.keys(aud.dias).sort(); while (ks.length > 90) delete aud.dias[ks.shift()];
-  // ⚙️ Calibración: con 10+ días, por mercado con 60+ jugables: cuánto sale de verdad vs lo que prometía
-  const acc = {}; Object.values(aud.dias).forEach(d => Object.entries(d.M || {}).forEach(([k, a]) => { const o = acc[k] = acc[k] || { n: 0, g: 0, sp: 0 }; o.n += a.n; o.g += a.g; o.sp += a.sp; }));
-  aud.cal = {}; if (Object.keys(aud.dias).length >= 10) for (const [k, o] of Object.entries(acc)) if (o.n >= 60 && o.sp > 0) aud.cal[k] = +Math.max(.7, Math.min(1.15, o.g / o.sp)).toFixed(3);
-  aud.ts = Date.now();
-  await escribir(id, { "audit.json": aud });
-  console.log("Guardado audit.json:", Object.keys(aud.dias).length, "días · calibración:", JSON.stringify(aud.cal));
-}
+const podar = (o, max) => { const ks = Object.keys(o).sort(); while (ks.length > max) delete o[ks.shift()]; };
+podar(aud.dias, 90); podar(aud.sin, 60); podar(TKA.dias, 90); podar(LIN, 45);
+if (cambios) aud.cal = calDe(Object.keys(aud.dias));
+if (cambios) aud.ts = Date.now();
+aud.err = Object.keys(errores).length ? errores : null; aud.ok = Date.now(); // la app avisa si esto queda viejo o si hubo errores
+await escribir(id, { "audit.json": aud, ...(cambios ? { "atk.json": TKA, "audit-l.json": LIN } : {}) });
+console.log("Guardado audit.json:", Object.keys(aud.dias).length, "días,", Math.round(JSON.stringify(aud).length / 1024), "KB · calibración:", JSON.stringify(aud.cal));
+if (aud.err) process.exitCode = 1; // que en GitHub figure en rojo, no como si hubiera salido bien
 
 try { await plantillas(false); } catch (e) { console.log("Planteles: " + e.message); }
 

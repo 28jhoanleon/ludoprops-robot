@@ -1,0 +1,28 @@
+# Borra los registros (logs) viejos de GitHub Actions que dejaron tickets y montos a la vista (el repo es público).
+name: Limpiar registros privados
+on:
+  workflow_dispatch:
+    inputs:
+      hasta: { description: "Borra las corridas creadas hasta esta fecha y hora (ISO)", required: true }
+      rama: { description: "Rama temporal a borrar (opcional)", required: false, default: "" }
+permissions:
+  actions: write
+  contents: write
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HASTA: ${{ inputs.hasta }}
+          RAMA: ${{ inputs.rama }}
+        run: |
+          for w in comparar.yml nba-tickets.yml nba-leer.yml; do
+            n=0
+            for id in $(gh api --paginate "repos/$GH_REPO/actions/workflows/$w/runs?per_page=100&created=<=$HASTA" -q '.workflow_runs[] | select(.status=="completed") | .id'); do
+              gh api -X DELETE "repos/$GH_REPO/actions/runs/$id" >/dev/null && n=$((n+1)); done
+            echo "$w: $n corridas borradas"
+          done
+          case "$RAMA" in audit-tmp) gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$RAMA" && echo "Rama $RAMA borrada" || true ;; esac
