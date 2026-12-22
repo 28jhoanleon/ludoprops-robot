@@ -8,7 +8,7 @@ on:
 jobs:
   ver:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,4 +16,4 @@ jobs:
       - run: npm ci --ignore-scripts
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
       - run: node robot/techo-por-que.mjs
-        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", Q: "${{ inputs.q }}", ARCH: "${{ inputs.arch }}", ALARCO: "1" }
+        env: { VAPID_PRIVATE: "${{ secrets.VAPID_PRIVATE }}", GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", Q: "${{ inputs.q }}", ARCH: "${{ inputs.arch }}", ALARCO: "1" }
