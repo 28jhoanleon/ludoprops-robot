@@ -86,7 +86,7 @@ function auditar(D) {
     ts: Date.now(), partidos: D.partidos.length, conRes: D.partidos.filter(p => RES[p.id] && RES[p.id].e === "terminado").length,
     simples: grupo(A.picks), top10: grupo(top.slice(0, 10)), top20: grupo(top.slice(0, 20)), st,
     valor: grupo(A.todos.filter(e => e.clase === "valor")), mala: grupo(A.todos.filter(e => e.clase === "mala")),
-    tickets: tks(A.tickets, t => t.cuota), techo: tks(A.techo || [], t => t.cuota), techitos: tks(A.techitos || [], t => t.cuota), cashout: tks(A.cashout || [], t => t.cuota), techoArco: tks((A.techo || []).filter(t => t.patas.some(e => e.s === "al_arco")), t => t.cuota), techitosArco: tks((A.techitos || []).filter(t => t.patas.some(e => e.s === "al_arco")), t => t.cuota), comb: tks(A.comb || [], t => t.cuota),
+    tickets: tks(A.tickets, t => t.cuota), techo: tks(A.techo || [], t => t.cuota), techitos: tks(A.techitos || [], t => t.cuota), cashout: tks(A.cashout || [], t => t.cuota), formatos: tks(A.formatos || [], t => t.cuota * 0.88), rem3: tks((A.formatos || []).filter(t => t.fk === "rem3"), t => t.cuota * 0.88), rem2: tks((A.formatos || []).filter(t => t.fk === "rem2"), t => t.cuota * 0.88), arco3: tks((A.formatos || []).filter(t => t.fk === "arco3"), t => t.cuota * 0.88), comb: tks(A.comb || [], t => t.cuota),
     // Las mismas patas de las combinadas jugadas como simples (1u cada una), para comparar
     combSueltas: grupo([...new Set((A.comb || []).flatMap(t => t.patas))]),
     // Arqueros: sueltas con cuota de bet365 (por línea) y combinadas del mismo horario (con cuota / seguras 3+ / altas)

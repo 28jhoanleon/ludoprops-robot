@@ -310,7 +310,7 @@
     }
     picks.sort((a, b) => b.pj.v - a.pj.v || b.edge - a.edge);
     arq.sort((a, b) => ((b.mejor && b.mejor.clase === "valor") ? 1 : 0) - ((a.mejor && a.mejor.clase === "valor") ? 1 : 0) || b.cr.f * b.evs[0].avg - a.cr.f * a.evs[0].avg);
-    return { C, todos, picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), techitos: armarTechitos(D, todos), cashout: armarCashout(D, todos), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
+    return { C, todos, picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), techitos: armarTechitos(D, todos), cashout: armarCashout(D, todos), exig: armarExigidos(D, todos), formatos: armarFormatos(D, todos), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
   }
 
   /* ---------- Modo ticket ---------- */
@@ -348,7 +348,7 @@
   const TECHO_MIN = 40, TECHO_MAX = 600, CORR = 1.12;
   // Ataque y Partido abierto: 3 o 4 patas de @25 a @200 (para jugar con cash out), solo atacantes con 3+ remates o más
   const TECHO_ATAQUE = { sizes: [3, 4], min: 25, max: 200 };
-  const atacante = lado => e => (e.s === "remates" && e.L >= 2.5 || (!(globalThis.FB_OPC && globalThis.FB_OPC.alArco === false) && e.s === "al_arco" && e.L >= 1.5)) /* al arco 2+ (experimento 21/12): una pata que se resuelve temprano sube el cash out */ && e.j.eq === lado && (e.j.pos === "DEL" || e.j.pos === "MED");
+  const atacante = lado => e => (e.s === "remates" && e.L >= 2.5 || (globalThis.FB_OPC && globalThis.FB_OPC.alArco === true && e.s === "al_arco" && e.L >= 1.5)) /* al arco 2+ salió del Techo el 22/12: 9 de 269 y −96u contra 9 de 195 y +19u sin él; quedó en "Tus formatos" */ && e.j.eq === lado && (e.j.pos === "DEL" || e.j.pos === "MED");
   function probTecho(e, sinCal) {
     const w10 = e.W[10].pct, w20 = e.W[20].pct, w40 = e.W[40].pct;
     if (w10 == null || w40 == null) return null;
@@ -529,6 +529,64 @@
     }
     return out;
   }
+  /* ---------- Arqueros exigidos (en prueba desde el 22/12) ----------
+     Atajadas esperadas = promedio entre lo que el rival patea al arco (últ. 10, ×0,68) y lo que viene atajando el arquero
+     (últ. 15 de titular), los dos arrimados a la media. La tabla es lo que REALMENTE hicieron 3.053 arqueros (ago–dic 2026)
+     según ese número: no usa cuotas ni promete ganancia; sirve para saber desde qué cuota tendría sentido. */
+  const EX_C = [2.6, 3.15, 3.45, 3.72, 4.1], EX_T = { 3: [50, 57, 66, 68, 78], 4: [31, 37, 48, 52, 60], 5: [17, 22, 30, 33, 48], 6: [7, 13, 17, 21, 36], 7: [4, 6, 10, 11, 22] };
+  function probAtaj(esp, n) { const t = EX_T[n]; if (!t || esp == null) return null; if (esp <= EX_C[0]) return t[0] / 100; for (let i = 1; i < EX_C.length; i++) if (esp <= EX_C[i]) return (t[i - 1] + (t[i] - t[i - 1]) * (esp - EX_C[i - 1]) / (EX_C[i] - EX_C[i - 1])) / 100; return t[t.length - 1] / 100 }
+  function esperadoArq(p, j) {
+    const riv = p.eq[1 - j.eq], a = riv && riv.res && riv.res.al_arco && riv.res.al_arco[0], n = Math.min(10, (riv && riv.pj) || 0), at = j._s && j._s.atajadas; if (a == null || n < 4 || !at) return null;
+    const mio = at.filter((v, i) => v != null && (!j._ti || j._ti[i] !== false)).slice(0, 15); if (mio.length < 4) return null;
+    return ((a * n + 4 * 4.3) / (n + 4) * 0.68 + (mio.reduce((x, y) => x + y, 0) + 12) / (mio.length + 4)) / 2;
+  }
+  function armarExigidos(D, todos) {
+    const lista = [];
+    for (const p of D.partidos || []) for (const j of p.j || []) {
+      if (j.pos !== "POR" || !j.tit || j.baja) continue; const esp = esperadoArq(p, j); if (esp == null || esp < 3.5) continue;
+      const lin = [3, 4, 5, 6, 7].map(n => { const pr = probAtaj(esp, n), e = todos.find(e => e.p === p && e.j === j && e.s === "atajadas" && e.L === n - 0.5), q = p.q && p.q["atajadas|" + (n - 0.5)] && p.q["atajadas|" + (n - 0.5)][String(j.id)], c = (e && (e.b365 || e.betano)) || (q && (q[0] || q[1])) || null; return { n, pr, min: 1 / pr * 1.05, c, e } });
+      lista.push({ p, j, esp, lin });
+    }
+    lista.sort((a, b) => b.esp - a.esp);
+    // 2 o 3 del mismo horario (±20 min), partidos distintos, a 5+
+    const combos = [], us = new Set();
+    for (const x of lista) { if (us.has(x.p.id)) continue; const g = [x]; for (const y of lista) if (y !== x && !us.has(y.p.id) && !g.some(z => z.p.id === y.p.id) && Math.abs(Date.parse(y.p.hora) - Date.parse(x.p.hora)) <= 20 * 60000 && g.length < 3) g.push(y);
+      if (g.length < 2) continue; g.forEach(z => us.add(z.p.id)); const l = g.map(z => z.lin.find(q => q.n === 5)), pr = l.reduce((a, q) => a * q.pr, 1); combos.push({ xs: g, pr, min: 1 / pr * 1.1, c: l.every(q => q.c) ? l.reduce((a, q) => a * q.c, 1) : null }) }
+    return { lista, combos };
+  }
+
+  /* ---------- Tus formatos (22/12) ----------
+     Las formas que se repiten en tus tickets cobrados, con lo que pasó al jugarlas TODAS del 8 al 21/12 con cuotas de bet365
+     (200 partidos). Se muestran para que elijas, no como recomendación: cada una dice si la cuota paga o no. */
+  // Chance calibrada con 5.757 patas reales (8–21/12): pesa mucho más la cuota de la casa que el historial. Probada en la
+  // segunda semana, prometió 23,8% donde salió 23,5%. `j` = cuánto más salen juntas que por separado (también medido).
+  const logit = p => Math.log(p / (1 - p));
+  function probCal(e, c) { const a = e.W[10].pct, b = e.W[40].pct; if (a == null || b == null || !c) return null; const m = Math.min(0.95, Math.max(0.03, 0.55 * a + 0.45 * b)); return 1 / (1 + Math.exp(-(-0.232 + 0.228 * logit(m) + 0.753 * logit(1 / c)))) }
+  const FORMATOS = [
+    { k: "rem3", t: "3 de remates, mismo equipo", e: "🎯", n: 3, mismo: 1, ok: e => e.s === "remates" && (e.L === 2.5 || e.L === 3.5), min: 12, max: 250, j: 1.96, real: { sale: 2, roi: -26 } },
+    { k: "rem2", t: "2 de remates altos, mismo equipo", e: "💥", n: 2, mismo: 1, ok: e => e.s === "remates" && e.L >= 3.5, min: 12, max: 250, j: 1.27, real: { sale: 2.8, roi: -36 } },
+    { k: "arco3", t: "3 de al arco 2+, mismo partido", e: "🥅", n: 3, mismo: 0, ok: e => e.s === "al_arco" && e.L === 1.5, min: 12, max: 250, j: 1.27, real: { sale: 0.9, roi: -39 } }];
+  function armarFormatos(D, todos) {
+    const out = [];
+    for (const f of FORMATOS) {
+      const l = [];
+      for (const p of D.partidos || []) for (const lado of f.mismo ? [0, 1] : [null]) {
+        const c = todos.filter(e => e.p === p && f.ok(e) && (lado == null || +e.j.eq === lado) && !e.j.baja && e.n >= 6 && (e.j.pos === "DEL" || e.j.pos === "MED")).map(e => { const c = e.b365 || e.betano, pr = c && c >= 1.6 && c <= 11 ? probCal(e, c) : null; return pr ? { e, c, pr } : null }).filter(Boolean);
+        c.sort((a, b) => b.pr - a.pr); const m = c.slice(0, 12); let best = null;
+        const ver = ps => { if (new Set(ps.map(x => x.e.j.id)).size < f.n) return; const cu = ps.reduce((a, x) => a * x.c, 1); if (cu < f.min || cu > f.max) return; const pr = Math.min(0.5, ps.reduce((a, x) => a * x.pr, 1) * f.j), v = pr * (ps.some(x => !x.e.j.tit) ? 0.7 : 1); if (!best || v > best.v) best = { ps, cu, pr, v } };
+        for (let i = 0; i < m.length; i++) for (let j = i + 1; j < m.length; j++) { if (f.n === 2) ver([m[i], m[j]]); else for (let k = j + 1; k < m.length; k++) ver([m[i], m[j], m[k]]) }
+        if (best) l.push({ tipo: "formato", fk: f.k, titulo: f.t, emoji: f.e, p, ps: [p], patas: best.ps.map(x => x.e), pr: best.ps.map(x => x.pr), cs: best.ps.map(x => x.c), cuota: best.cu, ind: best.ps.reduce((a, x) => a * x.pr, 1), prob: best.pr, ev: best.pr * best.cu * 0.88 - 1, mismo: true, real: f.real, sinTit: best.ps.filter(x => !x.e.j.tit).map(x => x.e.j.n) });
+      }
+      l.sort((a, b) => b.prob - a.prob); out.push(...l.slice(0, 4));
+    }
+    return out;
+  }
+
+  /* Chance en vivo: lo que venía haciendo (pesa como `k0` partidos) corregido por lo que lleva hoy. Ajustado con 105.080
+     casos de ago–dic 2026: el que ya remató 2 veces sigue un poco por encima de su promedio, pero mucho menos de lo que parece. */
+  const K0 = { remates: 8, al_arco: 16, faltas: 8, recibidas: 8, entradas: 8, atajadas: 4 };
+  function chanceVivo(s, ritmo, lleva, falta, minuto) { if (falta <= 0) return 1; const f = Math.min(1, Math.max(0, minuto) / 94), k = K0[s] || 8; return poisMas((ritmo * k + lleva) / (k + f) * (1 - f), falta - 1) }
+
   function armarTecho(D, todos, lecturas) {
     const res = [];
     for (const p of D.partidos || []) {
@@ -948,6 +1006,6 @@
     return out;
   }
 
-  const FB = { candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+  const FB = { chanceVivo, esperadoArq, probAtaj, candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();

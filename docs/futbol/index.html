@@ -377,6 +377,9 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 @media(max-width:600px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) .tabbar{--sol:#0f1720}}
 @media(max-width:375px){.seg4 button{font-size:11px}.resumen b{font-size:13.5px}}
 .res-l .q{flex:none;white-space:nowrap}
+.real{border-left:4px solid var(--g);font-size:13.5px}.real.mal{border-left-color:#e5484d}
+.exq{padding:10px 0;border-top:1px solid rgba(127,127,127,.2)}.exl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}.exl>div{display:grid;gap:1px;font-size:13px;align-content:start}.exl .sub{font-size:11.5px;line-height:1.25}
+.seg5{overflow-x:auto;scrollbar-width:none}.seg5 button{flex:1 0 auto;padding-left:7px;padding-right:7px}
 .salud{border-left:4px solid #f5a623}
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -409,10 +412,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612221330"></script>
-<script src="vivo.js?v=202612221330"></script>
-<script src="logic.js?v=202612221330"></script>
-<script src="registro.js?v=202612221330"></script>
+<script src="../config.js?v=202612221522"></script>
+<script src="vivo.js?v=202612221522"></script>
+<script src="logic.js?v=202612221522"></script>
+<script src="registro.js?v=202612221522"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -437,7 +440,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612221330";
+const VER = "202612221522";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -629,7 +632,7 @@ async function cargar() {
   try {
     let d = null;
     try { const r = await fetch(raw, { cache: "no-store" }); if (r.ok) d = await r.json() } catch (e) { }
-    await cargarXI(false); await cargarRES(false); cargarAUD(); cargarSalud(); await cargarBK2(); bajarReg();
+    await cargarXI(false); await cargarRES(false); cargarAUD(); cargarSalud(); cargarArqP(); await cargarBK2(); bajarReg();
     if (!d) {
       const r = await fetch("https://api.github.com/gists/" + CFG.gist, { cache: "no-store" });
       if (!r.ok) throw new Error(r.status == 403 ? "límite de GitHub, probá en unos minutos" : "error " + r.status);
@@ -794,8 +797,7 @@ function chanceViva(pt, x, v) {
   let ritmo = e ? e.avg20 : null;
   if (ritmo == null && pt.p40 != null && pt.p40 > 0 && pt.p40 < 1) { let lo = 0.01, hi = 15; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (FB.poisMas(m, v.nec - 1) < pt.p40) lo = m; else hi = m } ritmo = lo } /* sin ritmo guardado: lo saco de su % previo */
   if (ritmo == null) return null;
-  const queda = Math.max(0, 94 - minutoDe(x)) / 90;
-  return FB.poisMas(ritmo * queda, v.nec - v.val - 1);
+  return FB.chanceVivo(pt.s, ritmo, v.val, v.nec - v.val, minutoDe(x));
 }
 // Vista cerrada en vivo: una fila por pata, ordenadas por chance (como en la app de NBA)
 function vivoCompacto(r) {
@@ -1181,9 +1183,9 @@ function tarjetaTecho(t) {
   <div class="cab"><div class="tit"><div class="quien">${t.emoji} ${esc(t.titulo)}</div><div class="donde">${multi ? t.ps.map(p => esc(partidoTxt(p))).join(" · ") : `${vsHtml(t.p)}`}</div><div class="donde">${hora(t.p.hora)} · ${t.patas.length} patas · ${t.tipo === "cashout" ? `${t.bloques.length} Crear Apuesta del mismo horario · entera ${pct(t.prob)} · ${t.bloques.length - 1} de ${t.bloques.length} bloques (cash out) ${pct(t.tres)}${t.est ? " · cuota estimada, poné la real" : ""}` : t.bloques ? "2 Crear Apuesta combinados (" + t.bloques.map(b => "@" + fmtC(b.cuota)).join(" × ") + " sueltas" + (() => { const fc = factorCA("Betano", 3); return fc ? ` · en Betano ~@${fmtC(t.bloques.reduce((a, b) => a * b.cuota * fc.f, 1))}` : "" })() + ")" : multi ? "combinada" : "Crear Apuesta"}</div></div>
    <div class="q-techo"><b>${fmtC(cuota)}</b><span>${bk && bk.c ? "Betano" : "sueltas"}</span>${(() => { if (bk && bk.c || multi) return ""; const fc = factorCA("Betano", t.patas.length), su = t.patas.every(e => e.betano) ? t.patas.reduce((a, e) => a * e.betano, 1) : null;
      return fc && su ? `<span class="sub" title="Aprendido de ${fc.n} tickets cargados">en Betano ~@${fmtC(su * fc.f)}</span>` : "" })()}</div></div>
-  <div class="res-l"><span><b>1 en ${unoEn}</b> <span class="sub">· cuota justa ~${Math.round(justa)}</span></span><span class="sub">${cuota > justa ? '<b class="pos">paga más de lo justo</b>' : "paga menos de lo justo"}</span></div>
+  <div class="res-l"><span><b>1 en ${unoEn}</b> <span class="sub">· cuota justa ~${Math.round(justa)}</span></span><span class="sub">${t.tipo === "formato" ? (cuota * 0.88 >= justa ? "parejo, sin comprobar" : '<b class="neg">no paga lo que vale</b>') : cuota > justa ? "según el historial paga, sin comprobar" : "paga menos de lo justo"}</span></div>
   <ol class="vl tk">${t.patas.map((e, i) => `<li><div class="vl-t"><b>${e.s === "tarjetas" ? "Tarjeta" : e.L + 0.5 + "+"}</b> <span class="sub">${ico(e.s)}${esc(FB.CORTO[e.s])}</span></div>
-    <div class="vl-f"><div class="vl-n">${escudo(eqDe(e), "m")}<b style="color:var(--tx)">${esc(e.j.n)}</b> ${posP(e.j.pos)}<span class="sub">(${esc(eqDe(e).n)})</span><br><span class="sub">últ. 10 ${e.W[10].h}/${e.W[10].n} · últ. 40 ${pct(e.hit)} · estimo ${pct(t.pr[i])}</span></div><div class="vl-c"><span><b>${fmtC(t.cs[i])}</b></span></div></div>${grafDet(e)}</li>`).join("")}</ol>
+    <div class="vl-f"><div class="vl-n">${escudo(eqDe(e), "m")}<b style="color:var(--tx)">${esc(e.j.n)}</b> ${posP(e.j.pos)}<span class="sub">(${esc(eqDe(e).n)})</span>${t.tipo === "formato" && !e.j.tit ? ' <span class="badge c-floja">⚠️ no titular probable</span>' : ""}<br><span class="sub">últ. 10 ${e.W[10].h}/${e.W[10].n} · últ. 40 ${pct(e.hit)} · estimo ${pct(t.pr[i])}</span></div><div class="vl-c"><span><b>${fmtC(t.cs[i])}</b></span></div></div>${grafDet(e)}</li>`).join("")}</ol>
   ${ABIERTO.has(k) ? `<div class="blq"><h3>Por qué este ticket</h3>
    ${fila("🎯", "Guion", t.titulo === "Partido con roce" ? "Faltas, barridas y tarjetas de un mismo partido: si se juega cortado, suben todas juntas." : t.titulo === "Arqueros con trabajo" ? "Arqueros de partidos distintos que van a recibir muchos remates al arco: no hay correlación entre ellos, es pura acumulación." : t.titulo === "Cash out" ? "Un Crear Apuesta de 3 patas muy seguras por partido, en partidos que empiezan a la misma hora. Se juega pensando en el cash out: cuando 2 o 3 bloques ya están cumplidos, el cobro anticipado suele ser grande." : t.titulo === "Techito doble" ? "Un Crear Apuesta de 3 atacantes en cada partido, de partidos que empiezan a la misma hora: los dos bloques avanzan juntos y podés seguir el cash out minuto a minuto. EXPERIMENTAL: lo mide la auditoría; jugalo chico." : t.titulo === "Partido abierto" ? "Los dos equipos proyectan muchos remates: si el partido se abre, las patas suben juntas." : "Un equipo que va a atacar: sus jugadores rematan y el arquero rival ataja. Si el guion se da, salen juntas.")}
    ${fila("📈", "Patas en alza", "Cada pata rinde en sus últimos 10 igual o mejor que en sus últimos 40, y el rival no la frena. La estimación pesa más lo reciente.")}
@@ -1206,35 +1208,56 @@ function tarjetaComb(t) {
 }
 // Sub-pestañas: Tickets (Valor · Combis · Techo · Arqueros) y Partidos (Partidos · Previa)
 function segTk() { const on = v => vista === "tickets" && MODO_TK === v ? "on" : "";
-  return `<div class="seg glass seg4" role="tablist"><button class="${on("valor")}" data-act="modoTk" data-v="valor">🎯 Valor <span class="sub">8–30</span></button><button class="${on("comb")}" data-act="modoTk" data-v="comb">🧩 Combis <span class="sub">2.5–8</span></button><button class="${on("techo")}" data-act="modoTk" data-v="techo">🚀 Techo <span class="sub">25–600</span></button><button class="${vista === "arqueros" ? "on" : ""}" data-act="irVista" data-v="arqueros">🧤 Arqueros <span class="sub">atajadas</span></button></div>` }
+  return `<div class="seg glass seg4 seg5" role="tablist"><button class="${on("valor")}" data-act="modoTk" data-v="valor">🎯 Valor <span class="sub">8–30</span></button><button class="${on("comb")}" data-act="modoTk" data-v="comb">🧩 Combis <span class="sub">2.5–8</span></button><button class="${on("techo")}" data-act="modoTk" data-v="techo">🚀 Techo <span class="sub">25–600</span></button><button class="${on("fmt")}" data-act="modoTk" data-v="fmt">🎟️ Tuyos <span class="sub">formatos</span></button><button class="${vista === "arqueros" ? "on" : ""}" data-act="irVista" data-v="arqueros">🧤 Arqueros <span class="sub">atajadas</span></button></div>` }
 function segPa() { return `<div class="seg glass" role="tablist"><button class="${vista === "partidos" ? "on" : ""}" data-act="irVista" data-v="partidos">⚽ Partidos</button><button class="${vista === "previa" ? "on" : ""}" data-act="irVista" data-v="previa">🔭 Previa</button></div>` }
 function vTickets() {
   const seg = segTk();
   if (MODO_TK === "comb") {
     const cs = (A.comb || []).filter(t => t.ps.every(okP));
     return seg + ayuda("2 o 3 simples fuertes de partidos distintos, cuota 2.5–8.", "Solo patas de remates, remates al arco, barridas y faltas cometidas (los mercados que vienen funcionando en la auditoría), con probabilidad ≥55% en los últimos 40, con valor y titulares. Una sola pata por partido en cada combinada, así no dependen del mismo resultado.<br><br>No agregan ventaja sobre jugarlas sueltas: la multiplican, igual que el riesgo. En <b>Registro → 🤖 La app</b> vas a ver cada día cómo rinden contra las mismas patas como simples.") +
-      (cs.length ? barra("comb", "Combinadas", cs.length, cs.length) + listaReg(cs, t => t.patas, tarjetaComb, t => "Combinada de " + t.patas.length, "comb") : `<div class="glass vacio">Hoy no hay simples fuertes en suficientes partidos para armar combinadas de cuota 2.5–8.</div>`);
+      (cs.length ? barra("comb", "Combinadas", cs.length, cs.length) + realHtml("comb") + listaReg(cs, t => t.patas, tarjetaComb, t => "Combinada de " + t.patas.length, "comb") : `<div class="glass vacio">Hoy no hay simples fuertes en suficientes partidos para armar combinadas de cuota 2.5–8.</div>`);
+  }
+  if (MODO_TK === "fmt") {
+    const fs = (A.formatos || []).filter(t => t.ps.every(okP)), G = [...new Set(fs.map(t => t.fk))];
+    return seg + ayuda("Las formas que se repiten en los tickets que cobraste. Para elegir vos, no son recomendaciones.", "Elijo, por partido, la versión de cada forma que más chance tiene, con una probabilidad calibrada con 5.757 patas reales. Probé elegir por valor y tampoco ganó. Los porcentajes son de jugar <b>todas</b> las combinaciones así, del 8 al 21/12 con cuotas de bet365 (200 partidos), sin cerrar antes.<br><br>⚠️ = no es titular probable: si no arranca, la pata se anula y el ticket paga menos.<br><br>El cash out te da más cobros y menos sustos, pero no crea ganancia: si la forma pierde sin cerrar, cerrando también.") +
+      (fs.length ? G.map(k => { const l = fs.filter(t => t.fk === k), x = l[0], hoy = realTxt(k); return barra("fmt" + k, x.emoji + " " + x.titulo, l.length, l.length) + `<div class="glass nota-l real ${x.real.roi < 0 ? "mal" : ""}"><span>Jugándolas todas: salió <b>${String(x.real.sale).replace(".", ",")}%</b> · resultado <b class="neg">−${Math.abs(x.real.roi)}%</b>${hoy ? `<br><span class="sub">${hoy}</span>` : ""}</span></div>` + listaReg(l, t => t.patas, tarjetaTecho, t => t.emoji + " " + t.titulo, "fmt" + k) }).join("") : `<div class="glass vacio">Hoy no hay cuotas suficientes para armar tus formatos.</div>`);
   }
   if (MODO_TK === "techo") {
     const hs = (A.techo || []).filter(t => t.ps.every(okP));
-    return seg + ayuda("Tickets de cuota alta armados con un guion de partido. Son loterías con lógica: stake chico y fijo.", "Cada ticket junta 4 a 6 patas que <b>vienen en alza</b> (últimos 10 ≥ últimos 40), que el rival <b>no frena</b> y que dependen del <b>mismo guion</b>: un equipo que ataca (sus remates + atajadas del arquero rival), un partido abierto, un partido con roce (faltas, barridas, tarjetas) o arqueros que van a trabajar. Por eso tienden a salir juntas, y las casas a veces pagan más de lo que valen.<br><br><b>1 en N</b> es mi estimación de la probabilidad: no es una promesa. Los tickets ganadores que circulan son los que salieron; por cada uno hay muchos que no.") +
-      (hs.length ? barra("techo", "Techo", hs.length, hs.length) + listaReg(hs, t => t.patas, tarjetaTecho, t => t.emoji + " " + t.titulo, "techo") : `<div class="glass vacio">Hoy ningún guion junta patas en alza con cuotas que den 25–200.</div>`) + cashoutHtml() + techitosHtml() + arqAltaHtml();
+    return seg + ayuda("Tickets de cuota alta armados con un guion de partido. Son loterías con lógica: stake chico y fijo.", "Cada ticket junta 3 o 4 patas que <b>vienen en alza</b> (últimos 10 ≥ últimos 40), que el rival <b>no frena</b> y que dependen del <b>mismo guion</b>: un equipo que ataca (sus remates + atajadas del arquero rival), un partido abierto, un partido con roce (faltas, barridas, tarjetas) o arqueros que van a trabajar. Por eso tienden a salir juntas, y las casas a veces pagan más de lo que valen.<br><br><b>1 en N</b> es mi estimación de la probabilidad: no es una promesa. Los tickets ganadores que circulan son los que salieron; por cada uno hay muchos que no.") +
+      (hs.length ? barra("techo", "Techo", hs.length, hs.length) + realHtml("techo") + listaReg(hs, t => t.patas, tarjetaTecho, t => t.emoji + " " + t.titulo, "techo") : `<div class="glass vacio">Hoy ningún guion junta patas en alza con cuotas que den 25–200.</div>`) + cashoutHtml() + techitosHtml() + arqAltaHtml();
   }
   const ts = ordenar(A.tickets.filter(t => okP(t.p)), "tickets");
   return seg + xiAviso() + ayuda("3 patas de remates o atajadas del mismo partido, todas con edge, cuota entre 8 y 30.", "La probabilidad multiplica el acierto de las 3 patas y no ajusta la correlación (si el partido se abre, las patas de remates suben juntas). Sacar la pata más débil siempre sube la probabilidad; sumar una pata justa solo sube la cuota y baja la probabilidad en la misma proporción.<br><br><b>Abrir en Betano</b> trae el ticket ya armado en Betano PBA con la cuota real de su Crear Apuesta. En bet365 no se puede armar desde afuera: usá 📋 Copiar patas y cargalas en el partido.<br><br>Las atajadas entran cuando cargás su cuota en Arqueros.") +
-    (ts.length ? barra("tickets", "Tickets", ts.length, ts.length) + listaReg(ts, t => t.patas, tarjetaTicket, t => partidoTxt(t.p), "valor") : `<div class="glass vacio">Ningún partido junta 3 patas con edge que den cuota 8–30. Cargá cuotas de atajadas en Arqueros para sumar patas.</div>`);
+    (ts.length ? barra("tickets", "Tickets", ts.length, ts.length) + realHtml("tickets") + listaReg(ts, t => t.patas, tarjetaTicket, t => partidoTxt(t.p), "valor") : `<div class="glass vacio">Ningún partido junta 3 patas con edge que den cuota 8–30. Cargá cuotas de atajadas en Arqueros para sumar patas.</div>`);
 }
 /* Arqueros para cuota alta: sin cuotas de atajadas en LudoProps, digo el escalón y desde qué cuota conviene.
    El usuario compara con bet365 ("Atajadas alternativas") a ojo. */
+// Cuánto rindió de verdad cada sección en la auditoría del robot (todas las propuestas, no solo las que salieron)
+function realDe(k) { const g = { n: 0, h: 0, u: 0 }; for (const d of Object.values((AUD && AUD.dias) || {})) { const x = d[k]; if (x && x.n) { g.n += x.n; g.h += x.h; g.u += x.u || 0 } } return g }
+function realTxt(k) { const g = realDe(k); return g.n ? `Lo que propuso la app: salieron ${g.h} de ${g.n} (${g.u >= 0 ? "+" : "−"}${Math.abs(Math.round(g.u))} unidades)` : "" }
+const realHtml = k => { const g = realDe(k); return g.n ? `<div class="glass nota-l real ${g.u < 0 ? "mal" : ""}"><span>Resultado real: salieron <b>${g.h} de ${g.n}</b> · <b class="${g.u >= 0 ? "pos" : "neg"}">${g.u >= 0 ? "+" : "−"}${Math.abs(Math.round(g.u))} unidades</b>${g.h < 5 ? ' <span class="sub">· muy pocos aciertos para confiar en el número</span>' : ""}</span></div>` : "" };
+// Arqueros exigidos: en prueba, con el resultado de los que ya jugaron (arq-prueba.json, lo lleva el robot)
+let ARQP = null;
+async function cargarArqP() { const x = await gistRaw("arq-prueba.json"); if (x && JSON.stringify(x) !== JSON.stringify(ARQP)) { ARQP = x; if (vista === "arqueros") rerender() } }
+function exigidosHtml() {
+  const X = A.exig || { lista: [], combos: [] }, l = X.lista.filter(x => okP(x.p)), cs = X.combos.filter(c => c.xs.every(x => okP(x.p)));
+  const T = ARQP && ARQP.t, res = T && T.n ? `Desde el 22/12: ${T.n} arqueros · 5+ salió en <b>${T.h5}</b> (${pct(T.h5 / T.n)}; la app esperaba ${pct(T.e5 / T.n)})${T.cn ? ` · con cuota: ${T.ch} de ${T.cn} líneas, <b class="${T.cu >= 0 ? "pos" : "neg"}">${T.cu >= 0 ? "+" : "−"}${Math.abs(Math.round(T.cu * 10) / 10)} unidades</b>` : ""}` : "Todavía sin resultados: arranca hoy.";
+  return `<article class="glass card arq-alta"><div class="quien">🧪 Arqueros exigidos · en prueba</div>
+    <div class="sub" style="margin:4px 0 8px">Los que más van a tener que atajar. El porcentaje es lo que hicieron 3.053 arqueros en la misma situación. <b>Falta comprobar que las cuotas paguen</b>: 3 o 4 semanas.<br>${res}</div>
+    ${l.length ? l.slice(0, 8).map(x => `<div class="exq"><div><b>${esc(x.j.n)}</b> <span class="sub">(${esc(x.p.eq[x.j.eq].n)}) vs ${esc(x.p.eq[1 - x.j.eq].n)} · ${hora(x.p.hora)}</span></div><div class="sub">espero <b>${r1(x.esp)}</b> atajadas${x.p.xi === "confirmed" ? " · titular confirmado" : " · XI sin confirmar"}</div>
+      <div class="exl">${x.lin.filter(q => q.n >= 4 && q.n <= 7).map(q => `<div><b>${q.n}+</b><span>${pct(q.pr)}</span>${q.c ? `<span class="${q.c >= q.min ? "pos" : "neg"}">@${fmtC(q.c)} ${q.c >= q.min ? "paga" : "no paga"}</span>` : `<span class="sub">desde @${fmtC(q.min)}</span>`}</div>`).join("")}</div></div>`).join("") : `<div class="sub">Hoy no quedan arqueros con 3,5 atajadas esperadas o más.</div>`}
+    ${cs.map(c => `<div class="dato" style="margin-top:8px;display:block">⏱️ Mismo horario, ${hora(c.xs[0].p.hora)}: ${c.xs.map(x => `<b>${esc(x.j.n)}</b> <span class="sub">(${esc(x.p.eq[x.j.eq].n)})</span> 5+`).join(" + ")}<br><span class="sub">Sale 1 de cada ${Math.round(1 / c.pr)} · ${c.c ? `paga @${fmtC(c.c)}: ${c.c >= c.min ? '<b class="pos">alcanza</b>' : '<b class="neg">no alcanza</b>'}` : `tendría sentido desde <b>@${fmtC(c.min)}</b>`}</span></div>`).join("")}</article>`;
+}
 function cashoutHtml() {
   const ts = (A.cashout || []).filter(t => t.ps.every(okP));
   if (!ts.length) return "";
-  return barra("cashout", "🧲 Cash out · experimental", ts.length, ts.length) + ayuda("Bloques de 3 patas muy seguras (faltas, recibidas, barridas, al arco, remates 1+/2+) en 3–4 partidos del mismo horario.", "Copia la forma de tus tickets que más cobraron: no apunta a ganarlo entero sino a que los bloques se cumplan temprano y el cash out suba.<br><br>Backtest con los últimos ~40 partidos de 24.445 jugadores: cada bloque de 3 sale 59%. Con 4 bloques: <b>13% sale entera</b> y <b>33% queda 3 de 4</b> (zona de cash out). Con 3 bloques: 21% entera, 43% 2 de 3.<br><br>Las cuotas de estas patas casi nunca están en los datos: la cuota es estimada. Cuando lo armes, cargá el ticket con la cuota real y la app aprende cuánto paga cada casa.") + listaReg(ts, t => t.patas, tarjetaTecho, t => "🧲 Cash out", "cashout");
+  return barra("cashout", "🧲 Cash out · en prueba", ts.length, ts.length) + realHtml("cashout") + ayuda("Bloques de 3 patas muy seguras (faltas, recibidas, barridas, al arco, remates 1+/2+) en 3–4 partidos del mismo horario.", "Copia la forma de tus tickets que más cobraron: no apunta a ganarlo entero sino a que los bloques se cumplan temprano y el cash out suba.<br><br>Backtest con los últimos ~40 partidos de 24.445 jugadores: cada bloque de 3 sale 59%. Con 4 bloques: <b>13% sale entera</b> y <b>33% queda 3 de 4</b> (zona de cash out). Con 3 bloques: 21% entera, 43% 2 de 3.<br><br><b>En prueba:</b> con las cuotas que suelen pagar estas patas (del 8 al 21/12), los bloques de 3 patas fáciles perdieron 29%.<br><br>Las cuotas de estas patas casi nunca están en los datos: la cuota es estimada. Cuando lo armes, cargá el ticket con la cuota real y la app aprende cuánto paga cada casa.") + listaReg(ts, t => t.patas, tarjetaTecho, t => "🧲 Cash out", "cashout");
 }
 function techitosHtml() {
   const ts = (A.techitos || []).filter(t => t.ps.every(okP));
   if (!ts.length) return "";
-  return barra("techito", "🎯 Techitos dobles · experimental", ts.length, ts.length) + ayuda("3 atacantes de cada partido, combinando dos partidos que arrancan a la misma hora.", "Cada bloque es un Crear Apuesta de 3 atacantes (de cualquiera de los dos equipos) con los mismos filtros del Techo, de @6 a @60 sueltas. Se combinan dos partidos del mismo horario (±20 min) para que avancen juntos y puedas seguir el cash out.<br><br>Es una prueba: en Registro → 🤖 La app vas a ver cuántos salieron y cuánto estaban cumplidos al 60' y al 75'. Stake chico.") + listaReg(ts, t => t.patas, tarjetaTecho, t => "🎯 Techito doble", "techito");
+  return barra("techito", "🎯 Techitos dobles · experimental", ts.length, ts.length) + realHtml("techitos") + ayuda("3 atacantes de cada partido, combinando dos partidos que arrancan a la misma hora.", "Cada bloque es un Crear Apuesta de 3 atacantes (de cualquiera de los dos equipos) con los mismos filtros del Techo, de @6 a @60 sueltas. Se combinan dos partidos del mismo horario (±20 min) para que avancen juntos y puedas seguir el cash out.<br><br>Es una prueba: en Registro → 🤖 La app vas a ver cuántos salieron y cuánto estaban cumplidos al 60' y al 75'. Stake chico.") + listaReg(ts, t => t.patas, tarjetaTecho, t => "🎯 Techito doble", "techito");
 }
 function arqAltaHtml() {
   const X = A.arqAlta; if (!X) return "";
@@ -1253,8 +1276,8 @@ function arqAltaHtml() {
 }
 function vArqueros() {
   const gs = A.arq.filter(g => okP(g.p));
-  if (!gs.length) return `<div class="glass vacio">Sin arqueros titulares en los partidos que quedan.</div>`;
-  return arqAltaHtml() + ayuda("La cuota de bet365 llega sola cuando la casa la publica (Odds-API). Si no está, cargala vos y se calcula el edge.", "<b>Valor ≥</b> es la cuota mínima para tener +3 pts de edge. Un gol no cuenta como atajada: el partido ideal es el que el rival ataca mucho y no la mete.") + `<div class="grid">` + gs.map(g => {
+  if (!gs.length) return exigidosHtml() + `<div class="glass vacio">Sin arqueros titulares en los partidos que quedan.</div>`;
+  return exigidosHtml() + arqAltaHtml() + realHtml("arqS") + ayuda("La cuota de bet365 llega sola cuando la casa la publica (Odds-API). Si no está, cargala vos y se calcula el edge.", "<b>Valor ≥</b> es la cuota mínima para tener +3 pts de edge. Un gol no cuenta como atajada: el partido ideal es el que el rival ataca mucho y no la mete.") + `<div class="grid">` + gs.map(g => {
     const T = g.p.eq[g.j.eq], R = g.p.eq[1 - g.j.eq], e0 = g.evs[0];
     const filas = g.evs.map(x => { const k = FB.clave(x.p, x.j, x.s, x.L); return `<tr class="${x.mejorEscalon ? "mejor" : ""}"><td><b>${x.L + 0.5}+</b>${x.mejorEscalon ? " ★" : ""}</td><td class="n hm">${x.W[10].h}/${x.W[10].n}</td><td class="n">${x.W[40].h}/${x.W[40].n} <span class="sub">${pct(x.hit)}</span></td><td class="n hm">${x.sede.h}/${x.sede.n}</td><td class="n">${x.desde ? fmtC(x.desde) : "–"}</td><td class="n"><input class="miC" data-k="${esc(k)}" inputmode="decimal" placeholder="cuota" value="${x.fuente === "tuya" ? x.cuota : ""}" aria-label="Cuota ${x.L + 0.5}+ atajadas"></td><td class="n">${x.cuota ? edgeTxt(x) : ""}</td></tr>` }).join("");
     return `<article class="glass card"><div class="cab"><div class="tit"><div class="quien">🧤 ${esc(g.j.n)}</div><div class="club">${escudo(T)}${esc(T.n)} <span class="sub">· Arquero</span></div><div class="donde">vs ${escudo(R, "m")}${esc(R.n)} (${T.local ? "local" : "visitante"}) · ${hora(g.p.hora)} · ${esc(g.p.liga)}</div><div class="chips-c">${xiChip(g.p, g.j)}${g.mejor ? claseB(g.mejor.clase) : '<span class="badge c-sin">Cargá cuotas</span>'}</div></div>${anillo(g.mejor && g.mejor.pj ? g.mejor.pj.v : null, g.mejor ? porQue(g.mejor) : "")}</div>
@@ -2032,7 +2055,7 @@ function cuotaViva(r, sts) {
 function veredictoCO(r) {
   const of = r.oferta, j = r._justo; if (!of || !j) return `<span class="sub">Poné lo que te ofrece ${esc(r.casa || "la casa")} y te digo</span>`;
   const d = of / j - 1, viejo = r.ofts && Date.now() - r.ofts > 180000 ? ` <span class="sub">· la oferta es de hace ${Math.round((Date.now() - r.ofts) / 60000)} min, cambiala</span>` : "";
-  return ( d >= 0.05 ? `<b class="pos">Cerrá: te pagan ${Math.round(d * 100)}% más de lo que vale</b>` : d > -0.1 ? `<b>Da igual: está cerca de lo que vale</b>` : `<b class="neg">Seguí: te pagan ${Math.round(-d * 100)}% menos de lo que vale</b>`) + viejo;
+  return ( d >= 0.15 ? `<b class="pos">Conviene cerrar: ofrecen ${d > 2 ? "más del triple" : Math.round(d * 100) + "% más"} de lo que estimo que vale</b>` : d > -0.15 ? `<b>Parejo: ofrecen casi lo que vale. Cerrar asegura, seguir arriesga</b>` : `<b class="neg">Ofrecen ${Math.round(-d * 100)}% menos de lo que estimo que vale: seguir tiene más valor</b>`) + viejo;
 }
 function sinCerrar(r, chance) {
   const pot = (r.stake || 0) * (r.cuota || 0), co = cobrado(r);
@@ -2044,6 +2067,7 @@ function sinCerrar(r, chance) {
 }
 function tiraCO(r, chance, sts) {
   if (r.estado === "cashout") return sinCerrar(r, chance);
+  if (r.estado === "pendiente" && r.stake && chance == null && sts && sts.some(s => s.k === "vivo" || s.k === "ok") && !sts.some(s => s.k === "mal")) return `<div class="co-t co-h"><div class="co-r"><span class="sub">Para decirte si conviene cerrar me falta el dato de una pata (por ejemplo barridas): cargala con − y +.</span></div></div>`;
   if (chance == null || !r.stake || r.estado !== "pendiente") return "";
   const cv = cuotaViva(r, sts); if (!cv) return "";
   const pot = r.stake * cv; r._justo = chance * pot;

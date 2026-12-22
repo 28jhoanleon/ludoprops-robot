@@ -56,6 +56,13 @@ jobs:
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+      - name: Arqueros exigidos (en prueba)
+        if: always()
+        continue-on-error: true
+        run: node robot/futbol-arqueros.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
       - name: Ofertas de la app y origen de los tickets
         if: always()
         continue-on-error: true

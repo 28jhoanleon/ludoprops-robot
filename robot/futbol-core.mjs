@@ -70,8 +70,8 @@ export async function recolectar(get, opciones = {}) {
           if ((s === "atajadas") !== esArq) continue;
           const celdas = j.celdas || [];
           const arranco = celdas.slice(0, 10).filter(c => c && c.tit).length;
-          // Titulares del XI (probable o confirmado) y habituales (5+ titularidades en los últimos 10 del equipo)
-          if (!historial && !j.titular && (esArq || arranco < 5)) continue;
+          // Titulares del XI (probable o confirmado) y los que alternan (3+ titularidades en los últimos 10; antes 5: así entran jugadores como Gomis o Doak, marcados como no titulares)
+          if (!historial && !j.titular && (esArq || arranco < 3)) continue;
           if (!historial && j.baja && !j.titular) continue;
           if (historial && !celdas.some(c => c && c.min)) continue; // sin ningún partido jugado: nada que mostrar
           const k = String(j.id);
