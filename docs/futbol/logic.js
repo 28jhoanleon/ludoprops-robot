@@ -310,7 +310,7 @@
     }
     picks.sort((a, b) => b.pj.v - a.pj.v || b.edge - a.edge);
     arq.sort((a, b) => ((b.mejor && b.mejor.clase === "valor") ? 1 : 0) - ((a.mejor && a.mejor.clase === "valor") ? 1 : 0) || b.cr.f * b.evs[0].avg - a.cr.f * a.evs[0].avg);
-    return { C, todos, picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), techitos: armarTechitos(D, todos), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
+    return { C, todos, picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), techitos: armarTechitos(D, todos), cashout: armarCashout(D, todos), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
   }
 
   /* ---------- Modo ticket ---------- */
@@ -485,6 +485,46 @@
       usos[x.a.p.id] = (usos[x.a.p.id] || 0) + 1; usos[x.b.p.id] = (usos[x.b.p.id] || 0) + 1;
       const ps = [...x.a.ps, ...x.b.ps];
       out.push({ tipo: "techito", titulo: "Techito doble", emoji: "🎯", p: x.a.p, ps: [x.a.p, x.b.p], patas: ps.map(y => y.e), pr: ps.map(y => y.pr), cs: ps.map(y => y.c), cuota: x.cuota, ind: x.prob, prob: x.prob, ev: x.ev, mismo: false, bloques: [{ p: x.a.p, cuota: x.a.cu, pr: x.a.pr }, { p: x.b.p, cuota: x.b.cu, pr: x.b.pr }] });
+      if (out.length >= 3) break;
+    }
+    return out;
+  }
+  /* 🧲 Cash out (21/12): como los tickets que más cobraste. En cada partido un Crear Apuesta de 3 patas MUY seguras de
+     línea baja (faltas cometidas, faltas recibidas, barridas, al arco y remates 1+/2+), de titulares, con ≥70% en los
+     últimos 10 y ≥65% en los últimos 40; y 3–4 partidos del MISMO horario combinados. No apunta a ganarlo entero:
+     apunta a que los bloques se cumplan temprano y el cash out suba. Backtest con 24.445 jugadores (~40 partidos c/u):
+     los bloques salen 59% (el historial decía 70% → se ajusta ×0.945 por pata); 4 bloques: 13% enteras, 33% 3 de 4. */
+  const CO_ST = ["faltas", "recibidas", "entradas", "al_arco", "remates"];
+  function armarCashout(D, todos) {
+    const bloques = [];
+    for (const p of D.partidos || []) {
+      const porJ = {};
+      for (const e of todos) {
+        if (e.p.id !== p.id || !CO_ST.includes(e.s) || e.L > 1.5 || e.j.tit === 0 || e.j.baja || e.j.pos === "POR") continue;
+        const w10 = e.W[10], w40 = e.W[40]; if (!w10 || !w40 || w10.pct == null || w40.pct == null || w10.n < 6) continue;
+        if (w10.pct < 0.7 || w40.pct < 0.65) continue;
+        const pr = (0.5 * w10.pct + 0.5 * w40.pct) * 0.945, c = e.betano || e.b365 || null;
+        const x = { e, pr, c, ce: c || Math.max(1.08, 0.92 / pr) };
+        // por jugador: la línea más alta que sigue siendo muy segura (paga más), si no la más segura
+        const k = e.j.id, y = porJ[k];
+        if (!y || (x.e.L > y.e.L && x.pr >= 0.62) || (x.e.L === y.e.L && x.pr > y.pr)) porJ[k] = x;
+      }
+      const L = Object.values(porJ).sort((a, b) => b.pr - a.pr).slice(0, 3);
+      if (L.length < 3) continue;
+      const pr = L.reduce((a, x) => a * x.pr, 1), cu = L.reduce((a, x) => a * x.ce, 1);
+      bloques.push({ p, ps: L, pr, cuota: cu, h: Date.parse(p.hora) });
+    }
+    bloques.sort((a, b) => a.h - b.h);
+    const out = [], usados = new Set();
+    for (let i = 0; i < bloques.length; i++) {
+      const mismo = bloques.filter(b => Math.abs(b.h - bloques[i].h) <= 20 * 60000 && !usados.has(b.p.id)).sort((a, b) => b.pr - a.pr);
+      if (mismo.length < 3) continue;
+      const elig = mismo.slice(0, 4); elig.forEach(b => usados.add(b.p.id));
+      const patas = elig.flatMap(b => b.ps.map(x => x.e));
+      out.push({ tipo: "cashout", titulo: "Cash out", emoji: "🧲", p: elig[0].p, ps: elig.map(b => b.p), patas, pr: elig.flatMap(b => b.ps.map(x => x.pr)), cs: elig.flatMap(b => b.ps.map(x => x.c)),
+        cuota: elig.reduce((a, b) => a * b.cuota, 1), est: elig.some(b => b.ps.some(x => !x.c)), prob: elig.reduce((a, b) => a * b.pr, 1), ind: elig.reduce((a, b) => a * b.pr, 1),
+        ev: 0, mismo: false, bloques: elig.map(b => ({ p: b.p, cuota: b.cuota, pr: b.pr })),
+        tres: (() => { const q = elig.map(b => b.pr); let s = 0; for (let k = 0; k < q.length; k++) s += q.reduce((a, v, i) => a * (i === k ? 1 - v : v), 1); return s; })() });
       if (out.length >= 3) break;
     }
     return out;

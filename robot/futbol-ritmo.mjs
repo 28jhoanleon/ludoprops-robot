@@ -21,7 +21,7 @@ const archivos = {};
 for (const f of fechas) archivos[f] = (await leer(id, `ritmo-${f}.json`)) || { ev: {} };
 let nuevos = 0;
 // 1) Líneas de tiempo de los partidos terminados
-const evs = (CAL.p || []).filter(e => fechas.includes(fArt(Date.parse(e.h))) && Date.now() - Date.parse(e.h) > 2 * 3600e3 && !archivos[fArt(Date.parse(e.h))].ev[e.id]);
+const evs = (CAL.p || []).filter(e => fechas.includes(fArt(Date.parse(e.h))) && Date.now() - Date.parse(e.h) > 2 * 3600e3 && (process.env.REHACER || !archivos[fArt(Date.parse(e.h))].ev[e.id] || !archivos[fArt(Date.parse(e.h))].ev[e.id].f));
 async function uno(e) {
   const s = await json(`${BASE}${e.s}/summary?event=${e.id}`); if (!s || !s.header) return;
   const st = s.header.competitions[0].status; if (!st || !st.type || !st.type.completed) return;
@@ -30,9 +30,13 @@ async function uno(e) {
   const eqDe = {}, arq = [null, null], local = (s.header.competitions[0].competitors || []).find(c => c.homeAway === "home");
   (s.rosters || []).forEach((r, i) => { const lado = local && r.team && r.team.id === local.team.id ? 0 : 1;
     for (const a of r.roster || []) { if (!a.athlete) continue; eqDe[a.athlete.displayName] = lado; if (a.starter && /^(G|GK|Goalkeeper)$/i.test((a.position && (a.position.abbreviation || a.position.name)) || "")) arq[lado] = a.athlete.displayName; } });
-  const t = [];
+  const t = [], vistas = new Set();
   for (const c of com) {
     const ty = (c.play && c.play.type && c.play.type.text) || "", txt = c.text || "";
+    // Faltas: ESPN repite cada falta en 2 líneas (la falta y el tiro libre). participants = [el que la hizo, el que la recibió]
+    if (/^foul$/i.test(ty)) { const pp = (c.play.participants || []).map(x => x.athlete && x.athlete.displayName), m = minuto(c.time && c.time.displayValue), k = (c.play.id || m + "|" + pp.join("|"));
+      if (vistas.has(k)) continue; vistas.add(k);
+      if (pp[0]) t.push([m, pp[0], eqDe[pp[0]] ?? -1, "F"]); if (pp[1]) t.push([m, pp[1], eqDe[pp[1]] ?? -1, "W"]); continue; }
     const tiro = /shot|goal|penalty - scored/i.test(ty) && !/own goal/i.test(ty + txt); if (!tiro) continue;
     const quien = c.play.participants && c.play.participants[0] && c.play.participants[0].athlete && c.play.participants[0].athlete.displayName; if (!quien) continue;
     const m = minuto(c.time && c.time.displayValue), lado = eqDe[quien];
@@ -40,7 +44,7 @@ async function uno(e) {
     t.push([m, quien, lado ?? -1, tipo]);
     if (tipo === "A" && lado != null && arq[1 - lado]) t.push([m, arq[1 - lado], 1 - lado, "S"]); // atajada del arquero rival
   }
-  archivos[fArt(Date.parse(e.h))].ev[e.id] = { s: e.s, h: e.h, e: e.e.map(x => x[1]), t };
+  archivos[fArt(Date.parse(e.h))].ev[e.id] = { s: e.s, h: e.h, e: e.e.map(x => x[1]), t, f: 1 };
   nuevos++;
 }
 for (let i = 0; i < evs.length; i += 6) { await Promise.all(evs.slice(i, i + 6).map(uno)); await dormir(300); }
@@ -48,15 +52,16 @@ for (const f of fechas) await escribir(id, { [`ritmo-${f}.json`]: archivos[f] })
 console.log(`Ritmo: ${nuevos} partidos nuevos (${fechas.join(", ")})`);
 
 // Cuánto de una pata estaba cumplido en el minuto m: remates (R+A+G), al arco (A+G), atajadas (S)
-const CUENTA = { remates: ["R", "A", "G"], al_arco: ["A", "G"], atajadas: ["S"] };
+const CUENTA = { remates: ["R", "A", "G"], al_arco: ["A", "G"], atajadas: ["S"], faltas: ["F"], recibidas: ["W"] };
 function partidoDe(nombres, dia) {
   const f = archivos[dia] || {}; let mejor = null, mp = 0;
   for (const p of Object.values(f.ev || {})) { if (p.sin) continue; const pt = nombres.filter(n => p.e.some(e => FB.normT(e).split(" ").some(w => w.length > 3 && FB.normT(n).includes(w)))).length; if (pt > mp) { mp = pt; mejor = p; } }
   return mejor;
 }
-function avancePatas(patas, dia) { // patas: [{ n, eq, s, need, pa }]
+function avancePatas(patas, dia, parcial) { // patas: [{ n, eq, s, need, pa }] · parcial: salta las barridas (ESPN no las relata)
   const r = [0, 0, 0], tot = { n: 0 }; let ok = 0;
   for (const p of patas) {
+    if (parcial && p.s === "entradas") continue;
     if (!CUENTA[p.s] || !p.need) return null; // faltas, barridas, tarjetas: ESPN no da el minuto por jugador → sin avance
     const pm = partidoDe([p.eq, ...(p.pa || "").split(/ vs | v /)], dia); if (!pm) return null;
     const ev = pm.t.filter(x => CUENTA[p.s].includes(x[3]) && FB.mismoJugador(p.n, x[1]));
@@ -70,8 +75,8 @@ const need = sel => { const m = String(sel || "").match(/(\d+)\+/); return m ? +
 const AU = await leer(id, "auditoria.json");
 let marcadas = 0;
 if (AU && AU.dias) for (const d of fechas) { const X = AU.dias[d]; if (!X || !archivos[d]) continue;
-  for (const k of ["techo", "techitos", "tickets", "comb"]) for (const t of (X[k] && X[k].det) || []) { if (t.av) continue;
-    const a = avancePatas(t.patas.map(p => ({ n: p.n, eq: p.eq, s: p.s, need: need(p.sel), pa: t.pa })), d); if (a) { t.av = a; marcadas++; } } }
+  for (const k of ["techo", "techitos", "cashout", "tickets", "comb"]) for (const t of (X[k] && X[k].det) || []) { if (t.av) continue;
+    const a = avancePatas(t.patas.map(p => ({ n: p.n, eq: p.eq, s: p.s, need: need(p.sel), pa: p.pa || t.pa })), d, k === "cashout"); if (a) { t.av = a; marcadas++; } } }
 if (marcadas) await escribir(id, { "auditoria.json": AU });
 // 2b) Tus tickets
 const R = (await leer(id, "reg.json")) || { r: {} }, AV = (await leer(id, "avance.json")) || {};
@@ -90,6 +95,6 @@ const viejos = todos.filter(f => f.slice(6, 16) < fArt(Date.now() - 45 * 864e5))
 const PER = {};
 for (const f of todos.filter(f => !viejos.includes(f))) { const x = archivos[f.slice(6, 16)] || (await leer(id, f)) || { ev: {} };
   for (const p of Object.values(x.ev || {})) { if (p.sin) continue; const vistos = new Set();
-    for (const [m, n, , tipo] of p.t) { if (tipo === "S") continue; const k = norm(n), y = PER[k] = PER[k] || { n, pj: 0, r: 0, r60: 0, r45: 0 }; if (!vistos.has(k)) { vistos.add(k); y.pj++; } y.r++; if (m <= 60) y.r60++; if (m <= 45.9) y.r45++; } } }
+    for (const [m, n, , tipo] of p.t) { if (!"RAG".includes(tipo)) continue; const k = norm(n), y = PER[k] = PER[k] || { n, pj: 0, r: 0, r60: 0, r45: 0 }; if (!vistos.has(k)) { vistos.add(k); y.pj++; } y.r++; if (m <= 60) y.r60++; if (m <= 45.9) y.r45++; } } }
 await escribir(id, { "ritmo-perfil.json": { ts: Date.now(), j: PER } });
 console.log(`Perfil: ${Object.keys(PER).length} jugadores con remates`);

@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       dias: { required: false, default: "2" }
+      rehacer: { required: false, default: "" }
 jobs:
   ritmo:
     runs-on: ubuntu-latest
@@ -18,4 +19,4 @@ jobs:
       - run: npm ci --ignore-scripts
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
       - run: node robot/futbol-ritmo.mjs
-        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", DIAS: "${{ inputs.dias || '2' }}" }
+        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", DIAS: "${{ inputs.dias || '2' }}", REHACER: "${{ inputs.rehacer }}" }
