@@ -34,3 +34,7 @@ test("cash out: reproduce ofertas reales y la casa paga de más cuando faltan pa
 test("registro: las ofertas de dos dispositivos se juntan", () => {
   const a = { id: "x", mod: 2, estado: "pendiente", patas: [], oL: [{ t: 1, of: 5, j: 4 }] }, b = { ...a, mod: 1, oL: [{ t: 2, of: 6, j: 4 }] }; assert.equal(FBR.unirTicket(a, b).oL.length, 2);
 });
+test("Suplente+: separa lo que hizo el titular de lo que suma el que entró", () => {
+  const J = (id, n, v, x = {}) => ({ id, n, t: n.toLowerCase().split(" "), tit: 1, v, ...x }), x = { est: "in", jug: [J("1", "Davide Frattesi", { shotsOnTarget: 1 }, { sale: 1 }), J("2", "Nicolo Rovella", { shotsOnTarget: 1 }, { tit: 0 })], cambios: [{ sale: "1", entra: "2" }] };
+  const v = VIVO.pata(x, { jug: "Davide Frattesi", s: "al_arco", L: 1.5 }); assert.equal(v.propio, 1); assert.equal(v.val, 2); assert.equal(v.rep, "Nicolo Rovella"); assert.ok(v.ok);
+});

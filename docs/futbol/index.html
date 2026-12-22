@@ -272,7 +272,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .bt-m{font-size:15.5px;font-variant-numeric:tabular-nums;flex:none}.bt-tipo{color:var(--acc2);font-weight:700;font-size:14.5px;flex:none}
 .bt-pa{color:var(--mu);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .bt-2{grid-column:1/-1;font-size:13px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bt-2 .rs-ok{color:var(--g)}.bt-2 .rs-mal{color:#e5484d;text-decoration:line-through;text-decoration-thickness:1px}.bt-2 .rs-nula{color:var(--mu);text-decoration:line-through}
+.ent-m{font-style:normal;font-size:8px;color:var(--g);vertical-align:2px;margin-right:2px}.bt-2 .rs-ok{color:var(--g)}.bt-2 .rs-mal{color:#e5484d;text-decoration:line-through;text-decoration-thickness:1px}.bt-2 .rs-nula{color:var(--mu);text-decoration:line-through}
 .ya-reg{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;margin:8px 0 2px;padding:7px 11px;border-radius:12px;background:color-mix(in srgb,var(--g) 13%,transparent);font-size:13px}.ya-reg b{color:var(--g)}.ya-reg.parcial{background:rgba(245,166,35,.13)}.ya-reg.parcial b{color:#b7791f}
 .g-d{margin:6px 0 2px}.g-d summary{cursor:pointer;font-size:12.5px;color:var(--mu);list-style:none;display:inline-flex;gap:4px;padding:3px 10px;border-radius:999px;background:rgba(127,127,127,.1)}.g-d summary::-webkit-details-marker{display:none}.g-d[open] summary{color:var(--tx)}
 .graf{margin:8px 0 4px;padding:10px 10px 8px;border-radius:14px;background:rgba(127,127,127,.08)}.g-st{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:12.5px;margin-bottom:4px}.g-st .sub{margin-left:auto;font-size:11px}.g-svg{width:100%;height:auto;display:block}
@@ -310,7 +310,9 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 /* Ticket abierto: columnas fijas para que todo caiga a la misma altura (S+ arriba de la cuenta, chance arriba del ritmo) */
 .bt .lg-b>.lg-t{display:grid;grid-template-columns:minmax(0,1fr) 30px 62px;gap:8px;align-items:center}.bt .lg-b>.lg-r{display:grid;grid-template-columns:122px minmax(0,1fr) 30px 62px;gap:8px;align-items:center;margin-top:2px;font-size:12.5px}
 .lg-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg-eq{font-size:12px;color:var(--mu);margin-left:2px}.lg-t .supb{justify-self:end}.lg-t .supb.sin{opacity:.55;text-decoration:line-through}.lg-t .lg-c{margin:0;text-align:right}
-.lg-m{white-space:nowrap}.lg-r .lg-s{margin:0;min-width:0;grid-column:2/-1}.lg-r .lg-s:has(+.lg-a){grid-column:2/4}.b3-v,.b3-r{text-align:right;white-space:nowrap}
+.lg-m{white-space:nowrap}
+/* Suplente+ en juego: el que entró arriba en verde, el que salió tachado, y el S+ encendido */
+.lg-n .ent,.lg.ok .lg-t b.ent{color:var(--g)}.lg-n i.ent,.lg-sal i{font-style:normal;font-size:9px;margin-right:5px;vertical-align:1px}.lg-sal{font-size:12.5px;color:var(--mu);line-height:1.35}.lg-sal i{color:#e5484d}.lg-t .supb.on{background:var(--g);border-color:var(--g);color:#fff}.lg-r .lg-s{margin:0;min-width:0;grid-column:2/-1}.lg-r .lg-s:has(+.lg-a){grid-column:2/4}.b3-v,.b3-r{text-align:right;white-space:nowrap}
 .b3{flex:1;min-width:30px;height:5px;border-radius:5px;background:rgba(127,127,127,.2);overflow:hidden}
 .b3-f{display:block;height:100%;border-radius:5px;background:var(--tx);opacity:.75}.b3.ok .b3-f{background:var(--g);opacity:1}.b3.mal .b3-f{background:#e5484d;opacity:1}.b3.vivo .b3-f{background:#ff5a1f;opacity:1}
 .b3-v{flex:none;font-size:12.5px;font-weight:750;font-variant-numeric:tabular-nums}.b3-v.ok{color:var(--g)}.b3-v.mal{color:#e5484d}.b3-v.vivo{margin:0;padding:0;border:0;background:none}
@@ -421,10 +423,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612221719"></script>
-<script src="vivo.js?v=202612221719"></script>
-<script src="logic.js?v=202612221719"></script>
-<script src="registro.js?v=202612221719"></script>
+<script src="../config.js?v=202612221838"></script>
+<script src="vivo.js?v=202612221838"></script>
+<script src="logic.js?v=202612221838"></script>
+<script src="registro.js?v=202612221838"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -449,7 +451,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612221719";
+const VER = "202612221838";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -2005,14 +2007,14 @@ function xiPata(pt) {
 }
 function estPata(pt) {
   const i = infoP(pt), x = i && VIV[i.mid];
-  if (pt.res === 1 || pt.res === 0 || pt.nulo) return { k: pt.nulo ? "nula" : pt.res ? "ok" : "mal", val: pt.val, nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
+  if (pt.res === 1 || pt.res === 0 || pt.nulo) return { ...(x && !x.sin && x.jug && !pt.nulo ? (v => v && v.rep && v.propio < v.nec ? { rep: v.rep, propio: v.propio } : {})(VIVO.pata(x, pt)) : {}), k: pt.nulo ? "nula" : pt.res ? "ok" : "mal", val: pt.val, nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
   if (i && enJuego(i) && x && !x.sin && x.est !== "pre") { const v = VIVO.pata(x, pt);
     if (v.perdida && !v.noJuega) return { k: "mal", val: v.val, nec: v.nec, nota: "lo cambiaron · sin Suplente+: pata perdida" };
     if (v.noJuega) return x.est === "post" ? { k: "nula", nota: v.fuera ? "no estuvo en el partido" : "no fue titular", nec: v.nec } : { k: "banco", nota: v.fuera ? "no está en la lista del partido · se anula" : v.val ? `entró desde el banco (${v.val}) · no cuenta, se anula` : "no es titular · se anula", nec: v.nec };
     // Ritmo: cuánto lleva contra lo que necesita a esta altura (para el cash out: 3/4 al 38' no es lo mismo que 2/4 al 65')
     const mR = x.est === "in" ? minutoDe(x) : 0, espR = v.nec && mR ? v.nec * Math.min(mR, 90) / 90 : null;
     const ritmo = espR != null && !v.ok && !v.sin && v.val != null ? (v.val >= espR + 0.5 ? "adelantado" : v.val < espR - 0.5 ? "atrasado" : "al día") : "";
-    return { k: v.ok ? "ok" : "vivo", val: v.val, nec: v.nec, nota: [(v.sin && !v.man ? "sin dato en vivo" : v.sale ? `salió${v.rep ? " · suma " + v.rep.split(" ").slice(-1)[0] : ""}` : v.man ? "cargado a mano" : "")].filter(Boolean).join(" · "), rit: ritmo, c: chanceViva(pt, x, v), man: v.sin || v.man } }
+    return { k: v.ok ? "ok" : "vivo", val: v.val, nec: v.nec, rep: v.rep && v.propio < v.nec ? v.rep : null, propio: v.propio, nota: [(v.sin && !v.man ? "sin dato en vivo" : v.sale && !v.rep && !v.ok ? "lo cambiaron · todavía no sé quién entró" : v.man ? "cargado a mano" : "")].filter(Boolean).join(" · "), rit: ritmo, c: chanceViva(pt, x, v), man: v.sin || v.man } }
   if (empezo(i) && (!x || x.sin || x.error)) return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5, nota: "en juego · esta liga no tiene datos en vivo, se liquida al terminar" };
   if (i && !empezo(i) && new Date(i.hora).getTime() > Date.now() - 5 * 60000) { const xp = xiPata(pt);
     if (xp === "banco") return { k: "banco", pre: 1, nota: "no es titular (XI oficial) · se va a anular", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
@@ -2065,8 +2067,8 @@ function filaPata(r, pt, k) {
   const nota = [st.nota, st.k === "nula" && !st.nota ? "anulada (no jugó)" : st.k === "nula" ? "se anula" : "", st.k === "pend" && pt.p40 != null ? "acierta " + pct(pt.p40) : H && H.h ? `acierta ${pct(H.h.hit)} (últ. 10: ${H.h.W[10].h}/${H.h.W[10].n})` : ""].filter(Boolean).join(" · ");
   const acc = paso || (corr && ABIERTO.has("e" + r.id)) ? `<span class="lg-a">${paso}${ABIERTO.has("e" + r.id) ? corr : ""}</span>` : "";
   return `<li class="lg ${st.k}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b">
-    <div class="lg-t"><span class="lg-n"><b>${esc(pt.jug)}</b>${eq ? ` <span class="lg-eq">${esc(eq)}</span>` : ""}</span><span class="supb${pt.ss ? " sin" : ""}"${pt.ss ? ' title="Sin Suplente+"' : ""}>S+</span><span class="lg-c">${st.c != null && st.k === "vivo" ? (st.c > 0 && st.c < 0.01 ? "&lt;1%" : pct(st.c)) : ""}</span></div>
-    <div class="lg-r"><span class="lg-m">${esc(pt.sel)}</span>${barra365(st) || `<span class="lg-s">${esc(nota)}</span>`}${acc || (st.val != null ? `<span class="b3-r ${st.k === "ok" || st.rit === "adelantado" ? "ok" : st.k === "mal" || st.rit === "atrasado" ? "mal" : ""}">${st.k === "ok" ? "salió" : st.k === "mal" ? "no salió" : st.rit || ""}</span>` : "")}</div>${nota && st.val != null ? `<div class="lg-s">${esc(nota)}</div>` : ""}</div></li>`;
+    <div class="lg-t"><span class="lg-n">${st.rep ? `<i class="ent" aria-label="Entró">▲</i><b class="ent">${esc(st.rep)}</b>` : `<b>${esc(pt.jug)}</b>`}${eq ? ` <span class="lg-eq">${esc(eq)}</span>` : ""}</span><span class="supb${pt.ss ? " sin" : st.rep ? " on" : ""}"${pt.ss ? ' title="Sin Suplente+"' : ""}>S+</span><span class="lg-c">${st.c != null && st.k === "vivo" ? (st.c > 0 && st.c < 0.01 ? "&lt;1%" : pct(st.c)) : ""}</span></div>
+    ${st.rep ? `<div class="lg-sal"><i aria-label="Salió">▼</i><s>${esc(pt.jug)}</s> <span>· hizo ${st.propio}</span></div>` : ""}<div class="lg-r"><span class="lg-m">${esc(pt.sel)}</span>${barra365(st) || `<span class="lg-s">${esc(nota)}</span>`}${acc || (st.val != null ? `<span class="b3-r ${st.k === "ok" || st.rit === "adelantado" ? "ok" : st.k === "mal" || st.rit === "atrasado" ? "mal" : ""}">${st.k === "ok" ? "cumplió" : st.k === "mal" ? "no llegó" : st.rit || ""}</span>` : "")}</div>${nota && st.val != null ? `<div class="lg-s">${esc(nota)}</div>` : ""}</div></li>`;
 }
 function partidosDe(r) {
   const ms = []; r.patas.forEach(pt => { const i = infoP(pt); if (i && !ms.some(m => m.mid === i.mid)) ms.push(i) });
@@ -2138,7 +2140,7 @@ function filaApuesta(r) {
   const ab = ABIERTO.has("r" + r.id), ed = ABIERTO.has("e" + r.id), res = r.estado !== "pendiente";
   const sts = r.patas.map(estPata), ok = sts.filter(s => s.k === "ok").length, vivo = sts.some(s => s.k === "vivo");
   const fuera = sts.filter(s => s.k === "banco" || s.k === "nula").length, cs = sts.map((s, k) => s.k === "banco" || s.k === "nula" ? 1 : s.k === "ok" ? 1 : s.c != null ? s.c : s.k === "vivo" ? null : r.patas[k].p40 ?? null), vv = vivo && cs.every(c => c != null) ? FB.valorVivo(cs.map((c, k) => ({ s: r.patas[k].s, c, mid: (infoP(r.patas[k]) || {}).mid }))) : null, chance = vv ? vv.p : null; r._casa = vv ? vv.casa : null; r._min = vivo ? Math.max(0, ...r.patas.map(p => { const i = infoP(p), x = i && VIV[i.mid]; return x && x.est === "in" ? minutoDe(x) : 0 })) : null;
-  const pts_ = r.patas.map((p, k) => `<span class="rs-${sts[k].k}">${esc(p.jug.split(" ").slice(-1)[0])} ${esc(p.sel.split(" ")[0])}</span>`).join(", ");
+  const pts_ = r.patas.map((p, k) => `<span class="rs-${sts[k].k}">${sts[k].rep ? `<i class="ent-m">▲</i>` : ""}${esc((sts[k].rep || p.jug).split(" ").slice(-1)[0])} ${esc(p.sel.split(" ")[0])}</span>`).join(", ");
   const partidos = [...new Set(r.patas.map(p => { const i = infoP(p); return i ? i.eq.map(eqCorto).join(" v ") : "" }))].filter(Boolean).join(", ");
   return `<li class="bt glass ${r.estado} ${ab ? "abierta" : ""}"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="${ab}">
      <span class="bt-1"><b class="bt-m">${r.stake ? plata(r.stake) : "—"}</b><span class="bt-tipo">${esc(r.tipo)}</span><span class="bt-pa">${esc(partidos)}</span></span>${pillEst(r)}

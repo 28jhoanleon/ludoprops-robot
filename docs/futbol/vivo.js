@@ -150,7 +150,7 @@
       if (x.est !== "pre" && fuente.jug.length >= 30 && t.length && !algo) return { val: 0, nec, ok: false, noJuega: 1, fuera: 1, src };
       return manual("no lo encuentro en la planilla de " + src);
     }
-    let val = val0(j), rep = null;
+    const propio = val0(j); let val = propio, rep = null; // propio: lo que hizo el titular antes de salir
     // Sin Suplente+ (ligas donde bet365 no lo da): cuenta solo lo del jugador. Si no fue titular se anula (igual que con S+);
     // si lo cambian antes de llegar a la línea, la pata está perdida
     if (pt.ss) return { val, nec, ok: val >= nec, sale: j.sale, perdida: !!j.sale && val < nec, noJuega: !j.tit && x.est !== "pre", src };
@@ -158,7 +158,7 @@
       const c = fuente.cambios.find(c => c.sale === j.id), r = c && fuente.jug.find(z => z.id === c.entra);
       if (r) { rep = r.n; val += val0(r); }
     }
-    return { val, nec, ok: val >= nec, sale: j.sale, rep, noJuega: !j.tit && x.est !== "pre", src };
+    return { val, nec, ok: val >= nec, sale: j.sale, rep, propio, noJuega: !j.tit && x.est !== "pre", src };
   }
 
   window.VIVO = { partido, pata, liga };
