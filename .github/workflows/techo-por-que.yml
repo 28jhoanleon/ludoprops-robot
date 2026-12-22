@@ -16,4 +16,4 @@ jobs:
       - run: npm ci --ignore-scripts
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
       - run: node robot/techo-por-que.mjs
-        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", Q: "${{ inputs.q }}", ARCH: "${{ inputs.arch }}", ALARCO: "1" }
+        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", APIFOOTBALL_KEY: "${{ secrets.APIFOOTBALL_KEY }}", Q: "${{ inputs.q }}", ARCH: "${{ inputs.arch }}", ALARCO: "1" }
