@@ -6,7 +6,10 @@ import "../docs/futbol/logic.js"; // FB.mismoJugador, FB.normT
 const BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
 const SLUGS = ["uefa.champions", "uefa.europa", "uefa.europa.conf", "eng.1", "eng.2", "eng.3", "eng.4", "eng.fa", "eng.league_cup", "esp.1", "esp.2", "esp.copa_del_rey",
   "ita.1", "ita.2", "ita.coppa_italia", "ger.1", "ger.2", "ger.3", "ger.dfb_pokal", "fra.1", "fra.2", "fra.coupe_de_france", "ned.1", "ned.2", "ned.cup", "por.1", "por.taca.portugal", "bel.1", "tur.1",
-  "sco.1", "aut.1", "den.1", "sui.1", "gre.1", "ksa.1", "usa.1", "mex.1", "arg.1", "bra.1", "conmebol.libertadores", "conmebol.sudamericana", "afc.champions", "ind.1", "jpn.1", "pol.1", "cze.1"];
+  "sco.1", "aut.1", "den.1", "sui.1", "gre.1", "ksa.1", "usa.1", "mex.1", "arg.1", "bra.1", "conmebol.libertadores", "conmebol.sudamericana", "afc.champions", "ind.1", "jpn.1", "pol.1", "cze.1",
+  // Supercopas y copas que faltaban (si ESPN no conoce alguna, devuelve 400 y se saltea)
+  "ita.super_cup", "esp.super_cup", "eng.trophy", "eng.charity_shield", "ger.super_cup", "fra.super_cup", "por.league_cup", "por.super_cup", "ned.supercup", "bel.cup", "sco.cup", "sco.league_cup", "tur.cup",
+  "uefa.super_cup", "fifa.cwc", "fifa.intercontinental_cup", "ksa.kings.cup", "arg.copa", "arg.supercopa", "conmebol.recopa", "bra.copa_do_brazil", "concacaf.champions"];
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 let LOG = 0;
 const json = async u => { for (let k = 0; k < 3; k++) { try { const r = await fetch(u); if (LOG++ < 4) console.log(r.status, u); if (r.ok) return await r.json(); if (r.status === 404 || r.status === 400) return null; } catch (e) { if (LOG++ < 4) console.log("error", e.message, u); } await dormir(1500); } return null; };
@@ -26,10 +29,19 @@ for (const s of SLUGS) {
     const e = [h, a].map(x => [x.team.id, x.team.displayName, x.team.shortDisplayName || x.team.name || ""]);
     for (const x of [h, a]) if (x.team.color) { const c = [x.team.color, x.team.alternateColor || ""]; for (const n of [x.team.displayName, x.team.shortDisplayName, x.team.name]) if (n) COL[normC(n)] = c; }
     P.push({ id: ev.id, s, l: (ev.season && ev.season.slug) || (j && j.leagues && j.leagues[0] && j.leagues[0].name) || s, h: ev.date, e, st: c.status && c.status.type && c.status.type.state });
-    for (const x of e) if (!equipos[x[0]] || /^(uefa|eng\.fa|eng\.league|esp\.copa|ita\.coppa|ger\.dfb|fra\.coupe|ned\.cup|por\.taca|conmebol|afc)/.test(equipos[x[0]].s)) equipos[x[0]] = { n: x[1], s };
+    for (const x of e) if (!equipos[x[0]] || /^(uefa|fifa|eng\.fa|eng\.league|eng\.trophy|esp\.copa|ita\.coppa|ger\.dfb|fra\.coupe|ned\.cup|por\.taca|conmebol|concacaf|afc)|super|charity|\.cup|league_cup|copa/.test(equipos[x[0]].s)) equipos[x[0]] = { n: x[1], s };
   }
   await dormir(300);
 }
+// Red de seguridad: el tablero general de ESPN ("all") trae copas que no están en la lista. De ahí sumo los partidos donde
+// juega algún club que ya seguimos (así un torneo raro no deja un ticket "sin partido").
+{ const ya = new Set(P.map(p => p.id)); let n = 0;
+  for (let d = new Date(desde); d <= hasta; d = new Date(+d + 864e5)) { const x = await json(`${BASE}all/scoreboard?dates=${f(d)}`);
+    for (const ev of (x && x.events) || []) { const c = ev.competitions && ev.competitions[0]; if (!c || ya.has(ev.id)) continue;
+      const h = (c.competitors || []).find(q => q.homeAway === "home"), a = (c.competitors || []).find(q => q.homeAway === "away"); if (!h || !a || !(equipos[h.team.id] || equipos[a.team.id])) continue;
+      ya.add(ev.id); n++; P.push({ id: ev.id, s: "all", l: (ev.season && ev.season.slug) || "copa", h: ev.date, e: [h, a].map(q => [q.team.id, q.team.displayName, q.team.shortDisplayName || q.team.name || ""]), st: c.status && c.status.type && c.status.type.state }) } }
+  console.log(`Del tablero general: ${n} partidos más`); }
+const PEDIDAS = new Set(P.map(p => p.s)); console.log("Sin partidos en ESPN:", SLUGS.filter(s => !PEDIDAS.has(s)).join(" ") || "—");
 console.log(`Calendario: ${P.length} partidos de ${new Set(P.map(p => p.s)).size} competencias, ${Object.keys(equipos).length} equipos`);
 // Planteles (nombres): primero con la liga del equipo; si no, con la copa donde apareció
 const R = {};
