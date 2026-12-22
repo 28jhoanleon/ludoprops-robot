@@ -1,31 +1,21 @@
-// Solo lectura: por qué un partido no tiene Techo. Para cada atacante (remates 3+ o más) dice qué filtro lo saca.
-import { gistId, leer } from "./lib.mjs";
+// AUDITORÍA: solo lectura (rama aparte)
+import { gistId } from "./lib.mjs";
 import "../docs/futbol/logic.js";
-const FB = globalThis.FB, id = await gistId(); if (process.env.ALARCO) globalThis.FB_OPC = { alArco: true };
-const Q = (process.env.Q || "").toLowerCase().split(",").map(s => s.trim()).filter(Boolean);
-for (const arch of (process.env.ARCH || "futbol.json").split(",")) {
-  const D = await leer(id, arch.trim()); if (!D) { console.log("sin", arch); continue; }
-  FB.aplicarXI(D, (await leer(id, "xi.json")) || {});
-  const A = FB.analizar(D, {}, null); if (!A) { console.log("no analiza", arch); continue; }
-  console.log(`== ${arch} fecha=${D.fecha} partidos=${(D.partidos || []).length} techo=${A.techo.length} techitos=${(A.techitos || []).length}`);
-  for (const t of A.techitos || []) console.log("  TECHITO", t.bloques.map(b => b.p.eq.map(q => q.n).join("-") + " @" + b.cuota.toFixed(1)).join(" + "), "| " + t.patas.map(e => e.j.n + " (" + e.p.eq[e.j.eq].n + ") " + (e.L + 0.5) + "+").join(", "));
-  for (const p of D.partidos || []) {
-    const nom = p.eq.map(q => q.n).join(" vs "); if (Q.length && !Q.some(q => nom.toLowerCase().includes(q))) continue;
-    const ev = A.todos.filter(e => e.p.id === p.id);
-    const lec = A.lecturas[p.id] || {};
-    console.log(`\n## ${nom} ${p.hora} · evs=${ev.length} · abierto=${!!lec.abierto} · techos=${A.techo.filter(t => t.ps.some(x => x.id === p.id)).map(t => t.titulo + " @" + t.cuota.toFixed(0)).join(", ") || "ninguno"}`);
-    { const c = FB.candTecho(ev, e => FB.atacanteT(0)(e) || FB.atacanteT(1)(e)); console.log("   CAND " + p.hora + " " + c.map(x => `${x.e.j.n} ${x.e.L + 0.5}+ @${x.c} pr${x.pr.toFixed(2)}`).join(" | ")); }
-    const conCuota = ev.filter(e => e.s === "remates").length, b = ev.filter(e => e.s === "remates" && (e.betano || e.b365)).length;
-    console.log(`   remates: ${conCuota} líneas, con cuota ${b}`);
-    for (const e of ev.filter(e => e.s === "remates" && e.L >= 2.5).sort((a, b) => a.j.n.localeCompare(b.j.n) || a.L - b.L)) {
-      const c = e.betano || e.b365, w10 = e.W[10].pct, w40 = e.W[40].pct, mot = [];
-      if (!(e.j.pos === "DEL" || e.j.pos === "MED")) mot.push("pos " + e.j.pos);
-      if (!e.j.tit) mot.push("no titular"); if (e.j.baja) mot.push("baja"); if (e.n < 10) mot.push("n=" + e.n);
-      if (!c) mot.push("sin cuota"); else if (c < 1.6 || c > 9) mot.push("cuota " + c);
-      if (w10 != null && w40 != null && w10 < w40 - 0.05) mot.push(`en baja ${Math.round(w10 * 100)}<${Math.round(w40 * 100)}`);
-      if (e.cr && e.cr.lado === "under") mot.push("rival lo frena");
-      if (c && w10 != null && w40 != null) { const pr = (0.45 * w10 + 0.3 * (e.W[20].pct ?? w40) + 0.25 * w40) * (e.cr && e.cr.f ? Math.min(1.3, Math.max(0.75, Math.sqrt(e.cr.f))) : 1) * (e.j.pos === "MED" ? 0.85 : 1); if (pr * c < 0.85) mot.push(`valor ${(pr * c).toFixed(2)}`); }
-      console.log(`   ${e.j.n} (${p.eq[e.j.eq].n}) ${e.L + 0.5}+ @${c || "-"} b365=${e.b365 || "-"} betano=${e.betano || "-"} L10 ${w10 == null ? "-" : Math.round(w10 * 100)}% L40 ${w40 == null ? "-" : Math.round(w40 * 100)}% → ${mot.length ? "FUERA: " + mot.join(", ") : "ENTRA"}`);
-    }
-  }
-}
+const FB = globalThis.FB, id = await gistId(), H = { Authorization: "Bearer " + process.env.GIST_TOKEN };
+const rl = await (await fetch("https://api.github.com/rate_limit", { headers: H })).json(); console.log("RATE", JSON.stringify(rl.resources.core));
+const gr = await fetch("https://api.github.com/gists/" + id, { headers: H }), g = await gr.json(); console.log("PUBLIC", g.public, "vence", gr.headers.get("github-authentication-token-expiration"), "scopes", gr.headers.get("x-oauth-scopes"));
+const get = async n => { const f = g.files[n]; if (!f) return null; const t = f.truncated ? await (await fetch(f.raw_url)).text() : f.content; try { return JSON.parse(t) } catch { return "ROTO" } };
+let tot = 0; for (const f of Object.values(g.files).sort((a, b) => b.size - a.size)) { tot += f.size; console.log("F", f.filename, Math.round(f.size / 1024) + "KB"); } console.log("TOTAL", Object.keys(g.files).length, Math.round(tot / 1024) + "KB");
+const CAL = await get("calendario.json"); console.log("CAL", new Date(CAL.ts).toISOString(), CAL.p.length);
+const ligas = {}; for (const p of CAL.p) ligas[p.s] = (ligas[p.s] || 0) + 1; console.log("LIGAS", JSON.stringify(ligas));
+for (const p of CAL.p.filter(p => p.e.some(e => /inter\b|internazionale|lazio/i.test(e[1])))) console.log("CALP", p.id, p.s, p.h, p.e.map(e => e[1]).join(" vs "), p.st);
+const D = await get("futbol.json"); console.log("FUT", D.fecha, new Date(D.ts).toISOString(), D.partidos.length); for (const p of D.partidos) console.log("P", p.id, p.hora, p.liga, p.eq.map(e => e.n).join(" vs "), "j=" + (p.j || []).length, "tit=" + (p.j || []).filter(j => j.tit).length, "b365=" + (p.j || []).filter(j => j.b || j.b365).length, Object.keys(p).join(","));
+const R = await get("reg.json"); const T = Object.values(R.r); console.log("REG", T.length, "del", Object.keys(R.del).length);
+const c = {}; for (const t of T) c[t.estado] = (c[t.estado] || 0) + 1; console.log("EST", JSON.stringify(c));
+for (const t of T.filter(t => t.estado === "pendiente")) console.log("PEND", JSON.stringify({ id: t.id, casa: t.casa, tipo: t.tipo, st: t.stake, c: t.cuota, pa: t.partido, x: t.patas.map(p => [p.jug, p.eq, p.s, p.L, p.fj, p.hora, p.mid || "", p.cal || "", p.res, p.nulo ? "N" : "", p.suelta ? "S" : ""].join("|")) }));
+for (const n of Object.keys(g.files).filter(n => /^futuro-/.test(n))) { const x = await get(n); console.log("FU", n, x && x.partidos ? x.partidos.length : x, x && x.partidos ? x.partidos.filter(p => p.eq.some(e => /^inter|lazio/i.test(e.n))).map(p => p.hora + " " + p.eq.map(e => e.n).join(" vs ")).join(";") : ""); }
+const V = await get("velocidad.json"); console.log("VEL", JSON.stringify(V));
+const F = await get("formaciones-estado.json"); console.log("FORM", JSON.stringify(F).slice(0, 2500));
+const A = await get("auditoria.json"); for (const [d, x] of Object.entries(A.dias || {})) console.log("AUD", d, JSON.stringify(Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([, z]) => typeof z !== "object")) : typeof v === "object" ? "arr" + v.length : v]))));
+for (const n of ["res.json", "xi.json", "ofertas.json", "avance.json", "estado-tick.json", "bk.json"]) { const x = await get(n); console.log("X", n, x ? JSON.stringify(x).slice(0, 250) : x); }
+const cs = await (await fetch(`https://api.github.com/gists/${id}/commits?per_page=100`, { headers: H })).json(); console.log("COMMITS", cs.length, cs[0].committed_at, cs.at(-1).committed_at);
