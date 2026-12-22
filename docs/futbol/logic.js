@@ -543,7 +543,7 @@
   function armarExigidos(D, todos) {
     const lista = [];
     for (const p of D.partidos || []) for (const j of p.j || []) {
-      if (j.pos !== "POR" || !j.tit || j.baja) continue; const esp = esperadoArq(p, j); if (esp == null || esp < 3.5) continue;
+      if (j.pos !== "POR" || !j.tit || j.baja) continue; const esp = esperadoArq(p, j); if (esp == null || esp < 3.3) continue;
       const lin = [3, 4, 5, 6, 7].map(n => { const pr = probAtaj(esp, n), e = todos.find(e => e.p === p && e.j === j && e.s === "atajadas" && e.L === n - 0.5), q = p.q && p.q["atajadas|" + (n - 0.5)] && p.q["atajadas|" + (n - 0.5)][String(j.id)], c = (e && (e.b365 || e.betano)) || (q && (q[0] || q[1])) || null; return { n, pr, min: 1 / pr * 1.05, c, e } });
       lista.push({ p, j, esp, lin });
     }

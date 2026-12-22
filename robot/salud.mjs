@@ -12,6 +12,7 @@ const ROBOTS = [
   { wf: "futbol-ritmo.yml", n: "Ritmo de remates", t: cada(37, [3, 15, 18, 21]) },
   { wf: "futbol-af.yml", n: "Respaldo de resultados", t: cada(41, [0, 3, 6, 9, 12, 15, 18, 21]) },
   { wf: "futbol-corregir-espn.yml", n: "Corrector con ESPN", t: cada(23, [7]) },
+  { wf: "arq-semanal.yml", n: "Prueba semanal de arqueros" },
   { wf: "futbol-reg.yml", n: "Guardado de tus apuestas" }, { wf: "futbol-xi.yml", n: "Alineaciones y cierre de tickets" }];
 const ultimoTurno = t => { const d0 = new Date(ahora); d0.setUTCHours(0, 0, 0, 0); return Math.max(...[-1, 0].flatMap(k => t.map(m => +d0 + k * 864e5 + m * MIN)).filter(x => x <= ahora)); };
 const P = [];

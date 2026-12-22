@@ -37,7 +37,7 @@ export async function gistId() {
 /* ---------- Datos privados ----------
    El repo y el gist se pueden ver sin permiso, así que tus apuestas se guardan cifradas. La clave sale de VAPID_PRIVATE
    (secreto del repo), nunca se escribe en ningún lado. Sin ese secreto, leer un archivo cifrado da error (nunca lo pisa). */
-export const PRIVADOS = new Set(["reg.json", "subs.json", "avance.json", "avisos-reg.json"]);
+export const PRIVADOS = new Set(["reg.json", "subs.json", "avance.json", "avisos-reg.json", "arq-base.json"]);
 const FBR = globalThis.FBR;
 let LLAVE = null;
 export const llaveReg = () => { const v = (process.env.VAPID_PRIVATE || "").trim(); if (!v) throw new Error("Falta VAPID_PRIVATE para abrir los datos privados"); return LLAVE = LLAVE || FBR.hkdf(FBR.de64(v), "registro-v1"); };

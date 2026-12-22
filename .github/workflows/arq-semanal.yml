@@ -1,0 +1,25 @@
+name: arq-semanal
+run-name: "Prueba semanal de resultados"
+on:
+  schedule:
+    - cron: "17 11 * * 1" # lunes 8:17 en Argentina
+  workflow_dispatch:
+    inputs:
+      semilla: { required: false, default: "" }
+concurrency: { group: arq-semanal, cancel-in-progress: false }
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/arq-semanal.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
+          SEMILLA: ${{ inputs.semilla }}

@@ -247,7 +247,7 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .seg{display:flex;gap:4px;padding:4px;border-radius:16px;margin-bottom:12px}.seg button{flex:1;border:0;background:transparent;font:inherit;font-weight:650;font-size:13.5px;white-space:nowrap;padding:9px 4px;border-radius:12px;color:var(--mu);cursor:pointer}.seg button .sub{display:block;font-size:11px;font-weight:500}.seg button.on{background:var(--glass2);color:var(--tx);box-shadow:0 1px 6px rgba(0,0,0,.08)}
 .q-techo{text-align:right}.q-techo b{display:block;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}.q-techo span{font-size:12px;color:var(--mu)}
 .vl.tk{padding-top:6px}.vl.tk::before{bottom:24px}
-body.en-reg .hero,body.en-reg #ligas,body.en-reg .pie{display:none}
+body.en-reg #robotBtn,body.en-reg #claudeBtn,body.en-reg .hero,body.en-reg #ligas,body.en-reg .pie{display:none}
 .resumen .res-b{display:flex;gap:6px}.res-b .ibtn{width:36px;height:36px;font-size:16px}
 .resumen{margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center;gap:8px;padding:12px 14px;border-radius:18px;margin-bottom:10px}.resumen div{display:grid;gap:2px}.resumen .sub{font-size:11.5px}.resumen b{font-size:16px;font-variant-numeric:tabular-nums}
 .seg-fila{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}.seg-fila .seg button{white-space:nowrap;font-size:13.5px;padding:9px 4px}.seg-fila .seg{flex:1;margin:0}.seg .cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:rgba(127,127,127,.16);font-size:12px;margin-left:4px}.cam{font-size:18px;padding:0 14px;border-radius:14px}
@@ -339,11 +339,16 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 @media(max-width:480px){
  h1{font-size:17px}.logo,.ibtn{width:34px;height:34px}.seg button{min-width:28px;height:28px;padding:0 8px}
  .hero{padding:12px}.kpis{gap:6px}.kpi{padding:9px 8px 8px}.kpi b{font-size:21px}.kpi span{font-size:10.5px}
- .botones{display:grid;grid-template-columns:1fr 1fr}.botones .btn{width:100%}#claudeBtn{grid-column:1/-1}
  .card{padding:14px}.pick .sel{font-size:17px}.pick .cuota b{font-size:22px}
  .vent{grid-template-columns:70px repeat(4,minmax(0,1fr));gap:6px 6px}.vent .vc small{display:none}
  .hm{display:none}th,td{padding:8px 4px}.miC{width:78px}
  .estado .sub{font-size:12px}
+ .top{padding:6px 8px 6px 10px;gap:6px}.top .logo{width:28px;height:28px;border-radius:8px}.top h1{font-size:15px;white-space:nowrap}.top .marca{gap:7px;min-width:0}.top #dia{font-size:11px;white-space:nowrap}
+ .top .acciones-top,.top .botones{gap:4px}.top .ibtn{width:32px;height:32px;font-size:15px}
+ #tema button:not(.on){display:none}#tema{padding:2px;margin:0}
+ .hero{margin:8px 0 6px;padding:2px 6px;gap:6px;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}.hero::before,.hero::after{display:none}
+ #est{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#est br{display:none}#est .sub{font-size:11.5px}#est .sub::before{content:" · "}
+ .hero .estado{overflow:hidden;padding-left:4px}
 }
 @media(min-width:760px){
  body{padding-bottom:40px}
@@ -387,14 +392,13 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 
 <header class="glass top">
  <div class="marca"><img class="logo" src="icon-180.png" alt="" aria-hidden="true"><div><h1>Props Fútbol</h1><div class="sub" id="dia">—</div></div></div>
- <div class="acciones-top"><a class="ibtn" href="../" aria-label="Ir a Props NBA" title="Props NBA">🏀</a>
+ <div class="acciones-top"><div class="botones"><button class="ibtn" id="refr" aria-label="Actualizar" title="Actualizar">↻</button><button class="ibtn" id="robotBtn" aria-label="Pedir datos nuevos al robot" title="Datos nuevos">🤖</button><button class="ibtn" id="claudeBtn" aria-label="Copiar para Claude" title="Copiar para Claude">📋</button></div><a class="ibtn" href="../" aria-label="Ir a Props NBA" title="Props NBA">🏀</a>
  <div class="seg" id="tema" role="group" aria-label="Tema"><button data-t="auto" aria-label="Automático" title="Automático">A</button><button data-t="light" aria-label="Día" title="Día">☀︎</button><button data-t="dark" aria-label="Noche" title="Noche">☾</button></div></div>
 </header>
 
 <section class="glass hero">
  <div class="kpis" id="kpis" hidden></div>
- <div class="hero-f"><div class="estado"><span class="dot" id="dot" aria-hidden="true"></span><span class="sub" id="est">Cargando datos del robot…</span></div>
- <div class="botones"><button class="ibtn" id="refr" aria-label="Actualizar" title="Actualizar">↻</button><button class="ibtn" id="robotBtn" aria-label="Pedir datos nuevos al robot" title="Datos nuevos">🤖</button><button class="ibtn" id="claudeBtn" aria-label="Copiar para Claude" title="Copiar para Claude">📋</button></div></div>
+ <div class="hero-f"><div class="estado"><span class="dot" id="dot" aria-hidden="true"></span><span class="sub" id="est">Cargando datos del robot…</span></div></div>
  <div class="chips dias" id="dias" aria-label="Día"></div>
  <div id="misXI"></div><div id="robotBox"></div><div id="claudeBox"></div>
 </section>
@@ -412,10 +416,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612221522"></script>
-<script src="vivo.js?v=202612221522"></script>
-<script src="logic.js?v=202612221522"></script>
-<script src="registro.js?v=202612221522"></script>
+<script src="../config.js?v=202612221600"></script>
+<script src="vivo.js?v=202612221600"></script>
+<script src="logic.js?v=202612221600"></script>
+<script src="registro.js?v=202612221600"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -440,7 +444,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612221522";
+const VER = "202612221600";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -621,7 +625,7 @@ if (!VISTAS.includes(vista)) vista = "picks";
 
 /* ---------- Tema ---------- */
 function tema(t) { lsw("tema", t); if (t == "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; document.querySelectorAll("#tema button").forEach(b => b.classList.toggle("on", b.dataset.t == t)) }
-tema(ls("tema", "auto")); $("tema").onclick = e => { const b = e.target.closest("button"); if (b) tema(b.dataset.t) };
+tema(ls("tema", "auto")); $("tema").onclick = e => { const b = e.target.closest("button"); if (!b) return; const o = ["auto", "light", "dark"]; tema(innerWidth <= 480 ? o[(o.indexOf(b.dataset.t) + 1) % 3] : b.dataset.t) }; // en el celular hay un solo botón: va pasando
 
 /* ---------- Datos ---------- */
 const hace = ts => { const m = Math.round((Date.now() - ts) / 60000); return m < 1 ? "recién" : m < 60 ? "hace " + m + " min" : "hace " + Math.floor(m / 60) + " h " + (m % 60) + " min" };
@@ -1171,7 +1175,7 @@ function xiAviso() {
 }
 function vPicks() {
   const ps = ordenar(A.picks.filter(e => okP(e.p)), "picks");
-  return xiAviso() + ayuda("Una tarjeta por jugador y mercado, en su escalón con más edge.", "Entran titulares con ✅ valor (edge mayor a +3 pts: acierto de los últimos 40 con Suplente+ menos 1/cuota de bet365) y al menos 10 partidos con su club; el resto queda en Explorar.<br><br><b>Puntaje (0–100)</b>: cuánto vale apostar según el criterio de Kelly (edge ponderado por la cuota, usando un piso prudente del acierto para no creerle a muestras chicas) por la confianza del dato (racha, cruce, sede, XI y lectura del partido).<br><br><b>Escalera</b>: ★ marca el escalón con más edge. Bajar la línea no arregla una pata mala: la cuota cae casi en la misma proporción que sube el acierto.<br><br><b>Barras</b>: verdes si el acierto supera el break-even de la cuota, ámbar si no.") +
+  return exigPortada() + xiAviso() + ayuda("Una tarjeta por jugador y mercado, en su escalón con más edge.", "Entran titulares con ✅ valor (edge mayor a +3 pts: acierto de los últimos 40 con Suplente+ menos 1/cuota de bet365) y al menos 10 partidos con su club; el resto queda en Explorar.<br><br><b>Puntaje (0–100)</b>: cuánto vale apostar según el criterio de Kelly (edge ponderado por la cuota, usando un piso prudente del acierto para no creerle a muestras chicas) por la confianza del dato (racha, cruce, sede, XI y lectura del partido).<br><br><b>Escalera</b>: ★ marca el escalón con más edge. Bajar la línea no arregla una pata mala: la cuota cae casi en la misma proporción que sube el acierto.<br><br><b>Barras</b>: verdes si el acierto supera el break-even de la cuota, ámbar si no.") +
     (ps.length ? barra("picks", "Simples", Math.min(LIM.picks, ps.length), ps.length) + listaReg(ps.slice(0, LIM.picks), e => [e], tarjetaSimple, e => e.j.n + " (" + eqDe(e).n + ")") + (ps.length > LIM.picks ? `<button class="btn s mas-btn" data-act="mas" data-v="picks">Ver ${Math.min(20, ps.length - LIM.picks)} más</button>` : "") : `<div class="glass vacio">Ninguna pata con edge en los partidos que quedan. Simples muestra solo remates y al arco, con puntaje 40 o más y cuota hasta 3,5 (lo que rindió en la auditoría); el resto está en Explorar.</div>`);
 }
 let MODO_TK = ls("fb2_tk", "valor");
@@ -1208,7 +1212,7 @@ function tarjetaComb(t) {
 }
 // Sub-pestañas: Tickets (Valor · Combis · Techo · Arqueros) y Partidos (Partidos · Previa)
 function segTk() { const on = v => vista === "tickets" && MODO_TK === v ? "on" : "";
-  return `<div class="seg glass seg4 seg5" role="tablist"><button class="${on("valor")}" data-act="modoTk" data-v="valor">🎯 Valor <span class="sub">8–30</span></button><button class="${on("comb")}" data-act="modoTk" data-v="comb">🧩 Combis <span class="sub">2.5–8</span></button><button class="${on("techo")}" data-act="modoTk" data-v="techo">🚀 Techo <span class="sub">25–600</span></button><button class="${on("fmt")}" data-act="modoTk" data-v="fmt">🎟️ Tuyos <span class="sub">formatos</span></button><button class="${vista === "arqueros" ? "on" : ""}" data-act="irVista" data-v="arqueros">🧤 Arqueros <span class="sub">atajadas</span></button></div>` }
+  return `<div class="seg glass seg4 seg5" role="tablist"><button class="${vista === "arqueros" ? "on" : ""}" data-act="irVista" data-v="arqueros">🧤 Arqueros <span class="sub">atajadas</span></button><button class="${on("valor")}" data-act="modoTk" data-v="valor">🎯 Valor <span class="sub">8–30</span></button><button class="${on("comb")}" data-act="modoTk" data-v="comb">🧩 Combis <span class="sub">2.5–8</span></button><button class="${on("techo")}" data-act="modoTk" data-v="techo">🚀 Techo <span class="sub">25–600</span></button><button class="${on("fmt")}" data-act="modoTk" data-v="fmt">🎟️ Tuyos <span class="sub">formatos</span></button></div>` }
 function segPa() { return `<div class="seg glass" role="tablist"><button class="${vista === "partidos" ? "on" : ""}" data-act="irVista" data-v="partidos">⚽ Partidos</button><button class="${vista === "previa" ? "on" : ""}" data-act="irVista" data-v="previa">🔭 Previa</button></div>` }
 function vTickets() {
   const seg = segTk();
@@ -1239,14 +1243,27 @@ function realTxt(k) { const g = realDe(k); return g.n ? `Lo que propuso la app: 
 const realHtml = k => { const g = realDe(k); return g.n ? `<div class="glass nota-l real ${g.u < 0 ? "mal" : ""}"><span>Resultado real: salieron <b>${g.h} de ${g.n}</b> · <b class="${g.u >= 0 ? "pos" : "neg"}">${g.u >= 0 ? "+" : "−"}${Math.abs(Math.round(g.u))} unidades</b>${g.h < 5 ? ' <span class="sub">· muy pocos aciertos para confiar en el número</span>' : ""}</span></div>` : "" };
 // Arqueros exigidos: en prueba, con el resultado de los que ya jugaron (arq-prueba.json, lo lleva el robot)
 let ARQP = null;
-async function cargarArqP() { const x = await gistRaw("arq-prueba.json"); if (x && JSON.stringify(x) !== JSON.stringify(ARQP)) { ARQP = x; if (vista === "arqueros") rerender() } }
+async function cargarArqP() { const x = await gistRaw("arq-prueba.json"); if (x && JSON.stringify(x) !== JSON.stringify(ARQP)) { ARQP = x; if (["arqueros", "picks"].includes(vista)) rerender() } const h = await gistRaw("arq-historia.json"); if (h && JSON.stringify(h) !== JSON.stringify(ARQH)) { ARQH = h; if (["arqueros", "picks"].includes(vista)) rerender() } }
+let ARQH = null;
+// Prueba con cuotas de cierre de bet365: lo de ago–dic quedó fijo; lo nuevo lo suma el robot cada lunes con la regla ya cerrada
+const roiH = c => { const r = Math.round(100 * c[2] / c[0]); return `<b class="${r >= 0 ? "pos" : "neg"}">${r >= 0 ? "+" : "−"}${Math.abs(r)}%</b>` };
+function pruebaHtml() { const H = ARQH; if (!H || !H.antes) return ""; const a = H.antes.c, n = (H.nuevo && H.nuevo.c) || {}, f = (k, t) => a[k] ? `<tr><td>${t}</td><td class="n">${roiH(a[k])}<div class="sub">${a[k][1]} de ${a[k][0].toLocaleString("es-AR")}</div></td><td class="n">${n[k] ? roiH(n[k]) + `<div class="sub">${n[k][1]} de ${n[k][0]}</div>` : '<span class="sub">—</span>'}</td></tr>` : "";
+  return `<details class="glass card"><summary><b>📊 ¿Paga de verdad?</b> <span class="sub">prueba con ${(H.antes.partidos + ((H.nuevo && H.nuevo.partidos) || 0)).toLocaleString("es-AR")} partidos</span></summary>
+    <div class="sub" style="margin:8px 0">Jugando <b>todas</b> las líneas a la cuota de cierre de bet365, siempre la misma plata. Se actualiza sola cada lunes${H.hasta ? ` (hasta el ${H.hasta.slice(8, 10)}/${H.hasta.slice(5, 7)})` : ""}.${H.falla ? ` <b class="neg">⚠ La última no pudo sumar: ${esc(H.falla)}.</b>` : ""}</div>
+    <div class="scroll"><table><thead><tr><th></th><th class="n">14/8 al 21/12</th><th class="n">Desde el 22/12</th></tr></thead><tbody>${f("alcanza", "🧤 Exigido 5+/6+, cuota alcanza")}${f("noAlcanza", "🧤 Exigido 5+/6+, no alcanza")}${f("arqTodos", "Cualquier arquero 4+ a 6+")}${f("rem3", "Remates 3+")}${f("rem4", "Remates 4+")}${f("arco2", "Al arco 2+")}${f("faltas2", "Faltas 2+")}</tbody></table></div>
+    <div class="sub" style="margin-top:8px">La columna que vale es la de la derecha: la regla se armó mirando los datos de la izquierda. Con las cuotas que alcanzan, de agosto a principios de noviembre quedó en cero y toda la ganancia vino después.</div></details>` }
+const alcanza = x => x.lin.filter(q => (q.n === 5 || q.n === 6) && q.c && q.c >= q.min);
+// Portada: los arqueros exigidos de hoy, primero los que ya tienen cuota que alcanza
+function exigPortada() { const l = ((A.exig && A.exig.lista) || []).filter(x => okP(x.p)); if (!l.length) return ""; const o = l.slice().sort((a, b) => (alcanza(b).length > 0) - (alcanza(a).length > 0) || b.esp - a.esp);
+  return `<article class="glass card arq-alta"><div class="cab"><div class="quien">🧤 Arqueros exigidos</div><button class="lnk" data-act="irVista" data-v="arqueros">Ver ${l.length > 1 ? "los " + l.length : "más"} ›</button></div>
+    ${o.slice(0, 3).map(x => { const q = alcanza(x), z = x.lin.find(q => q.n === 5); return `<div class="exq"><div><b>${esc(x.j.n)}</b> <span class="sub">(${esc(x.p.eq[x.j.eq].n)}) vs ${esc(x.p.eq[1 - x.j.eq].n)} · ${hora(x.p.hora)}</span></div><div class="sub">${q.length ? q.map(q => `<b class="pos">✅ ${q.n}+ @${fmtC(q.c)} alcanza</b> (mínimo @${fmtC(q.min)})`).join(" · ") : `5+ desde <b>@${fmtC(z.min)}</b>${z.c ? ` · bet365 paga @${fmtC(z.c)}: no alcanza` : " · todavía sin cuota"}`}</div></div>` }).join("")}</article>` }
 function exigidosHtml() {
   const X = A.exig || { lista: [], combos: [] }, l = X.lista.filter(x => okP(x.p)), cs = X.combos.filter(c => c.xs.every(x => okP(x.p)));
   const T = ARQP && ARQP.t, res = T && T.n ? `Desde el 22/12: ${T.n} arqueros · 5+ salió en <b>${T.h5}</b> (${pct(T.h5 / T.n)}; la app esperaba ${pct(T.e5 / T.n)})${T.cn ? ` · con cuota: ${T.ch} de ${T.cn} líneas, <b class="${T.cu >= 0 ? "pos" : "neg"}">${T.cu >= 0 ? "+" : "−"}${Math.abs(Math.round(T.cu * 10) / 10)} unidades</b>` : ""}` : "Todavía sin resultados: arranca hoy.";
-  return `<article class="glass card arq-alta"><div class="quien">🧪 Arqueros exigidos · en prueba</div>
-    <div class="sub" style="margin:4px 0 8px">Los que más van a tener que atajar. El porcentaje es lo que hicieron 3.053 arqueros en la misma situación. <b>Falta comprobar que las cuotas paguen</b>: 3 o 4 semanas.<br>${res}</div>
+  return `<article class="glass card arq-alta"><div class="quien">🧤 Arqueros exigidos</div>
+    <div class="sub" style="margin:4px 0 8px">Los que más van a tener que atajar. El porcentaje es lo que hicieron 3.053 arqueros en la misma situación.${(c => c ? `<br>Con cuota mínima, 5+ y 6+ dieron ${roiH(c)} en ${c[0]} líneas: <b>prometedor, no confirmado</b>. Montos chicos y siempre iguales.` : "")(ARQH && ARQH.antes && ARQH.antes.c.alcanza)}<br>Solo valen las que dicen <b class="pos">alcanza</b>; te aviso al celular cuando aparece una.<br>${res}</div>
     ${l.length ? l.slice(0, 8).map(x => `<div class="exq"><div><b>${esc(x.j.n)}</b> <span class="sub">(${esc(x.p.eq[x.j.eq].n)}) vs ${esc(x.p.eq[1 - x.j.eq].n)} · ${hora(x.p.hora)}</span></div><div class="sub">espero <b>${r1(x.esp)}</b> atajadas${x.p.xi === "confirmed" ? " · titular confirmado" : " · XI sin confirmar"}</div>
-      <div class="exl">${x.lin.filter(q => q.n >= 4 && q.n <= 7).map(q => `<div><b>${q.n}+</b><span>${pct(q.pr)}</span>${q.c ? `<span class="${q.c >= q.min ? "pos" : "neg"}">@${fmtC(q.c)} ${q.c >= q.min ? "paga" : "no paga"}</span>` : `<span class="sub">desde @${fmtC(q.min)}</span>`}</div>`).join("")}</div></div>`).join("") : `<div class="sub">Hoy no quedan arqueros con 3,5 atajadas esperadas o más.</div>`}
+      <div class="exl">${x.lin.filter(q => q.n >= 4 && q.n <= 7).map(q => `<div><b>${q.n}+</b><span>${pct(q.pr)}</span>${q.c ? `<span class="${q.c >= q.min ? "pos" : "neg"}">@${fmtC(q.c)} ${q.c >= q.min ? "alcanza" : `mín. @${fmtC(q.min)}`}</span>` : `<span class="sub">desde @${fmtC(q.min)}</span>`}</div>`).join("")}</div></div>`).join("") : `<div class="sub">Hoy no quedan arqueros con 3,3 atajadas esperadas o más.</div>`}
     ${cs.map(c => `<div class="dato" style="margin-top:8px;display:block">⏱️ Mismo horario, ${hora(c.xs[0].p.hora)}: ${c.xs.map(x => `<b>${esc(x.j.n)}</b> <span class="sub">(${esc(x.p.eq[x.j.eq].n)})</span> 5+`).join(" + ")}<br><span class="sub">Sale 1 de cada ${Math.round(1 / c.pr)} · ${c.c ? `paga @${fmtC(c.c)}: ${c.c >= c.min ? '<b class="pos">alcanza</b>' : '<b class="neg">no alcanza</b>'}` : `tendría sentido desde <b>@${fmtC(c.min)}</b>`}</span></div>`).join("")}</article>`;
 }
 function cashoutHtml() {
@@ -1261,7 +1278,8 @@ function techitosHtml() {
 }
 function arqAltaHtml() {
   const X = A.arqAlta; if (!X) return "";
-  const l = X.lista.filter(x => okP(x.e.p)), cs = X.combos.filter(c => c.patas.every(x => okP(x.e.p)));
+  const ex = new Set(((A.exig && A.exig.lista) || []).map(x => x.p.id + "|" + x.j.id)), va = x => okP(x.e.p) && !ex.has(x.e.p.id + "|" + x.e.j.id); // los exigidos ya tienen su propia cuota mínima: no mostrar dos distintas
+  const l = X.lista.filter(va), cs = X.combos.filter(c => c.patas.every(va));
   if (!l.length) return "";
   const nom = x => `🧤 <b>${esc(x.e.j.n)}</b> <span class="sub">(${esc(x.e.p.eq[x.e.j.eq].n)})</span> ${x.e.L + 0.5}+${x.c ? ` @${fmtC(x.c)}` : ""}`;
   const val = v => v == null ? "" : `<span class="val ${v >= 1.05 ? "si" : v >= 0.95 ? "mas" : "no"}">${v >= 1.05 ? "✅ valor" : v >= 0.95 ? "➖ justa" : "❌ no paga"} ${v.toFixed(2)}</span>`;
@@ -1276,8 +1294,8 @@ function arqAltaHtml() {
 }
 function vArqueros() {
   const gs = A.arq.filter(g => okP(g.p));
-  if (!gs.length) return exigidosHtml() + `<div class="glass vacio">Sin arqueros titulares en los partidos que quedan.</div>`;
-  return exigidosHtml() + arqAltaHtml() + realHtml("arqS") + ayuda("La cuota de bet365 llega sola cuando la casa la publica (Odds-API). Si no está, cargala vos y se calcula el edge.", "<b>Valor ≥</b> es la cuota mínima para tener +3 pts de edge. Un gol no cuenta como atajada: el partido ideal es el que el rival ataca mucho y no la mete.") + `<div class="grid">` + gs.map(g => {
+  if (!gs.length) return exigidosHtml() + pruebaHtml() + `<div class="glass vacio">Sin arqueros titulares en los partidos que quedan.</div>`;
+  return exigidosHtml() + pruebaHtml() + arqAltaHtml() + realHtml("arqS") + ayuda("La cuota de bet365 llega sola cuando la casa la publica (Odds-API). Si no está, cargala vos y se calcula el edge.", "<b>Valor ≥</b> es la cuota mínima para tener +3 pts de edge. Un gol no cuenta como atajada: el partido ideal es el que el rival ataca mucho y no la mete.") + `<div class="grid">` + gs.map(g => {
     const T = g.p.eq[g.j.eq], R = g.p.eq[1 - g.j.eq], e0 = g.evs[0];
     const filas = g.evs.map(x => { const k = FB.clave(x.p, x.j, x.s, x.L); return `<tr class="${x.mejorEscalon ? "mejor" : ""}"><td><b>${x.L + 0.5}+</b>${x.mejorEscalon ? " ★" : ""}</td><td class="n hm">${x.W[10].h}/${x.W[10].n}</td><td class="n">${x.W[40].h}/${x.W[40].n} <span class="sub">${pct(x.hit)}</span></td><td class="n hm">${x.sede.h}/${x.sede.n}</td><td class="n">${x.desde ? fmtC(x.desde) : "–"}</td><td class="n"><input class="miC" data-k="${esc(k)}" inputmode="decimal" placeholder="cuota" value="${x.fuente === "tuya" ? x.cuota : ""}" aria-label="Cuota ${x.L + 0.5}+ atajadas"></td><td class="n">${x.cuota ? edgeTxt(x) : ""}</td></tr>` }).join("");
     return `<article class="glass card"><div class="cab"><div class="tit"><div class="quien">🧤 ${esc(g.j.n)}</div><div class="club">${escudo(T)}${esc(T.n)} <span class="sub">· Arquero</span></div><div class="donde">vs ${escudo(R, "m")}${esc(R.n)} (${T.local ? "local" : "visitante"}) · ${hora(g.p.hora)} · ${esc(g.p.liga)}</div><div class="chips-c">${xiChip(g.p, g.j)}${g.mejor ? claseB(g.mejor.clase) : '<span class="badge c-sin">Cargá cuotas</span>'}</div></div>${anillo(g.mejor && g.mejor.pj ? g.mejor.pj.v : null, g.mejor ? porQue(g.mejor) : "")}</div>
