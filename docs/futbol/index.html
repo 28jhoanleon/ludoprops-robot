@@ -416,10 +416,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612221600"></script>
-<script src="vivo.js?v=202612221600"></script>
-<script src="logic.js?v=202612221600"></script>
-<script src="registro.js?v=202612221600"></script>
+<script src="../config.js?v=202612221607"></script>
+<script src="vivo.js?v=202612221607"></script>
+<script src="logic.js?v=202612221607"></script>
+<script src="registro.js?v=202612221607"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -444,7 +444,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612221600";
+const VER = "202612221607";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1251,7 +1251,7 @@ function pruebaHtml() { const H = ARQH; if (!H || !H.antes) return ""; const a =
   return `<details class="glass card"><summary><b>📊 ¿Paga de verdad?</b> <span class="sub">prueba con ${(H.antes.partidos + ((H.nuevo && H.nuevo.partidos) || 0)).toLocaleString("es-AR")} partidos</span></summary>
     <div class="sub" style="margin:8px 0">Jugando <b>todas</b> las líneas a la cuota de cierre de bet365, siempre la misma plata. Se actualiza sola cada lunes${H.hasta ? ` (hasta el ${H.hasta.slice(8, 10)}/${H.hasta.slice(5, 7)})` : ""}.${H.falla ? ` <b class="neg">⚠ La última no pudo sumar: ${esc(H.falla)}.</b>` : ""}</div>
     <div class="scroll"><table><thead><tr><th></th><th class="n">14/8 al 21/12</th><th class="n">Desde el 22/12</th></tr></thead><tbody>${f("alcanza", "🧤 Exigido 5+/6+, cuota alcanza")}${f("noAlcanza", "🧤 Exigido 5+/6+, no alcanza")}${f("arqTodos", "Cualquier arquero 4+ a 6+")}${f("rem3", "Remates 3+")}${f("rem4", "Remates 4+")}${f("arco2", "Al arco 2+")}${f("faltas2", "Faltas 2+")}</tbody></table></div>
-    <div class="sub" style="margin-top:8px">La columna que vale es la de la derecha: la regla se armó mirando los datos de la izquierda. Con las cuotas que alcanzan, de agosto a principios de noviembre quedó en cero y toda la ganancia vino después.</div></details>` }
+    <div class="sub" style="margin-top:8px">La columna que vale es la de la derecha: la regla se armó mirando los datos de la izquierda. Control aparte, con la regla armada solo con datos hasta el 5/11: las cuotas que alcanzan dieron −2% hasta ahí y +51% (margen ±37) después. Cambia mucho según el período.</div></details>` }
 const alcanza = x => x.lin.filter(q => (q.n === 5 || q.n === 6) && q.c && q.c >= q.min);
 // Portada: los arqueros exigidos de hoy, primero los que ya tienen cuota que alcanza
 function exigPortada() { const l = ((A.exig && A.exig.lista) || []).filter(x => okP(x.p)); if (!l.length) return ""; const o = l.slice().sort((a, b) => (alcanza(b).length > 0) - (alcanza(a).length > 0) || b.esp - a.esp);
