@@ -25,7 +25,7 @@ const xi = XI || {}, ahora = Date.now();
 const plata = n => "$" + Math.round(n).toLocaleString("es-AR");
 const ape = n => String(n).split(" ").slice(-1)[0];
 const desc = r => `${r.tipo} en ${r.casa || "bet365"} @${r.cuota}${r.stake ? ` · ${plata(r.stake)} → ${plata(r.stake * (r.cuota || 0))}` : ""}`;
-const info = pt => { const p = D && D.partidos && D.partidos.find(q => q.id === pt.mid); return p ? { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n) } : pt.hora ? { mid: pt.mid, liga: pt.liga, hora: pt.hora, eq: pt.eqn || [] } : null; };
+const info = pt => { const p = D && D.partidos && D.partidos.find(q => q.id === pt.mid); return p ? { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n) } : pt.hora ? { mid: pt.mid || (pt.cal ? "c" + pt.cal : undefined), liga: pt.liga, hora: pt.hora, eq: pt.eqn || [], espn: pt.cal, slug: pt.calS } : null; }; // los que no están en LudoProps van por el calendario de ESPN
 let enviados = 0;
 async function una(clave, titulo, cuerpo) { if (AV[clave]) return; if (await avisar(titulo, cuerpo, clave, URL_APP, "futbol")) enviados++; AV[clave] = ahora; }
 const hizo = pt => { const x = RES[pt.mid], j = x && x.j && x.j[pt.pid], v = j && j.s && j.s[pt.s]; return v ? v[0] : 0; };
@@ -40,6 +40,7 @@ function resPata(pt) {
 }
 
 const FB = globalThis.FB, minutoDe = x => /HT|descanso|half|entretiempo/i.test(x.reloj + (x.det || "")) ? 45 : (String(x.reloj).match(/\d+/g) || [0]).slice(0, 2).reduce((a, b) => a + +b, 0);
+const VISTO = { n: 0, sin: 0, caidos: 0 };
 let TD = null; const TODOS = () => { if (!TD) { try { TD = (D && D.v === 2 && FB.analizar(D, {}, {}).todos) || []; } catch { TD = []; } } return TD; };
 const vivos = {};
 for (const r of abiertas) {
@@ -77,6 +78,7 @@ for (const r of abiertas) {
   // 3b) Zona de cierre: lo que vale el ticket y lo que debería ofrecer la casa (la oferta real la mirás vos)
   const cs = est.map((e, k) => { const v = e.v, pt = r.patas[k], x = e.x; if (pt.nulo || (v && v.noJuega)) return 1; if (!x || !v || v.val == null) return v && v.ok ? 1 : null; if (v.ok) return 1; if (x.est === "post") return 0;
     const m = FB.ritmoCal(TODOS(), pt.mid, pt.pid, pt.s) ?? FB.ritmoDe(pt.p40r != null ? pt.p40r : pt.p40, v.nec); return m == null ? null : FB.chanceVivo(pt.s, m, v.val, v.nec - v.val, minutoDe(x)); });
+  VISTO.n++; if (cs.some(c => c == null)) VISTO.sin++; if (cs.some(c => c === 0)) VISTO.caidos++;
   const mins = est.filter(e => e.x && e.x.est === "in").map(e => minutoDe(e.x));
   if (r.stake && r.cuota && mins.length && cs.every(c => c != null && c > 0) && cs.some(c => c < 1)) {
     const V = FB.valorVivo(cs.map((c, k) => ({ s: r.patas[k].s, c, mid: r.patas[k].mid || r.patas[k].cal }))), pot = r.stake * r.cuota, vale = V.p * pot, of = V.casa * pot, min = Math.max(...mins);
@@ -92,4 +94,4 @@ for (const r of abiertas) {
 }
 for (const [k, t] of Object.entries(AV)) if (ahora - t > 4 * 86400e3) delete AV[k];
 if (enviados || JSON.stringify(AV) !== JSON.stringify(AV0 || {})) await escribir(id, { "avisos-reg.json": AV });
-console.log(`Avisos de apuestas: ${abiertas.length} abiertas, ${enviados} avisos enviados.`);
+console.log(`Avisos de apuestas: ${abiertas.length} abiertas, ${VISTO.n} en vivo (${VISTO.sin} sin algún dato, ${VISTO.caidos} caídas), ${enviados} avisos enviados.`);
