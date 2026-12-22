@@ -33,6 +33,7 @@ jobs:
         run: node robot/scrape.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           FICHAS: "40"
       - name: Guardar configuración de la web
         run: |

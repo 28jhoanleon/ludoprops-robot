@@ -19,4 +19,5 @@ jobs:
       - run: node robot/futbol-betano.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           PATAS: ${{ inputs.patas }}

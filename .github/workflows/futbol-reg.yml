@@ -19,4 +19,5 @@ jobs:
       - run: node robot/futbol-reg.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           CAMBIOS: ${{ inputs.cambios }}

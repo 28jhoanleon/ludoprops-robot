@@ -31,6 +31,7 @@ jobs:
         run: node robot/futbol.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
       # Si LudoProps bloqueó los pedidos directos, se lee desde un navegador de verdad
       - uses: actions/cache@v4
@@ -45,6 +46,7 @@ jobs:
         run: node robot/futbol.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
           NAVEGADOR: "1"
       - name: Historial de jugadores (buscador)
@@ -53,9 +55,11 @@ jobs:
         run: node robot/futbol-jugadores.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
       - name: Ofertas de la app y origen de los tickets
         if: always()
         continue-on-error: true
         run: node robot/futbol-ofertas.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}

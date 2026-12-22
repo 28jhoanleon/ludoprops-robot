@@ -24,6 +24,7 @@ jobs:
       - run: node robot/${{ inputs.s || 'comparar' }}.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           NOMBRES: ${{ inputs.nombres }}
           MK: "1q_"
           VOLCAR: "1"

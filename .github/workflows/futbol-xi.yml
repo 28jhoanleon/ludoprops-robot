@@ -41,6 +41,12 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           PUSH_SUB: ${{ secrets.PUSH_SUB }}
+      - name: Cerrar tus tickets terminados
+        if: always()
+        run: node robot/futbol-liquidar.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
       - name: Auditoría del día anterior
         if: always()
         run: node robot/futbol-auditoria.mjs
@@ -61,6 +67,7 @@ jobs:
         run: node robot/futbol-cuando.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
       - name: Pedir la lectura extra
         if: always() && steps.cuando.outputs.leer == 'true'
         run: |

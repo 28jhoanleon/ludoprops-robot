@@ -47,5 +47,5 @@ for (const t of Object.values((RG && RG.r) || {})) {
   else { const n = ps.filter(p => OF.s[kP(p.pid, p.s, p.L)]).length; orig = n * 2 >= ps.length ? "mixto" : "propio"; origT = `${n} de ${ps.length} patas recomendadas por la app`; }
   if (orig !== t.orig || origT !== t.origT) parches.push({ id: t.id, t: { orig, origT } });
 }
-console.log(`Origen: ${parches.length} tickets para marcar`, parches.slice(0, 12).map(p => `${p.id}:${p.t.orig}`).join(" "));
+console.log(`Origen: ${parches.length} tickets para marcar`);
 if (parches.length && process.env.SECO !== "1") execFileSync("node", ["robot/futbol-reg.mjs"], { stdio: "inherit", env: { ...process.env, CAMBIOS: JSON.stringify({ parches }) } });

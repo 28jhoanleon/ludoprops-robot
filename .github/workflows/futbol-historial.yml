@@ -18,5 +18,6 @@ jobs:
       - run: node robot/futbol-historial.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           DIAS: ${{ inputs.dias }}
           DESDE: ${{ inputs.desde }}

@@ -9,6 +9,7 @@ on:
       img: { description: "Captura (JPEG base64)", required: true }
       casas: { description: "Pistas de casa por color", required: false, default: "" }
       video: { description: "1 si son cuadros de un video", required: false, default: "" }
+      pub: { description: "Clave pública del dispositivo", required: false, default: "" }
 permissions:
   actions: write
   contents: read
@@ -29,15 +30,17 @@ jobs:
         with: { name: "cap-${{ inputs.lote }}-${{ inputs.i }}", path: cap/, retention-days: 1 }
       - uses: actions/checkout@v4
         if: steps.cap.outputs.ultima == '1'
-        with: { sparse-checkout: robot, path: repo }
+        with: { sparse-checkout: "robot\ndocs", path: repo }
       - name: Leer con Claude
         if: steps.cap.outputs.ultima == '1'
         run: node repo/robot/futbol-leer.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           LOTE: ${{ inputs.lote }}
           N: ${{ inputs.n }}
           CASAS: ${{ inputs.casas }}
           VIDEO: ${{ inputs.video }}
+          PUB: ${{ inputs.pub }}

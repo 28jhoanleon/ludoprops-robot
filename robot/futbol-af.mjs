@@ -11,10 +11,10 @@ if (!KEY) { console.log("Falta APIFOOTBALL_KEY"); process.exit(0); }
 const id = await gistId();
 const R = (await leer(id, "reg.json")) || { r: {}, del: {} };
 const CACHE = (await leer(id, "af-cache.json")) || { fx: {}, j: {} }; CACHE.fx = CACHE.fx || {}; CACHE.j = CACHE.j || {};
-let pedidos = 0;
+let pedidos = 0, FALLA = null;
 const pedir = async p => { if (pedidos >= MAX) return null; pedidos++;
   const r = await fetch(B + p, { headers: { "x-apisports-key": KEY } }); const j = await r.json().catch(() => ({}));
-  if (j.errors && Object.keys(j.errors).length) { console.log("API-Football:", JSON.stringify(j.errors)); return null; } return j; };
+  if (j.errors && Object.keys(j.errors).length) { console.log("API-Football:", JSON.stringify(j.errors)); FALLA = Object.values(j.errors).join(" "); return null; } return j; };
 const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 const RUIDO = new Set(["fc", "cf", "sc", "afc", "club", "de", "ac", "as", "sv", "fk", "cd", "ud", "rc", "ca", "the", "1", "calcio", "united", "city"]);
 const tok = s => norm(s).split(" ").filter(t => t.length > 2 && !RUIDO.has(t));
@@ -52,7 +52,7 @@ for (const x of pend) {
   if (!CACHE.j[fid]) { const j = await pedir(`/fixtures/players?fixture=${fid}`); if (!j) continue;
     CACHE.j[fid] = { ts: Date.now(), n: `${fx.teams.home.name} ${fx.goals.home}-${fx.goals.away} ${fx.teams.away.name}`, p: (j.response || []).flatMap(e => (e.players || []).map(q => [q.player.name, q.statistics[0] || {}])) }; }
   const J = CACHE.j[fid];
-  if (!J.p.length) { sinDatos++; console.log(`Sin estadísticas de jugadores: ${J.n} (${x.p.jug})`); continue; }
+  if (!J.p.length) { sinDatos++; console.log(`Sin estadísticas de jugadores: ${J.n}`); continue; }
   // Mismo jugador: el apellido tiene que estar en el nombre de la API ("F. Nmecha", "Felix Nmecha"); si hay nombre o inicial, que coincida
   const mismo = (a, b) => { const A = norm(a).split(" "), Bn = norm(b).split(" "); const ap = A[A.length - 1];
     if (!Bn.includes(ap) && !globalThis.FB.mismoJugador(a, b)) return false; return A.length < 2 || Bn.length < 2 || Bn[0][0] === A[0][0] || globalThis.FB.mismoJugador(a, b); };
@@ -60,9 +60,9 @@ for (const x of pend) {
   // En todas las casas de Jhoan, si el jugador no arranca de titular la pata se anula. "No jugó" = no figura entre los que jugaron
   // (ni siquiera su apellido) o figura con 0 minutos. Si hay más de un candidato, no decido.
   const ap = norm(x.p.jug).split(" ").pop(), parecidos = J.p.filter(([n]) => norm(n).split(" ").includes(ap));
-  const anular = () => { ((parches[x.t.id] = parches[x.t.id] || { id: x.t.id, p: {} }).p)[x.k] = { set: { nulo: 1, res: null, val: null, auto: 1, af: 1 } }; marcadas++; console.log(`⚪ ${x.p.jug} no jugó en ${J.n}: pata anulada`); };
+  const anular = () => { ((parches[x.t.id] = parches[x.t.id] || { id: x.t.id, p: {} }).p)[x.k] = { set: { nulo: 1, res: null, val: null, auto: 1, af: 1 } }; marcadas++; console.log(`⚪ pata anulada (${J.n})`); };
   if (!cand.length && !parecidos.length) { anular(); continue; }
-  if (cand.length !== 1) { console.log(`No ubico a ${x.p.jug} en ${J.n} (${cand.length} candidatos: ${parecidos.map(([n]) => n).join(", ") || "ninguno"})`); continue; }
+  if (cand.length !== 1) { console.log(`No ubico a un jugador en ${J.n}`); continue; }
   const st = cand[0][1];
   // Regla de las casas: si no arrancó de titular, la pata se anula (aunque haya entrado después)
   if (!st.games || !st.games.minutes || st.games.substitute) { anular(); continue; }
@@ -78,10 +78,11 @@ for (const x of pend) {
   }
   const res = val > x.p.L ? 1 : 0;
   ((parches[x.t.id] = parches[x.t.id] || { id: x.t.id, p: {} }).p)[x.k] = { set: { res, val, sin: val - sup, auto: 1, af: 1 } };
-  marcadas++; console.log(`${res ? "✅" : "❌"} ${x.p.jug} ${x.p.sel || x.p.s} → ${val}${sup ? ` (incluye ${sup} del que entró, Suplente+)` : ""} (${J.n})`);
+  marcadas++; console.log(`Pata marcada (${J.n})`);
 }
 console.log(`Marcadas: ${marcadas} · partidos sin datos de jugadores: ${sinDatos} · pedidos usados: ${pedidos}`);
 if (SECO) { console.log("Modo prueba: no guardo nada."); process.exit(0); }
-await escribir(id, { "af-cache.json": CACHE });
+if (FALLA) CACHE.falla = { msg: FALLA.slice(0, 200), ts: Date.now() }; else if (pedidos) delete CACHE.falla; // salud.mjs lo muestra en la app
+if (pedidos) await escribir(id, { "af-cache.json": CACHE });
 const lista = Object.values(parches);
 if (lista.length) execFileSync("node", ["robot/futbol-reg.mjs"], { stdio: "inherit", env: { ...process.env, CAMBIOS: JSON.stringify({ parches: lista }) } });

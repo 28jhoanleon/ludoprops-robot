@@ -364,6 +364,20 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 /* Las patas en vivo no son tarjetas: la clase genérica .vivo les ponía fondo y borde */
 .lg.vivo{margin:0;padding:4px 0;border:0;background:none;border-radius:0;box-shadow:none}
 .b3.vivo{margin:13px 26px 7px 0;padding:0;border:0;background:rgba(127,127,127,.22);border-radius:4px;box-shadow:none}
+.xf .xb{width:160px}
+@media(max-width:600px){
+ .xf{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:visible}.xf>div{min-width:0}.xf select,.xf .xb{width:100%;min-width:0}
+ .xt thead{display:none}.xt,.xt tbody{display:block}.xt tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px;padding:12px 2px;border-bottom:1px solid rgba(127,127,127,.2)}.xt tr:last-child{border:0}
+ .xt td{display:block;padding:0;border:0;text-align:left!important;min-width:0;font-size:13.5px}.xt td[data-l]:before{content:attr(data-l);display:block;font-size:11px;color:var(--mu)}
+ .xt td.xj{grid-column:1/4;font-size:15.5px;align-self:center}.xt td.xc{grid-column:4;grid-row:1;text-align:right!important}.xt td.xp{grid-column:1/-1;margin-top:-4px}.xt td.vacio{grid-column:1/-1}
+ .tabbar{background:color-mix(in srgb,var(--sol) 92%,transparent);--sol:#eef4f3}:root[data-theme=dark] .tabbar{--sol:#0f1720}
+ .seg4{gap:2px;padding:3px}.seg4 button{min-width:0;font-size:12px;letter-spacing:-.02em;padding:7px 2px;height:auto;overflow:hidden}
+ .resumen b{font-size:15px;white-space:nowrap}
+}
+@media(max-width:600px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) .tabbar{--sol:#0f1720}}
+@media(max-width:375px){.seg4 button{font-size:11px}.resumen b{font-size:13.5px}}
+.res-l .q{flex:none;white-space:nowrap}
+.salud{border-left:4px solid #f5a623}
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
@@ -395,9 +409,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612212138"></script>
-<script src="vivo.js?v=202612212138"></script>
-<script src="logic.js?v=202612212138"></script>
+<script src="../config.js?v=202612221330"></script>
+<script src="vivo.js?v=202612221330"></script>
+<script src="logic.js?v=202612221330"></script>
+<script src="registro.js?v=202612221330"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -422,7 +437,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612212138";
+const VER = "202612221330";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -437,17 +452,16 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 let D = ls("fb_datos", null), A = null, MIS = ls("fb_mis", {}), CA = ls("fb_ca", {}), vista = ls("fb2_vista", "picks"), liga = ls("fb_liga", ""), soloPend = 1;
 // Patas que no estaban en los datos (otro día, jugador nuevo): las busco por nombre en hoy y en los próximos días
 // Equipos que nombra un texto (tokens de 3+ letras) y si un nombre de equipo coincide con alguno
-const tkEq = t => FB.normT(t || "").split(/[^a-z0-9]+/).filter(x => x.length > 2);
+const { tkEq, eqCoincide, eqParecido, partidoDelTicket, fArt, unirTicket } = FBR; // registro.js: la misma lógica que usan los robots
 // Nombre corto de un equipo para que entre en la tarjeta: "Brighton & Hove Albion" → "Brighton", "Manchester United" → "Man United"
 const EQ_CORTO = { "manchester united": "Man United", "manchester city": "Man City", "nottingham forest": "Forest", "tottenham hotspur": "Tottenham", "wolverhampton wanderers": "Wolves", "west ham united": "West Ham", "newcastle united": "Newcastle", "sheffield united": "Sheffield Utd", "borussia monchengladbach": "Gladbach", "borussia dortmund": "Dortmund", "bayer leverkusen": "Leverkusen", "eintracht frankfurt": "Frankfurt", "bayern munchen": "Bayern", "paris saint-germain": "PSG", "atletico madrid": "Atlético", "athletic club": "Athletic", "real sociedad": "R. Sociedad", "deportivo alaves": "Alavés", "feyenoord rotterdam": "Feyenoord", "heart of midlothian": "Hearts" };
 const eqCorto = n => { const k = String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); if (EQ_CORTO[k]) return EQ_CORTO[k];
   const w = String(n || "").replace(/\s*&.*$/, "").split(/\s+/).filter(x => !/^(FC|CF|AFC|SC|SSC|AC|AS|SK|CD|UD|RC|SV|VfB|VfL|1\.|Calcio|Town|Albion|Hotspur|City|United)$/i.test(x));
   return w.length ? w.slice(0, 2).join(" ") : String(n || "") };
-const eqCoincide = (a, b) => { const A1 = tkEq(a), B1 = tkEq(b); return A1.length && B1.length && A1.some(w => B1.some(v => v === w || (v.length >= 5 && w.length >= 5 && (v.startsWith(w) || w.startsWith(v))))) };
 // Crear Apuesta = un solo partido: si una pata quedó atada a un partido que no incluye el equipo de otra pata (Ndoye es del
 // Forest y quedó en Fleetwood–Everton), ese partido está mal: suelto las patas sin resultado para que se vuelvan a ubicar.
 function revisarCrearApuesta() {
-  let n = 0;
+  let n = 0; const ch = new Set();
   for (const r of REG) {
     if (!/crear/i.test(r.tipo || "") || r.estado !== "pendiente") continue;
     const mids = [...new Set(r.patas.filter(p => p.mid).map(p => p.mid))];
@@ -455,28 +469,15 @@ function revisarCrearApuesta() {
       const enM = r.patas.find(p => p.mid === mid), eqs = enM.eqn || [];
       const choca = r.patas.some(p => p.eq && p.mid !== mid && !eqs.some(n2 => eqCoincide(p.eq, n2)));
       if (!choca) continue;
-      r.patas.forEach(p => { if (p.mid === mid && p.res == null) { delete p.pid; delete p.mid; delete p.hora; delete p.eqn; delete p.liga; p.manual = 1; p.suelta = 1; n++ } });
+      r.patas.forEach(p => { if (p.mid === mid && p.res == null) { delete p.pid; delete p.mid; delete p.hora; delete p.eqn; delete p.liga; p.manual = 1; p.suelta = 1; n++; ch.add(r.id) } });
       if (r.partido && !r.patas.some(p => p.mid)) r.partido = null;
     }
   }
-  if (n) { lsw("fb2_reg", REG); REG.forEach(r => /crear/i.test(r.tipo || "") && guardarReg(r.id)) }
+  if (n) { lsw("fb2_reg", REG); guardarReg(...ch) }
   return n;
 }
-// El texto del partido del ticket ("Tottenham vs Brighton + Hull vs Leeds"), si lo hay, manda: una pata nunca se ata a un
-// partido que no esté ahí (un Crear Apuesta de Tottenham–Brighton del 29 no puede caer en Brighton–Ipswich del 20)
-function partidoDelTicket(r, nombres) {
-  const segs = String(r.partido || "").split(/\s*\+\s*/).map(x => x.split(/\s+(?:vs?\.?|v)\s+/i)).filter(x => x.length === 2 && x[0] && x[1]);
-  if (!segs.length) return true;
-  const AL = { "man utd": "manchester united", "man united": "manchester united", "man city": "manchester city", spurs: "tottenham", wolves: "wolverhampton", "nott m forest": "nottingham forest", "nottm forest": "nottingham forest", psg: "paris saint germain", inter: "internazionale", "atl madrid": "atletico madrid", "atleti": "atletico madrid" };
-  const al = x => { const k = String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim(); return AL[k] || x; };
-  const co = (x, n) => eqCoincide(al(x), n) || eqCoincide(x, n);
-  // Si ningún nombre del texto se reconoce en ningún lado, no frena nada (mejor atar que dejar colgada la pata)
-  const reconoce = segs.some(([a, b]) => nombres.some(n => co(a, n) || co(b, n)));
-  if (!reconoce) return true;
-  return segs.some(([a, b]) => nombres.some(n => co(a, n)) && nombres.some(n => co(b, n)));
-}
 function reubicarManuales(Dx) {
-  if (!Dx || !Dx.partidos) return 0; let n = 0;
+  if (!Dx || !Dx.partidos) return 0; let n = 0; const ch = new Set();
   const tk = tkEq;
   for (const r of REG) for (const pt of r.patas) {
     if ((!pt.manual && !(pt.pid && !pt.mid)) || (pt.pid && pt.mid) || pt.res != null || pt.nulo) continue; if (!tk(pt.jug).length) continue; // también las que tienen el id del jugador pero ningún partido (antes quedaban colgadas del calendario)
@@ -494,15 +495,15 @@ function reubicarManuales(Dx) {
     if (!m) { // el jugador no figura en la lista del partido (suplente, recién llegado): lo ubico por su equipo y la fecha, y se liquida por nombre con ESPN
       const ok = (pt.eq && (pt.fj || otroMid)) ? Dx.partidos.filter(p => (!otroMid || p.id === otroMid) && enFecha(p) && partidoDelTicket(r, p.eq.map(q => q.n)) && p.eq.some(e => eqCoincide(pt.eq, e.n)) && !otrosEq.some(o => !p.eq.some(e => eqCoincide(o, e.n)))) : [];
       if (ok.length !== 1) continue;
-      const p = ok[0]; Object.assign(pt, { mid: p.id, liga: p.liga, hora: p.hora, eqn: p.eq.map(q => q.n), manual: 0, sinLista: 1 }); delete pt.cal; delete pt.calS; n++;
+      const p = ok[0]; Object.assign(pt, { mid: p.id, liga: p.liga, hora: p.hora, eqn: p.eq.map(q => q.n), manual: 0, sinLista: 1 }); delete pt.cal; delete pt.calS; n++; ch.add(r.id);
       if (!r.partido) r.partido = partidoTxt(p);
       continue;
     }
     const e = m.p.eq[m.j.eq] || m.p.eq[0];
-    Object.assign(pt, { pid: m.j.id, mid: m.p.id, liga: m.p.liga, hora: m.p.hora, eqn: m.p.eq.map(q => q.n), jug: m.j.n, eq: e ? e.n : pt.eq, eqId: e ? e.id : null, manual: 0 }); delete pt.cal; delete pt.calS; n++;
+    Object.assign(pt, { pid: m.j.id, mid: m.p.id, liga: m.p.liga, hora: m.p.hora, eqn: m.p.eq.map(q => q.n), jug: m.j.n, eq: e ? e.n : pt.eq, eqId: e ? e.id : null, manual: 0 }); delete pt.cal; delete pt.calS; n++; ch.add(r.id);
     if (!r.partido) r.partido = partidoTxt(m.p);
   }
-  if (n) { lsw("fb2_reg", REG); REG.forEach(r => r.patas.some(p => p.mid) && guardarReg(r.id)) }
+  if (n) { lsw("fb2_reg", REG); guardarReg(...ch) }
   return n;
 }
 async function traerFuturos() {
@@ -515,43 +516,7 @@ async function traerFuturos() {
    leyó la captura) y la fecha del ticket; en un Crear Apuesta, el partido tiene que tener a los equipos de todas sus patas.
    Así se liquida por nombre al terminar aunque LudoProps nunca lo cargue, y cuando lo cargue se conecta con fecha exacta. */
 let CAL = null;
-const fArt = h => new Date(new Date(h).getTime() - 3 * 3600e3).toISOString().slice(0, 10);
-const RUIDO_EQ = new Set(["fc", "cf", "sc", "afc", "ssc", "club", "de", "ac", "as", "sv", "fk", "sk", "bk", "cd", "ud", "rc", "rcd", "sd", "ca", "the", "calcio", "sporting", "united", "city", "town"]);
-const tokEq2 = t => FB.normT(t || "").split(/[^a-z0-9]+/).filter(x => x.length > 2 && !RUIDO_EQ.has(x) && !/^\d+$/.test(x));
-const eqParecido = (a, b) => { const A = tokEq2(a), B = tokEq2(b); return A.length && B.length && A.some(w => B.some(v => v === w || (v.length >= 5 && w.length >= 5 && (v.startsWith(w) || w.startsWith(v))))) };
-function enlazarCal() {
-  if (!CAL || !CAL.p) return 0; let n = 0;
-  const equiposDe = pt => { // por plantel; si no aparece en ninguno, por el nombre del equipo
-    const ids = Object.entries(CAL.r || {}).filter(([, ns]) => ns.some(x => FB.mismoJugador(pt.jug, x))).map(([id]) => id);
-    if (ids.length) return ids;
-    if (!pt.eq) return [];
-    return [...new Set(CAL.p.flatMap(p => p.e.filter(e => eqParecido(pt.eq, e[1]) || eqParecido(pt.eq, e[2])).map(e => e[0])))];
-  };
-  for (const r of REG) {
-    if (!(r.estado === "pendiente" || (r.estado === "cashout" && !r.sinCO))) continue;
-    const desde = (r.ts || Date.now()) - 3 * 3600e3, una = /crear/i.test(r.tipo || "");
-    // Enlaces viejos imposibles (de antes de este control): un partido que empezó antes de la apuesta, o donde no juega el equipo de la pata
-    for (const pt of r.patas) {
-      if (!pt.cal || pt.mid || pt.res != null || pt.nulo) continue;
-      const ev = CAL.p.find(q => q.id === pt.cal), h = ev ? ev.h : pt.hora;
-      const malo = (h && Date.parse(h) < desde) || (ev && pt.eq && !ev.e.some(e => eqParecido(pt.eq, e[1]) || eqParecido(pt.eq, e[2])));
-      if (malo) { delete pt.cal; delete pt.calS; delete pt.hora; delete pt.liga; delete pt.eqn; r.mod = Date.now(); n++; }
-    }
-    const libres = r.patas.filter(pt => !pt.mid && !pt.cal && pt.res == null && !pt.nulo); if (!libres.length) continue;
-    const cands = pt => { const ids = equiposDe(pt); return CAL.p.filter(p => p.e.some(e => ids.includes(e[0])) && (pt.fj ? fArt(p.h) === pt.fj : true) && partidoDelTicket(r, p.e.map(e => e[1])) && Date.parse(p.h) >= desde // un partido que ya había terminado cuando apostaste no puede ser
-      && (!pt.eq || p.e.some(e => eqParecido(pt.eq, e[1]) || eqParecido(pt.eq, e[2])))) }; // y si la pata sabe su equipo, ese equipo tiene que jugar
-    const asignar = (pt, p) => { const k = p.e.findIndex(e => equiposDe(pt).includes(e[0]));
-      Object.assign(pt, { cal: p.id, calS: p.s, hora: p.h, eqn: p.e.map(e => e[1]), fj: fArt(p.h), liga: p.l }); if (!pt.eq && k >= 0) pt.eq = p.e[k][1]; n++ };
-    if (una) { // un solo partido para todas las patas: el primero que tiene a los equipos de todas
-      const todas = r.patas.filter(pt => !pt.nulo), ya = r.patas.find(pt => pt.cal);
-      let ok = ya ? CAL.p.filter(p => p.id === ya.cal) : null;
-      for (const pt of todas) { const c = cands(pt); if (!c.length) continue; ok = ok ? ok.filter(p => c.includes(p)) : c }
-      if (ok && ok.length) { const p = ok.sort((a, b) => a.h.localeCompare(b.h))[0]; libres.forEach(pt => asignar(pt, p)); if (!r.partido) r.partido = p.e[0][1] + " vs " + p.e[1][1] }
-    } else for (const pt of libres) { const c = cands(pt).sort((a, b) => a.h.localeCompare(b.h)); if (c.length) asignar(pt, c[0]) }
-  }
-  if (n) { lsw("fb2_reg", REG); REG.forEach(r => r.patas.some(p => p.cal) && guardarReg(r.id)) }
-  return n;
-}
+function enlazarCal() { const ids = FBR.enlazarCal(CAL, REG); if (ids.size) { lsw("fb2_reg", REG); guardarReg(...ids) } return ids.size }
 async function reubicarTodo() {
   if (!CAL) { CAL = await gistRaw("calendario.json"); if (CAL) rerender() } // con el calendario aparecen los escudos de ESPN
   let n = revisarCrearApuesta(); n += reubicarManuales(D_HOY); n += enlazarCal();
@@ -560,6 +525,8 @@ async function reubicarTodo() {
 }
 /* ---------- Próximos días: el robot lee mañana y los 2 siguientes (futuro-AAAA-MM-DD.json) ---------- */
 let D_HOY = D, DIA_SEL = "", FUT = {}, FUT_IDX = ls("fb_futIdx", null);
+let SALUD = [];
+async function cargarSalud() { const x = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/salud.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null); const p = (x && x.p) || []; if (JSON.stringify(p) !== JSON.stringify(SALUD)) { SALUD = p; if (vista === "registro") rerender() } }
 async function cargarFuturoIdx() {
   if (!CFG.gist) return;
   try { const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/futuro.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) { FUT_IDX = await r.json(); lsw("fb_futIdx", FUT_IDX); pintarDias() } } catch (e) { }
@@ -591,44 +558,56 @@ function guardarReg(...ids) {
   lsw("fb2_reg", REG); lsw("fb_regSync", SYNC); clearTimeout(syncT); syncT = setTimeout(subirReg, 4000);
 }
 function borrarReg(i) { REG = REG.filter(x => x.id !== i); delete SYNC.pend[i]; SYNC.del.push(i); lsw("fb2_reg", REG); lsw("fb_regSync", SYNC); clearTimeout(syncT); syncT = setTimeout(subirReg, 4000) }
+/* Todo lo tuyo viaja y se guarda cifrado (el repo es público). El token de GitHub habilita a este dispositivo: con él pide la
+   clave del registro una sola vez, el robot se la deja cifrada para este dispositivo y queda guardada acá. */
+const mandarReg = async (tok, obj) => { const m = await FBR.cifrarPara(CFG.vapid, obj);
+  const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/futbol-reg.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { cambios: JSON.stringify(m) } }) });
+  if (!r.ok) throw new Error("GitHub " + r.status) };
+async function miPar() { let d = ls("fb_dev", null); if (!d) { d = { id: Math.random().toString(36).slice(2, 12).padEnd(8, "0"), ...(await FBR.par()) }; lsw("fb_dev", d) } return d }
+let LLAVE_T = 0;
+async function llaveReg() { // clave AES del registro (o null si este dispositivo todavía no está habilitado)
+  const k = ls("fb_llave", null); if (k) return FBR.de64(k);
+  const d = await miPar();
+  const L = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/llaves.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (L && L[d.id]) { const x = await FBR.abrirMio(d.jwk, L[d.id]); lsw("fb_llave", x.k); SYNC_EST = "ok"; return FBR.de64(x.k) }
+  const tok = ls("ghTok", ""); if (!tok) { SYNC_EST = "sin token"; return null }
+  if (Date.now() - ls("fb_devPed", 0) > 10 * 60000) { lsw("fb_devPed", Date.now()); await mandarReg(tok, { dev: { id: d.id, pub: d.pub } }) }
+  SYNC_EST = "habilitando"; clearTimeout(LLAVE_T); LLAVE_T = setTimeout(bajarReg, 20000); return null;
+}
+let SUBIENDO = 0;
 async function subirReg() {
   const tok = ls("ghTok", ""); if (!tok) { SYNC_EST = "sin token"; return }
-  const up = Object.keys(SYNC.pend).map(i => REG.find(x => x.id === i)).filter(Boolean), del = SYNC.del.slice();
+  if (SUBIENDO) { clearTimeout(syncT); syncT = setTimeout(subirReg, 5000); return }
+  // Un cambio queda pendiente hasta que lo veo guardado en la nube (bajarReg lo confirma): si el robot falla, se manda de nuevo
+  const ENV = SYNC.env = SYNC.env || {}, ENVD = SYNC.envD = SYNC.envD || {}, tarde = t => !t || Date.now() - t > 4 * 60000;
+  const up = Object.keys(SYNC.pend).map(i => REG.find(x => x.id === i)).filter(x => x && (!ENV[x.id] || ENV[x.id].mod !== x.mod || tarde(ENV[x.id].t))), del = SYNC.del.filter(i => tarde(ENVD[i]));
   if (!up.length && !del.length) return;
-  // El robot recibe hasta ~60 KB por pedido: mando de a tandas
-  const tandas = []; let t = { up: [], del }; for (const x of up) { t.up.push(x); if (JSON.stringify(t).length > 55000) { t.up.pop(); tandas.push(t); t = { up: [x], del: [] } } } tandas.push(t);
+  // Cada disparo de GitHub acepta ~65 mil caracteres (cifrado ocupa un tercio más): mando de a tandas
+  const pesa = t => new Blob([JSON.stringify(t)]).size, tandas = []; let t = { up: [], del }; for (const x of up) { t.up.push(x); if (pesa(t) > 42000 && t.up.length > 1) { t.up.pop(); tandas.push(t); t = { up: [x], del: [] } } } tandas.push(t);
+  SUBIENDO = 1;
   try {
-    for (const c of tandas) {
-      const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/futbol-reg.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { cambios: JSON.stringify(c) } }) });
-      if (!r.ok) throw new Error("GitHub " + r.status);
-    }
-    up.forEach(x => delete SYNC.pend[x.id]); SYNC.del = SYNC.del.filter(i => !del.includes(i)); SYNC.ts = Date.now(); lsw("fb_regSync", SYNC); SYNC_EST = "ok";
-  } catch (e) { SYNC_EST = "error: " + e.message }
-}
-// Une dos copias del mismo ticket (la de este equipo y la de la nube): parte de la más nueva, pero nunca pierde un
-// resultado. Si una pata está liquidada en una copia y en la otra no, gana la liquidada; si una pata fue corregida a mano
-// (fix), gana esa. Un ticket liquidado no vuelve a "pendiente" por una copia vieja.
-function unirTicket(a, b) {
-  const [n, v] = (a.mod || 0) >= (b.mod || 0) ? [a, b] : [b, a], r = { ...n, patas: (n.patas || []).map(p => ({ ...p })) };
-  const hecha = p => p && (p.res != null || p.nulo);
-  r.patas.forEach((p, k) => { const q = (v.patas || [])[k]; if (!q || q.jug !== p.jug) return;
-    if ((q.fix && !p.fix) || (hecha(q) && !hecha(p))) { for (const f of ["res", "val", "nulo", "auto", "cap", "fix", "man"]) { if (q[f] !== undefined) p[f] = q[f]; else delete p[f] } }
-    if (q.suelta && !p.suelta) { for (const f of ["mid", "cal", "calS", "hora", "eqn", "liga"]) delete p[f]; Object.assign(p, { manual: 1, suelta: 1 }); return } // la soltaron a propósito (estaba en un partido equivocado)
-    if (q.mid && !p.mid && !p.suelta) Object.assign(p, { mid: q.mid, hora: q.hora, eqn: q.eqn, liga: q.liga, pid: p.pid || q.pid });
-    if (q.cal && !p.cal && !p.mid && !p.suelta) Object.assign(p, { cal: q.cal, calS: q.calS, hora: q.hora, eqn: q.eqn, fj: q.fj, liga: q.liga, eq: p.eq || q.eq }) });
-  if (r.estado === "pendiente" && v.estado && v.estado !== "pendiente") { r.estado = v.estado; for (const f of ["cobro", "sinCO", "autoEst", "coTs"]) if (v[f] !== undefined && r[f] === undefined) r[f] = v[f] }
-  return r;
+    for (const c of tandas) { await mandarReg(tok, c); c.up.forEach(x => ENV[x.id] = { mod: x.mod, t: Date.now() }); c.del.forEach(i => ENVD[i] = Date.now()) }
+    SYNC.ts = Date.now(); SYNC_EST = "ok"; clearTimeout(syncT); syncT = setTimeout(bajarReg, 75000); // al rato confirmo que quedó
+  } catch (e) { SYNC_EST = "error: " + e.message; clearTimeout(syncT); syncT = setTimeout(subirReg, 90000) }
+  finally { SUBIENDO = 0; lsw("fb_regSync", SYNC) }
 }
 async function bajarReg() {
   if (!CFG.gist) return;
   try {
     const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/reg.json?t=" + Date.now(), { cache: "no-store" });
-    const X = r.ok ? await r.json() : { r: {}, del: {} }; let cambio = 0;
+    if (!r.ok) return; // sin leer la nube no puedo saber qué falta subir
+    let X = await r.json(), cambio = 0;
+    if (X.cif) { const k = await llaveReg(); if (!k) { if (SYNC_EST === "sin token" && vista === "registro") rerender(); return } try { X = await FBR.abrir(k, X) } catch (e) { lsw("fb_llave", null); lsw("fb_devPed", 0); return } }
     for (const d of Object.keys(X.del || {})) if (REG.some(x => x.id === d)) { REG = REG.filter(x => x.id !== d); cambio++ }
+    const canon = v => Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => [k, canon(v[k])])) : v, sinMod = x => JSON.stringify(canon({ ...x, mod: 0 }));
     for (const x of Object.values(X.r || {})) { const i = REG.findIndex(y => y.id === x.id); if (SYNC.del.includes(x.id)) continue; if (i < 0) { REG.push(x); cambio++; continue }
-      const u = unirTicket(REG[i], x); if (JSON.stringify(u) !== JSON.stringify(REG[i])) { u.mod = Math.max(REG[i].mod || 0, x.mod || 0) + 1; REG[i] = u; cambio++ } }
-    // Lo que tengo acá y el gist no (o tengo más nuevo) se sube
-    for (const x of REG) { const y = X.r && X.r[x.id]; if (!y || (x.mod || 0) > (y.mod || 0)) SYNC.pend[x.id] = 1 }
+      const u = unirTicket(REG[i], x); if (JSON.stringify(u) === JSON.stringify(REG[i])) continue;
+      // Si quedó igual a lo de la nube, tomo su versión tal cual (antes la marcaba como más nueva y los dispositivos se la reenviaban sin parar)
+      u.mod = sinMod(u) === sinMod(x) ? x.mod : Math.max(REG[i].mod || 0, x.mod || 0) + 1; REG[i] = u; cambio++ }
+    // Lo que tengo acá y la nube no (o tengo más nuevo) se sube; lo que ya está, deja de estar pendiente
+    for (const x of REG) { const y = X.r && X.r[x.id]; if (!y || (x.mod || 0) > (y.mod || 0)) SYNC.pend[x.id] = 1; else { delete SYNC.pend[x.id]; if (SYNC.env) delete SYNC.env[x.id] } }
+    for (const i of Object.keys(SYNC.pend)) if (!REG.some(x => x.id === i)) delete SYNC.pend[i];
+    SYNC.del = SYNC.del.filter(i => { const queda = X.r && X.r[i]; if (!queda && SYNC.envD) delete SYNC.envD[i]; return queda });
     lsw("fb_regSync", SYNC);
     if (cambio) { lsw("fb2_reg", REG); rerender() }
     if (Object.keys(SYNC.pend).length || SYNC.del.length) subirReg();
@@ -650,7 +629,7 @@ async function cargar() {
   try {
     let d = null;
     try { const r = await fetch(raw, { cache: "no-store" }); if (r.ok) d = await r.json() } catch (e) { }
-    await cargarXI(false); await cargarRES(false); cargarAUD(); await cargarBK2(); bajarReg();
+    await cargarXI(false); await cargarRES(false); cargarAUD(); cargarSalud(); await cargarBK2(); bajarReg();
     if (!d) {
       const r = await fetch("https://api.github.com/gists/" + CFG.gist, { cache: "no-store" });
       if (!r.ok) throw new Error(r.status == 403 ? "límite de GitHub, probá en unos minutos" : "error " + r.status);
@@ -766,7 +745,6 @@ function vApp0() {
 }
 // Tus tickets según de dónde salieron: los que la app reconoce como suyos (📱), mitad app (🧩) y los que armaste vos
 function origenHtml() {
-  const num = v => typeof v === "number" ? v : +String(v || "").replace(/\./g, "").replace(",", ".") || 0;
   const G = { app: { t: "📱 De la app", n: 0, g: 0, ap: 0, co: 0 }, mixto: { t: "🧩 Mitad app", n: 0, g: 0, ap: 0, co: 0 }, propio: { t: "✍️ Armados por vos", n: 0, g: 0, ap: 0, co: 0 } };
   for (const r of REG) { const x = G[r.orig]; if (!x || !["ganada", "perdida", "cashout"].includes(r.estado) || !r.stake) continue;
     const st = num(r.stake), cob = r.estado === "perdida" ? 0 : num(r.cobro) || (r.estado === "ganada" ? st * num(r.cuota) : 0);
@@ -859,34 +837,8 @@ function vivoHtml(r) {
 }
 // Marca solas las patas registradas cuando su partido terminó (salvo las que marcaste a mano)
 function liquidar() {
-  let cambio = 0;
-  for (const r of REG) {
-    for (const p of r.patas) {
-      if (p.res != null && !p.auto) continue;
-      // Final de ESPN (por nombre): liquida apenas termina el partido, sin esperar al robot; el robot después lo confirma
-      const porEspn = () => { const k = p.mid || (p.cal && "c" + p.cal), vx = k && VIV[k]; if (!vx || vx.est !== "post" || vx.sin || !window.VIVO) return false;
-        const v = VIVO.pata(vx, p); if (v.sin && !v.noJuega) return false;
-        const nulo = v.noJuega ? 1 : 0, res = nulo ? null : v.ok ? 1 : 0;
-        if (p.res !== res || !!p.nulo !== !!nulo || !p.auto) { Object.assign(p, { res, nulo, val: v.val, auto: 1, espn: 1 }); cambio++ }
-        return true };
-      if (!p.pid) { porEspn(); continue }
-      const x = p.mid && RES[p.mid];
-      // Sin resultado del robot todavía: uso el final de ESPN; si tampoco hay, y la marqué yo antes, vuelve a pendiente
-      // res.json solo guarda los últimos días: si el partido ya no está, lo liquidado queda como está (nunca vuelve a pendiente)
-      if (!x) { if (p.res == null && !p.nulo) porEspn(); continue }
-      if (x.e === "terminado" && Object.keys(x.j || {}).length < 10) { if (porEspn()) continue; if (p.auto) { Object.assign(p, { res: null, nulo: 0, val: null, sin: null, auto: 0 }); cambio++ } continue; }
-      let res = null, nulo = 0, val = null, sin = null;
-      if (x.e === "cancelado") nulo = 1;
-      else { const jj = x.j && x.j[p.pid]; if (p.ss) { /* sin Suplente+: si no fue titular se anula; si no, cuenta solo lo suyo */ if (!jj || jj.t === 0) nulo = 1; else { const v = jj.s && jj.s[p.s]; val = v ? v[1] : 0; sin = val; res = val > p.L ? 1 : 0 } } else if (!jj || jj.t === 0) nulo = 1; /* si no fue titular, la pata se anula aunque haya entrado */ else { const v = jj.s && jj.s[p.s]; val = v ? v[0] : 0; sin = v ? v[1] : 0; res = val > p.L ? 1 : 0 } }
-      if (p.res !== res || !!p.nulo !== !!nulo || p.val !== val || !p.auto) { Object.assign(p, { res, nulo, val, sin, auto: 1 }); cambio++ }
-    }
-    if (r.estado === "cashout") { const P = r.patas, h = P.some(p => p.res === 0) ? "perdida" : P.every(p => p.res === 1 || p.nulo) && P.some(p => p.res === 1) ? "ganada" : P.every(p => p.nulo) ? "anulada" : null; if (h !== (r.sinCO || null)) { r.sinCO = h; cambio++ } continue }
-    if (r.estado === "pendiente" || r.autoEst) {
-      const P = r.patas, est = P.some(p => p.res === 0) ? "perdida" : P.every(p => p.res === 1 || p.nulo) && P.some(p => p.res === 1) ? "ganada" : P.every(p => p.nulo) ? "anulada" : "pendiente";
-      if (est !== r.estado) { r.estado = est; r.autoEst = est !== "pendiente" ? 1 : 0; cambio++ }
-    }
-  }
-  if (cambio) lsw("fb2_reg", REG);
+  const ids = FBR.liquidar(REG, RES, p => { const k = p.mid || (p.cal && "c" + p.cal); return k && VIV[k] }, window.VIVO);
+  if (ids.size) lsw("fb2_reg", REG); // el robot hace lo mismo en la nube cada 10 min: no hace falta subirlo
 }
 setInterval(() => {
   if (document.visibilityState !== "visible") return;
@@ -1484,14 +1436,14 @@ function vExplorar0() {
   const q = (EX.q || "").trim().toLowerCase();
   const filas = A.todos.filter(e => e.s === EX.s && e.L === +EX.L && okP(e.p) && (!EX.cl || e.clase === EX.cl) && (!q || e.j.n.toLowerCase().includes(q) || partidoTxt(e.p).toLowerCase().includes(q)))
     .sort((a, b) => (b.edge ?? -9) - (a.edge ?? -9) || b.hit - a.hit).slice(0, 200);
-  return `<div class="glass fil">
+  return `<div class="glass fil xf">
    <div><label for="exS">Mercado</label><select id="exS">${stats.map(s => `<option value="${s}" ${s === EX.s ? "selected" : ""}>${NOMBRE[s]}</option>`).join("")}</select></div>
    <div><label for="exL">Línea</label><select id="exL">${lineas.map(L => `<option value="${L}" ${L === +EX.L ? "selected" : ""}>${EX.s === "tarjetas" ? "Recibe" : (L + 0.5) + "+"}</option>`).join("")}</select></div>
    <div><label for="exC">Clase</label><select id="exC">${[["", "Todas"], ["valor", "✅ Valor"], ["justa", "➖ Justa"], ["floja", "⚠ Floja"], ["mala", "❌ Mala"], ["sin", "Sin cuota"]].map(([v, n]) => `<option value="${v}" ${v === EX.cl ? "selected" : ""}>${n}</option>`).join("")}</select></div>
-   <div><label for="exQ">Buscar</label><input id="exQ" value="${esc(EX.q)}" placeholder="jugador o equipo" style="width:160px"></div>
+   <div><label for="exQ">Buscar</label><input id="exQ" value="${esc(EX.q)}" placeholder="jugador o equipo" class="xb"></div>
   </div>
-  <div class="glass card scroll"><table><thead><tr><th>Jugador</th><th>Partido</th><th class="n">Últ. 10</th><th class="n">Últ. 20</th><th class="n">Últ. 40</th><th class="n">Total</th><th class="n">Sin S+ (40)</th><th class="n">Sede</th><th class="n">bet365</th><th class="n">Edge</th><th>Clase</th></tr></thead>
-  <tbody>${filas.map(e => `<tr><td><b>${esc(e.j.n)}</b>${e.j.xiCambio === "entra" ? " ⬆" : ""}${e.j.tit ? "" : ' <span class="sub">(banco)</span>'}${e.alertas.some(a => /racha|bajón/.test(a)) ? " 📈" : ""}</td><td class="sub">${escudo(eqDe(e), "m")}<b>${esc(eqDe(e).n)}</b> vs ${esc(rivDe(e).n)} ${hora(e.p.hora)}</td><td class="n">${e.W[10].h}/${e.W[10].n}</td><td class="n">${e.W[20].h}/${e.W[20].n}</td><td class="n"><b>${pct(e.hit)}</b> <span class="sub">${e.W[40].h}/${e.W[40].n}</span></td><td class="n">${e.W[0].h}/${e.W[0].n}</td><td class="n">${e.WV[40] ? pct(e.WV[40].pct) : "–"}</td><td class="n">${e.sede.h}/${e.sede.n}</td><td class="n">${fmtC(e.cuota)}</td><td class="n">${e.edge == null ? "" : pts(e.edge)}</td><td>${claseB(e.clase)}</td></tr>`).join("") || `<tr><td colspan="11" class="vacio">Nada con esos filtros.</td></tr>`}</tbody></table></div>
+  <div class="glass card scroll"><table class="xt"><thead><tr><th>Jugador</th><th>Partido</th><th class="n">Últ. 10</th><th class="n">Últ. 20</th><th class="n">Últ. 40</th><th class="n">Total</th><th class="n">Sin S+ (40)</th><th class="n">Sede</th><th class="n">bet365</th><th class="n">Edge</th><th>Clase</th></tr></thead>
+  <tbody>${filas.map(e => `<tr><td class="xj"><b>${esc(e.j.n)}</b>${e.j.xiCambio === "entra" ? " ⬆" : ""}${e.j.tit ? "" : ' <span class="sub">(banco)</span>'}${e.alertas.some(a => /racha|bajón/.test(a)) ? " 📈" : ""}</td><td class="sub xp">${escudo(eqDe(e), "m")}<b>${esc(eqDe(e).n)}</b> vs ${esc(rivDe(e).n)} ${hora(e.p.hora)}</td><td class="n" data-l="Últ. 10">${e.W[10].h}/${e.W[10].n}</td><td class="n" data-l="Últ. 20">${e.W[20].h}/${e.W[20].n}</td><td class="n" data-l="Últ. 40"><b>${pct(e.hit)}</b> <span class="sub">${e.W[40].h}/${e.W[40].n}</span></td><td class="n" data-l="Total">${e.W[0].h}/${e.W[0].n}</td><td class="n" data-l="Sin S+">${e.WV[40] ? pct(e.WV[40].pct) : "–"}</td><td class="n" data-l="Sede">${e.sede.h}/${e.sede.n}</td><td class="n xq" data-l="bet365">${fmtC(e.cuota)}</td><td class="n" data-l="Edge">${e.edge == null ? "–" : pts(e.edge)}</td><td class="xc">${claseB(e.clase)}</td></tr>`).join("") || `<tr><td colspan="11" class="vacio">Nada con esos filtros.</td></tr>`}</tbody></table></div>
   <p class="sub" style="margin:4px 6px">📈 = racha o bajón reciente que no coincide con los últimos 40 · ⬆ = pasó a titular en el XI confirmado.</p>`;
 }
 function calcR() { return FB.cashoutVivo(CALC.patas.map(x => ({ necesita: num(x.necesita), lleva: num(x.lleva) || 0, ritmo: num(x.ritmo), factor: num(x.factor) || 1 })), num(CALC.minuto) || 0, num(CALC.adicion) || 0, num(CALC.potencial), num(CALC.oferta)) }
@@ -1700,8 +1652,8 @@ async function leerConClaude(files) {
     }
     const casas = (await Promise.all(files.map(casaColor))).map((c, k) => `captura ${k + 1}: ${c || "?"}`).join(", ");
     for (let k = 0; k < files.length; k++) {
-      const img = await jpegChico(files[k]);
-      const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/futbol-leer.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { lote, i: String(k), n: String(files.length), img, casas, video: IMP.video ? "1" : "" } }) });
+      const cif = await FBR.cifrarPara(CFG.vapid, FBR.de64(await jpegChico(files[k]))), img = "x1." + cif.e + "." + cif.iv + "." + cif.d; // la captura viaja cifrada
+      const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/futbol-leer.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { lote, i: String(k), n: String(files.length), img, casas, video: IMP.video ? "1" : "", pub: (await miPar()).pub } }) });
       if (!r.ok && r.status === 422) { const m = await r.json().then(j => j.message || "").catch(() => ""); throw new Error("GitHub no aceptó la pantalla " + (k + 1) + (m ? ": " + m : "") + ". Probá de nuevo en un rato.") }
       if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "GitHub rechazó el token (le falta el permiso Actions: Read and write)." : "No pude mandar la captura (" + r.status + ").");
       IMP.prog = (IMP.video ? 0.15 : 0.05) + 0.1 * (k + 1) / files.length; IMP.paso = IMP.video ? `Mandando pantalla ${k + 1} de ${files.length}…` : IMP.paso; rerender();
@@ -1737,6 +1689,7 @@ async function esperarLectura() {
     let lec = null;
     while (Date.now() - L.t0 < 30 * 60000) {
       lec = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/lec-" + L.lote + ".json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (lec && lec.d) lec = await FBR.abrirMio((await miPar()).jwk, lec);
       if (lec || !ls("fb2_lec", null)) break;
       if (IMP && IMP.estado === "leyendo") { IMP.prog = Math.min(0.95, (L.video ? 0.25 : 0.15) + (Date.now() - L.t0) / (60000 + L.n * 6000)); const el = $("impProg"); if (el) el.textContent = Math.round(IMP.prog * 100) + "%"; { const br = $("impBar"); if (br) br.style.width = Math.round(IMP.prog * 100) + "%" } }
       await new Promise(ok => setTimeout(ok, 5000));
@@ -1933,8 +1886,7 @@ async function activarAvisos() {
     if ((await Notification.requestPermission()) !== "granted") throw new Error("no diste permiso de notificaciones");
     const reg = await navigator.serviceWorker.register("sw.js", { scope: "./" }); await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription(); if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(CFG.vapid) });
-    const r = await fetch("https://api.github.com/repos/" + (CFG.user || "28jhoanleon") + "/ludoprops-robot/actions/workflows/futbol-reg.yml/dispatches", { method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main", inputs: { cambios: JSON.stringify({ sub: sub.toJSON() }) } }) });
-    if (!r.ok) throw new Error("GitHub " + r.status);
+    await mandarReg(tok, { sub: sub.toJSON() });
     lsw("fb_subOk", 1); o.textContent = "✅ Listo: en un minuto los avisos de fútbol salen con este ícono.";
     setTimeout(rerender, 4000);
   } catch (e) { o.textContent = "No se pudo: " + e.message }
@@ -2176,7 +2128,7 @@ function vRegistro() {
   const resumen = `<div class="glass resumen"><div><span class="sub">En juego</span><b>${pc(enJ)}</b></div><div><span class="sub">Potencial</span><b>${pc(pot)}</b></div><div><span class="sub">Resultado</span><b class="${cob - inv >= 0 ? "pos" : "neg"}">${cob - inv >= 0 ? "+" : "−"}${pc(Math.abs(cob - inv))}</b></div>
    <div class="res-b"><button class="ibtn" data-act="impNuevo" aria-label="Cargar ticket desde captura" title="Cargar ticket">📷</button><button class="ibtn" data-act="irCalc" aria-label="Calculadora de cashout" title="Calculadora de cashout">🧮</button></div></div>`;
   const seg = `<div class="seg-fila"><div class="seg glass" role="tablist"><button class="${REG_TAB === "abiertas" ? "on" : ""}" data-act="regTab" data-v="abiertas">Abiertas <span class="cnt">${abiertas.length}</span></button><button class="${REG_TAB === "resueltas" ? "on" : ""}" data-act="regTab" data-v="resueltas">Resueltas <span class="cnt">${resueltas.length}</span></button><button class="${REG_TAB === "app" ? "on" : ""}" data-act="regTab" data-v="app">🤖 La app</button></div></div>`;
-  const imp = (NOTA_IMP ? `<div class="glass nota-l"><span>✅ ${esc(NOTA_IMP)}</span></div>` : "") + avisosCard() + (IMP ? vImport() : "") + (!ls("ghTok", "") && REG.length && !ls("fb_tokNo", 0) ? `<div class="glass nota-l"><span class="sub">🔄 Para compartir el registro entre iPhone y PC, cargá el token con 🤖 (en Simples).</span><button class="lnk" data-act="tokNo" aria-label="No mostrar más">✕</button></div>` : "");
+  const imp = (SALUD.length ? `<div class="glass nota-l salud"><span>⚠️ <b>Hay un robot con problemas</b><br><span class="sub">${SALUD.map(x => esc(x.msg)).join("<br>")}</span></span></div>` : "") + (SYNC_EST === "habilitando" ? `<div class="glass nota-l"><span class="sub">🔒 Habilitando este dispositivo para ver tus apuestas cifradas… (≈ 1 minuto)</span></div>` : "") + (NOTA_IMP ? `<div class="glass nota-l"><span>✅ ${esc(NOTA_IMP)}</span></div>` : "") + avisosCard() + (IMP ? vImport() : "") + (!ls("ghTok", "") && (REG.length || SYNC_EST === "sin token") && !ls("fb_tokNo2", 0) ? `<div class="glass nota-l"><span class="sub">🔒 Tus apuestas ahora se guardan cifradas. Para verlas también acá, cargá el token con 🤖 (en Simples).</span><button class="lnk" data-act="tokNo" aria-label="No mostrar más">✕</button></div>` : "");
   if (REG_TAB === "app") return resumen + seg + imp + vApp();
   if (REG_TAB === "resueltas") {
     const patas = RG.flatMap(r => r.patas.filter(p => p.res === 1 || p.res === 0)), conE = patas.filter(p => p.edge != null && p.edge > 0.03);
@@ -2213,7 +2165,7 @@ function vRegistro() {
   const hoyF = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), fdia = ms => new Date(ms - 3 * 3600e3).toISOString().slice(0, 10);
   const termino = r => !vivo(r) && r.patas.every(pt => { const i = infoP(pt); return pt.res != null || pt.nulo || (i && i.hora && Date.parse(i.hora) < Date.now() - 2 * 3600e3) });
   const perdido = r => r.estado === "pendiente" && r.patas.some(pt => estPata(pt).k === "mal");
-  const sec = r => perdido(r) ? "perdido" : vivo(r) ? "vivo" : termino(r) ? "fin" : !isFinite(prox(r)) || !prox(r) ? "sin" : fdia(prox(r)) === hoyF ? "hoy" : "dia:" + fdia(prox(r));
+  const sec = r => perdido(r) ? "perdido" : vivo(r) ? "vivo" : termino(r) ? "fin" : !isFinite(prox(r)) || !prox(r) ? (f => f ? (f === hoyF ? "hoy" : f > hoyF ? "dia:" + f : "sin") : "sin")(r.patas.map(p => p.fj).filter(Boolean).sort()[0]) : fdia(prox(r)) === hoyF ? "hoy" : "dia:" + fdia(prox(r));
   const nomDia = d => { const t = new Date(d + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "short" }); return t.charAt(0).toUpperCase() + t.slice(1) };
   const TIT = { perdido: "❌ Ya perdidos", vivo: "🔴 En vivo", fin: "⏳ Terminados, esperando el resultado", hoy: "🕒 Hoy, por empezar", sin: "❔ Sin partido ubicado" };
   const orden = ["vivo", "fin", "hoy"], grupos = new Map();
@@ -2345,7 +2297,7 @@ $("main").addEventListener("click", e => {
   if (act === "regTab") { REG_TAB = b.dataset.v; lsw("fb2_regtab", REG_TAB); if (REG_TAB === "app") cargarAUD(); render(); return }
   if (act === "audDia") { AUD_DIA = b.dataset.v; render(); return }
   if (act === "modoTk") { MODO_TK = b.dataset.v; lsw("fb2_tk", MODO_TK); if (vista !== "tickets") { vista = "tickets"; lsw("fb2_vista", vista) } render(); return }
-  if (act === "tokNo") { lsw("fb_tokNo", 1); render(); return }
+  if (act === "tokNo") { lsw("fb_tokNo2", 1); render(); return }
   if (act === "irVista") { vista = b.dataset.v; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
   if (act === "grp") { const k = b.dataset.k; GRP[k] = b.getAttribute("aria-expanded") !== "true"; rerender(); return }
   if (act === "tog") { const k = b.dataset.k; ABIERTO.has(k) ? ABIERTO.delete(k) : ABIERTO.add(k); rerender(); return }

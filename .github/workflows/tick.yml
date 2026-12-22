@@ -36,6 +36,15 @@ jobs:
           PUSH_SUB: ${{ secrets.PUSH_SUB }}
           GITHUB_TOKEN: ${{ github.token }}
 
+      - name: Vigilar los robots de fútbol
+        if: always()
+        run: node robot/salud.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PUSH_SUB: ${{ secrets.PUSH_SUB }}
+          GITHUB_TOKEN: ${{ github.token }}
+
   # Fútbol: alineaciones (aparte, para que un error acá no frene el robot de NBA)
   futbol-xi:
     permissions:

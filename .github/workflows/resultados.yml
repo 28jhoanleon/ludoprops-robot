@@ -28,6 +28,7 @@ jobs:
       - run: node robot/resultados.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           FECHA: ${{ inputs.fecha }}
           TICKETS: ${{ inputs.tickets }}
           EQUIPOS: ${{ inputs.equipos }}

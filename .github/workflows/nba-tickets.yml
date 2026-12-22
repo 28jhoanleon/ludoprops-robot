@@ -19,4 +19,5 @@ jobs:
       - run: node robot/tickets-sync.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           CAMBIOS: ${{ inputs.cambios }}

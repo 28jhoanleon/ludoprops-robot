@@ -20,5 +20,6 @@ jobs:
       - run: node robot/futbol-af.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
           SECO: ${{ inputs.seco || '0' }}

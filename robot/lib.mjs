@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import webpush from "web-push";
+import "../docs/futbol/logic.js";
+import "../docs/futbol/registro.js"; // FBR: cifrado y lógica del registro
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Carga la misma lógica que usa la web (docs/logic.js deja todo en globalThis.LP)
@@ -32,31 +34,68 @@ export async function gistId() {
   return (await r.json()).id;
 }
 
-export async function leer(id, nombre) {
-  const r = anotar(await fetch(`${API}/gists/${id}`, { headers: H() }));
-  if (!r.ok) throw new Error("No pude leer el gist: " + r.status);
-  const f = (await r.json()).files[nombre];
+/* ---------- Datos privados ----------
+   El repo y el gist se pueden ver sin permiso, así que tus apuestas se guardan cifradas. La clave sale de VAPID_PRIVATE
+   (secreto del repo), nunca se escribe en ningún lado. Sin ese secreto, leer un archivo cifrado da error (nunca lo pisa). */
+export const PRIVADOS = new Set(["reg.json", "subs.json", "avance.json", "avisos-reg.json"]);
+const FBR = globalThis.FBR;
+let LLAVE = null;
+export const llaveReg = () => { const v = (process.env.VAPID_PRIVATE || "").trim(); if (!v) throw new Error("Falta VAPID_PRIVATE para abrir los datos privados"); return LLAVE = LLAVE || FBR.hkdf(FBR.de64(v), "registro-v1"); };
+// Clave privada del robot en formato JWK (la pública es la misma de los avisos): abre lo que mandan los dispositivos
+export const jwkRobot = () => FBR.jwkDe(VAPID_PUB, process.env.VAPID_PRIVATE || "");
+// Detalle que no puede quedar en los registros públicos de GitHub: solo se muestra corriendo en una compu
+export const priv = (...a) => { if (!process.env.CI) console.log(...a); };
+
+// GitHub limita los pedidos por hora: si avisa que se agotó (403/429), espero y reintento en vez de perder el cambio
+const esperaLimite = async (r, k) => { if (r.status !== 429 && !(r.status === 403 && (r.headers.get("x-ratelimit-remaining") === "0" || r.headers.get("retry-after")))) return false; if (k >= 3) return false;
+  const s = Math.min(75, +(r.headers.get("retry-after") || 0) || 25 * (k + 1)); console.log(`GitHub pidió esperar (límite de pedidos): ${s} s`); await new Promise(ok => setTimeout(ok, s * 1000)); return true; };
+// Una bajada del gist trae todos los archivos: la comparto entre lecturas seguidas (antes cada archivo era un pedido)
+let BAJADA = null;
+export async function leer(id, nombre, fresco) {
+  if (fresco || !BAJADA || BAJADA.id !== id || Date.now() - BAJADA.t > 8000) BAJADA = { id, t: Date.now(), p: (async () => {
+    for (let k = 0; ; k++) { const r = anotar(await fetch(`${API}/gists/${id}`, { headers: H() })); if (r.ok) return (await r.json()).files; if (await esperaLimite(r, k)) continue; throw new Error("No pude leer el gist: " + r.status); } })() };
+  let files; try { files = await BAJADA.p; } catch (e) { BAJADA = null; throw e; }
+  const f = files[nombre];
   if (!f) return null;
   let txt = f.content;
-  if (f.truncated) txt = await (await fetch(f.raw_url)).text();
-  try { return JSON.parse(txt); } catch { return null; }
+  if (f.truncated) { const r = await fetch(f.raw_url); if (!r.ok) throw new Error(`No pude leer ${nombre}: ${r.status}`); txt = await r.text(); }
+  let j; try { j = JSON.parse(txt); } catch { if (PRIVADOS.has(nombre)) throw new Error(nombre + " ilegible: no sigo para no pisarlo"); return null; }
+  return j && j.cif === 1 ? FBR.abrir(await llaveReg(), j) : j;
 }
 
 export async function escribir(id, archivos) {
   const files = {};
-  for (const [k, v] of Object.entries(archivos)) files[k] = { content: JSON.stringify(v) };
+  for (const [k, v] of Object.entries(archivos)) files[k] = { content: JSON.stringify(PRIVADOS.has(k) ? { cif: 1, ...(await FBR.cerrar(await llaveReg(), v)) } : v) };
   // 409 = otro robot estaba escribiendo el gist en ese mismo momento: espero un poco y reintento
-  for (let k = 0; ; k++) {
+  for (let k = 0, l = 0; ; k++) {
     const r = await fetch(`${API}/gists/${id}`, { method: "PATCH", headers: H(), body: JSON.stringify({ files }) });
-    if (r.ok) return;
+    if (r.ok) { BAJADA = null; return; }
     if (r.status === 409 && k < 4) { await new Promise(ok => setTimeout(ok, 2000 + Math.random() * 4000 * (k + 1))); continue; }
+    if (await esperaLimite(r, l++)) { k--; continue; }
     throw new Error("No pude guardar en el gist: " + r.status + " " + (await r.text()).slice(0, 200));
   }
+}
+
+// Cambia el registro sin pisar a otro que esté guardando a la vez: aplica, guarda, vuelve a leer y comprueba que lo suyo quedó.
+// `aplicar(R)` devuelve los ids tocados (o borrados) y tiene que poder repetirse.
+export async function cambiarReg(id, aplicar) {
+  for (let v = 0; v < 6; v++) {
+    const R = (await leer(id, "reg.json", true)) || { r: {}, del: {} }; R.r = R.r || {}; R.del = R.del || {};
+    const ids = [...new Set(await aplicar(R))]; if (!ids.length) return 0;
+    for (const [k, t] of Object.entries(R.del)) if (Date.now() - t > 30 * 86400e3) delete R.del[k];
+    R.ts = Date.now(); await escribir(id, { "reg.json": R });
+    await new Promise(ok => setTimeout(ok, 3500 + Math.random() * 2500));
+    const Q = await leer(id, "reg.json", true), falta = ids.filter(i => R.del[i] ? !(Q.del || {})[i] : !(Q.r || {})[i] || (Q.r[i].mod || 0) < (R.r[i].mod || 0));
+    if (!falta.length) return ids.length;
+    console.log(`Otro dispositivo guardó a la vez: repito ${falta.length} cambio(s).`);
+  }
+  throw new Error("No pude dejar guardado el registro después de 6 intentos");
 }
 
 // Borra archivos del gist (PATCH con el archivo en null)
 export async function borrar(id, nombres) {
   if (!nombres.length) return;
+  BAJADA = null;
   const files = Object.fromEntries(nombres.map(n => [n, null]));
   const r = await fetch(`${API}/gists/${id}`, { method: "PATCH", headers: H(), body: JSON.stringify({ files }) });
   if (!r.ok) throw new Error("No pude borrar del gist: " + r.status);

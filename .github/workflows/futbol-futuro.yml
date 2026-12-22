@@ -27,6 +27,7 @@ jobs:
           node robot/futbol.mjs || [ $? -eq 42 ]
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
           ULTIMOS: "40"
   indice:
@@ -42,14 +43,17 @@ jobs:
       - run: node robot/futbol-futuro-indice.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
       - name: Historial de jugadores (buscador)
         continue-on-error: true
         run: node robot/futbol-jugadores.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
       - name: Ofertas de la app y origen de los tickets
         if: always()
         continue-on-error: true
         run: node robot/futbol-ofertas.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}

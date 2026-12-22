@@ -26,4 +26,5 @@ jobs:
       - run: node robot/auditoria.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           DIAS: ${{ inputs.dias || 'auto' }}

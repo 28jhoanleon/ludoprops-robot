@@ -6,6 +6,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import "../docs/futbol/registro.js"; // cifrado: la captura llega cifrada y la lectura vuelve cifrada para quien la mandó
+const FBR = globalThis.FBR, PUB = (process.env.PUB || "").trim(), VPUB = (fs.readFileSync(new URL("../docs/config.js", import.meta.url), "utf8").match(/"vapid":"([^"]+)"/) || [])[1];
+const abrirCap = async c => { if (!c || !c.startsWith("x1.")) return c; const [, e, iv, d] = c.split("."); return FBR.b64(await FBR.abrirMio(FBR.jwkDe(VPUB, process.env.VAPID_PRIVATE), { e, iv, d }, true)); };
 const { LOTE, N, CASAS = "", VIDEO = "", GITHUB_REPOSITORY, GITHUB_TOKEN, GIST_TOKEN } = process.env, n = +N;
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 const GH = "https://api.github.com", HG = t => ({ Authorization: "Bearer " + t, Accept: "application/vnd.github+json", "User-Agent": "ludoprops-robot" });
@@ -17,7 +20,7 @@ async function gistId() {
 }
 const id = await gistId();
 const fin = async r => {
-  const files = { [`lec-${LOTE}.json`]: { content: JSON.stringify({ ...r, ts: Date.now() }) } };
+  const files = { [`lec-${LOTE}.json`]: { content: JSON.stringify(PUB && !r.error ? { ...(await FBR.cifrarPara(PUB, r)), ts: Date.now() } : { ...r, ts: Date.now() }) } };
   // Borro lecturas viejas (más de un día) para no llenar el gist
   try { const g = await (await fetch(`${GH}/gists/${id}`, { headers: HG(GIST_TOKEN) })).json();
     for (const [k, f] of Object.entries(g.files || {})) if (/^(lec|cap)-/.test(k) && k !== `lec-${LOTE}.json`) { let ts = 0; try { ts = JSON.parse(f.content).ts || 0 } catch { } if (Date.now() - ts > 864e5) files[k] = null } } catch { }
@@ -42,6 +45,7 @@ for (let t = 0; t < 80 && caps.some(c => !c); t++) {
 const borrarArtefactos = async () => { for (let k = 0; k < n; k++) { try { const l = await (await fetch(`${GH}/repos/${GITHUB_REPOSITORY}/actions/artifacts?name=cap-${LOTE}-${k}`, { headers: HG(GITHUB_TOKEN) })).json(); for (const a of l.artifacts || []) await fetch(`${GH}/repos/${GITHUB_REPOSITORY}/actions/artifacts/${a.id}`, { method: "DELETE", headers: HG(GITHUB_TOKEN) }) } catch { } } };
 if (caps.some(c => !c)) { await fin({ error: `Llegaron ${caps.filter(Boolean).length} de ${n} pantallas. Probá de nuevo en un rato.` }); await borrarArtefactos(); process.exit(0) }
 if (!process.env.ANTHROPIC_API_KEY) { await fin({ error: "Falta la clave ANTHROPIC_API_KEY en los secretos del repositorio." }); await borrarArtefactos(); process.exit(0) }
+for (let k = 0; k < n; k++) caps[k] = await abrirCap(caps[k]);
 const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 const PROMPT = `Sos un lector de tickets de apuestas deportivas (fútbol, mercados de jugadores). Te paso ${n} ${VIDEO ? "cuadros sacados de una grabación de pantalla, en orden: la persona fue deslizando por uno o varios tickets, así que los cuadros SE SUPERPONEN y la misma pata puede verse en 2 o 3 cuadros. Contá cada pata UNA sola vez (es la misma si coincide jugador, mercado y línea dentro del mismo ticket y bloque; ojo, el mismo jugador sí puede repetirse en tickets distintos). Algunos cuadros pueden mostrar otra pantalla (centro de control, lista de apuestas): ignoralos" : "captura(s) de pantalla"} de Betano, bet365 o Stake, en orden. Hoy es ${hoy} (hora Argentina).
 Puede ser un solo ticket partido en varias capturas (ticket largo) o varios tickets distintos: cada ticket tiene su propio monto apostado y su pie (ganancias / cash out). Devolvé SOLO un JSON, sin texto alrededor:

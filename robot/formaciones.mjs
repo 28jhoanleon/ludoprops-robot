@@ -70,7 +70,7 @@ for (const t of Object.values((R && R.r) || {})) {
 const ahora = Date.now();
 const lista = Object.values(P).filter(x => x.h > ahora - DESPUES).sort((a, b) => a.h - b.h);
 console.log(`\n=== Partidos con tickets pendientes (${lista.length}) ===`);
-for (const x of lista) console.log(`${hhmm(x.h)}  ${x.eq.join(" vs ")}  [${x.liga}]  ${[...x.jug].slice(0, 4).join(", ")}${x.jug.size > 4 ? "…" : ""}`);
+for (const x of lista) console.log(`${hhmm(x.h)}  ${x.eq.join(" vs ")}  [${x.liga}]`);
 
 // 2) Los que están cerca del inicio o en juego
 const cerca = lista.filter(x => x.h - ahora < ANTES && ahora - x.h < DESPUES);

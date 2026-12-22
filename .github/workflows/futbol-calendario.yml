@@ -18,3 +18,4 @@ jobs:
       - run: node robot/futbol-calendario.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}

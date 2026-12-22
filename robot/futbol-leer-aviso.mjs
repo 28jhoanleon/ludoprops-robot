@@ -11,6 +11,7 @@ while (!lec && Date.now() - t0 < 28 * 60000) {
 }
 if (!lec) { console.log("No llegó la lectura"); process.exit(0); }
 if (lec.error) await avisar("No pude leer el ticket", String(lec.error).slice(0, 140), "lec-" + LOTE, "./futbol/", "futbol");
+else if (lec.d) await avisar("🎟️ Tickets leídos", "Listos para revisar y registrar. Tocá para abrir.", "lec-" + LOTE, "./futbol/", "futbol");
 else {
   const T = lec.tickets || [], casas = [...new Set(T.map(t => t.casa).filter(Boolean))].join(" y "), patas = T.reduce((a, t) => a + (t.patas || []).length, 0);
   await avisar(T.length === 1 ? "🎟️ Ticket leído" : `🎟️ ${T.length} tickets leídos`, `${T.length === 1 ? "Listo" : "Listos"} para revisar y registrar${casas ? " · " + casas : ""} · ${patas} pata${patas === 1 ? "" : "s"}. Tocá para abrir.`, "lec-" + LOTE, "./futbol/", "futbol");

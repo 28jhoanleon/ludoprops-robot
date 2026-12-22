@@ -16,10 +16,9 @@ jobs:
       - run: node robot/formaciones.mjs
         env:
           GIST_TOKEN: "${{ secrets.GIST_TOKEN }}"
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           META_TOKEN: "${{ secrets.META_TOKEN }}"
           ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
           TG_TOKEN: "${{ secrets.TG_TOKEN }}"
           TG_CHAT: "${{ secrets.TG_CHAT }}"
           TG_TEMA_FORM: "29"
-          ANTES: "90"
-          DESPUES: "20"
