@@ -204,7 +204,7 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .cancha .fila{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin:5px 0}.cancha .medio{border-top:1px dashed rgba(127,127,127,.5);margin:8px 0}
 .fj{font-size:11.5px;padding:3px 7px;border-radius:999px;background:var(--glass2);border:1px solid rgba(127,127,127,.25)}.fj.mio{background:#f5a623;color:#111;font-weight:700;border-color:#f5a623}
 .prev-it{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;text-align:left;gap:8px;background:var(--glass2);color:var(--tx);border:1px solid rgba(127,127,127,.22);border-radius:12px;padding:9px 11px;font:inherit;cursor:pointer}.prev-it .sub{white-space:nowrap}.dia-g{margin-top:8px}.dia-g summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:8px 2px;list-style:none;text-transform:capitalize}.dia-g summary::-webkit-details-marker{display:none}.dia-g summary::after{content:"›";margin-left:8px;transition:transform .2s;opacity:.6}.dia-g[open] summary::after{transform:rotate(90deg)}.dia-g summary .sub{margin-left:auto;text-transform:none}
-.fil-casa{margin-bottom:6px}.val{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;margin-top:2px;white-space:nowrap}.val.si{background:rgba(52,211,153,.18);color:#10b981}.val.mas{background:rgba(251,191,36,.18);color:#d97706}.val.no{background:rgba(248,113,113,.16);color:#ef4444}.prev-g{margin:0 0 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.prev-g button{white-space:nowrap;flex:none}.fil-casa button{display:inline-flex;align-items:center;gap:4px}.fil-casa .casa-t{font-size:12px}
+.fil.fil-casa{margin-bottom:0;padding:4px 2px 8px;align-items:stretch}.val{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;margin-top:2px;white-space:nowrap}.val.si{background:rgba(52,211,153,.18);color:#10b981}.val.mas{background:rgba(251,191,36,.18);color:#d97706}.val.no{background:rgba(248,113,113,.16);color:#ef4444}.prev-g{margin:0 0 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.prev-g button{white-space:nowrap;flex:none}.fil-casa button{display:inline-flex;align-items:center;gap:4px}.fil-casa .casa-t{font-size:12px}
 .bt-falto{display:block;font-size:12.5px;margin-top:2px;opacity:.85}
 .mini{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.mini .btn{flex:1 1 auto}
 .tog{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;padding:9px;border-radius:12px;border:1px solid var(--borde);background:transparent;color:var(--mu);font:inherit;font-size:13.5px;font-weight:620;cursor:pointer}
@@ -306,13 +306,17 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .lg-t{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.3}.lg-t b{font-weight:650}.lg.ok .lg-t b{color:var(--g)}.lg.mal .lg-t b{color:#e5484d}.lg.banco .lg-t b{color:var(--mu)}.lg.banco .b3{opacity:.4}.lg.nula .lg-t b{color:var(--mu);text-decoration:line-through}
 .supb{flex:none;font-size:9.5px;font-weight:800;letter-spacing:.02em;padding:1px 5px;border:1.5px solid currentColor;border-radius:4px;color:var(--mu)}
 .lg-c{margin-left:auto;font-size:12.5px;font-weight:750;font-variant-numeric:tabular-nums}
-.lg-s{font-size:12px;color:var(--mu);margin-top:1px}.lg-t .lg-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg-eq{flex:0 1 auto;min-width:34px;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg-t .supb,.lg-t .lg-c{flex:none}.lg-r{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:12.5px}.lg-m{flex:0 0 auto;min-width:122px;white-space:nowrap}.lg-r .lg-s{margin:0;min-width:0;flex:1}
+.lg-s{font-size:12px;color:var(--mu);margin-top:1px}
+/* Ticket abierto: columnas fijas para que todo caiga a la misma altura (S+ arriba de la cuenta, chance arriba del ritmo) */
+.bt .lg-b>.lg-t{display:grid;grid-template-columns:minmax(0,1fr) 30px 62px;gap:8px;align-items:center}.bt .lg-b>.lg-r{display:grid;grid-template-columns:122px minmax(0,1fr) 30px 62px;gap:8px;align-items:center;margin-top:2px;font-size:12.5px}
+.lg-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg-eq{font-size:12px;color:var(--mu);margin-left:2px}.lg-t .supb{justify-self:end}.lg-t .supb.sin{opacity:.55;text-decoration:line-through}.lg-t .lg-c{margin:0;text-align:right}
+.lg-m{white-space:nowrap}.lg-r .lg-s{margin:0;min-width:0;grid-column:2/-1}.lg-r .lg-s:has(+.lg-a){grid-column:2/4}.b3-v,.b3-r{text-align:right;white-space:nowrap}
 .b3{flex:1;min-width:30px;height:5px;border-radius:5px;background:rgba(127,127,127,.2);overflow:hidden}
 .b3-f{display:block;height:100%;border-radius:5px;background:var(--tx);opacity:.75}.b3.ok .b3-f{background:var(--g);opacity:1}.b3.mal .b3-f{background:#e5484d;opacity:1}.b3.vivo .b3-f{background:#ff5a1f;opacity:1}
 .b3-v{flex:none;font-size:12.5px;font-weight:750;font-variant-numeric:tabular-nums}.b3-v.ok{color:var(--g)}.b3-v.mal{color:#e5484d}.b3-v.vivo{margin:0;padding:0;border:0;background:none}
 .b3-r{flex:none;font-size:11.5px;color:var(--mu)}.b3-r.ok{color:var(--g)}.b3-r.mal{color:#c2410c}
 
-.lg-a{display:flex;gap:6px;margin-left:auto}.lg-a .paso{margin:0}.lg-a .mini-b{width:28px;height:28px}
+.lg-a{display:flex;gap:6px;justify-content:flex-end}.lg-a .paso{margin:0}.lg-a .mini-b{width:27px;height:27px;line-height:1}
 .pms{margin:4px 0 0;padding-top:4px;border-top:1px solid var(--borde)}
 .pm{cursor:pointer;border-radius:10px}.pm:active{background:var(--glass2)}.pm-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .pm{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:8px;font-size:13px;padding:3px 0}.pm-e{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap}.pm-e.d{justify-content:flex-end}.pm-t{font-size:12px;min-width:38px;text-align:center}.pm .rel{color:#e5484d;font-weight:700}
@@ -417,10 +421,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612221712"></script>
-<script src="vivo.js?v=202612221712"></script>
-<script src="logic.js?v=202612221712"></script>
-<script src="registro.js?v=202612221712"></script>
+<script src="../config.js?v=202612221719"></script>
+<script src="vivo.js?v=202612221719"></script>
+<script src="logic.js?v=202612221719"></script>
+<script src="registro.js?v=202612221719"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -445,7 +449,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612221712";
+const VER = "202612221719";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -2026,7 +2030,7 @@ const ICO_EST = { ok: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fi
 function barra365(st) {
   if (st.val == null) return "";
   const nec = Math.ceil(st.nec), f = Math.min(1, st.val / nec);
-  return `<span class="b3 ${st.k}"><i class="b3-f" style="width:${(f * 100).toFixed(1)}%"></i></span><b class="b3-v ${st.k}">${st.val}/${nec}</b>${st.rit ? `<span class="b3-r ${st.rit === "atrasado" ? "mal" : st.rit === "adelantado" ? "ok" : ""}">${st.rit}</span>` : ""}`;
+  return `<span class="b3 ${st.k}"><i class="b3-f" style="width:${(f * 100).toFixed(1)}%"></i></span><b class="b3-v ${st.k}">${st.val}/${nec}</b>`;
 }
 // Posición del jugador, chiquita al lado del nombre: DEL delantero, MED mediocampista, DEF defensor, ARQ arquero
 const POS_N = { DEL: ["DEL", "Delantero"], MED: ["MED", "Mediocampista"], DEF: ["DEF", "Defensor"], POR: ["ARQ", "Arquero"] };
@@ -2055,14 +2059,14 @@ function histPata(pt) {
 }
 function filaPata(r, pt, k) {
   const st = estPata(pt), ub = ubicar(pt), H = st.k === "pend" && pt.p40 == null && r.estado === "pendiente" ? histPata(pt) : null;
-  const eq = pt.eq || (ub ? eqDe({ p: ub.p, j: ub.j }).n : "") || (H && H.eq) || "", pos = pt.pos || (ub && ub.j.pos) || (H && H.pos);
+  const eq = pt.eq || (ub ? eqDe({ p: ub.p, j: ub.j }).n : "") || (H && H.eq) || "";
   const paso = st.man && r.estado === "pendiente" ? `<span class="paso"><button class="mini-b" data-act="man" data-r="${r.id}" data-i="${k}" data-d="-1" aria-label="Restar">−</button><button class="mini-b" data-act="man" data-r="${r.id}" data-i="${k}" data-d="1" aria-label="Sumar">+</button></span>` : "";
   const corr = r.estado !== "pendiente" || st.k === "ok" || st.k === "mal" ? `<span class="corr"><button class="mini-b ${pt.res === 1 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${k}" data-v="1" aria-label="Marcar que salió">✓</button><button class="mini-b ${pt.res === 0 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${k}" data-v="0" aria-label="Marcar que no salió">✕</button></span>` : "";
   const nota = [st.nota, st.k === "nula" && !st.nota ? "anulada (no jugó)" : st.k === "nula" ? "se anula" : "", st.k === "pend" && pt.p40 != null ? "acierta " + pct(pt.p40) : H && H.h ? `acierta ${pct(H.h.hit)} (últ. 10: ${H.h.W[10].h}/${H.h.W[10].n})` : ""].filter(Boolean).join(" · ");
   const acc = paso || (corr && ABIERTO.has("e" + r.id)) ? `<span class="lg-a">${paso}${ABIERTO.has("e" + r.id) ? corr : ""}</span>` : "";
   return `<li class="lg ${st.k}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b">
-    <div class="lg-t"><b class="lg-n">${esc(pt.jug)}</b>${posP(pos)}${eq ? `<span class="lg-eq">${esc(eq)}</span>` : ""}${pt.ss ? '<span class="supb" style="opacity:.55;text-decoration:line-through" title="Sin Suplente+">S+</span>' : '<span class="supb">S+</span>'}${st.c != null && st.k === "vivo" ? `<span class="lg-c">${st.c > 0 && st.c < 0.01 ? "&lt;1%" : pct(st.c)}</span>` : ""}</div>
-    <div class="lg-r"><span class="lg-m">${esc(pt.sel)}</span>${barra365(st)}${nota && st.val == null ? `<span class="lg-s">${esc(nota)}</span>` : ""}${acc}</div>${nota && st.val != null ? `<div class="lg-s">${esc(nota)}</div>` : ""}</div></li>`;
+    <div class="lg-t"><span class="lg-n"><b>${esc(pt.jug)}</b>${eq ? ` <span class="lg-eq">${esc(eq)}</span>` : ""}</span><span class="supb${pt.ss ? " sin" : ""}"${pt.ss ? ' title="Sin Suplente+"' : ""}>S+</span><span class="lg-c">${st.c != null && st.k === "vivo" ? (st.c > 0 && st.c < 0.01 ? "&lt;1%" : pct(st.c)) : ""}</span></div>
+    <div class="lg-r"><span class="lg-m">${esc(pt.sel)}</span>${barra365(st) || `<span class="lg-s">${esc(nota)}</span>`}${acc || (st.val != null ? `<span class="b3-r ${st.k === "ok" || st.rit === "adelantado" ? "ok" : st.k === "mal" || st.rit === "atrasado" ? "mal" : ""}">${st.k === "ok" ? "salió" : st.k === "mal" ? "no salió" : st.rit || ""}</span>` : "")}</div>${nota && st.val != null ? `<div class="lg-s">${esc(nota)}</div>` : ""}</div></li>`;
 }
 function partidosDe(r) {
   const ms = []; r.patas.forEach(pt => { const i = infoP(pt); if (i && !ms.some(m => m.mid === i.mid)) ms.push(i) });
