@@ -95,13 +95,13 @@ async function auditar(fecha, cal) {
   // Igual que en la app: con la calibración que había ese día (solo con días anteriores, para no hacer trampa)
   for (const k of Object.keys(LP.CAL)) delete LP.CAL[k]; Object.assign(LP.CAL, cal || {});
   const AN = LP.clasificar(R, "todas"), NUE = new Set(LP.enPrueba(R)), CRU = [];
-  const G = {}, Mk = {}, L = [];
+  const G = {}, Mk = {}, L = [], JUGO = [];
   const add = (obj, k, x, pr) => { (obj[k] = obj[k] || vacio()); suma(obj[k], x, pr); };
   R.forEach((p, i) => {
     const pk = LP.pkOf(p), j = P.find(y => LP.sameName(y.n, p.n) && (!p.eq || !y.eq || y.eq === p.eq)) || P.find(y => LP.sameName(y.n, p.n));
     if (!j || j.dnp || j[pk] == null || isNaN(j[pk])) return;
     const v = j[pk], a = AN[i], q = p.cb || p.c3 || p.c || 0, pr = LP.prob(p), pc = LP.crudo(p), x = { hit: v > p.l ? 1 : 0, q };
-    const k = a.top ? "top" : a.k;
+    const k = a.top ? "top" : a.k; JUGO.push({ p, v, hit: x.hit });
     if (a.k == "ok") { add(G, "ok", x, pr); if (a.top) add(G, "top", x, pr); if (/^1q_/.test(pk)) add(G, "q1ok", x, pr); }
     else if (a.k == "dud") { add(G, "dud", x, pr); if (/^1q_/.test(pk)) add(G, "dq1", x, pr); } else add(G, "no", x, pr);
     /* Factores nuevos: cada uno con su propia fila, para ver si de verdad aciertan más (todas las líneas con ese rasgo, sean ✅ o no) */
@@ -124,7 +124,7 @@ async function auditar(fecha, cal) {
   const casa = cuenta(x => x.c3) > cuenta(x => x.cb) ? "c3" : "cb", CN = casa == "c3" ? "bet365" : "Betano";
   const C = okL.filter(x => x[casa] > 1.05 && (x.k == "top" || (LP.CORE[x.pk] && x.pk != "fg3m"))).map(x => ({ p: x, pr: x.pr })), T = C.filter(x => x.p.k == "top"), O = C.filter(x => x.p.k != "top");
   const cmb = [], firmas = new Set();
-  for (const [tid, tn, pool] of [["top", "💎 Solo top", T], ["ok", "✅ Jugables", O], ["mix", "🔀 Mixta", null], ["n75", "🧪 En prueba", L.filter(x => x.k == "n75" && x[casa] > 1.05).map(x => ({ p: x, pr: x.pr }))]]) {
+  for (const [tid, tn, pool] of [["top", "💎 Solo top", T], ["ok", "✅ Jugables", O], ["mix", "🔀 Mixta", null]]) {
     if (tid == "mix" && (!T.length || !O.length)) continue;
     for (const [lk, ln, mx] of [["s", "Doble", 2], ["m", "Triple", 3], ["t", "Techo", 5]]) {
       const usados = new Set((cmb.find(c => c.t.startsWith("✅") && c.p.length >= 3) || { p: [] }).p.map(x => x.n));
@@ -134,6 +134,9 @@ async function auditar(fecha, cal) {
       cmb.push({ t: tn + " · " + ln, casa: CN, q: +q.toFixed(2), g, u: +(g ? q - 1 : -1).toFixed(2), su: +su.toFixed(2), p: Lg.map(x => ({ n: x.p.n, eq: x.p.eq, pk: x.p.pk, l: x.p.l, v: x.p.v, hit: x.p.hit })) });
     }
   }
+  /* 🧪 Doble, triple y de 5 de Betano: la misma función que usa la app, sobre los jugadores que jugaron */
+  for (const c of LP.trio(JUGO.map(x => x.p))) { const S = c.L.map(i => JUGO[i]), q = S.reduce((s, x) => s * x.p.cb, 1), g = S.every(x => x.hit) ? 1 : 0;
+    cmb.push({ t: "🧪 " + c.nm, k: c.k, casa: "Betano", q: +q.toFixed(2), pr: +S.reduce((s, x) => s * LP.prob(x.p), 1).toFixed(3), g, u: +(g ? q - 1 : -1).toFixed(2), su: +S.reduce((s, x) => s + (x.hit ? x.p.cb - 1 : -1), 0).toFixed(2), p: S.map(x => ({ n: x.p.n, eq: x.p.eq, pk: LP.pkOf(x.p), l: x.p.l, v: x.v, hit: x.hit })) }); }
   /* ⚡ Ideas en vivo anotadas por el robot */
   const jug = (n, eq) => P.find(y => LP.sameName(y.n, n) && (!eq || !y.eq || y.eq === eq)) || P.find(y => LP.sameName(y.n, n));
   for (const x of Object.values((IDEAS || {})[fecha] || {})) { const j = jug(x.n, x.eq); if (!j || j.dnp || j[x.pk] == null) continue;

@@ -36,3 +36,11 @@ test("patas de equipo: suma a todo el equipo correcto", () => {
   const f = L.eqFind({ n: "Golden State Warriors", pk: "eq_fg3m", l: 13.5 }, [g]); assert.equal(f.v, 8); assert.ok(f.fin); assert.equal(L.eqFind({ n: "Raptors", pk: "eq_pts" }, [g]).v, 10); assert.equal(L.eqFind({ n: "Lakers", pk: "eq_pts" }, [g]), null);
 });
 test("nombres: no confunde hermanos ni homónimos", () => { assert.ok(!L.sameName("Amen Thompson", "Ausar Thompson")); assert.ok(!L.sameName("Miles Bridges", "Mikal Bridges")); assert.ok(L.sameName("Nikola Jokic", "Nikola Jokić")); });
+test("doble, triple y de 5: distintas mientras alcance, con cuota de Betano y sus reglas", () => {
+  const eqs = [["LAL", "DEN"], ["BOS", "NYK"], ["MIA", "ORL"], ["GSW", "DAL"], ["PHX", "UTA"]], R = [];
+  eqs.forEach(([eq, rv], i) => { R.push(P("A" + i, "pts", 10.5, { eq, rv, u: 90 - i })); R.push(P("B" + i, i % 2 ? "1q_reb" : "reb", 2.5, { eq, rv, u: 80 - i })); });
+  R.push(P("X", "pts", 5.5, { cb: 0, c3: 1.5, u: 99, t: 99, mod: 99 }), P("Y", "fga", 5.5, { u: 99, t: 99, mod: 99 }), P("Z", "pts", 5.5, { u: 72, t: 71, mod: 71 }));
+  const C = L.trio(R); assert.deepEqual(C.map(c => c.L.length), [2, 3, 5]); assert.equal(C[1].rep, 0); assert.ok(!C[1].L.some(i => C[0].L.includes(i)));
+  for (const c of C) { const S = c.L.map(i => R[i]); assert.equal(L.choqueBetano(S).length, 0); assert.equal(new Set(S.map(p => p.n)).size, S.length); assert.ok(!S.some(p => "XYZ".includes(p.n))); }
+  assert.deepEqual(L.trio(R.slice(0, 1)), []);
+});
