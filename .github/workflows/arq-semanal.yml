@@ -5,7 +5,7 @@ on:
     - cron: "17 11 * * 1" # lunes 8:17 en Argentina
   workflow_dispatch:
     inputs:
-      semilla: { required: false, default: "" }
+      ensayo: { description: "Fecha desde la que rehacer, sin guardar (AAAA-MM-DD)", required: false, default: "" }
 concurrency: { group: arq-semanal, cancel-in-progress: false }
 jobs:
   prueba:
@@ -22,4 +22,4 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
-          SEMILLA: ${{ inputs.semilla }}
+          ENSAYO: ${{ inputs.ensayo }}
