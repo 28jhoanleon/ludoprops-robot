@@ -307,7 +307,7 @@
         return { fecha: /^\d{4}-\d\d-\d\d$/.test(t.fecha || "") ? t.fecha : hoy(), casa: casaOK(t.casa), cuota: +t.cuota || (pot && monto ? +(pot / monto).toFixed(2) : null), monto,
           ...(t.bono ? { bono: 1 } : {}), ...(t.estado == "cashout" && +t.cobro ? { cash: +t.cobro } : {}),
           patas: (t.patas || []).map(p => { const raw = String(p.jugador || "").trim(), pk = MERC.some(m => m[0] == p.mercado) ? p.mercado : "otro", eq = /^eq_/.test(pk) && U.triDe(raw), n = pk == "otro" ? raw || "Pata" : /^eq_/.test(pk) ? eq && U.TEAM[eq] : encuentra(raw, N);
-            const o = { n: n || raw, pk, l: isFinite(+p.linea) ? +p.linea : 0.5 }; if (p.under) o.u = 1; if (p.anulada) o.anul = 1; if (pk == "otro") { o.txt = String(p.texto || "").slice(0, 120); if (p.res == "ganada" || p.res == "perdida") { o.res = p.res == "ganada" ? "g" : "p"; o.man = 1; } } if (!n) o.dudosa = true; return o; }) }; };
+            const o = { n: n || raw, pk, l: isFinite(+p.linea) ? +p.linea : 0.5 }; if (p.under) o.u = 1; if (/^\d{4}-\d\d-\d\d$/.test(p.fecha || "") && p.fecha != t.fecha) o.f = p.fecha; if (p.anulada) o.anul = 1; if (pk == "otro") { o.txt = String(p.texto || "").slice(0, 120); if (p.res == "ganada" || p.res == "perdida") { o.res = p.res == "ganada" ? "g" : "p"; o.man = 1; } } if (!n) o.dudosa = true; return o; }) }; };
       const ape = n => norm(n || "").split(/\s+/).filter(x => x && !/^(jr|sr|ii|iii|iv)\.?$/.test(x)).pop() || "";
       const ya = r => TK.find(m => r.monto && m.monto && Math.abs(m.monto - r.monto) <= r.monto * 0.01 && (!r.cuota || !m.cuota || Math.abs(m.cuota - r.cuota) <= r.cuota * 0.03) &&
         r.patas.filter(q => m.patas.some(p => ape(p.n) == ape(q.n) && p.l == q.l)).length >= Math.ceil(r.patas.length * 0.8));

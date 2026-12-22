@@ -59,7 +59,8 @@ Reglas:
 - Si la pata es del "1º cuarto"/"1er cuarto"/"1st quarter": 1q_pts, 1q_reb o 1q_ast.
 - linea: "N+" → N-0.5 (35+ → 34.5, 1+ → 0.5). "Más de 4.5"/"Over 4.5"/"Sobre 4.5" → 4.5. "Menos de 4.5"/"Under 4.5" → 4.5 con under:true.
 - jugador: nombre y apellido completos (aunque el ticket muestre solo inicial o apellido, completalo). equipo: sigla NBA de 3 letras del equipo actual del jugador (usá el partido del bloque para decidir).
-- fecha: la del partido de cada ticket ("Vie 18 dic" → 2026-12-18, "Hoy" → ${hoy}); si no se ve, ${hoy}.
+- fecha: la JORNADA del primer partido del ticket ("Vie 18 dic" → 2026-12-18, "Hoy" → ${hoy}); si no se ve, ${hoy}. OJO: un partido que empieza entre las 00:00 y las 05:59 es de la jornada del día ANTERIOR ("Mié 23 dic 00:40" → 2026-12-22).
+- Si alguna pata es de otra jornada, agregale "fecha" con su jornada (misma regla).
 - monto: lo apostado (no el saldo de la cuenta). pot: ganancias potenciales / pago total. cuota: la total del ticket; si no se ve, pot ÷ monto. bono:true si se apostó con bono/apuesta gratis.
 - estado: "ganada", "perdida", "cashout" (cobro = lo que cobró) o null si sigue abierto. Por pata, "res": "ganada"/"perdida" si se ve tilde o cruz, "valor" el número alcanzado si se muestra; si no, null. anulada:true si la pata dice anulada.
 - Ignorá subtítulos como "1º cuarto - Rebotes" (solo indican el mercado), botones y menús. Montos como número, sin símbolos ni separador de miles.
