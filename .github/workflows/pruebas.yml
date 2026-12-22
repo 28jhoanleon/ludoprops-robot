@@ -1,0 +1,20 @@
+name: Pruebas automáticas
+on:
+  push:
+    branches: [main]
+    paths: ["docs/futbol/**", "robot/**", "pruebas/**", ".github/workflows/**", "package*.json"]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: pruebas, cancel-in-progress: true }
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run prueba:logica
+      - run: npx playwright install --with-deps chromium
+      - run: npm run prueba:app

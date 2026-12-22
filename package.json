@@ -4,7 +4,10 @@
   "type": "module",
   "scripts": {
     "scrape": "node robot/scrape.mjs",
-    "tick": "node robot/tick.mjs"
+    "tick": "node robot/tick.mjs",
+    "test": "npm run prueba:logica && npm run prueba:app",
+    "prueba:logica": "node --test pruebas/logica.mjs",
+    "prueba:app": "node pruebas/app.mjs"
   },
   "dependencies": {
     "playwright": "1.49.1",
