@@ -6,7 +6,7 @@ import { gistId, leer, escribir } from "./lib.mjs";
 const G = "https://graph.facebook.com/v21.0";
 const TOK = (process.env.META_TOKEN || "").trim(), AK = (process.env.ANTHROPIC_API_KEY || "").trim();
 const PRUEBA = process.env.PRUEBA === "1";
-const ANTES = +(process.env.ANTES || 90) * 60e3, DESPUES = +(process.env.DESPUES || 30) * 60e3; // ventana alrededor del inicio (la formación sale ~1 h antes; 30 min después por si la suben tarde)
+const ANTES = +(process.env.ANTES || 100) * 60e3, DESPUES = +(process.env.DESPUES || 0) * 60e3; // solo antes del inicio: la formación sale ~1 h antes (desde 1 h 40 min antes hasta que arranca)
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 const hhmm = ms => new Date(ms - 3 * 3600e3).toISOString().slice(5, 16).replace("T", " ");
 
