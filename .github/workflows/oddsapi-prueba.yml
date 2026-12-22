@@ -1,10 +1,13 @@
 name: oddsapi-prueba
 run-name: "Prueba de Odds-API.io (remates de bet365)"
-on: { workflow_dispatch: }
+on:
+  workflow_dispatch:
+    inputs:
+      pub: { required: false, default: "" }
 jobs:
   probar:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -12,3 +15,4 @@ jobs:
       - run: node robot/oddsapi-prueba.mjs
         env:
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
+          PUB: ${{ inputs.pub }}
