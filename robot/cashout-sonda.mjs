@@ -19,17 +19,18 @@ for (const f of Object.keys(F).filter(f => f < hoy).sort()) {
     const leg = []; for (const e of ev) { const v = val(e); if (v == null || v === "nj") continue; const ok = v > e.L, pr = 0.5 * e.W[10].pct + 0.5 * e.W[40].pct, c = e.betano || e.b365 || null;
       const k = e.s + " " + (e.L + 0.5) + "+"; const m = porM[k] = porM[k] || { n: 0, h: 0, pr: 0, c: 0, nc: 0 }; m.n++; m.h += ok; m.pr += pr; if (c) { m.c += c; m.nc++; }
       leg.push({ e, ok, pr, c: c || Math.max(1.15, 0.93 / pr), v }); }
-    // bloque: las 2 patas más seguras de jugadores distintos con cuota de bloque ≥ 2.2 (como tus Crear Apuesta 1.8–6)
-    leg.sort((a, b) => b.pr - a.pr); let best = null;
-    for (let i = 0; i < Math.min(leg.length, 8); i++) for (let j = i + 1; j < Math.min(leg.length, 8); j++) { const a = leg[i], b = leg[j]; if (a.e.j.id === b.e.j.id) continue; const cu = a.c * b.c * 0.8; if (cu < 2.2) continue; const pr = a.pr * b.pr * 1.05; if (!best || pr > best.pr) best = { p, ps: [a, b], cu, pr }; }
+    // bloque: las patas más seguras de jugadores distintos (hasta 4) hasta llegar a @1.8 (como tus Crear Apuesta 1.8–5.6)
+    leg.sort((a, b) => b.pr - a.pr); let best = null; { const ps = [], vis = new Set(); let cu = 1;
+      for (const x of leg) { if (vis.has(x.e.j.id)) continue; vis.add(x.e.j.id); ps.push(x); cu *= x.c; if (ps.length >= 2 && cu * 0.9 >= 1.8 || ps.length === 4) break; }
+      if (ps.length >= 2 && cu * 0.9 >= 1.6) best = { p, ps, cu: cu * 0.9, pr: ps.reduce((a, x) => a * x.pr, 1) * 1.05 }; }
     if (best) { best.ok = best.ps.every(x => x.ok); best.f = f; bloques.push(best); const k = f + "|" + Math.round(Date.parse(p.hora) / 1800e3); (slot[k] = slot[k] || []).push(best); }
   }
-  for (const L of Object.values(slot)) if (L.length >= 3) { L.sort((a, b) => b.pr - a.pr); const t = L.slice(0, 3); combos.push({ f, t, cu: t.reduce((a, x) => a * x.cu, 1), ok: t.filter(x => x.ok).length }); }
+  for (const L of Object.values(slot)) if (L.length >= 4) { L.sort((a, b) => b.pr - a.pr); const t = L.slice(0, 4); combos.push({ f, t, cu: t.reduce((a, x) => a * x.cu, 1), ok: t.filter(x => x.ok).length }); }
 }
 console.log("=== Patas de línea baja muy seguras (hit real vs lo que decía el historial) ===");
 for (const [k, m] of Object.entries(porM).sort((a, b) => b[1].n - a[1].n)) console.log(`${k.padEnd(16)} ${m.n} patas · salió ${Math.round(100 * m.h / m.n)}% · historial decía ${Math.round(100 * m.pr / m.n)}% · cuota media ${m.nc ? (m.c / m.nc).toFixed(2) + " (" + m.nc + " con cuota)" : "sin cuotas"}`);
-console.log(`\n=== Bloques de 2 por partido (@2.2 o más) === ${bloques.filter(b => b.ok).length}/${bloques.length} salieron`);
-console.log(`\n=== Combinadas de 3 bloques del mismo horario === ${combos.length}`);
-const cnt = [0, 0, 0, 0]; combos.forEach(c => cnt[c.ok]++);
-console.log(`3/3 bloques: ${cnt[3]} · 2/3 (zona de cash out): ${cnt[2]} · 1/3: ${cnt[1]} · 0/3: ${cnt[0]} · cuota media ~@${(combos.reduce((a, c) => a + c.cu, 0) / (combos.length || 1)).toFixed(0)}`);
-for (const c of combos.filter(c => c.ok >= 2).slice(0, 12)) console.log(` ${c.ok === 3 ? "✅" : "🟡"} ${c.f} ~@${c.cu.toFixed(0)} · ` + c.t.map(b => `[${b.p.eq.map(q => q.n).join("-")}: ${b.ps.map(x => `${x.e.j.n} (${b.p.eq[x.e.j.eq].n}) ${x.e.L + 0.5}+ ${FB.CORTO ? "" : ""}${x.e.s} [${x.v}]`).join(", ")} ${b.ok ? "✔" : "✘"}]`).join(" + "));
+console.log(`\n=== Bloques por partido (2–4 patas, @1.8 aprox) === ${bloques.filter(b => b.ok).length}/${bloques.length} salieron`);
+console.log(`\n=== Combinadas de 4 bloques del mismo horario === ${combos.length}`);
+const cnt = [0, 0, 0, 0, 0]; combos.forEach(c => cnt[c.ok]++);
+console.log(`4/4 bloques: ${cnt[4]} · 3/4 (zona de cash out): ${cnt[3]} · 2/4: ${cnt[2]} · 1/4: ${cnt[1]} · 0/4: ${cnt[0]} · cuota media ~@${(combos.reduce((a, c) => a + c.cu, 0) / (combos.length || 1)).toFixed(0)}`);
+for (const c of combos.filter(c => c.ok >= 3).slice(0, 12)) console.log(` ${c.ok === 4 ? "✅" : "🟡"} ${c.f} ~@${c.cu.toFixed(0)} · ` + c.t.map(b => `[${b.p.eq.map(q => q.n).join("-")}: ${b.ps.map(x => `${x.e.j.n} (${b.p.eq[x.e.j.eq].n}) ${x.e.L + 0.5}+ ${FB.CORTO ? "" : ""}${x.e.s} [${x.v}]`).join(", ")} ${b.ok ? "✔" : "✘"}]`).join(" + "));
