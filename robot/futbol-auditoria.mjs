@@ -87,6 +87,8 @@ function auditar(D) {
     simples: grupo(A.picks), top10: grupo(top.slice(0, 10)), top20: grupo(top.slice(0, 20)), st,
     valor: grupo(A.todos.filter(e => e.clase === "valor")), mala: grupo(A.todos.filter(e => e.clase === "mala")),
     tickets: tks(A.tickets, t => t.cuota), techo: tks(A.techo || [], t => t.cuota), techitos: tks(A.techitos || [], t => t.cuota), cashout: tks(A.cashout || [], t => t.cuota), formatos: tks(A.formatos || [], t => t.cuota * 0.88), rem3: tks((A.formatos || []).filter(t => t.fk === "rem3"), t => t.cuota * 0.88), rem2: tks((A.formatos || []).filter(t => t.fk === "rem2"), t => t.cuota * 0.88), arco3: tks((A.formatos || []).filter(t => t.fk === "arco3"), t => t.cuota * 0.88), comb: tks(A.comb || [], t => t.cuota),
+    // Para cobrar: dobles (sin cerrar) y las mismas patas sueltas
+    cobrar: tks((A.cobrar && A.cobrar.dobles) || [], t => t.cuota), cobrarS: grupo(((A.cobrar && A.cobrar.sueltas) || []).map(x => x.e)),
     // Las mismas patas de las combinadas jugadas como simples (1u cada una), para comparar
     combSueltas: grupo([...new Set((A.comb || []).flatMap(t => t.patas))]),
     // Arqueros: sueltas con cuota de bet365 (por línea) y combinadas del mismo horario (con cuota / seguras 3+ / altas)

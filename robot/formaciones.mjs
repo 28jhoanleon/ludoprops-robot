@@ -10,8 +10,10 @@ const ANTES = +(process.env.ANTES || 100) * 60e3, DESPUES = +(process.env.DESPUE
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 const hhmm = ms => new Date(ms - 3 * 3600e3).toISOString().slice(5, 16).replace("T", " ");
 
+let USO = 0; // % del cupo por hora de Meta que llevamos usado
 async function graph(path) {
   const r = await fetch(`${G}/${path}${path.includes("?") ? "&" : "?"}access_token=${TOK}`);
+  try { const u = JSON.parse(r.headers.get("x-app-usage") || "{}"); USO = Math.max(u.call_count || 0, u.total_time || 0, u.total_cputime || 0); } catch { }
   const j = await r.json().catch(() => ({}));
   if (j.error) throw new Error(`${j.error.code}: ${j.error.message}`);
   return j;
@@ -138,20 +140,26 @@ const LIGAS = { "uefa.champions": "Champions League", "uefa.europa": "Europa Lea
 // Texto que suele acompañar la formación: si aparece, reviso todas las fotos del carrusel
 const PISTA = /\bXI\b|start|elf\b|formazione|formaci[oó]n|alineaci|onze|basis|line.?up|titular|\bll\b/i;
 const hora = ms => new Date(ms - 3 * 3600e3).toISOString().slice(11, 16);
-let cambios = false;
-for (const x of cerca) {
+let cambios = false, vuelta = 0;
+// La formación suele salir entre 80 y 45 min antes: en ese rato sigo mirando sin parar hasta que la corrida siguiente toma la posta.
+// Entre vuelta y vuelta espero lo justo para no pasar el cupo de Meta (200 consultas por hora).
+const FIN = Date.now() + (PRUEBA ? 0 : +(process.env.SEGUIR || 9) * 60e3);
+const faltaClub = x => x.eq.filter(n => clubes[n] && !EST.env[`${x.id}|${clubes[n]}`]);
+while (true) {
+const turno = vuelta === 0 ? cerca : cerca.filter(x => x.h > Date.now() && x.h - Date.now() < 85 * 60e3 && faltaClub(x).length);
+for (const x of turno) {
   console.log(`\n--- ${x.eq.join(" vs ")} · inicio ${hhmm(x.h)} ---`);
   for (const n of x.eq) {
     const u = clubes[n]; if (!u) { console.log(`${n}: sin Instagram conocido`); continue; }
     const clave = `${x.id}|${u}`;
-    if (EST.env[clave] && !PRUEBA) { console.log(`@${u}: ya enviada`); continue; }
+    if (EST.env[clave] && !PRUEBA) { if (vuelta === 0) console.log(`@${u}: ya enviada`); continue; }
     let media = [];
     try {
       const f = `business_discovery.username(${u}){media.limit(${process.env.LIM || 15}){media_type,timestamp,caption,media_url,permalink,children{media_type,media_url}}}`;
       media = (await graph(`${IG}?fields=${encodeURIComponent(f)}`)).business_discovery.media?.data || [];
     } catch (e) { console.log(`@${u}: ${e.message}`); continue; }
     const vent = media.filter(m => { const t = Date.parse(m.timestamp.replace(/\+0000$/, "Z")); return t > x.h - 3 * 3600e3 && t < x.h + 20 * 60e3 && m.media_type !== "VIDEO"; });
-    console.log(`@${u}: ${media.length} publicaciones, ${vent.length} con imagen entre 3 h antes y 20 min después del inicio`);
+    if (vuelta === 0) console.log(`@${u}: ${media.length} publicaciones, ${vent.length} con imagen entre 3 h antes y 20 min después del inicio`);
     let hallada = null;
     for (const m of vent.reverse()) { // de la más vieja a la más nueva: la formación suele salir ~1 h antes
       if (EST.visto[m.permalink] && !PRUEBA) continue;
@@ -166,7 +174,7 @@ for (const x of cerca) {
       if (ok && !hallada) { EST.visto[m.permalink] = Date.now(); cambios = true; } // la formación se marca recién cuando se manda
       if (hallada) break;
     }
-    if (!hallada) { console.log(`  ${n}: todavía no hay formación`); continue; }
+    if (!hallada) { if (vuelta === 0) console.log(`  ${n}: todavía no hay formación`); continue; }
     if (PRUEBA) { console.log(`IMG|${u}|${hallada.m.permalink}|${hallada.v.b.toString("base64")}`); continue; }
     const texto = `📋 Formación de ${n}\n⚽ ${x.eq.join(" vs ")} · ${hora(x.h)}${LIGAS[x.s] ? ` · ${LIGAS[x.s]}` : ""}`;
     // Justo antes de mandar, vuelvo a leer el estado por si otra corrida ya la mandó
@@ -177,6 +185,11 @@ for (const x of cerca) {
       for (let k = 0; k < 4; k++) { try { await escribir(id, { "formaciones-estado.json": EST }); break; } catch (e) { console.log("estado:", e.message.slice(0, 60)); await dormir(2500); } }
     }
   }
+}
+vuelta++;
+const n = cerca.filter(x => x.h > Date.now() && x.h - Date.now() < 85 * 60e3).reduce((a, x) => a + faltaClub(x).length, 0), espera = Math.max(40, n * 24) * 1000;
+if (!n || USO > 75 || Date.now() + espera > FIN) { console.log(`\nFin: ${vuelta} vueltas · faltan ${n} clubes · cupo de Meta usado ${USO}%`); break; }
+await dormir(espera);
 }
 if (!PRUEBA && (cambios || Object.keys(EST.sinIG).length)) {
   for (let k = 0; k < 3; k++) { try { await escribir(id, { "formaciones-estado.json": EST }); break; } catch (e) { console.log("estado:", e.message); await dormir(3000); } }

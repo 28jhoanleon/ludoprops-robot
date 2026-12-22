@@ -6,7 +6,7 @@ let mal = 0; const ok = (n, c) => { console.log((c ? "✅ " : "❌ ") + n); if (
 const TIPO = { html: "text/html", js: "text/javascript", json: "application/json", png: "image/png" };
 http.createServer((q, r) => { let f = path.join(RAIZ, "docs", decodeURIComponent(q.url.split("?")[0])); if (f.endsWith("/")) f += "index.html"; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { "content-type": TIPO[f.split(".").pop()] || "text/plain" }); r.end(b) }) }).listen(8790);
 const K = webpush.generateVAPIDKeys(), G = "a".repeat(32);
-const D = JSON.parse(fs.readFileSync(new URL("./futbol.json", import.meta.url), "utf8")); D.ts = Date.now(); D.fecha = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); D.partidos.forEach((p, i) => p.hora = new Date(Date.now() + (i + 1) * 3600e3).toISOString());
+const D = JSON.parse(fs.readFileSync(new URL("./futbol.json", import.meta.url), "utf8")); D.ts = Date.now(); D.fecha = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); D.partidos.forEach((p, i) => p.hora = new Date(Date.now() + ((i >> 1) + 1) * 3600e3).toISOString());
 const hoy = D.fecha, man = new Date(Date.now() + 21 * 3600e3).toISOString().slice(0, 10), h3 = new Date(Date.now() - 4 * 3600e3).toISOString();
 const T = (id, x = {}) => ({ id, casa: "bet365", tipo: "Crear Apuesta", stake: 1000, cuota: 20, estado: "pendiente", ts: Date.now() - 864e5, mod: 5, patas: [{ jug: "Fulano Secreto", eq: "Zzz", s: "remates", L: 2.5, sel: "3+ remates", fj: hoy }], ...x });
 const files = { "futbol.json": JSON.stringify(D), "reg.json": JSON.stringify({ r: { hoy1: T("hoy1"), man1: T("man1", { patas: [{ jug: "Otro", eq: "Yyy", s: "remates", L: 1.5, sel: "2+", fj: man }] }),
@@ -41,5 +41,7 @@ await A.click("#tabs [data-v=tickets]"); for (const v of ["valor", "comb", "tech
 if (process.env.FOTOS) await A.screenshot({ path: "/tmp/t-portada.png", fullPage: true }); await A.click("#tabs [data-v=tickets]") }
 await A.click("[data-act=irVista][data-v=arqueros]"); await A.waitForTimeout(500); await A.evaluate(() => { const d = document.querySelector("#main details"); if (d) d.open = true }); ok("arqueros exigidos aparece", /Arqueros exigidos/.test(await A.locator("#main").innerText())); if (process.env.FOTOS) await A.screenshot({ path: "/tmp/t-arq.png", fullPage: true });
 ok("muestra la prueba histórica", /22\/12/.test(await A.locator("#main details").first().innerText()));
+await A.click("#tabs [data-v=tickets]"); await A.click("[data-act=modoTk][data-v=fmt]"); await A.waitForTimeout(500); { const m = await A.locator("#main").innerText(); ok("para cobrar: arma dobles con su plan", /Dobles para cobrar/.test(m) && /Plan:/.test(m) && /Tus ofertas/.test(m)); if (process.env.FOTOS) await A.screenshot({ path: "/tmp/t-cobrar.png", fullPage: true }) }
+{ const v = await A.evaluate(() => [[240000, 170000], [100, 100], [70, 100]].map(([oferta, _justo]) => veredictoCO({ oferta, _justo, casa: "bet365" }))); ok("cerrá / parejo / aguantá", /CERRÁ/.test(v[0]) && /PAREJO/.test(v[1]) && /AGUANTÁ/.test(v[2])); }
 ok("los registros públicos no muestran datos", !/Secreto|777|\$/.test(logs)); ok("sin errores en la app" + (errs.length ? ": " + errs.join(" | ") : ""), !errs.length);
 await b.close(); console.log(mal ? `\n${mal} pruebas fallaron` : "\nTodo bien"); process.exit(mal ? 1 : 0);

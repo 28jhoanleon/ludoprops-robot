@@ -2,12 +2,11 @@ name: formaciones
 run-name: "Formaciones"
 on:
   workflow_dispatch:
-  workflow_call:
 jobs:
   ver:
     runs-on: ubuntu-latest
     concurrency: { group: formaciones, cancel-in-progress: false }
-    timeout-minutes: 8
+    timeout-minutes: 13
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

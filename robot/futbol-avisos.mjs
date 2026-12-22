@@ -39,6 +39,8 @@ function resPata(pt) {
   const v = j.s && j.s[pt.s]; return (v ? v[0] : 0) > pt.L ? 1 : 0;
 }
 
+const FB = globalThis.FB, minutoDe = x => /HT|descanso|half|entretiempo/i.test(x.reloj + (x.det || "")) ? 45 : (String(x.reloj).match(/\d+/g) || [0]).slice(0, 2).reduce((a, b) => a + +b, 0);
+let TD = null; const TODOS = () => { if (!TD) { try { TD = (D && D.v === 2 && FB.analizar(D, {}, {}).todos) || []; } catch { TD = []; } } return TD; };
 const vivos = {};
 for (const r of abiertas) {
   // 1) Liquidación
@@ -72,6 +74,15 @@ for (const r of abiertas) {
     const x = vivos[i.mid]; est.push({ x, v: VIVO.pata(x, pt) });
   }
   if (est.some(e => !e || e.fut)) continue;
+  // 3b) Zona de cierre: lo que vale el ticket y lo que debería ofrecer la casa (la oferta real la mirás vos)
+  const cs = est.map((e, k) => { const v = e.v, pt = r.patas[k], x = e.x; if (pt.nulo || (v && v.noJuega)) return 1; if (!x || !v || v.val == null) return v && v.ok ? 1 : null; if (v.ok) return 1; if (x.est === "post") return 0;
+    const m = FB.ritmoCal(TODOS(), pt.mid, pt.pid, pt.s) ?? FB.ritmoDe(pt.p40r != null ? pt.p40r : pt.p40, v.nec); return m == null ? null : FB.chanceVivo(pt.s, m, v.val, v.nec - v.val, minutoDe(x)); });
+  const mins = est.filter(e => e.x && e.x.est === "in").map(e => minutoDe(e.x));
+  if (r.stake && r.cuota && mins.length && cs.every(c => c != null && c > 0) && cs.some(c => c < 1)) {
+    const V = FB.valorVivo(cs.map((c, k) => ({ s: r.patas[k].s, c, mid: r.patas[k].mid || r.patas[k].cal }))), pot = r.stake * r.cuota, vale = V.p * pot, of = V.casa * pot, min = Math.max(...mins);
+    const zona = of >= 8 * r.stake ? "co8" : min >= 55 && min <= 88 && of >= 2 * r.stake ? "co60" : null;
+    if (zona) await una(`${zona}|${r.id}`, `💸 Mirá el cash out · min ${min}`, `${desc(r)}\nVale ~${plata(vale)}. Deberían ofrecerte ~${plata(of)}.\nCerrá si te dan más de ${plata(vale)}.`);
+  }
   const faltan = est.map((e, k) => ({ e, pt: r.patas[k] })).filter(({ e }) => !(e.v && e.v.ok));
   if (faltan.length !== 1) continue;
   const { e, pt } = faltan[0], min = parseInt(e.x && e.x.reloj) || 0;

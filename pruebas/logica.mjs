@@ -22,3 +22,15 @@ const { FB } = globalThis;
 test("el Techo no usa al arco y los formatos no prometen de más", () => { const D = JSON.parse(fs.readFileSync("pruebas/futbol.json", "utf8")), A = FB.analizar(D, {}, {}); assert.ok(!A.techo.some(t => t.patas.some(e => e.s === "al_arco"))); assert.ok(A.formatos.length > 0); for (const f of A.formatos) { assert.ok(f.prob > 0 && f.prob < 0.2); assert.equal(new Set(f.patas.map(e => e.j.id)).size, f.patas.length); } });
 test("cash out: rematar 2 veces al 35' vale más que al 70'", () => { const a = FB.chanceVivo("remates", 2, 2, 2, 35), b = FB.chanceVivo("remates", 2, 2, 2, 70); assert.ok(a > b * 2); assert.equal(FB.chanceVivo("remates", 2, 4, 0, 50), 1); });
 test("arqueros: a más atajadas esperadas, más chance", () => { assert.ok(FB.probAtaj(4.1, 5) > FB.probAtaj(3.6, 5) && FB.probAtaj(3.6, 5) > FB.probAtaj(3.6, 6)); });
+
+test("para cobrar: dobles de partidos distintos, a la misma hora y con valor", () => {
+  const D = JSON.parse(fs.readFileSync(new URL("./futbol.json", import.meta.url), "utf8")), X = FB.analizar(D, {}, {}).cobrar;
+  assert.ok(X.sueltas.length); for (const t of X.dobles) { assert.equal(t.patas.length, 2); assert.notEqual(t.patas[0].p.id, t.patas[1].p.id); assert.ok(Math.abs(Date.parse(t.patas[0].p.hora) - Date.parse(t.patas[1].p.hora)) <= 20 * 60000); t.pr.forEach((p, i) => assert.ok(p * t.cs[i] >= 1)); }
+});
+test("cash out: reproduce ofertas reales y la casa paga de más cuando faltan patas", () => {
+  const V = FB.valorVivo([{ s: "al_arco", c: 0.23, mid: 1 }, { s: "al_arco", c: 0.39, mid: 1 }]); assert.ok(Math.abs(V.casa - 1 / 7) < 0.02); assert.ok(V.casa > V.p);
+  assert.equal(FB.valorVivo([{ s: "remates", c: 1, mid: 1 }]).p, 1); assert.equal(FB.valorVivo([{ s: "remates", c: 0, mid: 1 }, { s: "remates", c: 1, mid: 1 }]).p, 0);
+});
+test("registro: las ofertas de dos dispositivos se juntan", () => {
+  const a = { id: "x", mod: 2, estado: "pendiente", patas: [], oL: [{ t: 1, of: 5, j: 4 }] }, b = { ...a, mod: 1, oL: [{ t: 2, of: 6, j: 4 }] }; assert.equal(FBR.unirTicket(a, b).oL.length, 2);
+});

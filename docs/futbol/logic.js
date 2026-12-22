@@ -310,7 +310,7 @@
     }
     picks.sort((a, b) => b.pj.v - a.pj.v || b.edge - a.edge);
     arq.sort((a, b) => ((b.mejor && b.mejor.clase === "valor") ? 1 : 0) - ((a.mejor && a.mejor.clase === "valor") ? 1 : 0) || b.cr.f * b.evs[0].avg - a.cr.f * a.evs[0].avg);
-    return { C, todos, picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), techitos: armarTechitos(D, todos), cashout: armarCashout(D, todos), exig: armarExigidos(D, todos), formatos: armarFormatos(D, todos), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
+    return { C, todos, picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), techitos: armarTechitos(D, todos), cashout: armarCashout(D, todos), exig: armarExigidos(D, todos), cobrar: armarCobrar(D, todos), formatos: armarFormatos(D, todos), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
   }
 
   /* ---------- Modo ticket ---------- */
@@ -580,6 +580,52 @@
       l.sort((a, b) => b.prob - a.prob); out.push(...l.slice(0, 4));
     }
     return out;
+  }
+
+  /* ---------- Para cobrar (22/12) ----------
+     Dobles de remates de partidos distintos que arrancan juntos, pensadas para cerrar con cash out. Chance de cada pata: ritmo de
+     titular (últ. 20) + cuota de bet365 + cuánto deja rematar el rival. Ajustada con 1.971 partidos (14/8–21/12). Entran las que
+     valen al menos su cuota (chance × cuota ≥ 1). En la parte que el ajuste no vio: sueltas $100 de cada $100; dobles cerradas
+     al 60' $147 ($125 si la casa ofrece 15% menos). El cash out está ESTIMADO, no son ofertas reales. Triples: no aguantaron. */
+  const PR_REM = { DEL: 2.4, MED: 1.3, DEF: 0.6 }, COB = { v: 1, min: 1.5, max: 9, pmin: 6, pmax: 400 };
+  function chanceRem(e, c) {
+    const pr = PR_REM[e.j.pos], R = e.p.eq[1 - e.j.eq], q = R && R.res && R.res.remates && R.res.remates[1]; if (!pr || !c || q == null) return null;
+    const S = (e.j._v && e.j._v.remates) || (e.j._s && e.j._s.remates); if (!S) return null;
+    const t = S.filter((v, i) => v != null && e.j._ti && e.j._ti[i]).slice(0, 20); if (t.length < 4) return null;
+    const m = (t.reduce((a, b) => a + b, 0) + pr * 4) / (t.length + 4), h = Math.min(0.97, Math.max(0.02, poisMas(m, e.L))), n = Math.min(10, R.pj || 10), riv = (q * n + 13.97 * 5) / (n + 5) / 13.97;
+    return 1 / (1 + Math.exp(-(-0.125 + 0.341 * logit(h) + 0.67 * logit(1 / c) + 0.89 * Math.log(riv))));
+  }
+  function armarCobrar(D, todos) {
+    const M = new Map();
+    for (const e of todos) { if (e.s !== "remates" || e.L < 1.5 || e.L > 3.5 || !e.j.tit || e.j.baja) continue; const c = e.b365; if (!c || c < COB.min || c > COB.max) continue;
+      const pr = chanceRem(e, c); if (!pr || pr * c < COB.v) continue; const k = e.p.id + "|" + e.j.id, x = { e, c, pr, v: pr * c }; if (!M.has(k) || M.get(k).v < x.v) M.set(k, x) }
+    const sueltas = [...M.values()].sort((a, b) => b.v - a.v), out = [], us = new Set();
+    for (const x of sueltas) { if (us.has(x)) continue;
+      const y = sueltas.find(y => y !== x && !us.has(y) && y.e.p.id !== x.e.p.id && Math.abs(Date.parse(y.e.p.hora) - Date.parse(x.e.p.hora)) <= 20 * 60000 && x.c * y.c >= COB.pmin && x.c * y.c <= COB.pmax); if (!y) continue;
+      us.add(x); us.add(y); const ps = [x, y], prob = x.pr * y.pr, cuota = x.c * y.c;
+      out.push({ tipo: "cobrar", titulo: "Doble para cobrar", emoji: "💸", p: x.e.p, ps: ps.map(z => z.e.p), patas: ps.map(z => z.e), pr: ps.map(z => z.pr), cs: ps.map(z => z.c), cuota, ind: prob, prob, ev: prob * cuota - 1, mismo: false }) }
+    return { dobles: out, sueltas };
+  }
+  /* Cash out: bet365 ofrece ganancia posible ÷ cuota en vivo, y esa cuota lleva el margen de la casa. OF_Y = con qué chance la
+     cobra la casa cuando la real es OF_X (medido con 1.971 partidos; en 15 capturas reales acertó la oferta con ~12% de error). */
+  const OF_X = [0, .03, .06, .1, .15, .2, .3, .4, .5, .6, .7, .8, .9, 1], OF_Y = {
+    remates: [0, .054, .094, .152, .218, .277, .401, .507, .614, .71, .807, .89, .945, 1], al_arco: [0, .055, .091, .141, .194, .25, .39, .494, .644, .705, .772, .848, .924, 1],
+    faltas: [0, .034, .068, .113, .169, .243, .395, .553, .695, .781, .836, .891, .945, 1], recibidas: [0, .045, .09, .146, .226, .286, .404, .531, .665, .791, .883, .922, .961, 1],
+    atajadas: [0, .026, .051, .098, .155, .215, .302, .437, .545, .659, .753, .848, .926, 1] }; OF_Y.entradas = OF_Y.recibidas;
+  function chanceCasa(s, p) { const Y = OF_Y[s]; if (!Y) return p; for (let i = 1; i < OF_X.length; i++) if (p <= OF_X[i]) return Y[i - 1] + (Y[i] - Y[i - 1]) * (p - OF_X[i - 1]) / (OF_X[i] - OF_X[i - 1]); return 1 }
+  // patas = [{ s, c: chance real, mid }]. Las que faltan en un mismo partido salen juntas un poco más que por separado (medido al min 55)
+  function valorVivo(patas) {
+    const g = {}; let p = 1, casa = 1; for (const x of patas) { p *= x.c; casa *= chanceCasa(x.s, x.c); if (x.c < 1 && (x.s === "remates" || x.s === "al_arco")) (g[x.mid + x.s] = g[x.mid + x.s] || []).push(x.c) }
+    for (const l of Object.values(g)) if (l.length > 1) p *= l.length === 2 ? 1.17 : 1.3;
+    return { p: Math.min(p, ...patas.map(x => x.c), 1), casa: Math.min(casa, 1) };
+  }
+  // Ritmo por partido que da una chance previa p de llegar a `nec` (para patas sin historial a mano)
+  function ritmoDe(p, nec) { if (!(p > 0 && p < 1)) return null; let lo = 0.01, hi = 15; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (poisMas(m, nec - 1) < p) lo = m; else hi = m } return lo }
+
+  // Ritmo calibrado de un jugador en un partido: sale de la línea con cuota de bet365 más cercana a 2,5 (el promedio crudo es optimista)
+  function ritmoCal(todos, mid, pid, s) {
+    let b = null; for (const e of todos || []) { if (e.s !== s || String(e.p.id) !== String(mid) || String(e.j.id) !== String(pid)) continue; const c = e.b365 || e.betano; if (!c || c < 1.15 || c > 15) continue; const d = Math.abs(Math.log(c / 2.5)); if (!b || d < b.d) b = { e, c, d } }
+    if (!b) return null; const p = (s === "remates" && chanceRem(b.e, b.c)) || probCal(b.e, b.c); return p ? ritmoDe(p, b.e.L + 0.5) : null;
   }
 
   /* Chance en vivo: lo que venía haciendo (pesa como `k0` partidos) corregido por lo que lleva hoy. Ajustado con 105.080
@@ -1006,6 +1052,6 @@
     return out;
   }
 
-  const FB = { chanceVivo, esperadoArq, probAtaj, candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+  const FB = { ritmoCal, chanceRem, valorVivo, chanceCasa, ritmoDe, chanceVivo, esperadoArq, probAtaj, candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();

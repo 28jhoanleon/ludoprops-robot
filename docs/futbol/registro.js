@@ -32,6 +32,7 @@ function unirTicket(a, b) {
     if (q.mid && !p.mid && !p.suelta) Object.assign(p, { mid: q.mid, hora: q.hora, eqn: q.eqn, liga: q.liga, pid: p.pid || q.pid });
     if (q.cal && !p.cal && !p.mid && !p.suelta) Object.assign(p, { cal: q.cal, calS: q.calS, hora: q.hora, eqn: q.eqn, fj: q.fj, liga: q.liga, eq: p.eq || q.eq }) });
   if (r.estado === "pendiente" && v.estado && v.estado !== "pendiente") { r.estado = v.estado; for (const f of ["cobro", "sinCO", "autoEst", "coTs"]) if (v[f] !== undefined && r[f] === undefined) r[f] = v[f] }
+  const oL = {}; for (const x of [...(v.oL || []), ...(n.oL || [])]) oL[x.t] = x; if (Object.keys(oL).length) r.oL = Object.values(oL).sort((a, b) => a.t - b.t).slice(-20); // ofertas de cash out anotadas
   return r;
 }
 
