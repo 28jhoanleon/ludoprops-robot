@@ -1,5 +1,5 @@
 // Calendario de ESPN (API pública, sin clave): todos los partidos de las ligas y copas que seguimos, de 4 días atrás a
-// 3 semanas adelante, con los planteles de cada equipo. La web lo usa para ubicar cada pata en su partido real desde que
+// un mes adelante, con los planteles de cada equipo. La web lo usa para ubicar cada pata en su partido real desde que
 // registrás el ticket (aunque LudoProps todavía no lo haya cargado) y para liquidarla por nombre al terminar.
 import { gistId, escribir, leer, cambiarReg } from "./lib.mjs";
 const BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
@@ -13,7 +13,7 @@ const dormir = ms => new Promise(r => setTimeout(r, ms));
 let LOG = 0;
 const json = async u => { for (let k = 0; k < 3; k++) { try { const r = await fetch(u); if (LOG++ < 4) console.log(r.status, u); if (r.ok) return await r.json(); if (r.status === 404 || r.status === 400) return null; } catch (e) { if (LOG++ < 4) console.log("error", e.message, u); } await dormir(1500); } return null; };
 const f = d => d.toISOString().slice(0, 10).replace(/-/g, "");
-const desde = new Date(Date.now() - 4 * 864e5), hasta = new Date(Date.now() + 21 * 864e5);
+const desde = new Date(Date.now() - 4 * 864e5), hasta = new Date(Date.now() + 31 * 864e5);
 const P = [], equipos = {}; // equipos: id → { n, s: slug para pedir el plantel }
 const COL = {}; // colores oficiales por nombre (para pintar el rival en la tarjeta de estadísticas)
 const normC = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
