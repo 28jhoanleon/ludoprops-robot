@@ -298,26 +298,26 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .pl2.co{color:#3b82f6;border-color:rgba(59,130,246,.45);background:rgba(59,130,246,.08)}
 .pl2.vivo{margin:0;border-radius:999px;padding:2px 8px;color:#e5484d;border-color:rgba(229,72,77,.35)}.pl2 .punto{margin:0}
 .bt.perdida .bt-m,.bt.anulada .bt-m{color:var(--mu)}
-.bt-d{padding:0 14px 12px}
+.bt-d{padding:0 12px 6px}
 .lgs{list-style:none;margin:0;padding:2px 0 0;position:relative}
-.lgs::before{content:"";position:absolute;left:9px;top:14px;bottom:22px;width:1.5px;background:var(--borde)}
-.lg{display:grid;grid-template-columns:20px 1fr;gap:8px;padding:4px 0}
-.lg-i{position:relative;z-index:1;width:20px;height:20px;margin-top:1px;background:var(--bg,#fff);border-radius:50%}.lg-i svg{width:20px;height:20px;display:block}
+.lgs::before{content:"";position:absolute;left:8px;top:14px;bottom:22px;width:1.5px;background:var(--borde)}
+.lg{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;padding:5px 0;line-height:1.3}
+.lg-i{position:relative;z-index:1;width:18px;height:18px;background:var(--bg,#fff);border-radius:50%}.lg-i svg{width:18px;height:18px;display:block}
 .lg-t{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.3}.lg-t b{font-weight:650}.lg.ok .lg-t b{color:var(--g)}.lg.mal .lg-t b{color:#e5484d}.lg.banco .lg-t b{color:var(--mu)}.lg.banco .b3{opacity:.4}.lg.nula .lg-t b{color:var(--mu);text-decoration:line-through}
 .supb{flex:none;font-size:9.5px;font-weight:800;letter-spacing:.02em;padding:1px 5px;border:1.5px solid currentColor;border-radius:4px;color:var(--mu)}
 .lg-c{margin-left:auto;font-size:12.5px;font-weight:750;font-variant-numeric:tabular-nums}
-.lg-s{font-size:12px;color:var(--mu);margin-top:1px}
-.b3{position:relative;height:4px;border-radius:4px;background:rgba(127,127,127,.22);margin:13px 26px 7px 0}
-.b3-f{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--tx);opacity:.75}.b3.ok .b3-f{background:var(--g);opacity:1}.b3.mal .b3-f{background:#e5484d;opacity:1}.b3.vivo .b3-f{background:#ff5a1f;opacity:1}
-.b3-t{position:absolute;top:-4px;width:1.5px;height:12px;background:var(--mu)}.b3-t span{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--mu);font-style:normal}
-.b3-v{position:absolute;top:50%;transform:translate(-50%,-50%);min-width:22px;padding:1px 6px;border-radius:999px;background:var(--tx);color:var(--bg,#fff);font-size:11.5px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
-.b3.ok .b3-v{background:var(--g);color:#fff}.b3.mal .b3-v{background:#e5484d;color:#fff}.b3.vivo .b3-v{background:#ff5a1f;color:#fff}
-.lg-a{display:flex;gap:6px;justify-content:flex-end;margin-top:-4px}.lg-a .mini-b{width:28px;height:28px}
-.pms{margin:8px 0 4px;padding-top:8px;border-top:1px solid var(--borde)}
+.lg-s{font-size:12px;color:var(--mu);margin-top:1px}.lg-t .lg-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg-eq{flex:0 1 auto;min-width:34px;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg-t .supb,.lg-t .lg-c{flex:none}.lg-r{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:12.5px}.lg-m{flex:0 0 auto;min-width:122px;white-space:nowrap}.lg-r .lg-s{margin:0;min-width:0;flex:1}
+.b3{flex:1;min-width:30px;height:5px;border-radius:5px;background:rgba(127,127,127,.2);overflow:hidden}
+.b3-f{display:block;height:100%;border-radius:5px;background:var(--tx);opacity:.75}.b3.ok .b3-f{background:var(--g);opacity:1}.b3.mal .b3-f{background:#e5484d;opacity:1}.b3.vivo .b3-f{background:#ff5a1f;opacity:1}
+.b3-v{flex:none;font-size:12.5px;font-weight:750;font-variant-numeric:tabular-nums}.b3-v.ok{color:var(--g)}.b3-v.mal{color:#e5484d}.b3-v.vivo{margin:0;padding:0;border:0;background:none}
+.b3-r{flex:none;font-size:11.5px;color:var(--mu)}.b3-r.ok{color:var(--g)}.b3-r.mal{color:#c2410c}
+
+.lg-a{display:flex;gap:6px;margin-left:auto}.lg-a .paso{margin:0}.lg-a .mini-b{width:28px;height:28px}
+.pms{margin:4px 0 0;padding-top:4px;border-top:1px solid var(--borde)}
 .pm{cursor:pointer;border-radius:10px}.pm:active{background:var(--glass2)}.pm-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .pm{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:8px;font-size:13px;padding:3px 0}.pm-e{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap}.pm-e.d{justify-content:flex-end}.pm-t{font-size:12px;min-width:38px;text-align:center}.pm .rel{color:#e5484d;font-weight:700}
-.bt-f{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--borde)}.bt-f div{display:grid;gap:1px}.bt-f div:last-child{text-align:right}.bt-f span{font-size:12px;color:var(--mu)}.bt-f b{font-size:16px;font-variant-numeric:tabular-nums}
-.bt-acts{display:flex;gap:4px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}.bt-acts .lnk{white-space:nowrap}.bt-acts .lnk.neg{color:#e5484d}
+.bt-f{display:flex;justify-content:space-between;margin-top:4px;padding-top:6px;border-top:1px solid var(--borde)}.bt-f div{display:flex;align-items:baseline;gap:6px}.bt-f span{font-size:12px;color:var(--mu)}.bt-f b{font-size:14.5px;font-variant-numeric:tabular-nums}
+.bt-acts{display:flex;justify-content:space-between;margin-top:2px}.bt-acts .lnk{white-space:nowrap;font-size:12.5px;padding:7px 0}.bt-acts .lnk.neg{color:#e5484d}
 .bt .reg-ed{margin-top:10px}
 .nota-l{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:14px;margin-bottom:8px;font-size:13.5px}.nota-l .sub{font-size:12.5px}.nota-l .btn{flex:none}
 .fil{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:0 0 10px;scrollbar-width:none}.fil::-webkit-scrollbar{display:none}.fil button{flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--borde);background:var(--glass2);font:inherit;font-size:12.5px;font-weight:650;color:var(--mu);cursor:pointer}.fil button.on{background:var(--tx);color:var(--bg,#fff);border-color:var(--tx)}
@@ -367,8 +367,8 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .reg-sec{font-weight:700;font-size:15px;margin:14px 4px 6px;display:flex;align-items:center;gap:8px;width:calc(100% - 8px);background:none;border:0;color:inherit;font-family:inherit;text-align:left;cursor:pointer;padding:4px 0}.reg-sec .sec-fl{margin-left:auto;opacity:.6;font-size:13px}.reg-sec .cnt{font-weight:600}
 .seg4 button{font-size:13px;padding-left:4px;padding-right:4px}.seg4 .sub{font-size:10.5px}
 /* Las patas en vivo no son tarjetas: la clase genérica .vivo les ponía fondo y borde */
-.lg.vivo{margin:0;padding:4px 0;border:0;background:none;border-radius:0;box-shadow:none}
-.b3.vivo{margin:13px 26px 7px 0;padding:0;border:0;background:rgba(127,127,127,.22);border-radius:4px;box-shadow:none}
+.lg.vivo{margin:0;padding:5px 0;border:0;background:none;border-radius:0;box-shadow:none}
+.b3.vivo{margin:0;padding:0;border:0;background:rgba(127,127,127,.2);border-radius:5px;box-shadow:none}
 .xf .xb{width:160px}
 @media(max-width:600px){
  .xf{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:visible}.xf>div{min-width:0}.xf select,.xf .xb{width:100%;min-width:0}
@@ -417,10 +417,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612221706"></script>
-<script src="vivo.js?v=202612221706"></script>
-<script src="logic.js?v=202612221706"></script>
-<script src="registro.js?v=202612221706"></script>
+<script src="../config.js?v=202612221712"></script>
+<script src="vivo.js?v=202612221712"></script>
+<script src="logic.js?v=202612221712"></script>
+<script src="registro.js?v=202612221712"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -445,7 +445,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612221706";
+const VER = "202612221712";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -2007,8 +2007,8 @@ function estPata(pt) {
     if (v.noJuega) return x.est === "post" ? { k: "nula", nota: v.fuera ? "no estuvo en el partido" : "no fue titular", nec: v.nec } : { k: "banco", nota: v.fuera ? "no está en la lista del partido · se anula" : v.val ? `entró desde el banco (${v.val}) · no cuenta, se anula` : "no es titular · se anula", nec: v.nec };
     // Ritmo: cuánto lleva contra lo que necesita a esta altura (para el cash out: 3/4 al 38' no es lo mismo que 2/4 al 65')
     const mR = x.est === "in" ? minutoDe(x) : 0, espR = v.nec && mR ? v.nec * Math.min(mR, 90) / 90 : null;
-    const ritmo = espR != null && !v.ok && !v.sin && v.val != null ? `${v.val}/${Math.ceil(v.nec)} al ${Math.floor(mR)}' · ${v.val >= espR + 0.5 ? "adelantado" : v.val < espR - 0.5 ? "atrasado" : "al día"}` : "";
-    return { k: v.ok ? "ok" : "vivo", val: v.val, nec: v.nec, nota: [(v.sin && !v.man ? "sin dato en vivo" : v.sale ? `salió${v.rep ? " · suma " + v.rep.split(" ").slice(-1)[0] : ""}` : v.man ? "cargado a mano" : ""), ritmo].filter(Boolean).join(" · "), c: chanceViva(pt, x, v), man: v.sin || v.man } }
+    const ritmo = espR != null && !v.ok && !v.sin && v.val != null ? (v.val >= espR + 0.5 ? "adelantado" : v.val < espR - 0.5 ? "atrasado" : "al día") : "";
+    return { k: v.ok ? "ok" : "vivo", val: v.val, nec: v.nec, nota: [(v.sin && !v.man ? "sin dato en vivo" : v.sale ? `salió${v.rep ? " · suma " + v.rep.split(" ").slice(-1)[0] : ""}` : v.man ? "cargado a mano" : "")].filter(Boolean).join(" · "), rit: ritmo, c: chanceViva(pt, x, v), man: v.sin || v.man } }
   if (empezo(i) && (!x || x.sin || x.error)) return { k: "pend", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5, nota: "en juego · esta liga no tiene datos en vivo, se liquida al terminar" };
   if (i && !empezo(i) && new Date(i.hora).getTime() > Date.now() - 5 * 60000) { const xp = xiPata(pt);
     if (xp === "banco") return { k: "banco", pre: 1, nota: "no es titular (XI oficial) · se va a anular", nec: pt.s === "tarjetas" ? 1 : pt.L + 0.5 };
@@ -2025,8 +2025,8 @@ const ICO_EST = { ok: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fi
 // Barra como la de bet365: avance, marca de la línea (1.5) y el valor en una burbuja
 function barra365(st) {
   if (st.val == null) return "";
-  const L = st.nec - 0.5, max = Math.max(st.nec + 1, st.val + 1, Math.ceil(st.nec * 1.6)), f = Math.min(1, st.val / max), t = Math.min(1, (L + 0.5) / max);
-  return `<div class="b3 ${st.k}"><i class="b3-f" style="width:${(f * 100).toFixed(1)}%"></i><i class="b3-t" style="left:${(t * 100).toFixed(1)}%"><span>${String(L).replace(".", ",")}</span></i><b class="b3-v" style="left:${(f * 100).toFixed(1)}%">${st.val}</b></div>`;
+  const nec = Math.ceil(st.nec), f = Math.min(1, st.val / nec);
+  return `<span class="b3 ${st.k}"><i class="b3-f" style="width:${(f * 100).toFixed(1)}%"></i></span><b class="b3-v ${st.k}">${st.val}/${nec}</b>${st.rit ? `<span class="b3-r ${st.rit === "atrasado" ? "mal" : st.rit === "adelantado" ? "ok" : ""}">${st.rit}</span>` : ""}`;
 }
 // Posición del jugador, chiquita al lado del nombre: DEL delantero, MED mediocampista, DEF defensor, ARQ arquero
 const POS_N = { DEL: ["DEL", "Delantero"], MED: ["MED", "Mediocampista"], DEF: ["DEF", "Defensor"], POR: ["ARQ", "Arquero"] };
@@ -2058,10 +2058,11 @@ function filaPata(r, pt, k) {
   const eq = pt.eq || (ub ? eqDe({ p: ub.p, j: ub.j }).n : "") || (H && H.eq) || "", pos = pt.pos || (ub && ub.j.pos) || (H && H.pos);
   const paso = st.man && r.estado === "pendiente" ? `<span class="paso"><button class="mini-b" data-act="man" data-r="${r.id}" data-i="${k}" data-d="-1" aria-label="Restar">−</button><button class="mini-b" data-act="man" data-r="${r.id}" data-i="${k}" data-d="1" aria-label="Sumar">+</button></span>` : "";
   const corr = r.estado !== "pendiente" || st.k === "ok" || st.k === "mal" ? `<span class="corr"><button class="mini-b ${pt.res === 1 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${k}" data-v="1" aria-label="Marcar que salió">✓</button><button class="mini-b ${pt.res === 0 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${k}" data-v="0" aria-label="Marcar que no salió">✕</button></span>` : "";
+  const nota = [st.nota, st.k === "nula" && !st.nota ? "anulada (no jugó)" : st.k === "nula" ? "se anula" : "", st.k === "pend" && pt.p40 != null ? "acierta " + pct(pt.p40) : H && H.h ? `acierta ${pct(H.h.hit)} (últ. 10: ${H.h.W[10].h}/${H.h.W[10].n})` : ""].filter(Boolean).join(" · ");
+  const acc = paso || (corr && ABIERTO.has("e" + r.id)) ? `<span class="lg-a">${paso}${ABIERTO.has("e" + r.id) ? corr : ""}</span>` : "";
   return `<li class="lg ${st.k}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b">
-    <div class="lg-t"><b>${esc(pt.jug)}: ${esc(pt.sel)}</b>${pt.ss ? '<span class="supb" style="opacity:.55;text-decoration:line-through" title="Sin Suplente+">S+</span>' : '<span class="supb">S+</span>'}${st.c != null && st.k === "vivo" ? `<span class="lg-c">${pct(st.c)}</span>` : ""}</div>
-    <div class="lg-s">${posP(pos)}${esc(eq)}${eq ? " · " : ""}${MERC_C[pt.s] || ""}${st.nota ? " · " + esc(st.nota) : ""}${st.k === "nula" && !st.nota ? " · anulada (no jugó)" : st.k === "nula" ? " · se anula" : ""}${st.k === "pend" && pt.p40 != null ? " · acierta " + pct(pt.p40) : H && H.h ? ` · acierta ${pct(H.h.hit)} (últ. 10: ${H.h.W[10].h}/${H.h.W[10].n})` : ""}</div>
-    ${barra365(st)}${paso || corr ? `<div class="lg-a">${paso}${ABIERTO.has("e" + r.id) ? corr : ""}</div>` : ""}</div></li>`;
+    <div class="lg-t"><b class="lg-n">${esc(pt.jug)}</b>${posP(pos)}${eq ? `<span class="lg-eq">${esc(eq)}</span>` : ""}${pt.ss ? '<span class="supb" style="opacity:.55;text-decoration:line-through" title="Sin Suplente+">S+</span>' : '<span class="supb">S+</span>'}${st.c != null && st.k === "vivo" ? `<span class="lg-c">${st.c > 0 && st.c < 0.01 ? "&lt;1%" : pct(st.c)}</span>` : ""}</div>
+    <div class="lg-r"><span class="lg-m">${esc(pt.sel)}</span>${barra365(st)}${nota && st.val == null ? `<span class="lg-s">${esc(nota)}</span>` : ""}${acc}</div>${nota && st.val != null ? `<div class="lg-s">${esc(nota)}</div>` : ""}</div></li>`;
 }
 function partidosDe(r) {
   const ms = []; r.patas.forEach(pt => { const i = infoP(pt); if (i && !ms.some(m => m.mid === i.mid)) ms.push(i) });
