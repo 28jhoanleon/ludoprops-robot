@@ -21,15 +21,15 @@ for (const f of Object.keys(F).filter(f => f < hoy).sort()) {
       leg.push({ e, ok, pr, c: c || Math.max(1.15, 0.93 / pr), v }); }
     // bloque: las patas más seguras de jugadores distintos (hasta 4) hasta llegar a @1.8 (como tus Crear Apuesta 1.8–5.6)
     leg.sort((a, b) => b.pr - a.pr); let best = null; { const ps = [], vis = new Set(); let cu = 1;
-      for (const x of leg) { if (vis.has(x.e.j.id)) continue; vis.add(x.e.j.id); ps.push(x); cu *= x.c; if (ps.length >= 2 && cu * 0.9 >= 1.8 || ps.length === 4) break; }
-      if (ps.length >= 2 && cu * 0.9 >= 1.6) best = { p, ps, cu: cu * 0.9, pr: ps.reduce((a, x) => a * x.pr, 1) * 1.05 }; }
+      for (const x of leg) { if (vis.has(x.e.j.id)) continue; vis.add(x.e.j.id); ps.push(x); cu *= x.c; if (ps.length === 3) break; }
+      if (ps.length === 3) best = { p, ps, cu: cu * 0.9, pr: ps.reduce((a, x) => a * x.pr, 1) * 1.05 }; }
     if (best) { best.ok = best.ps.every(x => x.ok); best.f = f; bloques.push(best); const k = f + "|" + Math.round(Date.parse(p.hora) / 1800e3); (slot[k] = slot[k] || []).push(best); }
   }
   for (const L of Object.values(slot)) if (L.length >= 4) { L.sort((a, b) => b.pr - a.pr); const t = L.slice(0, 4); combos.push({ f, t, cu: t.reduce((a, x) => a * x.cu, 1), ok: t.filter(x => x.ok).length }); }
 }
 console.log("=== Patas de línea baja muy seguras (hit real vs lo que decía el historial) ===");
 for (const [k, m] of Object.entries(porM).sort((a, b) => b[1].n - a[1].n)) console.log(`${k.padEnd(16)} ${m.n} patas · salió ${Math.round(100 * m.h / m.n)}% · historial decía ${Math.round(100 * m.pr / m.n)}% · cuota media ${m.nc ? (m.c / m.nc).toFixed(2) + " (" + m.nc + " con cuota)" : "sin cuotas"}`);
-console.log(`\n=== Bloques por partido (2–4 patas, @1.8 aprox) === ${bloques.filter(b => b.ok).length}/${bloques.length} salieron`);
+console.log(`\n=== Bloques por partido (las 3 patas más seguras) === ${bloques.filter(b => b.ok).length}/${bloques.length} salieron`);
 console.log(`\n=== Combinadas de 4 bloques del mismo horario === ${combos.length}`);
 const cnt = [0, 0, 0, 0, 0]; combos.forEach(c => cnt[c.ok]++);
 console.log(`4/4 bloques: ${cnt[4]} · 3/4 (zona de cash out): ${cnt[3]} · 2/4: ${cnt[2]} · 1/4: ${cnt[1]} · 0/4: ${cnt[0]} · cuota media ~@${(combos.reduce((a, c) => a + c.cu, 0) / (combos.length || 1)).toFixed(0)}`);
