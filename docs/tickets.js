@@ -475,7 +475,7 @@
       '<button class="btn s" id="tkAdd">➕ Agregar pata</button><button class="btn" id="tkSave">Guardar ticket</button><button class="btn s" id="tkCancel">Cancelar</button></div>';
   }
   function leerEditor() {
-    const b = BORR; b.casa = $("tkCasa").value.trim(); b.cuota = parseFloat(String($("tkCuota").value).replace(",", ".")) || null; if (b.cuota && b.cuota > 1000) b.cuota = null; b.monto = plata($("tkMonto").value); if ($("tkBono").checked) b.bono = 1; else delete b.bono; if ($("tkAj") && $("tkAj").value) b.aj = 1; else delete b.aj; if ($("tkFecha") && /^\d{4}-\d\d-\d\d$/.test($("tkFecha").value)) b.fecha = $("tkFecha").value;
+    const b = BORR; b.casa = $("tkCasa").value.trim(); b.cuota = parseFloat(String($("tkCuota").value).replace(",", ".")) || null; if (b.cuota && b.cuota > 1e6) b.cuota = null; b.monto = plata($("tkMonto").value); if ($("tkBono").checked) b.bono = 1; else delete b.bono; if ($("tkAj") && $("tkAj").value) b.aj = 1; else delete b.aj; if ($("tkFecha") && /^\d{4}-\d\d-\d\d$/.test($("tkFecha").value)) b.fecha = $("tkFecha").value;
     document.querySelectorAll("[data-tk]").forEach(el => { const p = b.patas[+el.dataset.i], k = el.dataset.tk; if (!p) return;
       if (k == "n") p.n = el.value.trim(); else if (k == "pk") p.pk = el.value; else { const v = parseInt(el.value), u = !!(document.querySelector('[data-tku="' + el.dataset.i + '"]') || {}).checked; p.l = isNaN(v) ? 0.5 : u ? v + 0.5 : v - 0.5; } });
     document.querySelectorAll("[data-tku]").forEach(el => { const p = b.patas[+el.dataset.tku]; if (p) { if (el.checked) p.u = 1; else delete p.u; } });
