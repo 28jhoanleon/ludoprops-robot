@@ -423,10 +423,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612231200"></script>
-<script src="vivo.js?v=202612231200"></script>
-<script src="logic.js?v=202612231200"></script>
-<script src="registro.js?v=202612231200"></script>
+<script src="../config.js?v=202612231212"></script>
+<script src="vivo.js?v=202612231212"></script>
+<script src="logic.js?v=202612231212"></script>
+<script src="registro.js?v=202612231212"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -451,7 +451,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612231200";
+const VER = "202612231212";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1200,7 +1200,7 @@ function tarjetaTecho(t) {
   <div class="cab"><div class="tit"><div class="quien">${t.emoji} ${esc(t.titulo)}</div><div class="donde">${multi ? t.ps.map(p => esc(partidoTxt(p))).join(" · ") : `${vsHtml(t.p)}`}</div><div class="donde">${hora(t.p.hora)} · ${t.patas.length} patas · ${t.tipo === "cashout" ? `${t.bloques.length} Crear Apuesta del mismo horario · entera ${pct(t.prob)} · ${t.bloques.length - 1} de ${t.bloques.length} bloques (cash out) ${pct(t.tres)}${t.est ? " · cuota estimada, poné la real" : ""}` : t.bloques ? "2 Crear Apuesta combinados (" + t.bloques.map(b => "@" + fmtC(b.cuota)).join(" × ") + " sueltas" + (() => { const fc = factorCA("Betano", 3); return fc ? ` · en Betano ~@${fmtC(t.bloques.reduce((a, b) => a * b.cuota * fc.f, 1))}` : "" })() + ")" : multi ? "combinada" : "Crear Apuesta"}</div></div>
    <div class="q-techo"><b>${fmtC(cuota)}</b><span>${bk && bk.c ? "Betano" : "sueltas"}</span>${(() => { if (bk && bk.c || multi) return ""; const fc = factorCA("Betano", t.patas.length), su = t.patas.every(e => e.betano) ? t.patas.reduce((a, e) => a * e.betano, 1) : null;
      return fc && su ? `<span class="sub" title="Aprendido de ${fc.n} tickets cargados">en Betano ~@${fmtC(su * fc.f)}</span>` : "" })()}</div></div>
-  <div class="res-l"><span><b>1 en ${unoEn}</b> <span class="sub">· cuota justa ~${Math.round(justa)}</span></span><span class="sub">${t.tipo === "formato" ? (cuota * 0.88 >= justa ? "parejo, sin comprobar" : '<b class="neg">no paga lo que vale</b>') : cuota > justa ? "según el historial paga, sin comprobar" : "paga menos de lo justo"}</span></div>
+  <div class="res-l"><span><b>1 en ${unoEn}</b> <span class="sub">· ${t.tipo === "formato" ? `armada paga ~${fmtC(r1(cuota * 0.88))}, justa ~${fmtC(r1(justa))}` : `cuota justa ~${Math.round(justa)}`}</span></span><span class="sub">${t.tipo === "formato" ? (cuota * 0.88 >= justa ? "parejo, sin comprobar" : '<b class="neg">no paga lo que vale</b>') : cuota > justa ? "según el historial paga, sin comprobar" : "paga menos de lo justo"}</span></div>
   ${t.tipo === "formato" ? realCard(t.fk, "Esta forma") : realCard(SEC_REAL[t.tipo] || "techo", t.tipo === "cobrar" ? "Dobles así, sin cerrar" : t.tipo === "techito" ? "Techitos así" : t.tipo === "cashout" ? "Enteros, sin cerrar" : "Techos así")}${t.tipo === "cobrar" ? planCobrar(t) : ""}
   <ol class="vl tk">${t.patas.map((e, i) => `<li><div class="vl-t"><b>${e.s === "tarjetas" ? "Tarjeta" : e.L + 0.5 + "+"}</b> <span class="sub">${ico(e.s)}${esc(FB.CORTO[e.s])}</span></div>
     <div class="vl-f"><div class="vl-n">${escudo(eqDe(e), "m")}<b style="color:var(--tx)">${esc(e.j.n)}</b> ${posP(e.j.pos)}<span class="sub">(${esc(eqDe(e).n)})</span>${t.tipo === "formato" && !e.j.tit ? ' <span class="badge c-floja">⚠️ no titular probable</span>' : ""}<br><span class="sub">últ. 10 ${e.W[10].h}/${e.W[10].n} · últ. 40 ${pct(e.hit)} · estimo ${pct(t.pr[i])}</span></div><div class="vl-c"><span><b>${fmtC(t.cs[i])}</b></span></div></div>${grafDet(e)}</li>`).join("")}</ol>
@@ -2240,7 +2240,14 @@ function vRegistro() {
   return resumen + seg + imp + filCasa + claves.map(k => { const kc = k, cerr = SEC_CERR[kc] != null ? !!SEC_CERR[kc] : kc === "perdido"; // "Ya perdidos" arranca contraída
     return `<button class="reg-sec" data-act="secTog" data-v="${kc}" aria-expanded="${!cerr}">${TIT[k] || "📅 " + nomDia(k.slice(4))} <span class="cnt">${grupos.get(k).length}</span><span class="sec-fl">${cerr ? "▸" : "▾"}</span></button>${cerr ? "" : `<ul class="bts">${grupos.get(k).map(filaApuesta).join("")}</ul>`}` }).join("");
 }
+// Los desplegables (Las formas de siempre, ¿Paga de verdad?, Gráfico…) quedan como los dejaste cuando la pantalla se vuelve a dibujar
+function desplegables() {
+  const n = {}, out = []; for (const d of document.querySelectorAll("#main details")) { const c = d.parentElement.closest("article,li"), t = c && c.querySelector(".quien,.lg-n"), su = d.querySelector("summary");
+    const k = [vista, MODO_TK, t ? t.textContent : "", su ? su.textContent.replace(/\d+/g, "") : ""].join("|"); n[k] = (n[k] || 0) + 1; out.push([k + "#" + n[k], d]) } return out }
 function render() {
+  const abiertos = new Map(desplegables().map(([k, d]) => [k, d.open])); try { dibujar() } finally { for (const [k, d] of desplegables()) if (abiertos.has(k) && d.open !== abiertos.get(k)) d.open = abiertos.get(k) }
+}
+function dibujar() {
   for (const k of Object.keys(OBJ)) delete OBJ[k];
   if (!D || D.v !== 2) { $("kpis").innerHTML = ""; $("est").textContent = D ? "Datos en formato viejo: esperando la próxima lectura del robot." : "Todavía no hay datos del robot."; $("main").innerHTML = vista === "cashout" ? vCashout() : vista === "registro" ? vRegistro() : `<div class="glass vacio">Tocá 🤖 Pedir datos nuevos para que el robot lea LudoProps.</div>`; marcarTabs(); return }
   FB.aplicarXI(D, XIS);
@@ -2448,7 +2455,7 @@ function anotarOferta(r) { const of = num(r.oferta), j = r._justo; if (!of || !j
 function ofertasHtml() {
   const L = REG.flatMap(r => (r.oL || []).map(o => ({ ...o, r }))); if (!L.length) return `<div class="glass nota-l"><span>📝 <b>Tus ofertas</b><br><span class="sub">Cuando tengas un ticket en vivo, cargá en Registro lo que te ofrece la casa. Acá vas a ver si de verdad te pagan de más.</span></span></div>`;
   const cs = [...new Set(L.map(o => o.r.casa || "Otra"))], fila = (n, l) => { const f = l.reduce((a, o) => a + o.of, 0) / l.reduce((a, o) => a + o.j, 0); return `<tr><td>${n}</td><td class="n">${l.length}</td><td class="n">${l.filter(o => o.of > o.j).length}</td><td class="n"><b class="${f >= 1 ? "pos" : "neg"}">$${Math.round(100 * f)}</b></td></tr>` };
-  return `<article class="glass card"><div class="quien">📝 Tus ofertas de cash out</div><div class="scroll"><table><thead><tr><th>Casa</th><th class="n">Ofertas</th><th class="n">De más</th><th class="n">Por cada $100 que valía</th></tr></thead><tbody>${cs.map(c => fila(casaTag(c), L.filter(o => (o.r.casa || "Otra") === c))).join("")}</tbody></table></div>${L.length < 20 ? `<div class="sub" style="margin-top:6px">Con ${L.length} todavía es poco: desde unas 20 empieza a decir algo.</div>` : ""}</article>` }
+  return `<article class="glass card"><div class="quien">📝 Tus ofertas de cash out</div><div class="scroll"><table><thead><tr><th>Casa</th><th class="n">Ofertas</th><th class="n">De más</th><th class="n">Pagan *</th></tr></thead><tbody>${cs.map(c => fila(casaTag(c), L.filter(o => (o.r.casa || "Otra") === c))).join("")}</tbody></table></div><div class="sub" style="margin-top:6px">* Lo que te ofrecieron por cada $100 que valía el ticket.</div>${L.length < 20 ? `<div class="sub" style="margin-top:6px">Con ${L.length} todavía es poco: desde unas 20 empieza a decir algo.</div>` : ""}</article>` }
 $("main").addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.ofe) { const r = REG.find(x => x.id === t.dataset.ofe); if (r) anotarOferta(r); return }
