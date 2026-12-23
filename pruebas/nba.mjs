@@ -82,3 +82,8 @@ test("respaldo de bet365: % de últimos 20 y temporada por escalón", async () =
   const r = filas({ n: "X", eq: "DET", rv: "1", id: "1" }, P, [["ast", 4.5, 1.5], ["ast", 2.5, 1.05], ["ast", 9.5, 7], ["pts", 19.5, 1.9]]);
   assert.deepEqual(r.map(x => [x.pk, x.l, x.u, x.t, x.tn, x.c3]), [["ast", 4.5, 75, 75, 24, 1.5], ["pts", 19.5, 100, 100, 24, 1.9]]); assert.ok(L.b365({ pk: "ast", l: 12.5, oa: 1 }).exact);
 });
+test("conexiones: pasador y receptor del mismo equipo", () => {
+  const C = { c: { A: [["B", 23]] } }, a = { n: "A", eq: "PHI", pk: "ast", l: 5.5, cb: 1.8, u: 70, t: 70 }, b = { n: "B", eq: "PHI", pk: "pts", l: 19.5, cb: 1.7, u: 70, t: 70 };
+  assert.equal(L.seAyudan(C, a, b).pc, 23); assert.equal(L.seAyudan(C, b, a).p.n, "A"); assert.equal(L.seAyudan(C, a, { ...b, eq: "HOU" }), null); assert.equal(L.seAyudan(C, a, { ...b, pk: "reb" }), null); assert.equal(L.seAyudan(null, a, b), null);
+  assert.deepEqual(L.parejas(C, a, [a, b, { ...b, l: 24.5, u: 30, t: 30 }]), [{ i: 1, pc: 23 }]);
+});

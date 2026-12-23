@@ -60,6 +60,13 @@ const juegoK=p=>(p.fecha||"")+"|"+[TM[p.eq]||p.eq||"?",TM[p.rv]||p.rv||"?"].sort
 const entraBetano=(L,p,casa)=>{const CA=caDe(casa),m=L.filter(x=>juegoK(x)==juegoK(p));return!m.length||(m.length<13&&!!CA[pkOf(p)]&&m.every(x=>CA[pkOf(x)]))};
 /* Partidos de una combinada que Betano no va a dejar combinar */
 function choqueBetano(L,casa){const CA=caDe(casa),g={};L.forEach(p=>{(g[juegoK(p)]=g[juegoK(p)]||[]).push(p)});return Object.values(g).filter(x=>x.length>1&&(x.length>13||x.some(p=>!CA[pkOf(p)])))}
+/* 🔗 Conexiones: quién recibe las asistencias de quién (conex.json, compañeros con 18%+ de las asistencias del pasador).
+   Medido del 8 al 21/12 en 760 parejas "asistencias de A + puntos de B": salieron juntas 28,8% contra 25,5% si no tuvieran relación.
+   Mapas de tiro, zonas de asistencia y tipo de jugada contra la defensa rival NO agregaron nada sobre la cuota: no se usan. */
+const conexPc=(C,a,b)=>{const f=((C&&C.c)||{})[a.n]||[],x=f.find(z=>z[0]==b.n);return x?x[1]:0};
+function seAyudan(C,a,b){if(a.eq!=b.eq||(a.fecha||"")!=(b.fecha||""))return null;const x=pkOf(a),y=pkOf(b),[p,r]=x=="ast"&&y=="pts"?[a,b]:x=="pts"&&y=="ast"?[b,a]:[];const pc=p&&conexPc(C,p,r);return pc?{p,r,pc}:null}
+/* Las mejores parejas para una línea: una por compañero, con cuota y 50%+ de chance */
+function parejas(C,p,rows){const m={};rows.forEach((o,i)=>{const x=seAyudan(C,p,o);if(!x||!(cuotaDe(o)>=1.2)||prob(o)<.5)return;if(!m[o.n]||prob(o)>prob(rows[m[o.n].i]))m[o.n]={i,pc:x.pc}});return Object.values(m).sort((a,b)=>b.pc-a.pc).slice(0,2)}
 /* 🧪 Lista en prueba: 75%+ sin calibrar, con cuota, en mercados CA o de 1º cuarto; una por jugador (la de más chance).
    Del 7 al 21/12: CA 73% contra 66% que pedía la cuota (168 líneas), 1º cuarto 74% contra 62% (42 líneas). */
 const cuotaDe=p=>p.c||p.cb||p.c3||0;
@@ -234,5 +241,5 @@ const canonTk=v=>JSON.stringify(v,(k,x)=>x&&typeof x=="object"&&!Array.isArray(x
 const nucleoTk=t=>canonTk(Object.assign({},t,{mod:undefined,patas:(t.patas||[]).map(p=>{const o=Object.assign({},p);if(!p.man){delete o.res;delete o.fin}if(p.dnp){delete o.anul;delete o.dnp}return o})}));
 function rival(p){const d=p.dvp;if(!d)return null;return d<=10?{t:"defiende mal ese mercado ("+d+"º de 30)",e:"🟢",c:"#30d158"}:d>=21?{t:"defiende bien ese mercado ("+d+"º de 30)",e:"🔴",c:"#ff453a"}:{t:"defensa normal ("+d+"º de 30)",e:"⚪",c:""}}
 function avisoMin(p){const mx=p.mx;if(!mx)return null;if(mx.vu==0&&mx.aus==1)return"No jugó el último partido (¿descanso o molestia?)";if(mx.vu==0&&mx.aus>=2)return"No jugó los últimos "+mx.aus+" partidos: si juega hoy, vuelve de lesión";if(mx.aus>=2&&mx.vu<=3)return"Vuelve de lesión: se perdió "+mx.aus+" partidos y lleva "+mx.vu+" desde que volvió ("+mx.m3+" min promedio)";if(mx.ms>=20&&mx.m3<mx.ms*.8)return"Minutos en baja: "+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio";return null}
-G.LP={crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,salto,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={seAyudan,parejas,crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,salto,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);
