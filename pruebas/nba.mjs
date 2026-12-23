@@ -72,3 +72,6 @@ test("chance del ticket: la cuota manda antes de empezar y la proyección en viv
   assert.equal(L.ticketPr([{ e: "✅" }, { e: "✅" }], [p, p], 5), 1); assert.equal(L.ticketPr([{ e: "✅" }, { e: "❌" }], [p, p], 5), 0);
   const un = L.pataPr({ e: "🟢", v: 10, n: 25, proj: 15, min: 30 }, { ...p, u: 1 }, .5); assert.ok(un > .9);
 });
+test("horario real del salto: +10 min, también cruzando la medianoche", () => {
+  assert.equal(L.salto("21:30"), "21:40"); assert.equal(L.salto("23:58"), "00:08"); assert.equal(L.salto("00:00"), "00:10"); assert.equal(L.salto(undefined), "");
+});
