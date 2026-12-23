@@ -44,3 +44,9 @@ test("doble, triple y de 5: distintas mientras alcance, con cuota de Betano y su
   for (const c of C) { const S = c.L.map(i => R[i]); assert.equal(L.choqueBetano(S).length, 0); assert.equal(new Set(S.map(p => p.n)).size, S.length); assert.ok(!S.some(p => "XYZ".includes(p.n))); }
   assert.deepEqual(L.trio(R.slice(0, 1)), []);
 });
+test("bet365: junta 1º cuarto dentro del partido, usa sus cuotas y sus líneas", () => {
+  const q1 = P("C", "1q_reb", .5), pts = P("A", "pts", 9.5), tov = P("T", "tov", 1.5);
+  assert.ok(L.entraBetano([pts], q1, "b365")); assert.ok(!L.entraBetano([pts], q1)); assert.ok(!L.entraBetano([pts], tov, "b365")); assert.equal(L.choqueBetano([pts, q1], "b365").length, 0);
+  assert.ok(L.b365(q1).exact); assert.ok(!L.b365(P("C", "1q_reb", 1.5)).exact);
+  const R = [P("A", "pts", 9.5, { c3: 1.4 }), P("B", "reb", 4.5, { c3: 1.5, cb: 0 }), P("D", "ast", 4.5)]; assert.deepEqual(L.trio(R, "b365").map(c => c.L.length), [2]); assert.ok(!L.trio(R, "b365")[0].L.includes(2));
+});

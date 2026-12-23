@@ -82,8 +82,8 @@ export async function lineasDelDia(fecha) {
 }
 
 /* ---------- Combinadas armadas (mismas reglas que la web) ---------- */
-function arma(C, max, betano) { C = C.slice().sort((a, b) => b.pr - a.pr); const out = [], jug = new Set(), pj = {};
-  for (const x of C) { if (out.length >= max) break; const k = LP.juegoK(x.p); if (jug.has(x.p.n) || (pj[k] || 0) >= 2 || (betano && !LP.entraBetano(out.map(y => y.p), x.p))) continue; jug.add(x.p.n); pj[k] = (pj[k] || 0) + 1; out.push(x); } return out; }
+function arma(C, max, casa) { C = C.slice().sort((a, b) => b.pr - a.pr); const out = [], jug = new Set(), pj = {};
+  for (const x of C) { if (out.length >= max) break; const k = LP.juegoK(x.p); if (jug.has(x.p.n) || (pj[k] || 0) >= 2 || !LP.entraBetano(out.map(y => y.p), x.p, casa)) continue; jug.add(x.p.n); pj[k] = (pj[k] || 0) + 1; out.push(x); } return out; }
 
 /* ---------- Auditoría de un día ---------- */
 const vacio = () => ({ n: 0, g: 0, sp: 0, nq: 0, sn: 0, u: 0 });
@@ -128,15 +128,15 @@ async function auditar(fecha, cal) {
     if (tid == "mix" && (!T.length || !O.length)) continue;
     for (const [lk, ln, mx] of [["s", "Doble", 2], ["m", "Triple", 3], ["t", "Techo", 5]]) {
       const usados = new Set((cmb.find(c => c.t.startsWith("✅") && c.p.length >= 3) || { p: [] }).p.map(x => x.n));
-      const bet = casa == "cb", Lg = tid == "mix" ? arma(T.map(x => ({ ...x, pr: x.pr + 1 })).concat(O.map(x => usados.has(x.p.n) ? { ...x, pr: x.pr - .5 } : x)), mx, bet) : arma(pool, mx, bet);
+      const bet = casa == "cb" ? "betano" : "b365", Lg = tid == "mix" ? arma(T.map(x => ({ ...x, pr: x.pr + 1 })).concat(O.map(x => usados.has(x.p.n) ? { ...x, pr: x.pr - .5 } : x)), mx, bet) : arma(pool, mx, bet);
       if (Lg.length < 2) continue; const f = Lg.map(x => x.p.n + x.p.pk).sort().join(); if (firmas.has(f)) continue; firmas.add(f);
       const q = Lg.reduce((s, x) => s * x.p[casa], 1), g = Lg.every(x => x.p.hit) ? 1 : 0, su = Lg.reduce((s, x) => s + (x.p.hit ? x.p[casa] - 1 : -1), 0);
       cmb.push({ t: tn + " · " + ln, casa: CN, q: +q.toFixed(2), g, u: +(g ? q - 1 : -1).toFixed(2), su: +su.toFixed(2), p: Lg.map(x => ({ n: x.p.n, eq: x.p.eq, pk: x.p.pk, l: x.p.l, v: x.p.v, hit: x.p.hit })) });
     }
   }
-  /* 🧪 Doble, triple y de 5 de Betano: la misma función que usa la app, sobre los jugadores que jugaron */
-  for (const c of LP.trio(JUGO.map(x => x.p))) { const S = c.L.map(i => JUGO[i]), q = S.reduce((s, x) => s * x.p.cb, 1), g = S.every(x => x.hit) ? 1 : 0;
-    cmb.push({ t: "🧪 " + c.nm, k: c.k, casa: "Betano", q: +q.toFixed(2), pr: +S.reduce((s, x) => s * LP.prob(x.p), 1).toFixed(3), g, u: +(g ? q - 1 : -1).toFixed(2), su: +S.reduce((s, x) => s + (x.hit ? x.p.cb - 1 : -1), 0).toFixed(2), p: S.map(x => ({ n: x.p.n, eq: x.p.eq, pk: LP.pkOf(x.p), l: x.p.l, v: x.v, hit: x.hit })) }); }
+  /* 🧪 Doble, triple y de 5, en Betano y en bet365: la misma función que usa la app, sobre los jugadores que jugaron */
+  for (const [cs, CS, cq, suf] of [["betano", "Betano", "cb", ""], ["b365", "bet365", "c3", "3"]]) for (const c of LP.trio(JUGO.map(x => x.p), cs)) { const S = c.L.map(i => JUGO[i]), q = S.reduce((s, x) => s * x.p[cq], 1), g = S.every(x => x.hit) ? 1 : 0;
+    cmb.push({ t: "🧪 " + c.nm, k: c.k + suf, casa: CS, q: +q.toFixed(2), pr: +S.reduce((s, x) => s * LP.prob(x.p), 1).toFixed(3), g, u: +(g ? q - 1 : -1).toFixed(2), su: +S.reduce((s, x) => s + (x.hit ? x.p[cq] - 1 : -1), 0).toFixed(2), p: S.map(x => ({ n: x.p.n, eq: x.p.eq, pk: LP.pkOf(x.p), l: x.p.l, v: x.v, hit: x.hit })) }); }
   /* ⚡ Ideas en vivo anotadas por el robot */
   const jug = (n, eq) => P.find(y => LP.sameName(y.n, n) && (!eq || !y.eq || y.eq === eq)) || P.find(y => LP.sameName(y.n, n));
   for (const x of Object.values((IDEAS || {})[fecha] || {})) { const j = jug(x.n, x.eq); if (!j || j.dnp || j[x.pk] == null) continue;

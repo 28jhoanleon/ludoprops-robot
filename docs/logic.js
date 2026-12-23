@@ -24,7 +24,7 @@ stake:{pts:1,reb:1,ast:1,fg3m:1,fg3a:1,stl:1,blk:1,tov:1,pf:1,pra:1,pr:1,pa:1,ra
 const CASA_N={bet365:"bet365",stake:"Stake",betano:"Betano",todas:"Todas"};
 function isCasa(p,cs,casa){const pk=pkOf(p);casa=casa||"bet365";if(CASAS[casa])return!!CASAS[casa][pk];if(casa=="betano")return!!p.cb||!!(cs&&cs[pk])||!!CASAS.bet365[pk];return!RARE[pk]||!!(cs&&cs[pk])}
 /* Escalones de bet365 ("N o más"). En 1º cuarto no los conozco: se acepta cualquier número. */
-const LAD={pts:[5,10,15,20,25,30,35,40,45,50],reb:[1,2,3,4,5,6,7,8,9,10,12,15],ast:[1,2,3,4,5,6,7,8,9,10,12,15],fg3m:[1,2,3,4,5,6,7],stl:[1,2,3,4],blk:[1,2,3,4,5],pra:[10,15,20,25,30,35,40,45,50,55,60],pr:[10,15,20,25,30,35,40,45,50],pa:[10,15,20,25,30,35,40,45,50],ra:[5,7,10,12,15,17,20,25]};
+const LAD={pts:[5,10,15,20,25,30,35,40,45,50],reb:[1,2,3,4,5,6,7,8,9,10,12,15],ast:[1,2,3,4,5,6,7,8,9,10,12,15],fg3m:[1,2,3,4,5,6,7],stl:[1,2,3,4],blk:[1,2,3,4,5],pra:[10,15,20,25,30,35,40,45,50,55,60],pr:[10,15,20,25,30,35,40,45,50],pa:[10,15,20,25,30,35,40,45,50],ra:[5,7,10,12,15,17,20,25],"1q_pts":[3,5,10,15],"1q_ast":[1,3,5],"1q_reb":[1,3,5]};
 function b365(p){const pk=pkOf(p),N=Math.round(p.l+.5),L=LAD[pk];return{N,exact:!L||L.indexOf(N)>=0}}
 /* Suma como jugada propia la línea alternativa de LudoProps (la redonda de abajo, con cuota de bet365) */
 /* % de partidos por encima de una línea, con los últimos N valores */
@@ -51,11 +51,15 @@ const crudo=p=>probCon(p,1);
 /* 🔗 Betano: mercados con etiqueta "CA" (Creador de Apuestas), los únicos que se combinan entre sí dentro de un partido.
    El resto (1º cuarto, tiros intentados, tiros de campo, faltas) solo se combina con otros partidos (visto en su app el 22/12/2026). */
 const CA={pts:1,reb:1,ast:1,fg3m:1,pra:1,pr:1,pa:1,ra:1,fg2m:1,stl:1,blk:1,tov:1,ftm:1,dd:1,td:1,sb:1,pb:1,prb:1,eq_pts:1,eq_fg3m:1};
+/* bet365 (visto en su app el 22/12/2026): en el mismo partido también junta 1º cuarto de jugador, solo o con partido completo.
+   No tiene pérdidas, libres ni dobles de jugador, y en 1º cuarto solo publica 1+, 3+ y 5+ (puntos: 3+, 5+…). */
+const CA3={pts:1,reb:1,ast:1,fg3m:1,pra:1,pr:1,pa:1,ra:1,stl:1,blk:1,sb:1,dd:1,td:1,"1q_pts":1,"1q_ast":1,"1q_reb":1,eq_pts:1};
+const caDe=casa=>casa=="b365"?CA3:CA;
 const juegoK=p=>(p.fecha||"")+"|"+[TM[p.eq]||p.eq||"?",TM[p.rv]||p.rv||"?"].sort().join("-");
 /* ¿Entra esta pata con las que ya elegí? (regla de Betano) */
-const entraBetano=(L,p)=>{const m=L.filter(x=>juegoK(x)==juegoK(p));return!m.length||(m.length<13&&!!CA[pkOf(p)]&&m.every(x=>CA[pkOf(x)]))};
+const entraBetano=(L,p,casa)=>{const CA=caDe(casa),m=L.filter(x=>juegoK(x)==juegoK(p));return!m.length||(m.length<13&&!!CA[pkOf(p)]&&m.every(x=>CA[pkOf(x)]))};
 /* Partidos de una combinada que Betano no va a dejar combinar */
-function choqueBetano(L){const g={};L.forEach(p=>{(g[juegoK(p)]=g[juegoK(p)]||[]).push(p)});return Object.values(g).filter(x=>x.length>1&&(x.length>13||x.some(p=>!CA[pkOf(p)])))}
+function choqueBetano(L,casa){const CA=caDe(casa),g={};L.forEach(p=>{(g[juegoK(p)]=g[juegoK(p)]||[]).push(p)});return Object.values(g).filter(x=>x.length>1&&(x.length>13||x.some(p=>!CA[pkOf(p)])))}
 /* 🧪 Lista en prueba: 75%+ sin calibrar, con cuota, en mercados CA o de 1º cuarto; una por jugador (la de más chance).
    Del 7 al 21/12: CA 73% contra 66% que pedía la cuota (168 líneas), 1º cuarto 74% contra 62% (42 líneas). */
 const cuotaDe=p=>p.c||p.cb||p.c3||0;
@@ -63,10 +67,10 @@ function enPrueba(rows){const b={};(rows||[]).forEach((p,i)=>{const pk=pkOf(p),m
 /* 🧪 La doble, la triple y la de 5 del día, para cargar en Betano. La usan la app y el Registro: se mide exactamente lo que se muestra.
    Patas: cuota de Betano, mercado CA o 1º cuarto, 75%+ (si no alcanzan, 70%+ de titulares con 25+ min), una por jugador, 2 por partido como mucho.
    Son distintas entre sí mientras alcancen las líneas: que una pata falle no tiene que tirar los tres tickets. rows → [{k,nm,L:[índices],rep:repetidas}] */
-function trio(rows){const b={};(rows||[]).forEach((p,i)=>{const pk=pkOf(p),mx=p.mx;if(!(CA[pk]||/^1q_/.test(pk))||!(p.cb>1.05)||p.les||(mx&&mx.vu==0&&mx.aus>=2))return;const c=crudo(p);
+function trio(rows,casa){const b={},CA=caDe(casa),qq=p=>casa=="b365"?p.c3:p.cb;(rows||[]).forEach((p,i)=>{const pk=pkOf(p),mx=p.mx;if(!(CA[pk]||/^1q_/.test(pk))||!(qq(p)>1.05)||p.les||(mx&&mx.vu==0&&mx.aus>=2))return;const c=crudo(p);
 if(c<.75&&!(c>=.7&&/titular/.test(p.mn||"")&&num(p.mn)>=25))return;const j=p.id||p.n;if(!b[j]||c>b[j].c)b[j]={i,c,p}});
 const A=Object.values(b).sort((x,y)=>y.c-x.c),us=new Set(),out=[];
-[["d","Doble",2],["t","Triple",3],["c","De 5",5]].forEach(([k,nm,n])=>{const arma=B=>{const o=[];for(const x of B.filter(x=>!us.has(x.i)).concat(B.filter(x=>us.has(x.i)))){if(o.length==n)break;if(o.filter(y=>juegoK(y.p)==juegoK(x.p)).length>=2||!entraBetano(o.map(y=>y.p),x.p))continue;o.push(x)}return o};
+[["d","Doble",2],["t","Triple",3],["c","De 5",5]].forEach(([k,nm,n])=>{const arma=B=>{const o=[];for(const x of B.filter(x=>!us.has(x.i)).concat(B.filter(x=>us.has(x.i)))){if(o.length==n)break;if(o.filter(y=>juegoK(y.p)==juegoK(x.p)).length>=2||!entraBetano(o.map(y=>y.p),x.p,casa))continue;o.push(x)}return o};
 let o=arma(A);if(o.length<n)o=arma(A.filter(x=>!/^1q_/.test(pkOf(x.p)))); // una de 1º cuarto ocupa el partido entero: si por eso no alcanza, pruebo sin ellas
 if(o.length<n)return;out.push({k,nm,L:o.map(x=>x.i),rep:o.filter(x=>us.has(x.i)).length});o.forEach(x=>us.add(x.i))});return out}
 /* Chance honesta de una pata de estas listas: lo que dice la app, bajado a lo que de verdad salió en el Registro (dias = audit.json → dias) */
@@ -202,5 +206,5 @@ const canonTk=v=>JSON.stringify(v,(k,x)=>x&&typeof x=="object"&&!Array.isArray(x
 const nucleoTk=t=>canonTk(Object.assign({},t,{mod:undefined,patas:(t.patas||[]).map(p=>{const o=Object.assign({},p);if(!p.man){delete o.res;delete o.fin}if(p.dnp){delete o.anul;delete o.dnp}return o})}));
 function rival(p){const d=p.dvp;if(!d)return null;return d<=10?{t:"defiende mal ese mercado ("+d+"º de 30)",e:"🟢",c:"#30d158"}:d>=21?{t:"defiende bien ese mercado ("+d+"º de 30)",e:"🔴",c:"#ff453a"}:{t:"defensa normal ("+d+"º de 30)",e:"⚪",c:""}}
 function avisoMin(p){const mx=p.mx;if(!mx)return null;if(mx.vu==0&&mx.aus==1)return"No jugó el último partido (¿descanso o molestia?)";if(mx.vu==0&&mx.aus>=2)return"No jugó los últimos "+mx.aus+" partidos: si juega hoy, vuelve de lesión";if(mx.aus>=2&&mx.vu<=3)return"Vuelve de lesión: se perdió "+mx.aus+" partidos y lleva "+mx.vu+" desde que volvió ("+mx.m3+" min promedio)";if(mx.ms>=20&&mx.m3<mx.ms*.8)return"Minutos en baja: "+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio";return null}
-G.LP={crudo,CA,juegoK,entraBetano,choqueBetano,enPrueba,trio,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);
