@@ -311,7 +311,7 @@
       const ape = n => norm(n || "").split(/\s+/).filter(x => x && !/^(jr|sr|ii|iii|iv)\.?$/.test(x)).pop() || "";
       const ya = r => TK.find(m => r.monto && m.monto && Math.abs(m.monto - r.monto) <= r.monto * 0.01 && (!r.cuota || !m.cuota || Math.abs(m.cuota - r.cuota) <= r.cuota * 0.03) &&
         r.patas.filter(q => m.patas.some(p => ape(p.n) == ape(q.n) && p.l == q.l)).length >= Math.ceil(r.patas.length * 0.8));
-      const todos = (lec.tickets || []).map(conv).filter(r => r.patas.length), nuevos = todos.filter(r => !ya(r)), rep = todos.length - nuevos.length;
+      const todos = (lec.tickets || []).map(conv).map(t => jornada(t, Date.now())).filter(r => r.patas.length), nuevos = todos.filter(r => !ya(r)), rep = todos.length - nuevos.length;
       if (!todos.length) throw new Error("Claude no encontró ningún ticket en las capturas.");
       LECT = ""; if (!nuevos.length) { lecMsg("Ese ticket ya lo tenías cargado: no lo dupliqué."); return; }
       COLA = nuevos.slice(1); BORR = nuevos[0]; ticketsCard(); A().irTab && A().irTab("tk");
@@ -454,6 +454,10 @@
   setTimeout(bajar, 2000); setInterval(bajar, 3 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(bajar, 500); });
   (function migrar() { let c = 0; TK.forEach(t => { if (t.fecha) return; const ts = parseInt(t.id, 36); if (!(ts > 1.7e12 && ts < 2.2e12)) return; const d = new Date(ts - 6 * 3600000), f = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); if (t.fecha != f) { t.fecha = f; c++; } }); if (c) guardar(); })();
+  // Partidos de 00:00 a 05:59 son de la jornada anterior: si el ticket quedó con la fecha del calendario pero sus partidos son de anoche, lo corrijo
+  function jornada(t, ts) { const d = new Date(ts); if (d.getHours() >= 6) return t; const dd = x => x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2), J = dd(new Date(ts - 6 * 3600000)); if (t.fecha != dd(d)) return t;
+    const st = A().st(), R = st.REM; if (!R || R.fecha != J) return t; const G = (R.g || []).filter(g => { const s = window.LP.startOf(J, g[2]); return !s || +s + 3 * 3600000 > ts; }), j = (st.JUG || {}).j || {};
+    const eq = p => /^eq_/.test(p.pk) ? U.triDe(p.n) : ((st.data || []).find(x => x.n == p.n) || {}).eq || j[p.n]; if (t.patas.length && t.patas.every(p => { const e = eq(p); return e && G.some(g => g[0] == e || g[1] == e); })) t.fecha = J; return t; }
   const hoy = () => { const d = new Date(Date.now() - 6 * 3600000); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
 
   /* ---------- Pantalla: Mis tickets ---------- */
@@ -511,7 +515,7 @@
     const dot = E.e == "✅" ? "ok" : E.e == "❌" ? "ko" : E.v != null ? "on" : "";
     const tit = p.pk == "dd" ? "Doble-doble" : p.u ? "menos de " + coma(p.l) + " " + esc((MN[p.pk] || p.pk).toLowerCase()) : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase());
     const est = { "🟢": '<span style="color:#30d158">Va bien</span>', "🟡": '<span style="color:#ffd60a">Justo</span>', "🔴": '<span style="color:#ff453a">Viene atrás</span>', "✅": '<span style="color:#30d158">✓ Cumplida</span>', "❌": '<span style="color:#ff453a">✕ No llegó</span>' }[E.e] || "";
-    return '<div class="pt ' + dot + '"><div class="ptn"><b>' + esc(p.n) + ' - ' + tit + (E.enc == 1 ? ' <span class="enc si">● en cancha</span>' : E.enc === 0 ? ' <span class="enc no">● banco</span>' : '') + '</b>' + (est ? '<span class="pe">' + est + '</span>' : "") + '</div><div class="sub">' + esc((MN[p.pk] || "").replace(/^1º cuarto: /, "1º C ")) + (E.t && !E.fin ? " · " + esc(E.t) : "") + '</div>' +
+    return '<div class="pt ' + dot + '"><div class="ptn"><b>' + (/^eq_/.test(p.pk) ? "" : A().cami(p.n, "", "s")) + esc(p.n) + ' - ' + tit + (E.enc == 1 ? ' <span class="enc si">● en cancha</span>' : E.enc === 0 ? ' <span class="enc no">● banco</span>' : '') + '</b>' + (est ? '<span class="pe">' + est + '</span>' : "") + '</div><div class="sub">' + esc((MN[p.pk] || "").replace(/^1º cuarto: /, "1º C ")) + (E.t && !E.fin ? " · " + esc(E.t) : "") + '</div>' +
       (E.e == "⚪" ? "" : slider(E.n, E.v, E.e, p.pk == "dd" ? "Sí" : coma(E.n - .5))) + '</div>';
   }
   const abierto = t => t.cash == null && !t.patas.every(p => p.res || p.anul) && !t.patas.some(p => p.res == "p" && !p.anul);

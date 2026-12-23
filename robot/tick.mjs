@@ -133,6 +133,17 @@ if (vivos.length) {
       }
       out.push({ id: g.id, a: g.a, b: g.b, ...box });
     }
+    /* ⏸ Análisis del entretiempo de LudoProps: solo aparece esos 15 minutos. Lo guardo para medirlo después contra el resultado final */
+    try {
+      await page.goto("about:blank"); await page.goto(URL_LP + "#vivo", { waitUntil: "domcontentloaded", timeout: 60000 }); await page.waitForTimeout(5000);
+      const nb = (await page.$$("#vivo-partidos button, #vivo-partidos a")).length, nue = [];
+      for (let i = 0; i < nb; i++) { const b = (await page.$$("#vivo-partidos button, #vivo-partidos a"))[i]; if (!b) continue; await b.click().catch(() => {}); await page.waitForTimeout(3500);
+        const x = await page.evaluate(() => { const e = document.getElementById("vivo-cuerpo"); if (!e) return null; const c = e.cloneNode(true); c.querySelectorAll("svg,img,script,style").forEach(y => y.remove()); return { t: e.innerText.replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").slice(0, 12000), h: c.innerHTML.replace(/\s+/g, " ").slice(0, 40000) }; });
+        if (x && x.t.length > 250 && !/se analizan en el entretiempo/i.test(x.t)) nue.push(x); }
+      if (nue.length) { const M = (await leer(id, "medio.json").catch(() => null)) || {}, D = M[data.fecha] = M[data.fecha] || {}; let k = 0;
+        for (const x of nue) { const g = vivos.find(g => x.t.slice(0, 80).includes(g.a) && x.t.slice(0, 80).includes(g.b)); if (!g || D[g.id]) continue; D[g.id] = { ts: Date.now(), a: g.a, b: g.b, t: x.t, ...(k++ ? {} : { h: x.h }) }; }
+        const lim = new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10); for (const f of Object.keys(M)) if (f < lim) delete M[f]; if (k) { await escribir(id, { "medio.json": M }); console.log("⏸ Entretiempo guardado:", k); } }
+    } catch (e) { console.log("Entretiempo no disponible: " + e.message); }
   } finally { await browser.close(); }
   const live = { ts: Date.now(), games: out };
   /* ⚡ Anota cada idea en vivo la primera vez que aparece, para corregirla en el Registro */

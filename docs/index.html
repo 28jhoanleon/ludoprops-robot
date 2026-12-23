@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
 <title>Props NBA</title>
 <script>try{const t=JSON.parse(localStorage.getItem("tema")||'"auto"');if(t!="auto")document.documentElement.dataset.theme=t}catch(e){}</script>
-<link rel="stylesheet" href="app.css?v=20261222j"></head><body><div class="wrap">
+<link rel="stylesheet" href="app.css?v=20261223a"></head><body><div class="wrap">
 
 <header class="glass top">
  <div class="marca"><img src="icon-180.png" alt=""><div><h1>Props NBA</h1><div class="sub" id="dia">—</div></div></div>
@@ -15,41 +15,41 @@
  <div class="seg" id="tema" role="group" aria-label="Tema"><button data-t="auto">Auto</button><button data-t="light" aria-label="Día">☀︎</button><button data-t="dark" aria-label="Noche">☾</button></div></div>
 </header>
 <section class="glass hero">
- <div class="kpis" id="kpis"></div>
+ <div class="kpis" id="kpis" data-en="jug"></div>
  <div class="estado"><div class="sub" id="est">Cargando datos del robot…</div><div><button class="btn s" id="refr">↻ Actualizar</button><button class="btn s" id="robotBtn">🤖 Pedir datos nuevos</button></div></div>
  <div id="robotBox"></div>
 </section>
 
-<div id="games" class="games"></div>
-<div class="tabs" id="tabs"><button data-tab="jug">📋 Jugadas</button><button data-tab="vivo">En vivo</button><button data-tab="tk">🎟️ Tickets</button><button data-tab="rg">📈 Registro</button></div>
-<div id="live"></div>
-<div id="tickets"></div>
-<div id="ideas"></div>
-<div id="nuevo"></div>
-<div id="q1c"></div>
-<div id="ludo"></div>
-<div id="combos"></div>
-<div id="fl"></div>
+<div id="games" class="games" data-en="jug"></div>
+<div class="tabs" id="tabs"><button data-tab="jug"><i>📋</i>Jugadas</button><button data-tab="cmb"><i>🧩</i>Combos</button><button data-tab="vivo"><i>⏱️</i>Vivo</button><button data-tab="tk"><i>🎟️</i>Tickets</button><button data-tab="rg"><i>📈</i>Registro</button></div>
+<div id="live" data-en="vivo"></div>
+<div id="tickets" data-en="tk"></div>
+<div id="ideas" data-en="vivo"></div>
+<div id="nuevo" data-en="cmb"></div>
+<div id="q1c" data-en="cmb"></div>
+<div id="ludo" data-en="cmb"></div>
+<div id="fl" data-en="jug"></div>
 
-<div id="lst"></div>
+<div id="lst" data-en="jug"></div>
 
-<details class="glass card" id="imd"><summary>Importar a mano (si el robot falla)</summary>
+<details class="glass card" id="imd" data-en="jug"><summary>Importar a mano (si el robot falla)</summary>
 <label>Día de los partidos</label><input type="date" id="fe">
 <label>Pegá lo que copió el atajo (se importa solo)</label><textarea id="imp" rows="2" placeholder="Pegar acá"></textarea>
 <button class="btn s" id="impb">Importar texto</button><button class="btn s" id="impc">Vaciar lo importado</button>
 <div class="sub" id="impmsg"></div></details>
-<div id="rend"></div>
-<details class="glass card" id="leer"><summary>Cómo leer</summary>
+<div id="rend" data-en="rg"></div>
+<details class="glass card" id="leer" data-en="jug"><summary>Cómo leer</summary>
 <p class="sub"><b>Consistencia</b> (0 a 100, la barra): firmeza de la jugada con Últimos %, Temp. %, Modelo, Cruce, minutos y vs rival; resta B2B, rotación y lesión. <b>Techo</b>: potencial de pico. <b>DvP</b>: puesto de la defensa rival (1º = la que más permite).</p>
 <p class="sub"><b>3+</b> es lo mismo que "más de 2,5": cada casa lo escribe a su manera. Las <b>alternativas</b> son la línea redonda de abajo que calcula LudoProps (más fácil, paga menos). Si ves cuota de Betano o bet365, es la que publicó esa casa.</p>
 <p class="sub">Ocultos (ninguna casa los ofrece): rebotes ofensivos y defensivos, asistencias y rebotes potenciales.</p>
-<p class="sub">🧪 <b>Doble, triple y de 5</b>: tres combinadas armadas para Betano o bet365 (elegís arriba) con las líneas más firmes (75%+; si no alcanzan, 70%+ de titulares). Una por jugador, 2 por partido como mucho, y solo lo que la casa deja juntar. En Betano, 1º cuarto, tiros de campo, intentados y faltas van solos en su partido; bet365 sí junta el 1º cuarto con otras del mismo partido. El 📈 Registro mide estas mismas todos los días.</p>
+<p class="sub">👕 El número es el de su camiseta. <b>Titular</b> lleno: confirmado; con borde: probable; <b>Suplente</b>: arranca en el banco.</p>
+<p class="sub">🧪 <b>Doble, triple y de 5</b> (pestaña Combos): tres combinadas armadas para Betano o bet365 (elegís arriba) con las líneas más firmes (75%+; si no alcanzan, 70%+ de titulares). Una por jugador, 2 por partido como mucho, y solo lo que la casa deja juntar. En Betano, 1º cuarto, tiros de campo, intentados y faltas van solos en su partido; bet365 sí junta el 1º cuarto con otras del mismo partido. El 📈 Registro mide estas mismas todos los días.</p>
 <p class="sub">💎 Top: jugable que además acierta 70%+ en los últimos y tiene modelo 55%+. ✅ Jugable: 65%+ en los últimos, 60%+ en la temporada (10+ partidos), consistencia 72+, modelo 50%+, cruce A a C, titular con 28+ min, modelo de LudoProps disponible, sin lesión; en mercados volátiles (faltas, pérdidas, intentados, tiros libres, 1º cuarto) pide 80% últimos y 75% temporada y, si hay cuota, que pague lo que vale. Una por jugador. 🟡 Dudosa: Consist. 55+ y hasta 2 alertas. 🔥 Riesgosa: Techo 45+. ❌ Evitar: el resto. En vivo: ✅ cumplida · 🟢 va bien · 🟡 justa · 🔴 complicada. Es un filtro, no una garantía.</p></details>
 <div class="glass sum" id="sum"></div>
 </div>
-<script src="config.js?v=20261222j"></script>
-<script src="futbol/registro.js?v=20261222j"></script>
-<script src="logic.js?v=20261222j"></script>
-<script src="tickets.js?v=20261222j"></script>
-<script src="ludo.js?v=20261222j"></script>
-<script src="app.js?v=20261222j"></script></body></html>
+<script src="config.js?v=20261223a"></script>
+<script src="futbol/registro.js?v=20261223a"></script>
+<script src="logic.js?v=20261223a"></script>
+<script src="tickets.js?v=20261223a"></script>
+<script src="ludo.js?v=20261223a"></script>
+<script src="app.js?v=20261223a"></script></body></html>

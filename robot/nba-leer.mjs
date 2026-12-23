@@ -45,7 +45,7 @@ for (let t = 0; t < 80 && caps.some(c => !c); t++) {
 const borrarArtefactos = async () => { for (let k = 0; k < n; k++) { try { const l = await (await fetch(`${GH}/repos/${GITHUB_REPOSITORY}/actions/artifacts?name=cap-${LOTE}-${k}`, { headers: HG(GITHUB_TOKEN) })).json(); for (const a of l.artifacts || []) await fetch(`${GH}/repos/${GITHUB_REPOSITORY}/actions/artifacts/${a.id}`, { method: "DELETE", headers: HG(GITHUB_TOKEN) }) } catch { } } };
 if (caps.some(c => !c)) { await fin({ error: `Llegaron ${caps.filter(Boolean).length} de ${n} pantallas. Probá de nuevo en un rato.` }); await borrarArtefactos(); process.exit(0) }
 if (!process.env.ANTHROPIC_API_KEY) { await fin({ error: "Falta la clave ANTHROPIC_API_KEY en los secretos del repositorio." }); await borrarArtefactos(); process.exit(0) }
-const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), jorn = new Date(Date.now() - 9 * 3600e3).toISOString().slice(0, 10); // de madrugada, la jornada sigue siendo la de anoche
 for (let k = 0; k < n; k++) caps[k] = await abrirCap(caps[k]);
 const PROMPT = `Sos un lector de tickets de apuestas de la NBA (mercados de jugadores). Te paso ${n} ${VIDEO ? "cuadros sacados de una grabación de pantalla, en orden: la persona fue deslizando por uno o varios tickets, así que los cuadros SE SUPERPONEN y la misma pata puede verse en varios cuadros. Contá cada pata UNA sola vez por ticket (el mismo jugador sí puede repetirse en tickets distintos). Ignorá cuadros con otra pantalla o con notificaciones encima" : "captura(s) de pantalla"} de Betano, bet365, Stake o Betsson, en orden. Hoy es ${hoy} (hora Argentina).
 Puede ser un solo ticket partido en varias capturas (las capturas pueden superponerse: contá cada pata UNA sola vez) o varios tickets distintos, cada uno con su monto y su pie (ganancias potenciales / cash out). Devolvé SOLO un JSON, sin texto alrededor:
@@ -59,7 +59,7 @@ Reglas:
 - Si la pata es del "1º cuarto"/"1er cuarto"/"1st quarter": 1q_pts, 1q_reb o 1q_ast.
 - linea: "N+" → N-0.5 (35+ → 34.5, 1+ → 0.5). "Más de 4.5"/"Over 4.5"/"Sobre 4.5" → 4.5. "Menos de 4.5"/"Under 4.5" → 4.5 con under:true.
 - jugador: nombre y apellido completos (aunque el ticket muestre solo inicial o apellido, completalo). equipo: sigla NBA de 3 letras del equipo actual del jugador (usá el partido del bloque para decidir).
-- fecha: la JORNADA del primer partido del ticket ("Vie 18 dic" → 2026-12-18, "Hoy" → ${hoy}); si no se ve, ${hoy}. OJO: un partido que empieza entre las 00:00 y las 05:59 es de la jornada del día ANTERIOR ("Mié 23 dic 00:40" → 2026-12-22).
+- fecha: la JORNADA del primer partido del ticket ("Vie 18 dic" → 2026-12-18, "Hoy" con hora de tarde o noche → ${hoy}); si no se ve la fecha, o el partido ya se está jugando o terminó, ${jorn}. OJO: un partido que empieza entre las 00:00 y las 05:59 es de la jornada del día ANTERIOR ("Mié 23 dic 00:40" → 2026-12-22).
 - Si alguna pata es de otra jornada, agregale "fecha" con su jornada (misma regla).
 - monto: lo apostado (no el saldo de la cuenta). pot: ganancias potenciales / pago total. cuota: la total del ticket; si no se ve, pot ÷ monto. bono:true si se apostó con bono/apuesta gratis.
 - estado: "ganada", "perdida", "cashout" (cobro = lo que cobró) o null si sigue abierto. Por pata, "res": "ganada"/"perdida" si se ve tilde o cruz, "valor" el número alcanzado si se muestra; si no, null. anulada:true si la pata dice anulada.

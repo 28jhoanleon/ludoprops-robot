@@ -51,10 +51,6 @@ h1{font-size:21px;line-height:1.05;margin:0;letter-spacing:-.02em}.marca .sub{ma
 .tabs button.on{background:var(--acc);color:#fff;box-shadow:0 4px 10px rgba(255,122,26,.3)}
 .tabs .n{font-size:11px;font-weight:800;background:rgba(127,127,127,.25);border-radius:99px;padding:1px 6px}.tabs button.on .n{background:rgba(255,255,255,.25)}
 .tabs .rd{width:8px;height:8px;border-radius:50%;background:#e5383b;animation:lat 1.6s ease-in-out infinite}
-body[data-tab=jug] #live,body[data-tab=jug] #ideas,body[data-tab=jug] #tickets,body[data-tab=jug] #rend{display:none}
-body[data-tab=rg] #fl,body[data-tab=rg] #combos,body[data-tab=rg] #nuevo,body[data-tab=rg] #q1c,body[data-tab=rg] #ludo,body[data-tab=rg] #lst,body[data-tab=rg] #imd,body[data-tab=rg] #leer,body[data-tab=rg] #live,body[data-tab=rg] #ideas,body[data-tab=rg] #tickets{display:none}
-body[data-tab=vivo] #fl,body[data-tab=vivo] #combos,body[data-tab=vivo] #nuevo,body[data-tab=vivo] #q1c,body[data-tab=vivo] #ludo,body[data-tab=vivo] #lst,body[data-tab=vivo] #imd,body[data-tab=vivo] #leer,body[data-tab=vivo] #rend,body[data-tab=vivo] #tickets{display:none}
-body[data-tab=tk] #fl,body[data-tab=tk] #combos,body[data-tab=tk] #nuevo,body[data-tab=tk] #q1c,body[data-tab=tk] #ludo,body[data-tab=tk] #lst,body[data-tab=tk] #imd,body[data-tab=tk] #leer,body[data-tab=tk] #rend,body[data-tab=tk] #live,body[data-tab=tk] #ideas{display:none}
 .kpi.go{cursor:pointer}
 .tkt>summary::before{display:none!important}.chev{display:inline-block;margin-right:8px;transition:transform .2s;color:var(--mu);font-style:normal}.tkt[open] .chev{transform:rotate(90deg)}
 .dts{display:flex;align-items:center;gap:5px;margin-top:6px;flex-wrap:wrap}.chp{font-size:12.5px;font-weight:700;margin-left:6px}.dts .sub{margin-left:auto;font-size:12.5px}
@@ -171,3 +167,20 @@ body[data-tab=tk] #fl,body[data-tab=tk] #combos,body[data-tab=tk] #nuevo,body[da
 
 .pausa{color:#ff9f0a;font-weight:800}.pausaAv{position:sticky;top:8px;z-index:30;margin:8px 0;padding:10px 14px;border-radius:14px;font-size:13.5px;border:1px solid rgba(255,159,10,.45);box-shadow:0 0 0 3px rgba(255,159,10,.12),var(--hl)}.pausaAv b{color:#ff9f0a}.pausaAv[hidden]{display:none}
 .envivo.pz{color:#ff9f0a}
+
+/* Cada bloque se ve solo en su pestaña */
+[data-en]{display:none!important}body[data-tab=jug] [data-en=jug],body[data-tab=cmb] [data-en=cmb],body[data-tab=vivo] [data-en=vivo],body[data-tab=tk] [data-en=tk],body[data-tab=rg] [data-en=rg]{display:block!important}
+body[data-tab=jug] #kpis{display:grid!important}body[data-tab=jug] #games{display:flex!important}
+.tabs button{flex-direction:column;gap:1px;padding:6px 2px 7px;position:relative;font-size:11.5px}.tabs button i{font-style:normal;font-size:16px;line-height:20px;height:20px;display:grid;place-items:center}
+.tabs .n{position:absolute;top:3px;left:calc(50% + 8px);font-size:10px;padding:0 5px;background:#e5383b;color:#fff}.tabs button.on .n{background:#fff;color:var(--acc)}
+.cbv{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sepv{width:1px;height:20px;background:var(--edge);margin:0 2px}
+/* 👕 Camiseta */
+.cami{position:relative;display:inline-grid;place-items:center;width:44px;height:46px;flex:none;align-self:center}.cami svg{width:42px;height:42px;grid-area:1/1;fill:var(--c);stroke:rgba(255,255,255,.55);stroke-width:1.200;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
+.cami>b{grid-area:1/1;position:relative;z-index:1;font:800 15px/1 system-ui;color:#fff;margin-top:7px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.cami em{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);font:700 9px/1 system-ui;font-style:normal;padding:2.500px 6px;border-radius:99px;white-space:nowrap;background:#e8b84a;color:#2b2000;border:1px solid #e8b84a}
+.cami em.P{background:var(--bg2);color:#c98a00;border-color:#e8b84a}:root[data-theme=dark] .cami em.P{color:#f0c566}.cami em.S{background:var(--bg2);color:var(--mu);border-color:var(--edge)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cami em.P{color:#f0c566}}
+.cami.s{width:28px;height:30px}.cami.s svg{width:26px;height:26px}.cami.s>b{font-size:10px;margin-top:4px}.cami.s em{font-size:7.500px;padding:1.500px 3.500px;bottom:-3px;left:auto;right:-3px;transform:none}
+.ptn>b .cami{vertical-align:middle;margin-right:7px}
+body[data-tab=vivo] #sum,body[data-tab=tk] #sum,body[data-tab=rg] #sum{display:none}
+.sum details{margin-top:6px}.sum summary{font-size:12.5px}
