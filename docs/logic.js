@@ -183,6 +183,15 @@ if(p.l<1&&pu<85)no.push("menos de 0,5 = cero: pide 85%");if(p.les)no.push("lesi�
 if(pu>=70)pro.push("no la superó en "+pu+"% de sus últimos "+(p.un||10));if(p.dvp>=21)pro.push("rival defiende bien ("+p.dvp+"º)");if(baja)pro.push("viene con minutos en baja");if(p.mod&&pm>=60)pro.push("modelo "+pm+"%");
 return{k:no.length?"no":"ok",pr,no,pro}}
 /* ⚡ Ideas en vivo: proyección de cada jugador con lo que lleva (la usan la web y el robot, que las anota para el Registro) */
+/* Chance de que una pata del ticket salga, mirando lo que lleva y lo que proyecta. base = lo que dice la cuota (para lo que no empezó).
+   e: {e,v,n,proj,min,anul}; p: {pk,l,u} */
+const PTS={pts:1,pra:1,pr:1,pa:1,pb:1,prb:1};
+function pataPr(e,p,base){if(e.anul||e.e=="✅")return 1;if(e.e=="❌")return 0;if(e.v==null||e.proj==null||!e.min)return base;
+const k=p.u?Math.floor(p.l)-e.v+1:e.n-e.v;if(k<=0)return p.u?0:1;const mu=Math.max(.05,e.proj-e.v);let P;
+if(PTS[p.pk])P=1-Phi((k-.5-mu)/Math.sqrt(1.9*mu+Math.pow(.18*mu,2)));else{let t=Math.exp(-mu),ac=t;for(let i=1;i<k;i++){t*=mu/i;ac+=t}P=1-ac}
+if(p.u)P=1-P;const w=Math.min(1,e.min/18);return Math.max(.005,Math.min(.98,w*P+(1-w)*base))}
+/* Chance del ticket entero. Sin cuota uso 60% por pata; con cuota, lo que ella implica menos el margen de la casa (~5% por pata) */
+function ticketPr(E,patas,cuota){const n=E.filter(e=>!e.anul).length||1,base=cuota>1?Math.max(.02,Math.min(.95,Math.pow(cuota,-1/n)*.95)):.6;return E.reduce((a,e,i)=>a*pataPr(e,patas[i],base),1)}
 function Phi(z){const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
 function ideasJuego(data,g,m){m=m||{};const per=+((String(m.det||"").match(/(\d)º/)||[])[1]||1),dif=Math.abs((+m.pa||0)-(+m.pb||0));
 const vistos = {}, out = [];
@@ -223,5 +232,5 @@ const canonTk=v=>JSON.stringify(v,(k,x)=>x&&typeof x=="object"&&!Array.isArray(x
 const nucleoTk=t=>canonTk(Object.assign({},t,{mod:undefined,patas:(t.patas||[]).map(p=>{const o=Object.assign({},p);if(!p.man){delete o.res;delete o.fin}if(p.dnp){delete o.anul;delete o.dnp}return o})}));
 function rival(p){const d=p.dvp;if(!d)return null;return d<=10?{t:"defiende mal ese mercado ("+d+"º de 30)",e:"🟢",c:"#30d158"}:d>=21?{t:"defiende bien ese mercado ("+d+"º de 30)",e:"🔴",c:"#ff453a"}:{t:"defensa normal ("+d+"º de 30)",e:"⚪",c:""}}
 function avisoMin(p){const mx=p.mx;if(!mx)return null;if(mx.vu==0&&mx.aus==1)return"No jugó el último partido (¿descanso o molestia?)";if(mx.vu==0&&mx.aus>=2)return"No jugó los últimos "+mx.aus+" partidos: si juega hoy, vuelve de lesión";if(mx.aus>=2&&mx.vu<=3)return"Vuelve de lesión: se perdió "+mx.aus+" partidos y lleva "+mx.vu+" desde que volvió ("+mx.m3+" min promedio)";if(mx.ms>=20&&mx.m3<mx.ms*.8)return"Minutos en baja: "+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio";return null}
-G.LP={crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

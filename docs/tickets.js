@@ -358,15 +358,15 @@
     if (p.u) { // ⬇️ under: se pierde apenas lo supera, se gana al final
       if (s.v > p.l) { p.res = "p"; p.fin = s.v; guardar(); return { e: "❌", t: "Lo superó", v: s.v, n, fin: 1 }; }
       if (fin) { p.res = "g"; p.fin = s.v; guardar(); return { e: "✅", t: "Cumplida", v: s.v, n, fin: 1 }; }
-      const pr = le.proj; return { e: (s.min || 0) < 12 ? "⏳" : pr == null ? "⏳" : pr < p.l - 1 ? "🟢" : pr < p.l + 1 ? "🟡" : "🔴", t: (s.min ? Math.round(s.min) + " min" : "") + (pr != null ? " · proyecta " + coma(pr.toFixed(1)) : ""), v: s.v, n, proj: pr, enc: s.enc }; }
+      const pr = le.proj; return { e: (s.min || 0) < 12 ? "⏳" : pr == null ? "⏳" : pr < p.l - 1 ? "🟢" : pr < p.l + 1 ? "🟡" : "🔴", t: (s.min ? Math.round(s.min) + " min" : "") + (pr != null ? " · proyecta " + coma(pr.toFixed(1)) : ""), v: s.v, n, proj: pr, min: s.min, enc: s.enc }; }
     if (le.e == "✅" || (fin && le.e == "❌")) { p.res = le.e == "✅" ? "g" : "p"; p.fin = s.v; guardar(); return { e: le.e, t: le.e == "✅" ? "Cumplida" : "No llegó", v: s.v, n, fin: 1 }; }
     const banco = enBanco(p.n, s, row);
     let t = (banco ? "⚠️ " + banco + " · " : "") + (s.min ? Math.round(s.min) + " min" : "") + (le.proj != null ? " · proyecta " + coma(le.proj.toFixed(1)) : "") + (s.pf >= 4 ? " · ⚠ " + s.pf + " faltas" : "");
-    return { e: (s.min || 0) < 12 ? "⏳" : le.e, t, v: s.v, n, proj: le.proj, enc: fin ? null : s.enc };
+    return { e: (s.min || 0) < 12 ? "⏳" : le.e, t, v: s.v, n, proj: le.proj, min: s.min, enc: fin ? null : s.enc };
   }
-  function chance(s) {
+  function chance(s, t) {
     if (s.fin == "perdido") return 0; if (s.fin == "ganado") return 1;
-    return s.E.reduce((a, e) => a * (e.anul || e.e == "✅" ? 1 : e.e == "❌" ? 0 : e.e == "🟢" ? .8 : e.e == "🟡" ? .5 : e.e == "🔴" ? .2 : e.v != null ? .55 : .6), 1);
+    return window.LP.ticketPr(s.E, t.patas, t.cuota);
   }
   function estadoTicket(t) {
     const E = t.patas.map(estadoPata), tot = E.filter(e => !e.anul).length, g = E.filter(e => e.e == "✅").length, p = E.filter(e => e.e == "❌").length;
@@ -534,7 +534,7 @@
     const $m = x => "$" + Math.round(x).toLocaleString("es-AR");
     const act = TK.filter(t => !cerrado(t)), hist = TK.filter(cerrado);
     vis = act;
-    const ST = {}; TK.forEach(t => { const s = estadoTicket(t); s.ch = chance(s); ST[t.id] = s; });
+    const ST = {}; TK.forEach(t => { const s = estadoTicket(t); s.ch = chance(s, t); ST[t.id] = s; });
     const cuenta = L => { L = L.filter(t => !t.aj); let ap = 0, co = 0; const fil = L.map(t => { const s = ST[t.id], st = t.bono ? 0 : (t.monto || 0);
         const c = s.fin == "cash" ? t.cash : s.fin == "ganado" ? (t.monto || 0) * (t.cuota || 0) - (t.bono ? (t.monto || 0) : 0) : 0; ap += st; co += c;
         return '<div class="cl"><span>' + esc(t.casa || "Ticket") + (t.cuota ? ' @' + coma(t.cuota) : '') + (t.bono ? ' <span class="sub">(bono)</span>' : '') + '<br><span class="sub">' + (s.fin == "cash" ? "cash out" : s.fin == "ganado" ? "ganado" : "perdido") + '</span></span><span>' + $m(st) + '</span><span>' + $m(c) + '</span><span style="color:' + (c - st >= 0 ? "#30d158" : "#ff453a") + '">' + (c - st >= 0 ? "+" : "−") + $m(Math.abs(c - st)) + '</span></div>'; });
@@ -570,14 +570,14 @@
       grupos.sort((a, b) => oH(a.g && a.g.hora) < oH(b.g && b.g.hora) ? -1 : oH(a.g && a.g.hora) > oH(b.g && b.g.hora) ? 1 : 0);
       const dots = s.E.map(e => '<i class="dt ' + (e.anul ? "an" : e.e == "✅" ? "ok" : e.e == "❌" ? "ko" : e.v != null ? "on" : "") + '"></i>').join("");
       const pend = t.cash == null && !s.fin ? t.patas.map((p, i) => [p, s.E[i]]).filter(([p, e]) => e.v != null && e.e != "✅" && e.e != "❌" && !e.anul).map(([p, e]) => esc(p.n.split(" ").slice(-1)[0].replace(/^(Jr\.?|III|II)$/, p.n.split(" ").slice(-2)[0])) + " " + e.v + "/" + e.n).slice(0, 4).join(" · ") : "";
-      const chTxt = !s.fin && t.cash == null ? '<span class="chp" style="color:' + (s.ch >= .5 ? "#30d158" : s.ch >= .2 ? "#ffd60a" : "#ff453a") + '">≈' + Math.round(s.ch * 100) + '% de salir</span>' : "";
+      const chTxt = !s.fin && t.cash == null ? '<span class="chp" style="color:' + (s.ch >= .5 ? "#30d158" : s.ch >= .2 ? "#ffd60a" : "#ff453a") + '">' + (s.ch < .01 ? '1 en ' + Math.min(99999, Math.round(1 / Math.max(s.ch, 1e-5))).toLocaleString("es-AR") : '≈' + Math.round(s.ch * 100) + '%') + ' de salir</span>' : "";
       return '<details class="tkt' + (vivoSet.has(t.id) ? " vivo" : "") + '" data-tid="' + t.id + '"' + (OPN[t.id] ? " open" : "") + '><summary><div class="tkh"><span><span class="chev">›</span>' + casaTag(t.casa) + (vivoSet.has(t.id) ? (pausaDe(t) ? '<span class="envivo pz">' + esc(pausaDe(t).toUpperCase()) + '</span>' : '<span class="envivo"><i class="rd"></i>EN VIVO</span>') : '') + (t.aj ? ' <span class="sub">👥 ajeno</span>' : '') + '</span><span class="q">' + (t.cuota ? coma(t.cuota) : "—") + '</span></div>' +
         '<div class="dts">' + dots + chTxt + (pago && t.cash == null ? '<span class="sub">cobrás ' + pago + '</span>' : '') + '</div>' + (pend ? '<div class="sub pend">' + pend + '</div>' : '') +
         '<div class="tks"><span style="color:' + col + ';font-weight:700">' + (!vivoSet.has(t.id) && !s.fin && t.cash == null && !s.E.some(e => e.v != null) && hora(t) != "99" ? "🕘 Empieza " + esc(hora(t)) : s.txt) + (s.fin == "cash" ? ' <span class="sub" style="font-weight:500">· si seguía: ' + s.base.replace(/^\S+ /, "") + '</span>' : "") + '</span><span class="sub">' + t.fecha.slice(8) + "/" + t.fecha.slice(5, 7) + '</span></div></summary>' +
         grupos.map(G => '<div class="blk">' + (c => /gprev/.test(c) ? c + G.patas.map(([p, E]) => pataHtml(p, E)).join("") : G.patas.map(([p, E]) => pataHtml(p, E)).join("") + c)(cajaJuego(G.g) || "") + '</div>').join("") +
         (t.monto ? '<div class="tkm"><span><span class="sub">Apuesta</span><br><b>$' + t.monto.toLocaleString("es-AR") + '</b></span><span style="text-align:right"><span class="sub">Ganancias potenciales</span><br><b>' + (pago || "—") + '</b></span></div>' : "") +
         (t.cash != null ? '<div class="tkm"><span class="sub">Cobraste con cash out</span><b style="color:#30d158">$' + Math.round(t.cash).toLocaleString("es-AR") + (t.monto ? ' (' + (t.cash >= t.monto ? "+" : "−") + '$' + Math.abs(Math.round(t.cash - t.monto)).toLocaleString("es-AR") + ')' : "") + '</b></div>' : "") +
-        (CASHED == t.id ? '<div class="cashf"><input id="cashIn" inputmode="decimal" placeholder="¿Cuánto cobraste? ej: 104981,74"><button class="btn" id="cashOk">Guardar</button><button class="btn s" id="cashNo">Cancelar</button></div>' : "") +
+        (CASHED == t.id ? '<div class="cashf"><input id="cashIn" inputmode="decimal" placeholder="Cuánto te ofrecen"><button class="btn" id="cashOk">Ya cobré</button><button class="btn s" id="cashNo">Cancelar</button></div><div class="cashc" id="cashC">Poné lo que te ofrece la casa y lo comparo con lo que vale tu ticket ahora.</div>' : "") +
         (t.cash != null ? '<button class="btn s" data-cashx="' + t.id + '">↩️ Quitar cash out</button>' : CASHED == t.id ? "" : '<button class="btn s" data-cash="' + t.id + '">💵 Cash out</button>') +
         '<button class="btn s" data-tke="' + t.id + '">✏️ Editar</button><button class="btn s" data-tkx="' + t.id + '">🗑 Borrar</button></details>';
     };
@@ -615,6 +615,9 @@
     document.querySelectorAll("[data-cashx]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.cashx); if (t) { delete t.cash; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); } });
     if ($("cashOk")) { $("cashOk").onclick = () => { const v = plata($("cashIn").value);
         if (!(v >= 0)) { $("cashIn").placeholder = "Poné un número"; $("cashIn").value = ""; return; } const t = TK.find(x => x.id == CASHED); if (t) t.cash = v; CASHED = null; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); };
+      $("cashIn").oninput = () => { const t = TK.find(x => x.id == CASHED), v = plata($("cashIn").value), c = $("cashC"); if (!t || !(v > 0) || !t.monto || !t.cuota) { c.textContent = !t || (t.monto && t.cuota) ? "Poné lo que te ofrece la casa y lo comparo con lo que vale tu ticket ahora." : "Para comparar, el ticket necesita monto y cuota."; return; }
+        const pr = t.monto * t.cuota, ch = chance(estadoTicket(t), t), vale = pr * ch, $f = x => "$" + Math.round(x).toLocaleString("es-AR"), pc = x => (x < .1 ? (x * 100).toFixed(1).replace(".", ",") : Math.round(x * 100)) + "%", ra = v / vale;
+        c.innerHTML = (ra > 1.1 ? '<b style="color:#30d158">La oferta paga más que la chance que le calculo.</b>' : ra < .9 ? '<b style="color:#ff9f0a">La oferta paga menos que la chance que le calculo.</b>' : '<b>Están parejas.</b>') + '<br>Chance de salir ≈ ' + pc(ch) + ': hoy el ticket vale ≈ ' + $f(vale) + '. La oferta es el ' + pc(v / pr) + ' del premio. Es una estimación: no ve lesiones ni cambios de rotación.'; };
       $("cashNo").onclick = () => { CASHED = null; ticketsCard(); }; }
     document.querySelectorAll("[data-tke]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.tke); if (!t) return; BORR = JSON.parse(JSON.stringify(t)); BORR.patas.forEach(p => { delete p.res; delete p.fin; }); CASHED = null; ticketsCard(); $("tickets").scrollIntoView({ behavior: "smooth" }); });
     document.querySelectorAll("[data-man]").forEach(b => b.onclick = () => { const d = b.closest("[data-tid]"), t = d && TK.find(x => x.id == d.dataset.tid), p = t && t.patas.find(x => U.pataK(x) == b.dataset.k); if (!p) return; p.res = b.dataset.man; p.man = 1; delete p.fin; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); });

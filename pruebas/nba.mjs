@@ -66,3 +66,9 @@ test("armar apuesta de LudoProps: una por partido mientras alcance y con la regl
 test("suben con las bajas: 12% arriba de la línea y con aumento", () => {
   const R = [P("A", "pts", 20.5), P("B", "pts", 20.5), P("C", "reb", 5.5)]; assert.deepEqual(L.suben(R, [{ id: "A", pts: [24, 3] }, { id: "B", pts: [21, 3] }, { id: "C", reb: [7, -1] }]).map(x => R[x.i].n), ["A"]);
 });
+test("chance del ticket: la cuota manda antes de empezar y la proyección en vivo", () => {
+  const p = { pk: "pts", l: 24.5 }, pre = Array(10).fill({ e: "⏳", n: 2 }); const a = L.ticketPr(pre, pre.map(() => ({ pk: "fg3m", l: 1.5 })), 2099.53); assert.ok(a > 1e-4 && a < 6e-4, a);
+  const f = (v, proj, min) => L.pataPr({ e: "🟡", v, n: 25, proj, min }, p, .5); assert.ok(f(18, 29, 28) > .7 && f(18, 21, 34) < .15 && f(18, 25, 30) > .4 && f(18, 25, 30) < .65);
+  assert.equal(L.ticketPr([{ e: "✅" }, { e: "✅" }], [p, p], 5), 1); assert.equal(L.ticketPr([{ e: "✅" }, { e: "❌" }], [p, p], 5), 0);
+  const un = L.pataPr({ e: "🟢", v: 10, n: 25, proj: 15, min: 30 }, { ...p, u: 1 }, .5); assert.ok(un > .9);
+});

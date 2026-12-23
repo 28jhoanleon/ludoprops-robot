@@ -218,7 +218,7 @@ sum();liveCard();if(window.TK)window.TK.render();tabsUpd()}
 const selRows=()=>data.filter(p=>sel[rk(p)]).sort((a,b)=>horaDe(a)-horaDe(b));
 let avisoOpen=0;document.addEventListener("toggle",e=>{if(e.target.id=="sa")avisoOpen=e.target.open?1:0},true);
 function sum(){const S=selRows(),e=$("sum");
-e.hidden=!S.length;if(!S.length){e.innerHTML="";return}
+e.hidden=!S.length;document.body.classList.toggle("con-sum",!!S.length);if(!S.length){e.innerHTML="";return}
 let c=1,m=0;const by={};let ch=1;S.forEach(p=>{const q0=window.LP.cuotaDe(p);ch*=window.LP.prob(p);if(q0>1)c*=q0;else m++;by[key(p)]=(by[key(p)]||0)+1});
 const sm=Object.keys(by).filter(g=>by[g]>1).length;
 e.innerHTML='<div class="t"><b>Combinada · '+S.length+(S.length==1?' selección':' selecciones')+'</b><span class="q">'+(m<S.length?"@"+c.toFixed(2):"—")+'</span></div><div class="sub">'+(m?m+' sin cuota · ':'')+'Chance de toda ≈ '+(ch<.1?(ch*100).toFixed(1).replace(".",","):Math.round(ch*100))+'%'+(S.length>4?' · ⚠ son muchas':'')+(sm?' · '+sm+' partido(s) con varias patas':'')+'</div>'+(()=>{const L=window.LP,W=S.filter(p=>{const a=L.an(p);return p.u<70||a.k!="ok"||L.VOL[L.pkOf(p)]});
@@ -227,7 +227,7 @@ function updCd(){document.querySelectorAll(".cdg").forEach(el=>{const g=el.getAt
 let TAB=ls("tab","jug");
 function tabsUpd(){document.body.dataset.tab=TAB;const nv=liveActivo()?LIVE.games.filter(g=>!/final/i.test(g.cabeza||"")).length:0,nt=(ls("tickets",[])||[]).filter(t=>t.cash==null&&!t.patas.every(p=>p.res||p.anul)&&!t.patas.some(p=>p.res=="p"&&!p.anul)).length;
 document.querySelectorAll("#tabs button").forEach(b=>{const t=b.dataset.tab;b.classList.toggle("on",t==TAB);if(t=="vivo")b.innerHTML='<i>'+(nv?'<span class="rd"></span>':'⏱️')+'</i>Vivo'+(nv?'<span class="n">'+nv+'</span>':'');if(t=="tk")b.innerHTML='<i>🎟️</i>Tickets'+(nt?'<span class="n">'+nt+'</span>':'')})}
-function irTab(t){TAB=t;lsw("tab",t);tabsUpd();const el=$("tabs");if(el.getBoundingClientRect().top<0||window.scrollY>el.offsetTop)window.scrollTo({top:Math.max(0,el.offsetTop-8),behavior:"smooth"})}
+function irTab(t){TAB=t;lsw("tab",t);tabsUpd();window.scrollTo(0,0)}
 document.addEventListener("click",e=>{const b=e.target.closest("#tabs button,[data-goto]");if(b)irTab(b.dataset.tab||b.dataset.goto)});
 window.APP={st:()=>({LIVE,data,REM,JUG}),espn:(id,ev,S)=>espnAGame(id,ev,S),hace:t=>hace(t),logo:(t,c)=>logo(t,c),cami:(n,eq,c)=>cami(n,eq,c),irTab:t=>irTab(t),tabsUpd:()=>tabsUpd(),marcador:g=>marcador(g),hace:t=>hace(t)};
 function marcador(g){const m=g.m;if(m&&m.a)return m;const t=String(g.cabeza||"").replace(/\s+/g," ").trim();
