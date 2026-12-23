@@ -78,6 +78,15 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           PUSH_SUB: ${{ secrets.PUSH_SUB }}
+      - name: ¿Subió la cuota de algún ticket?
+        if: always()
+        continue-on-error: true
+        run: node robot/cuotas-ticket.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PUSH_SUB: ${{ secrets.PUSH_SUB }}
+          ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
       - name: ¿Lectura extra por XI oficial?
         id: cuando
         if: always()

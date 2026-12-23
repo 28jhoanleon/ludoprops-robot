@@ -423,10 +423,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612231222"></script>
-<script src="vivo.js?v=202612231222"></script>
-<script src="logic.js?v=202612231222"></script>
-<script src="registro.js?v=202612231222"></script>
+<script src="../config.js?v=202612231253"></script>
+<script src="vivo.js?v=202612231253"></script>
+<script src="logic.js?v=202612231253"></script>
+<script src="registro.js?v=202612231253"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -451,7 +451,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612231222";
+const VER = "202612231253";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -643,7 +643,7 @@ async function cargar() {
   try {
     let d = null;
     try { const r = await fetch(raw, { cache: "no-store" }); if (r.ok) d = await r.json() } catch (e) { }
-    await cargarXI(false); await cargarRES(false); cargarAUD(); cargarSalud(); cargarArqP(); await cargarBK2(); bajarReg();
+    await cargarXI(false); await cargarRES(false); cargarAUD(); cargarSalud(); cargarArqP(); await cargarBK2(); bajarReg().then(cargarSegC);
     if (!d) {
       const r = await fetch("https://api.github.com/gists/" + CFG.gist, { cache: "no-store" });
       if (!r.ok) throw new Error(r.status == 403 ? "límite de GitHub, probá en unos minutos" : "error " + r.status);
@@ -2146,7 +2146,7 @@ function filaApuesta(r) {
      <span class="bt-1"><b class="bt-m">${r.stake ? plata(r.stake) : "—"}</b><span class="bt-tipo">${esc(r.tipo)}</span><span class="bt-pa">${esc(partidos)}</span></span>${pillEst(r)}
      ${(n => n && r.estado === "pendiente" ? `<span class="bt-xi">⚠ ${n === 1 ? esc(r.patas[sts.findIndex(s => s.pre)].jug.split(" ").slice(-1)[0]) + " no es titular" : n + " no son titulares"} · esa${n > 1 ? "s patas se anulan" : " pata se anula"}</span>` : "")(sts.filter(s => s.pre).length)}
      <span class="bt-2">${pts_}</span>
-     <span class="bt-3">${casaTag(r.casa)}${r.orig === "app" ? ` <span class="orig" title="${esc(r.origT || "")}">📱 de la app</span>` : r.orig === "mixto" ? ` <span class="orig" title="${esc(r.origT || "")}">🧩 mitad app</span>` : ""} @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? (ce => ce.n ? ` · <s>${plata(r.stake * r.cuota)}</s> ${ce.c ? `paga ~${plata(r.stake * ce.c)}` : "paga menos"}` : ` · paga ${plata(r.stake * r.cuota)}`)(cuotaEf(r, sts)) : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}` : ""}</span>${vivo || res ? barraTicket(sts, chance) : ""}${(r.estado === "perdida" || (r.estado === "cashout" && r.sinCO)) ? faltoTxt(r, sts) : ""}</button>
+     <span class="bt-3">${casaTag(r.casa)}${r.orig === "app" ? ` <span class="orig" title="${esc(r.origT || "")}">📱 de la app</span>` : r.orig === "mixto" ? ` <span class="orig" title="${esc(r.origT || "")}">🧩 mitad app</span>` : ""} @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? (ce => ce.n ? ` · <s>${plata(r.stake * r.cuota)}</s> ${ce.c ? `paga ~${plata(r.stake * ce.c)}` : "paga menos"}` : ` · paga ${plata(r.stake * r.cuota)}`)(cuotaEf(r, sts)) : ""}${!res && !vivo ? segTxt(r) : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}` : ""}</span>${vivo || res ? barraTicket(sts, chance) : ""}${(r.estado === "perdida" || (r.estado === "cashout" && r.sinCO)) ? faltoTxt(r, sts) : ""}</button>
    ${r.estado === "cashout" && (vivo || r.sinCO) ? tiraCO(r, chance, sts) : ""}
    ${ab ? `<div class="bt-d"><ol class="lgs">${r.patas.map((pt, k) => filaPata(r, pt, k)).join("")}</ol>
      <div class="pms">${partidosDe(r)}</div>
@@ -2181,6 +2181,16 @@ function calHtml() {
     ${co.length ? `<div class="sub" style="margin:10px 0 4px"><b>Cash out</b> (${co.length}) contra no cerrar: <b class="${dTot >= 0 ? "pos" : "neg"}">${dTot >= 0 ? "+" : "−"}${plata(Math.abs(dTot))}</b></div><div class="scroll"><table><thead><tr><th>Cerraste cobrando</th><th class="n">Veces</th><th class="n">Hubieran salido</th><th class="n">Te dejó</th></tr></thead><tbody>${["menos del 20%", "20–40%", "40–60%", "más del 60%"].filter(t => T[t]).map(t => `<tr><td>${t} del potencial</td><td class="n">${T[t].n}</td><td class="n">${T[t].g}</td><td class="n"><b class="${T[t].d >= 0 ? "pos" : "neg"}">${T[t].d >= 0 ? "+" : "−"}${plata(Math.abs(T[t].d))}</b></td></tr>`).join("")}</tbody></table></div><div class="sub">Con más cash outs registrados, esta tabla dice desde qué porcentaje del potencial te conviene cerrar.</div>` : ""}
   </div>`;
 }
+// Seguimiento de cuota de los tickets cargados que no empezaron: el robot compara cada pata en bet365 con la primera vez que la vio (seg-cuotas.json, cifrado)
+let SEGC = {};
+async function cargarSegC() { try { const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/seg-cuotas.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; let x = await r.json(); if (x.cif) { const k = await llaveReg(); if (!k) return; x = await FBR.abrir(k, x) } if (JSON.stringify(x.t) !== JSON.stringify(SEGC)) { SEGC = x.t || {}; if (vista === "registro") rerender() } } catch (e) { } }
+const segC = r => { const x = SEGC[r.id]; if (!x || x.sin || !x.r || !r.cuota || r.estado !== "pendiente" || !r.patas.every(p => p.hora && Date.parse(p.hora) > Date.now())) return null; const c = r.cuota * x.r; return { r: x.r, c: c > 20 ? Math.round(c) : r1(c) } };
+const segTxt = r => { const x = segC(r); return !x || (x.r > 0.9 && x.r < 1.1) ? "" : ` · <b class="${x.r > 1 ? "pos" : "neg"}">${x.r > 1 ? "📈" : "📉"} ahora ~@${fmtC(x.c)}</b>` };
+function subieronHtml() {
+  const l = REG.map(r => ({ r, x: segC(r) })).filter(o => o.x && o.x.r >= 1.3).sort((a, b) => b.x.r - a.x.r).slice(0, 5); if (!l.length) return "";
+  return `<article class="glass card"><div class="quien">📈 Subieron: para volver a armar</div>${l.map(({ r, x }) => `<div class="exq"><div><b>${r.patas.map(p => esc(p.jug.split(" ").slice(-1)[0]) + " " + (p.L + 0.5) + "+").join(", ")}</b></div>
+    <div class="sub">La armaste a <b>@${fmtC(r.cuota)}</b> · ahora <b class="pos">~@${fmtC(x.c)}</b> (+${Math.round((x.r - 1) * 100)}%)</div>
+    <div class="acc"><button class="lnk" data-act="segCopiar" data-r="${r.id}">📋 Copiar patas</button></div></div>`).join("")}<div class="sub" style="margin-top:6px">Cuota estimada con las sueltas de bet365. Una suba grande a veces es porque el jugador puede no ser titular.</div></article>` }
 function vRegistro() {
   const sigue = r => r.estado === "cashout" && !r.sinCO && r.patas.some(p => p.res == null && !p.nulo);
   const enTab = r => REG_TAB === "resueltas" ? r.estado !== "pendiente" : (r.estado === "pendiente" || sigue(r));
@@ -2237,7 +2247,7 @@ function vRegistro() {
   const orden = ["vivo", "fin", "hoy"], grupos = new Map();
   for (const r of lista) { const k = sec(r); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(r); }
   const claves = [...grupos.keys()].sort((a, b) => (orden.includes(a) ? orden.indexOf(a) : a === "perdido" ? 100 : a === "sin" ? 99 : 10) - (orden.includes(b) ? orden.indexOf(b) : b === "perdido" ? 100 : b === "sin" ? 99 : 10) || a.localeCompare(b));
-  return resumen + seg + imp + filCasa + claves.map(k => { const kc = k, cerr = SEC_CERR[kc] != null ? !!SEC_CERR[kc] : kc === "perdido"; // "Ya perdidos" arranca contraída
+  return resumen + seg + imp + subieronHtml() + filCasa + claves.map(k => { const kc = k, cerr = SEC_CERR[kc] != null ? !!SEC_CERR[kc] : kc === "perdido"; // "Ya perdidos" arranca contraída
     return `<button class="reg-sec" data-act="secTog" data-v="${kc}" aria-expanded="${!cerr}">${TIT[k] || "📅 " + nomDia(k.slice(4))} <span class="cnt">${grupos.get(k).length}</span><span class="sec-fl">${cerr ? "▸" : "▾"}</span></button>${cerr ? "" : `<ul class="bts">${grupos.get(k).map(filaApuesta).join("")}</ul>`}` }).join("");
 }
 // Los desplegables (Las formas de siempre, ¿Paga de verdad?, Gráfico…) quedan como los dejaste cuando la pantalla se vuelve a dibujar
@@ -2436,6 +2446,7 @@ $("main").addEventListener("click", e => {
   if (act === "limpiar") CALC = { patas: [], minuto: 60, adicion: 4, potencial: "", oferta: "" };
   if (["agregar", "quitar", "limpiar"].includes(act)) { lsw("fb2_calc", CALC); rerender(); return }
   if (act === "res") { const r = REG.find(x => x.id === b.dataset.r); if (!r) return; const p = r.patas[+b.dataset.i], v = +b.dataset.v; p.res = p.res === v ? null : v; p.auto = 0; p.nulo = 0; r.autoEst = 0; guardarReg(r.id); rerender(); return }
+  if (act === "segCopiar") { const r = REG.find(x => x.id === b.dataset.r); if (!r) return; copiar(r.patas.map(p => `${p.jug} ${p.L + 0.5}+ ${FB.CORTO[p.s] || p.s}${p.eqn ? ` (${p.eqn.join(" – ")})` : ""}`).join("\n")).then(ok => { b.textContent = ok ? "✅ Copiado" : "No pude copiar" }); return }
   if (act === "borrar") { borrarReg(b.dataset.r); rerender(); return }
   if (act === "csv") {
     const L = ["fecha;tipo;casa;partido;cuota_ticket;stake;estado;cobrado;jugador;mercado;cuota;edge;ult10;ult40;rival;resultado"];
