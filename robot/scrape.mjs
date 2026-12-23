@@ -1,6 +1,6 @@
 // Lee LudoProps como lo harías vos: todas las líneas del día + fichas de los mejores candidatos.
 import { LP, gistId, escribir, leer, guardarConfig, navegador, URL_LP, calibrar } from "./lib.mjs";
-import { extraer, fichas } from "./extract.mjs";
+import { extraer, fichas, leerDif, leerCuarto } from "./extract.mjs";
 import { minutos } from "./minutos.mjs";
 
 const FICHAS = +(process.env.FICHAS || 40);
@@ -54,6 +54,15 @@ try {
     res.f = await conCorte(page.evaluate(fichas, { lista: res.cand || [], FICHAS, LIMITE: 300000 }), 400000);
   } catch (e) { console.log("⚠️ Fichas incompletas (" + e.message + "). Sigo sin ellas."); res.f = res.f || {}; }
   delete res.cand;
+  // Etapa 3: cuotas de las tres casas ("Diferencias") y 1º cuarto con más y menos. Si falla, sigo con lo demás
+  try {
+    await browser.close().catch(() => {}); ({ browser, page } = await navegador()); fwd(page);
+    await abrir(page, false); await page.waitForTimeout(1500);
+    const pares = new Set(res.g.map(g => g[0] + " @ " + g[1]).concat(res.g.map(g => g[1] + " @ " + g[0])));
+    const dif = await conCorte(page.evaluate(leerDif), 120000); res.dif = dif.filter(x => pares.has(x[7])).map(x => x.slice(0, 7));
+    res.q1 = await conCorte(page.evaluate(leerCuarto), 60000);
+    console.log(`🏠 Cuotas por casa: ${dif.length} líneas (${res.dif.length} de hoy, ${res.dif.filter(x => x[5]).length} con bet365) · 1º cuarto: ${res.q1.length} (${res.q1.filter(x => x.u).length} menos)`);
+  } catch (e) { console.log("⚠️ Diferencias / 1º cuarto no disponibles (" + e.message + ")."); }
   const hoyArt = LP.artParts().fecha;
   /* La fecha sale del título de LudoProps ("Lunes, 7 de diciembre"), no del reloj: a la madrugada todavía muestra la jornada anterior */
   const MES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };

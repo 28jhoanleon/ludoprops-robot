@@ -85,3 +85,29 @@ await sleep(300);
 location.hash=orig||"#";
 return F;
 }
+
+// ---- Pestaña "Diferencias": la misma línea en Betano, bet365 y bplay (antes del partido). Devuelve [id, prop, línea, 1 si es "menos", Betano, bet365, bplay, "DAL @ GSW"]
+export async function leerDif(){
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),V=()=>[...document.querySelectorAll("#vista-dif tbody tr")];
+const pone=(id,v)=>{const e=document.getElementById(id);if(!e)return;e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}))};
+document.querySelector('button[data-v="dif"]').click();for(let i=0;i<60&&!V().length;i++)await sleep(400);
+pone("dif-min","1,05");pone("dif-max","8");await sleep(1800);
+const lee=()=>V().map(w=>{const a=w.querySelector("a.dif-jug");if(!a)return null;const h=new URLSearchParams((a.getAttribute("href")||"").replace(/^#/,""));
+const q=s=>{const e=w.querySelector(s);if(!e)return 0;const c=e.cloneNode(true);c.querySelectorAll("small").forEach(x=>x.remove());return parseFloat(c.textContent.replace(",","."))||0};
+const d=w.querySelector(".detalle"),pj=((d&&d.textContent)||"").match(/([A-Z]{2,3}) @ ([A-Z]{2,3})/);
+return[h.get("j")||"",(h.get("per")=="1Q"?"1q_":"")+(h.get("prop")||""),parseFloat(h.get("linea"))||0,h.get("lado")=="menos"||/^\s*menos/i.test(w.children[1].textContent)?1:0,q(".casa-betano"),q(".casa-b365"),q(".casa-bplay"),pj?pj[0]:""]}).filter(x=>x&&x[0]&&x[2]>0);
+const M=new Map(),junta=()=>lee().forEach(x=>M.set(x.slice(0,4).join("|")+x[7],x));
+const todo=async()=>{let n=-1;for(let i=0;i<60;i++){const b=document.getElementById("dif-mas"),k=V().length;if(!b||b.hidden||b.offsetParent===null||k==n)break;n=k;b.click();await sleep(220)}junta()};
+// de a un mercado: la tabla corta en 300 filas
+const s=document.getElementById("dif-mercado"),ops=s?[...s.options].map(o=>o.value).filter(Boolean):[""];
+for(const o of ops){if(o){const s=document.getElementById("dif-mercado");s.value=o;s.dispatchEvent(new Event("change",{bubbles:true}));await sleep(900)}await todo()}
+return[...M.values()]}
+
+// ---- Pestaña "1º cuarto": más y menos, con la cuota de Betano, lo que dice la casa y lo que viene haciendo el jugador
+export async function leerCuarto(){
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),V=()=>[...document.querySelectorAll("#vista-cuarto tbody tr")],n=t=>{const m=String(t||"").replace(",",".").match(/-?\d+(\.\d+)?/);return m?+m[0]:0};
+document.querySelector('button[data-v="cuarto"]').click();for(let i=0;i<60&&!V().length;i++)await sleep(400);
+const c=document.querySelector('#vista-cuarto [data-ctit][aria-pressed="true"]');if(c){c.click();await sleep(1500)}
+return V().map(w=>{const b=w.querySelector("[data-cuarto]"),nm=w.querySelector(".tb-nombre b"),dt=w.querySelectorAll(".tb-nombre .detalle"),cs=w.querySelector(".tag-casa"),td=w.children;if(!b||!nm||!cs)return null;
+const [pj,id,pk,l,lado]=b.getAttribute("data-cuarto").split("|"),e=((dt[0]&&dt[0].textContent)||"").match(/([A-Z]{2,3})\s*(?:@|vs)\s*([A-Z]{2,3})/),ot=(cs.getAttribute("title")||"").match(/otro lado\s*([\d,]+)/),u10=td[5].textContent.match(/(\d+)\s*\/\s*(\d+)/);
+return{id,n:nm.textContent.trim(),eq:e?e[1]:"",rv:e?e[2]:"",pk,l:+l,u:lado=="menos"?1:0,q:n(cs.textContent.replace(/betano/i,"")),qo:ot?n(ot[1]):0,ca:n(td[3].textContent),ac:n(td[4].textContent),u10:u10&&+u10[2]?Math.round(100*u10[1]/u10[2]):0,t:n(td[6].textContent),mn:dt[1]?dt[1].textContent.replace(/^[\s·]+/,"").trim():""}}).filter(x=>x&&x.q>1&&x.l>0)}

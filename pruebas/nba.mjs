@@ -50,3 +50,12 @@ test("bet365: junta 1º cuarto dentro del partido, usa sus cuotas y sus líneas"
   assert.ok(L.b365(q1).exact); assert.ok(!L.b365(P("C", "1q_reb", 1.5)).exact);
   const R = [P("A", "pts", 9.5, { c3: 1.4 }), P("B", "reb", 4.5, { c3: 1.5, cb: 0 }), P("D", "ast", 4.5)]; assert.deepEqual(L.trio(R, "b365").map(c => c.L.length), [2]); assert.ok(!L.trio(R, "b365")[0].L.includes(2));
 });
+test("casas: elige la que paga más y sabe cuándo solo una puede", () => {
+  const a = P("A", "pts", 9.5, { cb: 1.5, c3: 1.6 }), b = P("B", "reb", 4.5, { cb: 1.5, c3: 1.6 }), q = P("C", "1q_reb", .5, { cb: 1.5, c3: 1.3 }), t = P("D", "tov", 1.5, { cb: 1.6 });
+  assert.equal(L.casasDe([a, b]).mejor, "b365"); assert.equal(L.casasDe([a, q]).mejor, "b365"); assert.equal(L.casasDe([a, t]).mejor, "betano"); assert.equal(L.casasDe([q, t]).mejor, null);
+  assert.equal(L.conDif([P("A", "pts", 9.5)], [["A", "pts", 9.5, 1, 9, 9, 9], ["A", "pts", 9.5, 0, 1.7, 1.9, 0]])[0].c3, 1.9);
+});
+test("1º cuarto: más y menos, una por jugador y una por partido en Betano", () => {
+  const x = (n, eq, rv, u, m) => ({ id: n, n, eq, rv, pk: "1q_pts", l: 4.5, u, q: 1.9, ca: 50, ac: 70, u10: 70, mn: "titular probable", ...m }), Z = [x("A", "LAL", "DEN", 1), x("B", "DEN", "LAL", 0), x("C", "BOS", "NYK", 0), x("D", "MIA", "ORL", 0, { mn: "suplente" }), x("E", "MIA", "ORL", 0, { ac: 60 })];
+  assert.equal(L.cuarto(Z).length, 3); assert.deepEqual(L.cuartoCombos(Z).map(c => c.k), ["qd"]);
+});

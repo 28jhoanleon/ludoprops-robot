@@ -72,13 +72,14 @@ export async function lineasDelDia(fecha) {
   }
   if (!snaps.length) return null;
   snaps.sort((a, b) => a.ts - b.ts);
-  const M = new Map(), mx = {}, sx = {}, g = snaps[snaps.length - 1].g || [], hora = {};
+  const M = new Map(), Q = new Map(), mx = {}, sx = {}, g = snaps[snaps.length - 1].g || [], hora = {};
   snaps.forEach(s => (s.g || []).forEach(x => { hora[x[0]] = hora[x[1]] = x[2]; }));
   for (const s of snaps) {
     Object.assign(mx, s.mx || {}); Object.assign(sx, s.sx || {});
-    for (const p of s.r) { const st = LP.startOf(fecha, hora[p.eq]); if (st && s.ts >= +st) continue; M.set(p.n + "|" + p.pk + "|" + p.l, p); }
+    for (const p of s.r) { const st = LP.startOf(fecha, hora[p.eq]); if (st && s.ts >= +st) continue; M.set(p.n + "|" + p.pk + "|" + p.l, s.dif ? LP.conDif([p], s.dif)[0] : p); }
+    for (const x of s.q1 || []) { const st = LP.startOf(fecha, hora[x.eq]); if (st && s.ts >= +st) continue; Q.set(x.id + "|" + x.pk + "|" + x.l + "|" + x.u, x); }
   }
-  return { r: [...M.values()], mx, sx, g, un: snaps[snaps.length - 1].un, n: snaps.length };
+  return { r: [...M.values()], q1: [...Q.values()], mx, sx, g, un: snaps[snaps.length - 1].un, n: snaps.length };
 }
 
 /* ---------- Combinadas armadas (mismas reglas que la web) ---------- */
@@ -137,6 +138,11 @@ async function auditar(fecha, cal) {
   /* 🧪 Doble, triple y de 5, en Betano y en bet365: la misma función que usa la app, sobre los jugadores que jugaron */
   for (const [cs, CS, cq, suf] of [["betano", "Betano", "cb", ""], ["b365", "bet365", "c3", "3"]]) for (const c of LP.trio(JUGO.map(x => x.p), cs)) { const S = c.L.map(i => JUGO[i]), q = S.reduce((s, x) => s * x.p[cq], 1), g = S.every(x => x.hit) ? 1 : 0;
     cmb.push({ t: "🧪 " + c.nm, k: c.k + suf, casa: CS, q: +q.toFixed(2), pr: +S.reduce((s, x) => s * LP.prob(x.p), 1).toFixed(3), g, u: +(g ? q - 1 : -1).toFixed(2), su: +S.reduce((s, x) => s + (x.hit ? x.p[cq] - 1 : -1), 0).toFixed(2), p: S.map(x => ({ n: x.p.n, eq: x.p.eq, pk: LP.pkOf(x.p), l: x.p.l, v: x.v, hit: x.hit })) }); }
+  /* ⏱️ 1º cuarto de LudoProps, más y menos, con la misma regla que la app */
+  { const Z = (D.q1 || []).map(x => { const j = P.find(y => LP.sameName(y.n, x.n) && y.eq === x.eq) || P.find(y => LP.sameName(y.n, x.n)); return !j || j.dnp || j[x.pk] == null ? null : { ...x, fecha, v: j[x.pk], hit: (x.u ? j[x.pk] < x.l : j[x.pk] > x.l) ? 1 : 0 }; }).filter(Boolean);
+    for (const i of LP.cuarto(Z)) { const x = Z[i], pr = LP.q1Pr(x); add(G, x.u ? "q1men" : "q1mas", x, pr); L.push({ n: x.n, eq: x.eq, pk: x.pk, l: x.l, u: x.u, v: x.v, hit: x.hit, q: x.q, pr: +pr.toFixed(3), k: "q1L", rv: x.rv }); }
+    for (const c of LP.cuartoCombos(Z)) { const S = c.L.map(i => Z[i]), q = S.reduce((s, x) => s * x.q, 1), g = S.every(x => x.hit) ? 1 : 0;
+      cmb.push({ t: "⏱️ " + c.nm + " 1º cuarto", k: c.k, casa: "Betano", q: +q.toFixed(2), pr: +S.reduce((s, x) => s * LP.q1Pr(x), 1).toFixed(3), g, u: +(g ? q - 1 : -1).toFixed(2), su: +S.reduce((s, x) => s + (x.hit ? x.q - 1 : -1), 0).toFixed(2), p: S.map(x => ({ n: x.n, eq: x.eq, pk: x.pk, l: x.l, u: x.u, v: x.v, hit: x.hit })) }); } }
   /* ⚡ Ideas en vivo anotadas por el robot */
   const jug = (n, eq) => P.find(y => LP.sameName(y.n, n) && (!eq || !y.eq || y.eq === eq)) || P.find(y => LP.sameName(y.n, n));
   for (const x of Object.values((IDEAS || {})[fecha] || {})) { const j = jug(x.n, x.eq); if (!j || j.dnp || j[x.pk] == null) continue;
@@ -162,7 +168,7 @@ async function auditar(fecha, cal) {
     if (t.cash != null) { d.cash++; d.co += t.cash; } else if (!falla) { d.g++; d.co += (t.monto || 0) * (t.cuota || 0) - (t.bono ? (t.monto || 0) : 0); } }
   console.log(`${fecha}: ${R.length} líneas (${D.n} lecturas del robot) · ✅ ${G.ok ? G.ok.g + "/" + G.ok.n : "0"} · 💎 ${G.top ? G.top.g + "/" + G.top.n : "0"} · 🟡 ${G.dud ? G.dud.g + "/" + G.dud.n : "0"} · ⬇️ ${G.under ? G.under.g + "/" + G.under.n : "0"} · combinadas ${cmb.filter(c => c.g).length}/${cmb.length}`);
   // Lo que baja el celular va liviano (solo ✅, 💎 y la lista en prueba); todas las líneas quedan en audit-l.json, que usa solo el robot
-  return { d: { G, M: Mk, L: L.filter(x => x.k == "ok" || x.k == "top" || x.k == "n75"), cmb, ts: Date.now(), nl: R.length }, L: CRU, TK: { TK: TKD, TKM } };
+  return { d: { G, M: Mk, L: L.filter(x => x.k == "ok" || x.k == "top" || x.k == "n75" || x.k == "q1L"), cmb, ts: Date.now(), nl: R.length }, L: CRU, TK: { TK: TKD, TKM } };
 }
 
 let IDEAS = {}, TKS = { t: {} }; const PARCHES = []; // a nivel de módulo: auditarDia() los usa
