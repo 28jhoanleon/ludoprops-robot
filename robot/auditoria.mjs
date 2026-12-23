@@ -192,7 +192,8 @@ console.log("Días a auditar:", lista.join(", ") || "ninguno");
 const errores = {};
 for (const f of lista) { try {
   const r = await auditar(f, calDe(Object.keys(aud.dias).filter(x => x < f)));
-  if (r === "sin") { aud.sin[f] = 1; cambios++; } else if (r) { aud.dias[f] = r.d; TKA.dias[f] = r.TK; LIN[f] = r.L; cambios++; }
+  if (r === "sin") { aud.sin[f] = 1; cambios++; } else if (r && aud.dias[f] && r.d.nl < (aud.dias[f].nl || 0) * .7) console.log(f, "→ GitHub ya borró parte del historial de ese día: dejo la medición que había"); // el gist solo guarda ~2 semanas de versiones
+  else if (r && r.d.nl) { aud.dias[f] = r.d; TKA.dias[f] = r.TK; LIN[f] = r.L; cambios++; }
 } catch (e) { errores[f] = String(e.message).slice(0, 120); console.log(f, "error:", e.message); } }
 if (PARCHES.length) { // las patas que la web no pudo cerrar (1º cuarto, días viejos, ajenos). Son resultados: no cambian "mod", así nunca pisan una edición tuya
   const n = await cambiarTk(id, T => { const toc = []; for (const x of PARCHES) { const t = T.t[x.id], p = t && t.patas[x.i]; if (!p || p.res || p.anul || LP.pataK(p) !== x.k) continue; if (x.anul) { p.anul = 1; p.dnp = 1; } else { p.res = x.res; p.fin = x.fin; } toc.push(x.id); } return toc; });
