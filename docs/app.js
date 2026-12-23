@@ -162,10 +162,10 @@ function regHtml(){if(!AUD||!AUD.ok)return"";const h=(Date.now()-AUD.ok)/36e5,E=
 function staleHtml(){if(!REM||!REM.ts)return"";const hs=(Date.now()-REM.ts)/3600000,hh=new Date().getHours();
 if(hs<5||hh<11)return"";return'<div class="al stale">⚠️ El robot no lee LudoProps hace '+Math.floor(hs)+' h. Si sigue así, revisá en cron-job.org que "Robot líneas" ande (puede haber vencido el token de GitHub) o tocá 🤖 Pedir datos nuevos.</div>'}
 const liveActivo=()=>!!(LIVE&&LIVE.games&&LIVE.games.length&&Date.now()-LIVE.ts<6*3600000);
-function proximo(){const n=new Date();let best=null;GS.forEach(g=>{const st=startOf(g.k.split("|")[0],TT[g.k]);if(st&&st>n&&(!best||st<best))best=st});if(!best)return"—";const m=Math.round((best-n)/60000);return m>=60?Math.floor(m/60)+"h "+(m%60)+"m":m+"m"}
+function proximo(){const n=new Date();let best=null;GS.forEach(g=>{const st=startOf(g.k.split("|")[0],TT[g.k]);if(st&&st>n&&(!best||st<best))best=st});if(!best)return"—";const m=Math.round((best-n)/60000);return m>=60?(m>=180?Math.round(m/60)+" h":Math.floor(m/60)+"h "+(m%60)+"m"):m+" min"}
 let TITT="";
 function estado(){{const t=REM&&REM.fecha?new Date(REM.fecha+"T12:00:00").toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"short"}).replace(".",""):"Sin datos todavía";$("dia").textContent=(TITT||t).charAt(0).toUpperCase()+(TITT||t).slice(1)}
-if(REM&&REM.ts)$("est").innerHTML=esc((REM.r||[]).length+" líneas · "+hace(REM.ts)+(liveActivo()&&LIVE.ts?" · vivo "+hace(LIVE.ts):""))+(REM.prov?'<div class="al" style="color:#ff9f0a">⚠️ LudoProps no responde. Uso las líneas firmes que leí anoche: revisá cuotas y lesiones.</div>':staleHtml())+regHtml();
+if(REM&&REM.ts){$("est").innerHTML='<span class="l1">'+esc((REM.r||[]).length+" líneas · "+hace(REM.ts)+(liveActivo()&&LIVE.ts?" · vivo "+hace(LIVE.ts):""))+"</span>";$("avis").innerHTML=(REM.prov?'<div class="al" style="color:#ff9f0a">⚠️ LudoProps está caída. Son las líneas de anoche: revisá cuotas y lesiones.</div>':staleHtml())+regHtml()}
 const A=AN.filter((a,i)=>isCasa(data[i],CS,CASA)),n=k=>A.filter(a=>a.k==k).length,vivos=liveActivo()?LIVE.games.length:0;
 $("kpis").innerHTML=[["💎",A.filter(a=>a.top).length,"top"],["✅",n("ok"),"jugables"],["🏀",GS.length,"partidos"],[vivos?"🔴":"⏱",vivos||proximo(),vivos?"en vivo":"próximo"]].map(x=>'<div class="kpi'+(x[2]=="en vivo"?' go" data-goto="vivo':'')+'"><b>'+x[0]+' '+esc(x[1])+'</b><span>'+x[2]+'</span></div>').join("");tabsUpd()}
 /* ---- Pantalla ---- */
@@ -174,11 +174,14 @@ function cdTxt(k){const st=startOf(k.split("|")[0],TT[k]);if(!st)return"";const 
 if(n>=st)return n-st>3.5*36e5?"terminado":"en juego";
 const eq=(k.split("|")[1]||"").split(" vs "),L=data.filter(p=>eq.includes(p.eq)&&p.mn),conf=L.some(p=>/confirmado/i.test(p.mn)),prob=L.some(p=>/probable/i.test(p.mn));
 if(conf&&!prob)return"✅ titulares confirmados";
-return n>=new Date(st-2700000)?(conf?"🟡 titulares en parte":"⏳ titulares sin confirmar"):"titulares en ~"+t(Math.round((cf-n)/60000))}
+return n>=new Date(st-2700000)?(conf?"🟡 titulares en parte":"⏳ titulares sin confirmar"):"titulares "+cf.toLocaleTimeString("es-AR",{timeZone:"America/Argentina/Buenos_Aires",hour:"2-digit",minute:"2-digit",hour12:false})}
 function gamesHtml(){if(!GS.length){$("games").innerHTML="";return}
 const lv=liveActivo()?LIVE.games:[];
-$("games").innerHTML='<button class="gm todos'+(!flt?' on':'')+'" data-f=""><b>Todos</b><span class="sub">'+GS.length+' partidos</span></button>'+GS.map(g=>{const L=lv.find(x=>x.id&&x.id==g.id);
-return'<button class="gm'+(flt==g.k?' on':'')+'" data-f="'+esc(g.k)+'"><span class="eqs">'+logo(g.a,"s")+logo(g.b,"s")+'<span class="nms">'+esc(g.a)+' <i>vs</i> '+esc(g.b)+'</span></span>'+(L?(()=>{const m=marcador(L),fin=/final/i.test(m.est||L.cabeza||"");return'<span class="hr">'+esc(m.pa)+' - '+esc(m.pb)+'</span>'+(fin?'<span class="pill">Final</span>':'<span class="pill live">● '+esc(m.det||"EN VIVO")+'</span>')})():'<span class="hr">'+esc(TT[g.k]||g.hora||"")+'</span><span class="cd cdg" data-g="'+esc(g.k)+'">'+esc(cdTxt(g.k))+'</span>')+'</button>'}).join("")}
+const eqG=t=>'<span class="ge">'+logo(t,"s")+'<b>'+esc(t)+'</b></span>';
+/* estado corto, centrado abajo de cada partido */
+const pie=k=>{const st=startOf(k.split("|")[0],TT[k]),t=cdTxt(k);if(!st)return"";if(/^titulares en/.test(t)){const h=new Date(+st-18e5);return"titulares "+h.toLocaleTimeString("es-AR",{timeZone:"America/Argentina/Buenos_Aires",hour:"2-digit",minute:"2-digit",hour12:false})}return t.replace("titulares confirmados","titulares").replace("titulares sin confirmar","sin confirmar")};
+$("games").innerHTML='<button class="gm todos'+(!flt?' on':'')+'" data-f=""><b>Todos</b><span class="sub">'+GS.length+' partidos</span></button>'+GS.map(g=>{const L=lv.find(x=>x.id&&x.id==g.id),m=L&&marcador(L),fin=L&&/final/i.test(m.est||L.cabeza||"");
+return'<button class="gm'+(flt==g.k?' on':'')+'" data-f="'+esc(g.k)+'">'+eqG(g.a)+'<span class="hr">'+(L?esc(m.pa)+'<i>-</i>'+esc(m.pb):esc(TT[g.k]||g.hora||""))+'</span>'+eqG(g.b)+'<span class="cd">'+(L?(fin?'Final':'<span class="pill live">● '+esc(String(m.det||"EN VIVO").replace(/º cuarto/,"ºC"))+'</span>'):esc(pie(g.k)))+'</span></button>'}).join("")}
 /* 🏠 Todas las líneas de ese jugador y mercado que cotizan Betano y bet365 (pestaña "Diferencias"), con lo que hizo en sus últimos */
 function escCasas(p){const pk=pkOf(p),M=((REM&&REM.dif)||[]).filter(x=>x[0]==p.id&&x[1]==pk&&!x[3]&&(x[4]>1||x[5]>1)).sort((a,b)=>a[2]-b[2]);if(!M.length)return"";const menos=l=>{const y=((REM&&REM.dif)||[]).find(z=>z[0]==p.id&&z[1]==pk&&z[3]&&z[2]==l);return y?y[4]:l==p.l&&p.cm>1?p.cm:0},v=p.v||[],f=x=>x>1?x.toFixed(2).replace(".",","):"—",neg=(x,o)=>x>1&&x>o*1.005?"<strong>"+f(x)+" 👈</strong>":f(x);
 return'<div class="box"><b>🏠 Cuotas por casa</b>'+M.map(x=>'<div class="sub">'+(Math.floor(x[2])+1)+'+ · Betano '+neg(x[4],x[5])+' · bet365 '+neg(x[5],x[4])+(menos(x[2])?' · menos '+f(menos(x[2])):'')+(v.length>=8?' · lo hizo '+v.filter(z=>z>x[2]).length+' de '+v.length:'')+'</div>').join("")+'</div>'}
@@ -207,10 +210,10 @@ let h='<div class="chips">'+GRP.map(m=>chip("m",m,mf==m,m||"Todos los mercados")
 h+='<div class="chips">'+chip("top","1",soloTop,"💎 Solo top")+Object.keys(VE).map(v=>chip("v",v,vf[v],VE[v]+" "+VN[v])).join("")+chip("gr","g",gr=="g","Por partido")+chip("gr","m",gr=="m","Por mercado")+(nr?chip("rare","1",rare,"Mercados raros ("+nr+")"):"")+'</div>';
 const pend=L.filter(x=>(x.a.k=="ok"||x.a.k=="dud")&&!x.p.ia&&(x.p.dt||x.p.f)).length;
 if(AI&&pend)h+='<button class="btn ai" id="iaAll" '+(busy?'disabled':'')+'>🧠 Analizar las mejores con declaración o ficha ('+Math.min(pend,12)+')</button>';
-if(!AI&&data.length)h+='<button class="btn s" id="cpData">📋 Copiar datos para la app de Claude (para usar 🧠)</button>';
+
 h+='<div class="sub" id="iamsg"></div>';$("fl").innerHTML=h;
 const V=L.slice(0,lim),G={},O=[];V.forEach(x=>{const g=gr=="g"?key(x.p):mGrp(x.p);if(!G[g]){G[g]=[];O.push({g,p:x.p})}G[g].push(x)});if(gr=="g")O.sort((a,b)=>tIni(a.g)-tIni(b.g));
-$("lst").innerHTML=L.length?O.map(o=>'<div class="gh">'+(gr=="g"?logo(o.p.eq,"s")+'<span>'+esc(window.LP.corto(o.p.eq))+' vs '+esc(window.LP.corto(o.p.rv))+'</span>'+logo(o.p.rv,"s")+'<span class="sub cdg" data-g="'+esc(o.g)+'">'+esc(TT[o.g]?TT[o.g]+" · "+cdTxt(o.g):"")+'</span>':esc(o.g))+'</div><div class="rows">'+G[o.g].map(row).join("")+'</div>').join("")+(L.length>lim?'<button class="btn s mas" id="mas">Mostrar más ('+(L.length-lim)+' restantes)</button>':''):'<div class="glass card sub">'+(data.length?"Nada con estos filtros.":"Todavía no hay líneas.")+'</div>';
+$("lst").innerHTML=L.length?O.map(o=>'<div class="gh">'+(gr=="g"?logo(o.p.eq,"s")+'<span>'+esc(window.LP.corto(o.p.eq))+' vs '+esc(window.LP.corto(o.p.rv))+'</span>'+logo(o.p.rv,"s")+'<span class="sub cdg" data-g="'+esc(o.g)+'">'+esc(TT[o.g]?TT[o.g]+" · "+cdTxt(o.g):"")+'</span>':esc(o.g))+'</div><div class="rows">'+G[o.g].map(row).join("")+'</div>').join("")+(L.length>lim?'<button class="btn s mas" id="mas">Mostrar más ('+(L.length-lim)+' restantes)</button>':'')+(!AI&&data.length?'<button class="btn s mas" id="cpData">📋 Copiar datos para Claude</button>':''):'<div class="glass card sub">'+(data.length?"Nada con estos filtros.":"Todavía no hay líneas.")+'</div>';
 sum();liveCard();if(window.TK)window.TK.render();tabsUpd()}
 const selRows=()=>data.filter(p=>sel[rk(p)]).sort((a,b)=>horaDe(a)-horaDe(b));
 let avisoOpen=0;document.addEventListener("toggle",e=>{if(e.target.id=="sa")avisoOpen=e.target.open?1:0},true);
