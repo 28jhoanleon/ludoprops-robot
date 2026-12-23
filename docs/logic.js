@@ -37,7 +37,7 @@ return[...new Set(set.filter(x=>x>=1))].map(x=>({N:x,u10:pctV(p.v,x-.5,10),u20:p
 function techo(p){if(!p.v||p.v.length<8)return null;const s=[...p.v.slice(-20)].sort((a,b)=>b-a),k=Math.max(1,Math.ceil(s.length*.3));return s[k-1]}
 function expandir(rows){const out=[],ya={};(rows||[]).forEach(p=>{ya[[p.n,pkOf(p),p.l].join("|")]=1});
 (rows||[]).forEach(p=>{out.push(p);if(p.al>0&&p.al<p.l){const k=[p.n,pkOf(p),p.al].join("|");if(ya[k])return;ya[k]=1;
-out.push(Object.assign({},p,{l:p.al,u:(p.v&&p.v.length?pctV(p.v,p.al,20):0)||p.au||p.u,mod:p.amod||0,c3:p.a3||0,cb:0,alt:1,al:0,dt:p.dt,lt:p.lt}))}});return out}
+out.push(Object.assign({},p,{l:p.al,u:(p.v&&p.v.length?pctV(p.v,p.al,20):0)||p.au||p.u,mod:p.amod||0,c3:p.a3||0,cb:0,cm:0,alt:1,al:0,dt:p.dt,lt:p.lt}))}});return out}
 const MAIN={pts:1,reb:1,ast:1,fg3m:1,pa:1,pr:1,pra:1,ra:1};
 /* Probabilidad estimada: promedio de últimos, temporada y modelo de LudoProps */
 /* Rival: según cómo defiende ese mercado (DvP 1 = el que peor defiende, 30 = el que mejor) */
@@ -82,6 +82,12 @@ const q1Pr=x=>(x.ca+.45*(x.ac-x.ca))/100;
 function cuarto(q1){const b={};(q1||[]).forEach((x,i)=>{if(x.ac-x.ca<15||x.u10<60||!/titular/.test(x.mn||"")||!(x.q>1.05))return;const e=q1Pr(x)*x.q,j=x.id||x.n;if(!b[j]||e>b[j].e)b[j]={i,e}});return Object.values(b).sort((x,y)=>y.e-x.e).map(x=>x.i)}
 /* Doble y triple de 1º cuarto para Betano: una por partido, porque ahí no se juntan */
 function cuartoCombos(q1){const I=cuarto(q1),out=[];[["qd","Doble",2],["qt","Triple",3]].forEach(([k,nm,n])=>{const o=[];for(const i of I){if(o.length==n)break;const g=juegoK(q1[i]);if(!o.some(y=>juegoK(q1[y])==g))o.push(i)}if(o.length==n)out.push({k,nm,L:o})});return out}
+/* 🤖 Lo que recomienda "Armar apuesta" de LudoProps (más y menos), con cuota de Betano: una por jugador, primero la de más chance según ellos.
+   Doble, triple y de 5, una por partido mientras alcance (después dos), respetando a Betano. arm: [{id,n,eq,rv,pk,l,u,q,pr}] */
+function armado(arm){const b={};(arm||[]).forEach((x,i)=>{if(!(x.q>1.05)||!x.pr)return;const j=x.id||x.n,s=x.pr;if(!b[j]||s>b[j].s)b[j]={i,s}});return Object.values(b).sort((x,y)=>y.s-x.s).map(x=>x.i)}
+function armadoCombos(arm){const I=armado(arm),out=[];[["ad","Doble",2],["at","Triple",3],["ac","De 5",5]].forEach(([k,nm,n])=>{let o=[];for(const mx of [1,2]){o=[];for(const i of I){if(o.length==n)break;const S=o.map(y=>arm[y]);if(S.filter(y=>juegoK(y)==juegoK(arm[i])).length<mx&&entraBetano(S,arm[i]))o.push(i)}if(o.length==n)break}if(o.length==n)out.push({k,nm,L:o})});return out}
+/* 🚑 Suben con las bajas de hoy: la proyección de LudoProps supera la línea por 12% o más. sin: [{id,n,eq,fa,min:[proy,cambio],pts,reb,ast,fg3m}] */
+function suben(rows,sin){const M={};(sin||[]).forEach(x=>M[x.id]=x);const b={};(rows||[]).forEach((p,i)=>{const s=M[p.id],pk=pkOf(p),v=s&&s[pk];if(!v||!(p.cb>1.05)||p.les||v[1]<=0||p.l<=0)return;const r=v[0]/p.l;if(r<1.12)return;if(!b[p.id]||r>b[p.id].r)b[p.id]={i,r,proy:v[0],mas:v[1],s}});return Object.values(b).sort((x,y)=>y.r-x.r)}
 /* Chance honesta de una pata de estas listas: lo que dice la app, bajado a lo que de verdad salió en el Registro (dias = audit.json → dias) */
 function ajusteReal(dias){let n=0,g=0,sp=0;Object.values(dias||{}).forEach(d=>{const a=(d.G||{}).n75;if(a){n+=a.n;g+=a.g;sp+=a.sp}});return n>=50&&sp?Math.min(1,g/sp):.92}
 /* 📈 Forma reciente: promedio de sus últimos 5 contra su habitual (últimos 20 que trae LudoProps; v va del más viejo al más nuevo) */
@@ -94,7 +100,7 @@ const sup=vals.filter(x=>x>p.l).length,prom=+(vals.reduce((a,b)=>a+b,0)/n).toFix
 return{x:s.x,n,sup,pc:Math.round(sup/n*100),prom,con,dm:+(s.sm-s.cm).toFixed(1),sube:s.sm-s.cm>=3||prom>=con*1.15}}
 function fAj(p){const f=forma(p),s=sinComp(p);let a=0;if(f&&f.alta)a+=2;if(f&&f.baja)a-=3;if(s&&s.pc>=70&&s.prom>p.l)a+=3;if(s&&s.pc<=35)a-=3;return a}
 /* 🏠 Cuotas de la pestaña "Diferencias" de LudoProps: completa y actualiza Betano y bet365 en cada línea. dif: [id,pk,l,menos,cb,c3,bplay] */
-function conDif(R,dif){if(!dif||!dif.length)return R;const M={};dif.forEach(x=>{if(!x[3])M[x[0]+"|"+x[1]+"|"+x[2]]=x});return R.map(p=>{const x=p.id&&M[p.id+"|"+pkOf(p)+"|"+p.l];return x?Object.assign({},p,x[4]>1?{cb:x[4]}:{},x[5]>1?{c3:x[5]}:{},x[6]>1?{bp:x[6]}:{}):p})}
+function conDif(R,dif){if(!dif||!dif.length)return R;const M={},N={};dif.forEach(x=>{(x[3]?N:M)[x[0]+"|"+x[1]+"|"+x[2]]=x});return R.map(p=>{const x=p.id&&M[p.id+"|"+pkOf(p)+"|"+p.l];const y=p.id&&N[p.id+"|"+pkOf(p)+"|"+p.l];if(y&&y[4]>1)p=Object.assign({},p,{cm:y[4]});return x?Object.assign({},p,x[4]>1?{cb:x[4]}:{},x[5]>1?{c3:x[5]}:{},x[6]>1?{bp:x[6]}:{}):p})}
 function adjuntar(R,d){R=conDif(R,d&&d.dif);const mx=(d&&d.mx)||{},sx=(d&&d.sx)||{};return R.map(p=>(mx[p.n]||sx[p.n])?Object.assign({},p,mx[p.n]?{mx:mx[p.n]}:{},sx[p.n]?{sx:sx[p.n]}:{}):p)}
 function an(p,casa){casa=casa||"todas";const al=[],pro=[],cr=CR[p.cr]||0,tw=p.tn>=8?.25:.1,mod=p.mod||p.u,ia=p.ia,pk=pkOf(p);
 let cons=(p.u*.4+p.t*tw+mod*.25+cr*1.5)/(.4+tw+.25)+cr-(p.b2b?6:0)-(p.rot?6:0)-(p.les?8:0)+(p.h2n>=5?(p.h2-50)*.08:0)+dvpAj(p);
@@ -217,5 +223,5 @@ const canonTk=v=>JSON.stringify(v,(k,x)=>x&&typeof x=="object"&&!Array.isArray(x
 const nucleoTk=t=>canonTk(Object.assign({},t,{mod:undefined,patas:(t.patas||[]).map(p=>{const o=Object.assign({},p);if(!p.man){delete o.res;delete o.fin}if(p.dnp){delete o.anul;delete o.dnp}return o})}));
 function rival(p){const d=p.dvp;if(!d)return null;return d<=10?{t:"defiende mal ese mercado ("+d+"º de 30)",e:"🟢",c:"#30d158"}:d>=21?{t:"defiende bien ese mercado ("+d+"º de 30)",e:"🔴",c:"#ff453a"}:{t:"defensa normal ("+d+"º de 30)",e:"⚪",c:""}}
 function avisoMin(p){const mx=p.mx;if(!mx)return null;if(mx.vu==0&&mx.aus==1)return"No jugó el último partido (¿descanso o molestia?)";if(mx.vu==0&&mx.aus>=2)return"No jugó los últimos "+mx.aus+" partidos: si juega hoy, vuelve de lesión";if(mx.aus>=2&&mx.vu<=3)return"Vuelve de lesión: se perdió "+mx.aus+" partidos y lleva "+mx.vu+" desde que volvió ("+mx.m3+" min promedio)";if(mx.ms>=20&&mx.m3<mx.ms*.8)return"Minutos en baja: "+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio";return null}
-G.LP={crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

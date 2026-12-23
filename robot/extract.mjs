@@ -24,7 +24,7 @@ const href=a.getAttribute("href")||"",hp=new URLSearchParams(href.replace(/^#/,"
 const c0=td[0].cloneNode(true);c0.querySelectorAll(".tb-alt").forEach(x=>x.remove());const t0=c0.textContent;
 const ta=td[0].querySelector(".tb-alt"),tat=ta?ta.textContent:"",ap=ta?new URLSearchParams((ta.getAttribute("data-alt")||"").replace(/^#/,"")):null;
 const am=tat.match(/modelo\s*(\d+)/),a3=tat.match(/bet365\s*([\d,.]+)/),aB=ta&&ta.querySelector("b.alto,b.bajo,b.medio");const au=aB?num(aB.textContent):(tat.match(/(\d+)%/)||[])[1];
-const cb=t0.match(/Betano\s*([\d,.]+)/),c3=t0.match(/bet365\s*([\d,.]+)/);
+const tc=c0.querySelector(".tag-casa.betano"),cm=tc?((tc.getAttribute("title")||"").match(/(?:Menos|Under)\s*([\d,.]+)/)||[])[1]:0,cb=t0.match(/Betano\s*([\d,.]+)/),c3=t0.match(/bet365\s*([\d,.]+)/);
 const lt=[...ln.childNodes].filter(x=>x.nodeType==3).map(x=>x.textContent).join(" ").replace(/\s+/g," ").trim();
 const dt=td[0].querySelector(".tb-nombre .detalle"),ep=dt?dt.textContent.split(","):[""];
 const im=td[7].querySelector("img"),mi=im&&(im.getAttribute("src")||"").match(/nba\/(\d{10})\//);
@@ -33,7 +33,7 @@ const mn=md?md.textContent.replace(/^[\s·]+/,"").trim():"";
 const sv=td[1].querySelector("svg"),rl=sv&&sv.querySelector("line"),vb=sv?(sv.getAttribute("viewBox")||"0 0 0 28").split(/\s+/).map(Number):[0,0,0,28],H=vb[3]||28,LL=num(hp.get("linea"))||num(lt);
 const sc=rl&&LL>0?(H-(+rl.getAttribute("y1")))/LL:0;
 const v=sc>0?[...td[1].querySelectorAll("rect")].map(x=>{const h=+x.getAttribute("height");return h<=1.6?0:Math.round(h/sc)}):[];
-return{href,n:nm.textContent.trim(),eq:ep[0].trim(),pos:(ep[1]||"").trim(),rv:mi?mi[1]:"",id:hp.get("j")||"",pk:(/cuarto/i.test(lt)&&!/^1q_/.test(hp.get("prop")||"")?"1q_":"")+(hp.get("prop")||""),m:lt.replace(/^Más de\s*[\d,.]+\s*/i,"").trim(),l:num(hp.get("linea"))||num(lt),cb:cb?num(cb[1]):0,c3:c3?num(c3[1]):0,mod:num(td[2].textContent),u:num(td[3].textContent),t:num(td[4].textContent),tn:d4?num(d4.textContent):0,h2:num(td[5].textContent),h2n:d5?num(d5.textContent):0,dvp:num(td[6].textContent),cr:cu?cu.textContent.trim():"C",ven:num(td[8].textContent),b3:[...td[1].querySelectorAll("rect")].slice(-3).filter(x=>x.classList.contains("supero")).length,b2b:tg&&/ayer/.test(tg.textContent)?1:0,rot:/rotaci/i.test(mn)?1:0,v,al:ap?num(ap.get("linea")):0,au:au?num(au):0,amod:am?+am[1]:0,a3:a3?num(a3[1]):0,les:ls?ls.textContent.trim():"",lt:ls?(ls.getAttribute("title")||"").slice(0,300):"",dt:dc?(dc.getAttribute("title")||"").slice(0,400):"",mn}
+return{href,n:nm.textContent.trim(),eq:ep[0].trim(),pos:(ep[1]||"").trim(),rv:mi?mi[1]:"",id:hp.get("j")||"",pk:(/cuarto/i.test(lt)&&!/^1q_/.test(hp.get("prop")||"")?"1q_":"")+(hp.get("prop")||""),m:lt.replace(/^Más de\s*[\d,.]+\s*/i,"").trim(),l:num(hp.get("linea"))||num(lt),cb:cb?num(cb[1]):0,...(cm?{cm:num(cm)}:{}),c3:c3?num(c3[1]):0,mod:num(td[2].textContent),u:num(td[3].textContent),t:num(td[4].textContent),tn:d4?num(d4.textContent):0,h2:num(td[5].textContent),h2n:d5?num(d5.textContent):0,dvp:num(td[6].textContent),cr:cu?cu.textContent.trim():"C",ven:num(td[8].textContent),b3:[...td[1].querySelectorAll("rect")].slice(-3).filter(x=>x.classList.contains("supero")).length,b2b:tg&&/ayer/.test(tg.textContent)?1:0,rot:/rotaci/i.test(mn)?1:0,v,al:ap?num(ap.get("linea")):0,au:au?num(au):0,amod:am?+am[1]:0,a3:a3?num(a3[1]):0,les:ls?ls.textContent.trim():"",lt:ls?(ls.getAttribute("title")||"").slice(0,300):"",dt:dc?(dc.getAttribute("title")||"").slice(0,400):"",mn}
 }).filter(Boolean);
 log("filas leídas: "+r.length);
 const cand=r.filter(x=>CASA.includes(x.pk)&&num(x.mn)>=20&&!x.rot).map(x=>({x,s:x.u*.5+x.t*.25+(x.mod||x.u)*.25+(CR[x.cr]||0)*1.5-(x.b2b?6:0)-(x.les?8:0)})).sort((p,q)=>q.s-p.s);
@@ -111,3 +111,28 @@ const c=document.querySelector('#vista-cuarto [data-ctit][aria-pressed="true"]')
 return V().map(w=>{const b=w.querySelector("[data-cuarto]"),nm=w.querySelector(".tb-nombre b"),dt=w.querySelectorAll(".tb-nombre .detalle"),cs=w.querySelector(".tag-casa"),td=w.children;if(!b||!nm||!cs)return null;
 const [pj,id,pk,l,lado]=b.getAttribute("data-cuarto").split("|"),e=((dt[0]&&dt[0].textContent)||"").match(/([A-Z]{2,3})\s*(?:@|vs)\s*([A-Z]{2,3})/),ot=(cs.getAttribute("title")||"").match(/otro lado\s*([\d,]+)/),u10=td[5].textContent.match(/(\d+)\s*\/\s*(\d+)/);
 return{id,n:nm.textContent.trim(),eq:e?e[1]:"",rv:e?e[2]:"",pk,l:+l,u:lado=="menos"?1:0,q:n(cs.textContent.replace(/betano/i,"")),qo:ot?n(ot[1]):0,ca:n(td[3].textContent),ac:n(td[4].textContent),u10:u10&&+u10[2]?Math.round(100*u10[1]/u10[2]):0,t:n(td[6].textContent),mn:dt[1]?dt[1].textContent.replace(/^[\s·]+/,"").trim():""}}).filter(x=>x&&x.q>1&&x.l>0)}
+
+// ---- Sure bets: el más en una casa y el menos en otra, con ganancia segura si las dos cuotas siguen ahí. Va después de leerDif (misma pestaña)
+export async function leerSure(){
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),n=t=>parseFloat(String(t||"").replace(/−/g,"-").replace("%","").replace(",","."))||0;
+if(!document.querySelector("#vista-dif tbody tr")){document.querySelector('button[data-v="dif"]').click();await sleep(4000)}
+const m=document.getElementById("dif-mercado");if(m&&m.value){m.value="";m.dispatchEvent(new Event("change",{bubbles:true}));await sleep(500)}
+document.querySelector('[data-dtipo="sure"]').click();await sleep(2500);
+return[...document.querySelectorAll("#vista-dif table.sure-tabla tbody tr")].map(w=>{const a=w.querySelector("a.dif-jug"),q=w.querySelectorAll(".sure-cuota"),c=w.querySelectorAll(".sure-casa"),r=w.querySelector(".sure-rent"),d=w.querySelector(".detalle");if(!a||q.length<2)return null;
+const h=new URLSearchParams((a.getAttribute("href")||"").replace(/^#/,"")),rt=r?r.cloneNode(true):null;if(rt)rt.querySelectorAll("small").forEach(x=>x.remove());const t=(d&&d.textContent)||"",pj=t.match(/([A-Z]{2,3}) @ ([A-Z]{2,3})/);
+return{id:h.get("j")||"",n:a.textContent.trim(),pk:h.get("prop")||"",l:parseFloat(h.get("linea"))||0,qa:n(q[0].textContent),ca:c[0].textContent.trim(),qb:n(q[1].textContent),cb:c[1].textContent.trim(),r:rt?n(rt.textContent):0,pj:pj?pj[0]:"",h:(t.match(/\d{1,2}:\d{2}/)||[""])[0]}}).filter(x=>x&&x.r>0)}
+
+// ---- Página de cada partido: lo que "Armar apuesta" recomienda (más y menos) y quiénes suben con las bajas de hoy
+export async function leerPartidos(o){
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),T0=Date.now(),n=t=>parseFloat((String(t||"").replace(/−/g,"-").replace(",",".").match(/-?\d+(\.\d+)?/)||[0])[0])||0,$=id=>document.getElementById(id),arm=[],sin=[];
+for(const g of o.lista){if(Date.now()-T0>o.LIMITE)break;const [a,b]=[g[0],g[1]];location.hash="g="+g[3];
+let t=Date.now();while(Date.now()-t<9000){await sleep(300);const c=$("partido-cabeza");if(c&&c.innerText.includes(a)&&c.innerText.includes(b)&&$("planteles")&&$("planteles").innerText.length>200)break}
+await sleep(900);const bt=$("armado-boton");if(!bt)continue;const antes=$("armado-lista")?$("armado-lista").innerHTML:"";bt.click();
+t=Date.now();while(Date.now()-t<8000){await sleep(300);const l=$("armado-lista");if(l&&l.querySelector("li")&&l.innerHTML!==antes)break}await sleep(500);
+const lee=()=>[...document.querySelectorAll("#armado-lista li")].forEach(w=>{const k=w.querySelector(".al-quien a"),c=w.querySelector(".tag-casa"),p=w.querySelector(".al-puntaje b"),s=w.querySelector(".al-quien .sub");if(!k||!p||!s)return;const h=new URLSearchParams(k.getAttribute("href").replace(/^#/,"")),e=s.textContent.match(/([A-Z]{2,3})\s*(?:@|vs)\s*([A-Z]{2,3})/);if(!e||(e[1]!=a&&e[1]!=b))return;
+const x={id:h.get("j")||"",n:k.textContent.trim(),eq:e[1],rv:e[2],pk:h.get("prop")||"",l:n(h.get("linea")),u:h.get("lado")=="menos"?1:0,q:c&&/betano/i.test(c.textContent)?n(c.textContent.replace(/betano/i,"")):0,pr:n(p.textContent)};if(!arm.some(y=>y.id==x.id&&y.pk==x.pk&&y.l==x.l&&y.u==x.u))arm.push(x)});lee();
+for(const v of [...document.querySelectorAll("#armado-vista button")].slice(1)){v.click();await sleep(700);lee()}
+const ver=$("sin-ver");if(ver&&!document.querySelector("#sin-cuerpo table")){ver.click();await sleep(1500)}
+document.querySelectorAll("#sin-cuerpo table").forEach(tb=>{let c=tb,tit="";for(let i=0;i<4&&c&&!tit;i++){let p=c.previousElementSibling;while(p&&!tit){const m=p.textContent.match(/\b([A-Z]{2,3}) sin (.+)/);if(m)tit=m[1]+"|"+m[2].trim();p=p.previousElementSibling}c=c.parentElement}const [eq,fa]=tit.split("|");if(!eq)return;
+[...tb.querySelectorAll("tbody tr")].forEach(w=>{const k=w.querySelector("a");if(!k)return;const v=[...w.children].slice(2,9).map(td=>{const b=td.querySelector("b"),d=td.querySelector(".sin-d");return[b?n(b.textContent):0,d?n(d.textContent):0]});if(v.length<6||v[0][0]<15)return;sin.push({id:new URLSearchParams(k.getAttribute("href").replace(/^#/,"")).get("j")||"",n:k.textContent.trim(),eq,fa:(fa||"").slice(0,120),min:v[0],pts:v[2],reb:v[3],ast:v[4],fg3m:v[5]})})})}
+return{arm,sin}}

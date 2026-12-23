@@ -59,3 +59,10 @@ test("1º cuarto: más y menos, una por jugador y una por partido en Betano", ()
   const x = (n, eq, rv, u, m) => ({ id: n, n, eq, rv, pk: "1q_pts", l: 4.5, u, q: 1.9, ca: 50, ac: 70, u10: 70, mn: "titular probable", ...m }), Z = [x("A", "LAL", "DEN", 1), x("B", "DEN", "LAL", 0), x("C", "BOS", "NYK", 0), x("D", "MIA", "ORL", 0, { mn: "suplente" }), x("E", "MIA", "ORL", 0, { ac: 60 })];
   assert.equal(L.cuarto(Z).length, 3); assert.deepEqual(L.cuartoCombos(Z).map(c => c.k), ["qd"]);
 });
+test("armar apuesta de LudoProps: una por partido mientras alcance y con la regla de Betano", () => {
+  const x = (n, eq, rv, pk, pr, q = 1.8) => ({ id: n, n, eq, rv, pk, l: 5.5, u: 1, q, pr }), Z = [x("A", "LAL", "DEN", "pts", 60), x("B", "DEN", "LAL", "reb", 59), x("C", "BOS", "NYK", "fga", 55), x("D", "NYK", "BOS", "reb", 54), x("E", "MIA", "ORL", "ast", 0)];
+  assert.deepEqual(L.armadoCombos(Z).map(c => c.L.map(i => Z[i].n).join("")), ["AC", "ABC"]);
+});
+test("suben con las bajas: 12% arriba de la línea y con aumento", () => {
+  const R = [P("A", "pts", 20.5), P("B", "pts", 20.5), P("C", "reb", 5.5)]; assert.deepEqual(L.suben(R, [{ id: "A", pts: [24, 3] }, { id: "B", pts: [21, 3] }, { id: "C", reb: [7, -1] }]).map(x => R[x.i].n), ["A"]);
+});

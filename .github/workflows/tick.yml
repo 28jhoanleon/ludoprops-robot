@@ -36,6 +36,13 @@ jobs:
           PUSH_SUB: ${{ secrets.PUSH_SUB }}
           GITHUB_TOKEN: ${{ github.token }}
 
+      - name: Cuotas por casa y sure bets (cada 30 minutos)
+        if: always()
+        run: node robot/cuotas.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+
       - name: Vigilar los robots de fútbol
         if: always()
         run: node robot/salud.mjs

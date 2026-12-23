@@ -1,6 +1,6 @@
 // Lee LudoProps como lo harías vos: todas las líneas del día + fichas de los mejores candidatos.
 import { LP, gistId, escribir, leer, guardarConfig, navegador, URL_LP, calibrar } from "./lib.mjs";
-import { extraer, fichas, leerDif, leerCuarto } from "./extract.mjs";
+import { extraer, fichas, leerDif, leerCuarto, leerPartidos } from "./extract.mjs";
 import { minutos } from "./minutos.mjs";
 
 const FICHAS = +(process.env.FICHAS || 40);
@@ -63,6 +63,13 @@ try {
     res.q1 = await conCorte(page.evaluate(leerCuarto), 60000);
     console.log(`🏠 Cuotas por casa: ${dif.length} líneas (${res.dif.length} de hoy, ${res.dif.filter(x => x[5]).length} con bet365) · 1º cuarto: ${res.q1.length} (${res.q1.filter(x => x.u).length} menos)`);
   } catch (e) { console.log("⚠️ Diferencias / 1º cuarto no disponibles (" + e.message + ")."); }
+  // Etapa 4: página de cada partido ("Armar apuesta" y quién sube con las bajas)
+  try {
+    const xh = LP.artParts(), pend = res.g.filter(g => g[3] && /^\d{1,2}:\d{2}$/.test(g[2]));
+    if (pend.length) { await browser.close().catch(() => {}); ({ browser, page } = await navegador()); fwd(page); await abrir(page, false); await page.waitForTimeout(1500);
+      const x = await conCorte(page.evaluate(leerPartidos, { lista: pend, LIMITE: 270000 }), 330000); res.arm = x.arm; res.sin = x.sin; }
+    console.log(`🤖 Armar apuesta: ${(res.arm || []).length} líneas (${(res.arm || []).filter(x => x.u).length} menos) · 🚑 proyecciones con bajas: ${(res.sin || []).length} en ${pend.length} partidos`);
+  } catch (e) { console.log("⚠️ Páginas de partido no disponibles (" + e.message + ")."); }
   const hoyArt = LP.artParts().fecha;
   /* La fecha sale del título de LudoProps ("Lunes, 7 de diciembre"), no del reloj: a la madrugada todavía muestra la jornada anterior */
   const MES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
@@ -105,6 +112,16 @@ try {
     }
   }
   await escribir(id, { "data.json": data });
+  // Etapa 5: la jornada de mañana, para tener las combinadas armadas con tiempo (Betano publica un día antes). Solo líneas firmes: archivo chico
+  if (+LP.artParts().h >= 17 || +LP.artParts().h < 2) try {
+    const man = new Date(Date.parse(fecha + "T12:00:00Z") + 864e5).toISOString().slice(0, 10);
+    await browser.close().catch(() => {}); ({ browser, page } = await navegador()); fwd(page);
+    await page.goto(URL_LP + "#d=" + man + "&v=lineas", { waitUntil: "domcontentloaded", timeout: 90000 }); await page.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 60000 });
+    await clic(page, '#mercados button[data-m="todos"]'); await clic(page, '#tablero-n button[data-n="20"]'); await page.waitForTimeout(2500);
+    const m = await conCorte(page.evaluate(extraer, { FICHAS: 0, LIMITE: 120000, MAXLINEAS: 900 }), 180000), dia = +((String(m.titulo).match(/(\d{1,2}) de/) || [])[1] || 0);
+    if (dia === +man.slice(8)) { const rr = LP.expandir(m.r).filter(p => (p.cb > 1 || p.c3 > 1) && LP.crudo(p) >= .7).slice(0, 250); await escribir(id, { "manana.json": { fecha: man, ts: Date.now(), g: m.g, r: rr, n: m.r.length } }); console.log(`📅 Mañana ${man}: ${m.g.length} partidos, ${m.r.length} líneas leídas, ${rr.length} firmes`); }
+    else console.log("📅 Mañana: LudoProps mostró", m.titulo, "→ no guardo nada");
+  } catch (e) { console.log("📅 Mañana no disponible (" + e.message + ")."); }
   const R = LP.adjuntar(LP.expandir(data.r), data), cs2 = LP.casaSet(R), AN = LP.clasificar(R, "todas"), en = R.map(p => LP.isCasa(p, cs2, "todas"));
   const ok = AN.filter((a, i) => a.k === "ok" && en[i]).length;
   // Diagnóstico: qué frena a las que están cerca de ✅
