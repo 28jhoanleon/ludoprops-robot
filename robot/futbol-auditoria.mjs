@@ -109,7 +109,12 @@ for (const fecha of fechas) {
   if (pend) console.log(`${fecha}: partidos sin resultado todavía: ${pend}`);
   if (pend && horas < 14 && !forzada) { console.log(`${fecha}: faltan ${pend} resultados, espero.`); continue; }
   const r = auditar(D);
-  if (process.env.VER) continue;
+  if (process.env.VER) { // resumen parcial, sin guardar
+    console.log(`PARCIAL ${fecha}: ${r.conRes} de ${r.partidos} partidos con resultado`);
+    for (const k of ["simples", "top10", "top20", "cobrar", "cobrarS", "techo", "techitos", "cashout", "tickets", "comb", "arqS", "arqC", "rem3", "rem2"]) if (r[k]) console.log(`PARCIAL ${k}: ${r[k].h}/${r[k].n} · ${r[k].u}u`);
+    for (const [k, g] of Object.entries(r.st)) console.log(`PARCIAL mercado ${k}: ${g.h}/${g.n} · ${g.u}u`);
+    continue;
+  }
   AU.dias[fecha] = r; cambios++;
   console.log(`${fecha}: simples ${r.simples.h}/${r.simples.n} (esperado ${r.simples.n ? Math.round(r.simples.esp / r.simples.n * 100) : 0}%) ${r.simples.u >= 0 ? "+" : ""}${r.simples.u}u · tickets ${r.tickets.h}/${r.tickets.n} · techo ${r.techo.h}/${r.techo.n} · combinadas ${r.comb.h}/${r.comb.n} (${r.comb.u}u, sueltas ${r.combSueltas.u}u)`);
 }

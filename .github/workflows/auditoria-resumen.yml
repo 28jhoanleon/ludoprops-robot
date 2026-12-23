@@ -12,4 +12,4 @@ jobs:
       - run: npm ci --ignore-scripts
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
       - run: node robot/auditoria-resumen.mjs
-        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}" }
+        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", VAPID_PRIVATE: "${{ secrets.VAPID_PRIVATE }}" }
