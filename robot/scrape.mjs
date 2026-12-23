@@ -55,7 +55,7 @@ try {
   } catch (e) { console.log("⚠️ Fichas incompletas (" + e.message + "). Sigo sin ellas."); res.f = res.f || {}; }
   delete res.cand;
   // Etapa 3: cuotas de las tres casas ("Diferencias") y 1º cuarto con más y menos. Si falla, sigo con lo demás
-  try {
+  for (let k = 0; k < 2 && !res.q1; k++) try {
     await browser.close().catch(() => {}); ({ browser, page } = await navegador()); fwd(page);
     await abrir(page, false); await page.waitForTimeout(1500);
     const pares = new Set(res.g.map(g => g[0] + " @ " + g[1]).concat(res.g.map(g => g[1] + " @ " + g[0])));
@@ -63,6 +63,7 @@ try {
     res.q1 = await conCorte(page.evaluate(leerCuarto), 60000);
     console.log(`🏠 Cuotas por casa: ${dif.length} líneas (${res.dif.length} de hoy, ${res.dif.filter(x => x[5]).length} con bet365) · 1º cuarto: ${res.q1.length} (${res.q1.filter(x => x.u).length} menos)`);
   } catch (e) { console.log("⚠️ Diferencias / 1º cuarto no disponibles (" + e.message + ")."); }
+  if (!res.q1) try { const v = await leer(id, "data.json"); if (v && v.g && res.g[0] && v.g[0] && v.g[0][3] === res.g[0][3]) { res.dif = v.dif; res.q1 = v.q1; console.log("🏠 Uso las cuotas de la lectura anterior de hoy"); } } catch (e) { }
   // Etapa 4: página de cada partido ("Armar apuesta" y quién sube con las bajas)
   try {
     const xh = LP.artParts(), pend = res.g.filter(g => g[3] && /^\d{1,2}:\d{2}$/.test(g[2]));
