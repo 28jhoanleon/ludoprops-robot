@@ -366,3 +366,8 @@ setInterval(()=>{if(!document.hidden)cargar()},180000);setInterval(updCd,30000);
 render();cargar();
 if(window.claude&&window.claude.use)window.claude.use("sample").then(s=>{if(s){AI=s;render()}}).catch(()=>{});
 }
+/* 🔄 Al volver a la app, si hay una versión nueva se recarga sola (una vez por versión, y nunca mientras estás cargando algo) */
+async function nuevaVer(){try{const mia=((document.querySelector('script[src*="app.js?v="]')||{}).src||"").split("v=")[1],a=document.activeElement;
+if(!mia||document.querySelector("#tkSave,#cashIn")||document.body.classList.contains("con-sum")||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;
+const h=await (await fetch("./?t="+Date.now(),{cache:"no-store"})).text(),v=(h.match(/app\.js\?v=(\w+)/)||[])[1];if(!v||v<=mia||sessionStorage.getItem("ver")==v)return;sessionStorage.setItem("ver",v);location.replace("./?v="+v)}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)nuevaVer()});setTimeout(nuevaVer,4000);
