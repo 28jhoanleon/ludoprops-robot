@@ -75,3 +75,10 @@ test("chance del ticket: la cuota manda antes de empezar y la proyección en viv
 test("horario real del salto: +10 min, también cruzando la medianoche", () => {
   assert.equal(L.salto("21:30"), "21:40"); assert.equal(L.salto("23:58"), "00:08"); assert.equal(L.salto("00:00"), "00:10"); assert.equal(L.salto(undefined), "");
 });
+test("respaldo de bet365: % de últimos 20 y temporada por escalón", async () => {
+  const { filas, valores } = await import("../robot/respaldo.mjs");
+  const N = ["minutes", "threePointFieldGoalsMade-threePointFieldGoalsAttempted", "totalRebounds", "assists", "blocks", "steals", "points"], P = [...Array(24)].map((_, i) => valores(N, ["30", "2-7", "5", String(i % 4 ? 6 : 3), "1", "0", "20"]));
+  assert.equal(P[1].fg3m, 2); assert.equal(P[1].pra, 31);
+  const r = filas({ n: "X", eq: "DET", rv: "1", id: "1" }, P, [["ast", 4.5, 1.5], ["ast", 2.5, 1.05], ["ast", 9.5, 7], ["pts", 19.5, 1.9]]);
+  assert.deepEqual(r.map(x => [x.pk, x.l, x.u, x.t, x.tn, x.c3]), [["ast", 4.5, 75, 75, 24, 1.5], ["pts", 19.5, 100, 100, 24, 1.9]]); assert.ok(L.b365({ pk: "ast", l: 12.5, oa: 1 }).exact);
+});

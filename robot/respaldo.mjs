@@ -20,7 +20,7 @@ export function filas(jug, partidos, cuotas) {
   const u5 = J.slice(-5), min = Math.round(u5.reduce((s, x) => s + x.min, 0) / u5.length), out = [];
   for (const [pk, l, q] of cuotas) {
     const V = J.map(x => x[pk]), v = V.slice(-20), u = LP.pctV(v, l, 20), t = Math.round(100 * V.filter(x => x > l).length / V.length);
-    if (q < 1.12 || q > 8 || u < 40) continue;
+    if (q < 1.35 || q > 8 || u < 40) continue; // menos de 1,35 no suma nada a una combinada
     out.push({ ...jug, pk, m: (LP.MK[pk] || [pk])[0].toLowerCase(), l, cb: 0, cm: 0, c3: q, mod: 0, u, t, tn: V.length, h2: 0, h2n: 0, dvp: 0, cr: "", ven: 0, b3: v.slice(-3).filter(x => x > l).length, rot: min < 20 ? 1 : 0, v, mn: min + " min", oa: 1 });
   }
   return out;
@@ -33,7 +33,9 @@ export async function respaldo() {
   let n = 0; const get = async (ruta, q) => { n++; const r = await fetch(`${OA}${ruta}?apiKey=${encodeURIComponent(KEY)}&${q}`); if (!r.ok) throw new Error("Odds-API HTTP " + r.status); return r.json(); };
   const ev = (await get("/events", "sport=basketball&bookmaker=Bet365&status=pending&limit=2000")).filter(e => e.league && e.league.slug === "usa-nba" && LP.artParts(new Date(Date.parse(e.date) - 6 * 36e5)).fecha === jor);
   if (!ev.length) { console.log("Respaldo: bet365 no tiene partidos por empezar en la jornada " + jor); return; }
-  const dela = prev && prev.fecha === jor ? prev : null, viejas = dela ? (dela.r || []).filter(p => !p.oa) : [], hh = d => new Date(d).toLocaleTimeString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", hour12: false });
+  const porJugar = new Set(ev.flatMap(e => [triEq(e.home), triEq(e.away)]));
+  // De la lectura anterior guardo lo de LudoProps y los partidos que ya empezaron (la API solo da los que faltan)
+  const dela = prev && prev.fecha === jor ? prev : null, viejas = dela ? (dela.r || []).filter(p => !p.oa || !porJugar.has(p.eq)) : [], hh = d => new Date(d).toLocaleTimeString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", hour12: false });
   const g = dela ? dela.g : ev.map(e => [triEq(e.home), triEq(e.away), hh(e.date), "oa" + e.id]);
   const inj = {}; for (const t of ((await js(`${B}/injuries`)) || {}).injuries || []) for (const x of t.injuries || []) if (x.athlete) inj[x.athlete.displayName] = x.status || "";
   const r = [], sinJug = [];

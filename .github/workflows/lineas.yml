@@ -35,6 +35,13 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           FICHAS: "40"
+      - name: Respaldo con bet365 si LudoProps está caída
+        if: always()
+        run: node robot/respaldo.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
       - name: Guardar configuración de la web
         run: |
           git config user.name "ludoprops-robot"
