@@ -257,3 +257,9 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))}body.con-sum[data-
 @media(prefers-reduced-transparency:reduce){.vidrio,.btn.s.ic{background:var(--bg2);-webkit-backdrop-filter:none;backdrop-filter:none}}
 .logo:has(img) i{visibility:hidden}
 :root{--am:#a86f00}:root[data-theme=dark]{--am:#ffd60a}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--am:#ffd60a}}
+/* 🎯 Para jugar: una sola tarjeta, un botón */
+.hoyt{display:flex;justify-content:space-between;align-items:center;font-size:19px;letter-spacing:-.01em}.hoyt .bdg{font-size:13px;padding:4px 10px;border-radius:9px;color:#fff;font-weight:750}.hoyt .bet{background:#ff6a00}.hoyt .b365{background:#126e51}
+.cbt{font-size:13px;color:var(--mu);padding:9px 0 0;border-top:1px solid var(--edge)}.cbt.ok{color:var(--g);font-weight:650}
+.btn.ir{display:block;text-align:center;text-decoration:none;margin:12px 0 0;padding:13px;font-size:16px;border-radius:14px;font-weight:750}
+.mas{margin-top:14px}.mas>summary{cursor:pointer;list-style:none;font-size:13.5px;font-weight:650;color:var(--mu);padding:6px 0}.mas>summary::-webkit-details-marker{display:none}
+.mas.suelto>summary{text-align:center;padding:12px}

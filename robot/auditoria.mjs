@@ -2,6 +2,8 @@
 // Uso: DIAS=auto (ayer y días que falten) | DIAS=todo (retroactivo con el historial del gist) | DIAS=2026-12-08,2026-12-09
 import { LP, gistId, leer, leerTk, cambiarTk, escribir } from "./lib.mjs";
 import { plantillas } from "./plantillas.mjs";
+import { readFileSync } from "node:fs";
+try { LP.CXN.c = JSON.parse(readFileSync(new URL("../docs/conex.json", import.meta.url), "utf8")).c; } catch (e) { } // las mismas conexiones que usa la app
 
 const API = "https://api.github.com", TOKEN = process.env.GIST_TOKEN;
 const H = { Authorization: "Bearer " + TOKEN, Accept: "application/vnd.github+json", "User-Agent": "ludoprops-robot" };
