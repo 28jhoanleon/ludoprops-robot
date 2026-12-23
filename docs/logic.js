@@ -25,7 +25,7 @@ const CASA_N={bet365:"bet365",stake:"Stake",betano:"Betano",todas:"Todas"};
 function isCasa(p,cs,casa){const pk=pkOf(p);casa=casa||"bet365";if(CASAS[casa])return!!CASAS[casa][pk];if(casa=="betano")return!!p.cb||!!(cs&&cs[pk])||!!CASAS.bet365[pk];return!RARE[pk]||!!(cs&&cs[pk])}
 /* Escalones de bet365 ("N o más"). En 1º cuarto no los conozco: se acepta cualquier número. */
 const LAD={pts:[5,10,15,20,25,30,35,40,45,50],reb:[1,2,3,4,5,6,7,8,9,10,12,15],ast:[1,2,3,4,5,6,7,8,9,10,12,15],fg3m:[1,2,3,4,5,6,7],stl:[1,2,3,4],blk:[1,2,3,4,5],pra:[10,15,20,25,30,35,40,45,50,55,60],pr:[10,15,20,25,30,35,40,45,50],pa:[10,15,20,25,30,35,40,45,50],ra:[5,7,10,12,15,17,20,25],"1q_pts":[3,5,10,15],"1q_ast":[1,3,5],"1q_reb":[1,3,5]};
-function b365(p){const pk=pkOf(p),N=Math.round(p.l+.5),L=LAD[pk];return{N,exact:!L||L.indexOf(N)>=0}}
+function b365(p){const pk=pkOf(p),N=Math.round(p.l+.5),L=LAD[pk];return{N,exact:!!p.oa||!L||L.indexOf(N)>=0}}
 /* Suma como jugada propia la línea alternativa de LudoProps (la redonda de abajo, con cuota de bet365) */
 /* % de partidos por encima de una línea, con los últimos N valores */
 function pctV(v,l,n){const a=(v||[]).slice(-(n||20));return a.length?Math.round(100*a.filter(x=>x>l).length/a.length):0}
@@ -124,9 +124,9 @@ if(cons<72)no.push("consistencia "+cons+" (pide 72)");
 if(p.u<65)no.push("últimos "+p.u+"% (pide 65%)");
 if(p.t<60||p.tn<10)no.push("temporada "+p.t+"% en "+p.tn+" (pide 60% en 10+)");
 if(p.mod&&p.mod<50)no.push("modelo "+p.mod+"% (pide 50%)");
-if(!p.mod)no.push("LudoProps no da modelo para esta línea");
+if(!p.mod)no.push(p.oa?"sin el modelo de LudoProps (caída): va solo con % de partidos":"LudoProps no da modelo para esta línea");
 if(VOL[pk]&&(p.u<80||p.t<75))no.push("mercado volátil (números chicos): pide 80% últimos y 75% temporada");
-if(cr<3)no.push("cruce "+p.cr);if(FO&&FO.baja)no.push("viene en baja: promedia "+FO.a5+" en sus últimos 5 vs "+FO.aH+" habitual");if(SC&&SC.pc<=35)no.push("falta "+SC.x+" y sin él superó solo "+SC.sup+" de "+SC.n);
+if(cr<3&&!p.oa)no.push("cruce "+p.cr);if(FO&&FO.baja)no.push("viene en baja: promedia "+FO.a5+" en sus últimos 5 vs "+FO.aH+" habitual");if(SC&&SC.pc<=35)no.push("falta "+SC.x+" y sin él superó solo "+SC.sup+" de "+SC.n);
 if(!st||mi<28)no.push(mi<99&&mi<28?"juega "+mi+" min (pide 28+)":"minutos o rol inciertos");
 if(p.les)no.push("lesión");if(p.dvp>=26&&p.u<85)no.push("el rival es de los 5 que mejor defienden ese mercado ("+p.dvp+"º): pide 85% últimos");if(vuelve)no.push("vuelve de lesión: la racha es de antes");if(fuera)no.push("se perdió los últimos "+mx.aus+" partidos");if(baja)no.push("minutos en baja ("+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio)");
 if(p.l<1&&!q&&(p.u<80||p.t<70))no.push("línea 0,5 sin cuota: pide 80% últimos y 70% temporada");

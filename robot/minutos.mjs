@@ -6,21 +6,21 @@
 //   vu = partidos jugados desde que volvió (0 = hoy sería su vuelta)
 //   ult = cuántos de los últimos 10 partidos del equipo jugó
 const ESPN = { GSW: "gs", NOP: "no", NYK: "ny", SAS: "sa", UTA: "utah", WAS: "wsh" };
-const esp = t => (ESPN[t] || t || "").toLowerCase();
+export const esp = t => (ESPN[t] || t || "").toLowerCase();
 const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, "").replace(/[^a-z ]/g, "").replace(/\s+/g, " ").trim();
-const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
-async function js(u) { for (let i = 0; i < 2; i++) { try { const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0" } }); if (r.ok) return await r.json(); } catch (e) { } } return null; }
-async function lotes(arr, n, fn) { const out = []; for (let i = 0; i < arr.length; i += n) out.push(...await Promise.all(arr.slice(i, i + n).map(fn))); return out; }
+export const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
+export async function js(u) { for (let i = 0; i < 2; i++) { try { const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0" } }); if (r.ok) return await r.json(); } catch (e) { } } return null; }
+export async function lotes(arr, n, fn) { const out = []; for (let i = 0; i < arr.length; i += n) out.push(...await Promise.all(arr.slice(i, i + n).map(fn))); return out; }
 const mins = v => { const m = String(v || "").match(/^(\d+)/); return m ? +m[1] : 0; };
 
-function mismo(a, b) {
+export function mismo(a, b) {
   a = norm(a); b = norm(b); if (!a || !b) return false; if (a == b) return true;
   const A = a.split(" "), Bb = b.split(" ");
   return A[A.length - 1] == Bb[Bb.length - 1] && A[0][0] == Bb[0][0];
 }
 
 /* Partidos del equipo ya terminados, del más viejo al más nuevo (fase regular + copa) */
-async function calendario(tri) {
+export async function calendario(tri) {
   const j = await js(`${B}/teams/${esp(tri)}/schedule`); if (!j) return [];
   return (j.events || []).filter(e => e.competitions && e.competitions[0] && /final/i.test(((e.competitions[0].status || {}).type || {}).name || ""))
     .map(e => ({ id: String(e.id), d: e.date })).sort((a, b) => a.d < b.d ? -1 : 1);
