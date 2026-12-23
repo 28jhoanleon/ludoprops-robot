@@ -38,3 +38,9 @@ test("Suplente+: separa lo que hizo el titular de lo que suma el que entró", ()
   const J = (id, n, v, x = {}) => ({ id, n, t: n.toLowerCase().split(" "), tit: 1, v, ...x }), x = { est: "in", jug: [J("1", "Davide Frattesi", { shotsOnTarget: 1 }, { sale: 1 }), J("2", "Nicolo Rovella", { shotsOnTarget: 1 }, { tit: 0 })], cambios: [{ sale: "1", entra: "2" }] };
   const v = VIVO.pata(x, { jug: "Davide Frattesi", s: "al_arco", L: 1.5 }); assert.equal(v.propio, 1); assert.equal(v.val, 2); assert.equal(v.rep, "Nicolo Rovella"); assert.ok(v.ok);
 });
+
+test("simples: solo remates que valen su cuota, una por jugador y ordenadas por valor", () => {
+  const D = JSON.parse(fs.readFileSync(new URL("./futbol.json", import.meta.url), "utf8")), A = FB.analizar(D, {}, {}), P = A.picks;
+  assert.ok(P.length); assert.equal(new Set(P.map(e => e.p.id + "|" + e.j.id)).size, P.length); assert.ok(Array.isArray(A.picksV));
+  P.forEach((e, i) => { assert.equal(e.s, "remates"); assert.ok(e.vale.v >= 1 && e.b365 >= 1.3 && e.b365 <= 5 && e.j.tit); if (i) assert.ok(P[i - 1].vale.v >= e.vale.v); });
+});

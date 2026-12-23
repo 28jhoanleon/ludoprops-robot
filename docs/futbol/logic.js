@@ -309,8 +309,9 @@
       }
     }
     picks.sort((a, b) => b.pj.v - a.pj.v || b.edge - a.edge);
+    const simples = armarSimples(todos);
     arq.sort((a, b) => ((b.mejor && b.mejor.clase === "valor") ? 1 : 0) - ((a.mejor && a.mejor.clase === "valor") ? 1 : 0) || b.cr.f * b.evs[0].avg - a.cr.f * a.evs[0].avg);
-    return { C, todos, picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), techitos: armarTechitos(D, todos), cashout: armarCashout(D, todos), exig: armarExigidos(D, todos), cobrar: armarCobrar(D, todos), formatos: armarFormatos(D, todos), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
+    return { C, todos, picks: simples, picksV: picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), techitos: armarTechitos(D, todos), cashout: armarCashout(D, todos), exig: armarExigidos(D, todos), cobrar: armarCobrar(D, todos), formatos: armarFormatos(D, todos), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
   }
 
   /* ---------- Modo ticket ---------- */
@@ -595,6 +596,17 @@
     const m = (t.reduce((a, b) => a + b, 0) + pr * 4) / (t.length + 4), h = Math.min(0.97, Math.max(0.02, poisMas(m, e.L))), n = Math.min(10, R.pj || 10), riv = (q * n + 13.97 * 5) / (n + 5) / 13.97;
     return 1 / (1 + Math.exp(-(-0.125 + 0.341 * logit(h) + 0.67 * logit(1 / c) + 0.89 * Math.log(riv))));
   }
+  /* Simples (23/12): una por jugador, solo remates, con chance × cuota de bet365 de 1 o más, ordenadas por ese valor.
+     La regla anterior (puntaje de Kelly con el acierto crudo) ponía arriba lo que peor rendía: 10 primeras $61 de cada $100.
+     Prueba: 1.971 partidos, cuota 1,3–5 → $109 en la mitad del ajuste y $111 (±14) en la no vista. Con las cuotas que mostró la
+     app del 8 al 21/12: $99 (±25) contra $77 (±9) de la anterior. En al arco, faltas y barridas la cuenta no se sostuvo. */
+  const SIM = { v: 1, min: 1.3, max: 5 };
+  function armarSimples(todos) {
+    const M = new Map();
+    for (const e of todos) { if (e.s !== "remates" || !e.j.tit || e.j.baja) continue; const c = e.b365; if (!c || c < SIM.min || c > SIM.max) continue;
+      const pr = chanceRem(e, c); if (!pr || pr * c < SIM.v) continue; e.vale = { pr, c, v: pr * c }; const k = e.p.id + "|" + e.j.id; if (!M.has(k) || M.get(k).vale.v < e.vale.v) M.set(k, e) }
+    return [...M.values()].sort((a, b) => b.vale.v - a.vale.v);
+  }
   function armarCobrar(D, todos) {
     const M = new Map();
     for (const e of todos) { if (e.s !== "remates" || e.L < 1.5 || e.L > 3.5 || !e.j.tit || e.j.baja) continue; const c = e.b365; if (!c || c < COB.min || c > COB.max) continue;
@@ -762,7 +774,7 @@
     L.push("Acierto con Suplente+ (como liquida bet365) en los últimos 10/20/40 partidos del jugador con su club actual. Edge = acierto de los últimos 40 − 1/cuota bet365. Valor > +3 pts, justa ±3, mala < −5. Cruce = lo que concede el rival en la sede de hoy contra la media de su liga.");
     const w = x => `${x.h}/${x.n}`;
     const fila = e => `- ${e.pj ? "[puntaje " + e.pj.v + "] " : ""}${e.j.n} (${e.p.eq[e.j.eq].n} vs ${e.p.eq[1 - e.j.eq].n}, ${hora(e.p.hora)}, ${e.p.liga}) · ${sel(e.s, e.L)} · L10 ${w(e.W[10])} · L20 ${w(e.W[20])} · L40 ${w(e.W[40])} (${pct(e.hit)})${e.WV[40] ? " · sin Suplente+ " + pct(e.WV[40].pct) : ""} · ${e.sedeTxt} ${w(e.sede)} · cuota ${e.cuota || "–"}${e.fuente === "tuya" ? " (cargada a mano)" : ""} · edge ${pts(e.edge)} · cruce: ${e.cr.lado}${e.alertas.length ? " · ⚠ " + e.alertas.join("; ") : ""}`;
-    L.push("", "SIMPLES CON EDGE (mejor escalón de cada jugador):"); A.picks.slice(0, 20).forEach(e => L.push(fila(e)));
+    L.push("", "SIMPLES QUE VALEN SU CUOTA (remates, ordenadas por chance × cuota):"); A.picks.slice(0, 20).forEach(e => L.push(fila(e)));
     L.push("", "TICKETS (3 patas, mismo partido, cuota 8-30, probabilidad sin ajustar correlación):");
     A.tickets.slice(0, 8).forEach(t => L.push(`- [puntaje ${t.pj.v}] ${partidoTxt(t.p)} · cuota ${r2(t.cuota)} · prob ${pct(t.prob)} · edge ${pts(t.edge)}: ` + t.patas.map(e => `${e.j.n} ${sel(e.s, e.L)} @${e.cuota} (${pct(e.hit)})`).join(" + ")));
     L.push("", "ARQUEROS (LudoProps no publica cuotas de atajadas; 'valor desde' = cuota mínima para +3 pts):");

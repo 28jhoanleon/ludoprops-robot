@@ -178,7 +178,7 @@ details.mas summary{cursor:pointer;font-size:13.5px;color:var(--b);margin-top:8p
 .aro svg{position:absolute;inset:0;width:100%;height:100%}
 .anillo circle{fill:none;stroke-width:5;stroke-linecap:round}.anillo .pista{stroke:color-mix(in srgb,var(--mu) 18%,transparent)}
 .aro span{font:780 18px/1 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-.anillo small{font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;font-weight:650}
+.anillo i{font-style:normal;font-size:.65em}.anillo small{font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:.07em;font-weight:650}
 .anillo.vacio-a span{color:var(--mu)}
 .barra{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 4px 10px}.b-t{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.b-a{display:flex;align-items:center;gap:6px;flex:none}.b-a select{font-size:13.5px;padding:6px 28px 6px 12px;border-radius:999px}.lnk{border:0;background:none;color:var(--b);font:inherit;font-size:13px;font-weight:600;padding:6px 4px;cursor:pointer}
 .aviso-xi{padding:9px 14px;border-radius:16px;margin-bottom:8px;font-size:13.5px}.aviso-xi summary{cursor:pointer;list-style:none}.aviso-xi summary::-webkit-details-marker{display:none}.aviso-xi .sub{margin-top:6px;font-size:12.5px}
@@ -423,10 +423,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612221838"></script>
-<script src="vivo.js?v=202612221838"></script>
-<script src="logic.js?v=202612221838"></script>
-<script src="registro.js?v=202612221838"></script>
+<script src="../config.js?v=202612231200"></script>
+<script src="vivo.js?v=202612231200"></script>
+<script src="logic.js?v=202612231200"></script>
+<script src="registro.js?v=202612231200"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -451,7 +451,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612221838";
+const VER = "202612231200";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -733,7 +733,7 @@ function vApp0() {
   if (!dias.length) return `<div class="glass vacio">Todavía no hay auditorías. Cada mañana el robot compara lo que la app recomendó el día anterior con lo que pasó, y lo muestra acá.</div>` + calHtml();
   const dia = AUD_DIA && AUD.dias[AUD_DIA] ? AUD_DIA : dias[0], X = AUD.dias[dia];
   const ult = n => dias.slice(0, n).map(d => AUD.dias[d]);
-  const acum = n => { const ds = ult(n); const st = {}; for (const k of Object.keys(MERC)) st[k] = sumar(ds.map(d => d.st && d.st[k])); return { d: ds.length, simples: sumar(ds.map(d => d.simples)), top10: sumar(ds.map(d => d.top10)), st, tk: ds.reduce((a, d) => [a[0] + d.tickets.h, a[1] + d.tickets.n], [0, 0]), cb: ds.reduce((a, d) => [a[0] + (d.comb ? d.comb.h : 0), a[1] + (d.comb ? d.comb.n : 0), a[2] + (d.comb ? d.comb.u : 0), a[3] + (d.combSueltas ? d.combSueltas.u : 0)], [0, 0, 0, 0]), te: ds.reduce((a, d) => [a[0] + (d.techo ? d.techo.h : 0), a[1] + (d.techo ? d.techo.n : 0)], [0, 0]) } };
+  const acum = n => { const ds = ult(n); const st = {}; for (const k of Object.keys(MERC)) st[k] = sumar(ds.map(d => d.st && d.st[k])); return { d: ds.length, vieja: sumar(ds.map(d => d.sv ? d.vieja : d.simples)), simples: sumar(ds.map(d => d.sv)), top10: sumar(ds.map(d => d.sv && d.top10)), st, tk: ds.reduce((a, d) => [a[0] + d.tickets.h, a[1] + d.tickets.n], [0, 0]), cb: ds.reduce((a, d) => [a[0] + (d.comb ? d.comb.h : 0), a[1] + (d.comb ? d.comb.n : 0), a[2] + (d.comb ? d.comb.u : 0), a[3] + (d.combSueltas ? d.combSueltas.u : 0)], [0, 0, 0, 0]), te: ds.reduce((a, d) => [a[0] + (d.techo ? d.techo.h : 0), a[1] + (d.techo ? d.techo.n : 0)], [0, 0]) } };
   const S = acum(30), opt = S.simples.n ? (S.simples.esp - S.simples.h) / S.simples.n : 0;
   const fechaTxt = d => new Date(d + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" });
   const chips = `<div class="chips" style="margin:0 0 10px">${dias.slice(0, 10).map(d => `<button class="chip ${d === dia ? "on" : ""}" data-act="audDia" data-v="${d}">${fechaTxt(d)}</button>`).join("")}</div>`;
@@ -753,7 +753,7 @@ function vApp0() {
    ${tog("aud-p", "Ver simples y tickets del día")}</article>
   <article class="glass card"><div class="quien">📈 ${S.d > 1 ? `Últimos ${S.d} días` : "Acumulado (1 día)"}</div>
    <div class="sub" style="margin-top:6px">${S.simples.n ? `La app prometió ${pct(S.simples.esp / S.simples.n)} y salió <b>${pct(S.simples.h / S.simples.n)}</b>: ${Math.abs(opt) < 0.02 ? "está bien calibrada." : opt > 0 ? `es optimista por ${Math.round(opt * 100)} puntos.` : `es pesimista por ${Math.round(-opt * 100)} puntos.`}` : ""} Tickets ${S.tk[0]}/${S.tk[1]} · Techo ${S.te[0]}/${S.te[1]}.${S.cb[1] ? ` Combinadas ${S.cb[0]}/${S.cb[1]} → ${uTxt(S.cb[2])} (sueltas ${uTxt(S.cb[3])}).` : ""}</div>
-   ${tablaG([filaG("<b>Todas</b>", S.simples), filaG("Top 10", S.top10), ...Object.keys(MERC).map(k => filaG(MERC[k], S.st[k]))])}
+   ${tablaG([filaG("<b>Simples (desde el 23/12)</b>", S.simples), filaG("Top 10", S.top10), filaG("Lista anterior", S.vieja), ...Object.keys(MERC).map(k => filaG(MERC[k], S.st[k]))])}
    ${calHtml()}
    ${S.d < 7 ? `<div class="sub">Con ${S.d} día${S.d > 1 ? "s" : ""} todavía es poca muestra: a partir de 1–2 semanas los números por mercado empiezan a ser firmes.</div>` : ""}</article>`;
 }
@@ -966,14 +966,14 @@ function ventanas(e) {
    ${fila("Con Suplente+", e.W)}${fila("Sin Suplente+", e.WV)}<div class="vr">${e.sedeTxt === "de local" ? "De local" : "De visitante"}</div>${celda(e.sede)}<div class="vc sub" style="grid-column:span 3;text-align:left">últimos ${e.sede.n} en esta sede</div></div>`;
 }
 // Puntaje como anillo (0–100)
-function anillo(v, titulo) {
+function anillo(v, titulo, nom) {
   if (v == null) return "";
   const c = 2 * Math.PI * 22, col = v >= 70 ? "var(--g)" : v >= 40 ? "var(--o)" : "var(--mu)";
-  return `<div class="anillo" title="${esc(titulo || "")}" aria-label="Puntaje ${v} de 100"><div class="aro"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" class="pista"/><circle cx="26" cy="26" r="22" stroke="${col}" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 26 26)"/></svg><span>${v}</span></div><small>puntaje</small></div>`;
+  return `<div class="anillo" title="${esc(titulo || "")}" aria-label="${nom ? nom + " " + v + "%" : "Puntaje " + v + " de 100"}"><div class="aro"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" class="pista"/><circle cx="26" cy="26" r="22" stroke="${col}" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 26 26)"/></svg><span>${v}${nom ? "<i>%</i>" : ""}</span></div><small>${nom || "puntaje"}</small></div>`;
 }
-const porQue = e => e.pj ? `Puntaje ${e.pj.v}: Kelly con piso de acierto ${pct(e.pj.pl)} a cuota ${fmtC(e.cuota)} = ${r2(e.pj.k)} · confianza ×${r2(e.pj.conf)}${e.pj.f.length > 1 ? " (" + e.pj.f.slice(1).map(x => x[1]).join(", ") + ")" : ""}` : "";
+const porQue = e => e.vale ? `Chance ${pct(e.vale.pr)}: sale de su ritmo como titular, lo que deja rematar ${rivDe(e).n} y la cuota de bet365. A @${fmtC(e.vale.c)}, de cada $100 volverían $${Math.round(100 * e.vale.v)} en promedio. Conviene desde @${fmtC(1 / e.vale.pr)}.` : e.pj ? `Puntaje ${e.pj.v}: Kelly con piso de acierto ${pct(e.pj.pl)} a cuota ${fmtC(e.cuota)} = ${r2(e.pj.k)} · confianza ×${r2(e.pj.conf)}${e.pj.f.length > 1 ? " (" + e.pj.f.slice(1).map(x => x[1]).join(", ") + ")" : ""}` : "";
 const ayuda = (resumen, detalle) => `<div class="intro"><span class="sub">${resumen}</span>${detalle ? ` <details class="ayuda"><summary>ⓘ Cómo se lee</summary><div class="sub">${detalle}</div></details>` : ""}</div>`;
-const ORDEN = { picks: [["mejor", "Mejores"], ["edge", "Más edge"], ["prob", "Más probables"], ["cuota", "Más cuota"], ["hora", "Por horario"]], tickets: [["mejor", "Mejores"], ["prob", "Más probables"], ["cuota", "Más cuota"], ["hora", "Por horario"]] };
+const ORDEN = { picks: [["mejor", "Más valor"], ["prob", "Más probables"], ["cuota", "Más cuota"], ["hora", "Por horario"]], tickets: [["mejor", "Mejores"], ["prob", "Más probables"], ["cuota", "Más cuota"], ["hora", "Por horario"]] };
 let ORD = ls("fb2_orden", { picks: "mejor", tickets: "mejor" }), LIM = { picks: 20, tickets: 12 };
 function barra(v, titulo, n, total) {
   return `<div class="barra"><div class="b-t"><b>${titulo}</b> <span class="sub">${n === total ? total : n + " de " + total}</span></div>
@@ -981,7 +981,7 @@ function barra(v, titulo, n, total) {
 }
 function ordenar(lista, v) {
   const o = ORD[v] || "mejor", L = lista.slice(), h = x => new Date(x.p.hora).getTime();
-  const f = { mejor: (a, b) => (b.pj ? b.pj.v : -1) - (a.pj ? a.pj.v : -1) || (b.edge || 0) - (a.edge || 0), edge: (a, b) => (b.edge || 0) - (a.edge || 0), prob: (a, b) => (b.prob || b.hit) - (a.prob || a.hit), cuota: (a, b) => b.cuota - a.cuota, hora: (a, b) => h(a) - h(b) || (b.pj ? b.pj.v : 0) - (a.pj ? a.pj.v : 0) }[o];
+  const f = { mejor: (a, b) => (b.vale ? b.vale.v : 0) - (a.vale ? a.vale.v : 0) || (b.pj ? b.pj.v : -1) - (a.pj ? a.pj.v : -1) || (b.edge || 0) - (a.edge || 0), edge: (a, b) => (b.edge || 0) - (a.edge || 0), prob: (a, b) => (b.prob || (b.vale && b.vale.pr) || b.hit) - (a.prob || (a.vale && a.vale.pr) || a.hit), cuota: (a, b) => b.cuota - a.cuota, hora: (a, b) => h(a) - h(b) || (b.pj ? b.pj.v : 0) - (a.pj ? a.pj.v : 0) }[o];
   return L.sort(f);
 }
 let BK2 = ls("fb_bk2", {});
@@ -1123,9 +1123,9 @@ function tarjetaSimple(e) {
   const id = "s" + Object.keys(OBJ).length; OBJ[id] = { tipo: "Simple", patas: [e], cuota: e.cuota };
   const bk = bkDe([e]);
   return `<article class="glass card">
-  <div class="cab"><div class="tit"><div class="quien">${esc(e.j.n)}</div><div class="club">${escudo(eqDe(e))}${esc(eqDe(e).n)} <span class="sub">· ${esc(POS[e.j.pos] || e.j.pos)}</span></div><div class="donde">vs ${escudo(rivDe(e), "m")}${esc(rivDe(e).n)} (${eqDe(e).local ? "local" : "visitante"}) · ${hora(e.p.hora)} · ${esc(e.p.liga)}</div><div class="chips-c">${xiChip(e.p, e.j)}${claseB(e.clase)}</div></div>${anillo(e.pj && e.pj.v, porQue(e))}</div>
-  ${(k => ABIERTO.has(k) ? "" : `<div class="res-l"><span><b>${selI(e.s, e.L)}</b> <span class="sub">· ${pct(e.hit)} · edge ${edgeTxt(e)}</span></span><span class="q">${fmtC(e.cuota)}</span></div>${realCard("", "Simples de " + FB.CORTO[e.s], e.s)}${grafDet(e)}${miniAcc(id, [e])}${tog(k)}</article>`)(FB.clave(e.p, e.j, e.s, e.L)) || `
-  ${realCard("", "Simples de " + FB.CORTO[e.s], e.s)}${graficoJug(e)}
+  <div class="cab"><div class="tit"><div class="quien">${esc(e.j.n)}</div><div class="club">${escudo(eqDe(e))}${esc(eqDe(e).n)} <span class="sub">· ${esc(POS[e.j.pos] || e.j.pos)}</span></div><div class="donde">vs ${escudo(rivDe(e), "m")}${esc(rivDe(e).n)} (${eqDe(e).local ? "local" : "visitante"}) · ${hora(e.p.hora)} · ${esc(e.p.liga)}</div><div class="chips-c">${xiChip(e.p, e.j)}${e.vale ? "" : claseB(e.clase)}</div></div>${e.vale ? anillo(Math.round(100 * e.vale.pr), porQue(e), "chance") : anillo(e.pj && e.pj.v, porQue(e))}</div>
+  ${(k => ABIERTO.has(k) ? "" : `<div class="res-l"><span><b>${selI(e.s, e.L)}</b> <span class="sub">· ${e.vale ? `conviene desde @${fmtC(1 / e.vale.pr)}` : `${pct(e.hit)} · edge ${edgeTxt(e)}`}</span></span><span class="q">${fmtC(e.cuota)}</span></div>${realCard("sv", "Simples así")}${grafDet(e)}${miniAcc(id, [e])}${tog(k)}</article>`)(FB.clave(e.p, e.j, e.s, e.L)) || `
+  ${realCard("sv", "Simples así")}${graficoJug(e)}
   <div class="blq"><h3><em>1</em>Mercado y selección</h3>
   <div class="pick lente"><div><div class="sel">${selI(e.s, e.L)}</div><div class="sub">Simple · break-even ${e.be ? pct(e.be) : "–"} · edge ${edgeTxt(e)}</div></div>${cuotaInput(e)}</div>
   ${escalera(e)}</div>
@@ -1136,7 +1136,7 @@ function tarjetaSimple(e) {
    ${fila("🎯", "Cruce:", esc(e.cr.txt) + ` <span class="sub">(${esc(e.cr.lado)})</span>`)}
    ${tagsLec(A.lecturas[e.p.id], e)}
    ${alertasHtml(e.alertas.filter(sinXI))}
-   ${e.pj ? `<div class="sub porque">${esc(porQue(e))}</div>` : ""}</div>
+   ${e.vale || e.pj ? `<div class="sub porque">${esc(porQue(e))}</div>` : ""}</div>
   <div class="blq"><h3><em>3</em>Suplente+ y cashout</h3>
    ${fila("💰", "Stake", `${e.st.u}u · riesgo ${esc(e.st.r)}`)}
    ${fila("🔁", "Suplente+", esc(e.sup.txt))}
@@ -1183,8 +1183,8 @@ function xiAviso() {
 }
 function vPicks() {
   const ps = ordenar(A.picks.filter(e => okP(e.p)), "picks");
-  return exigPortada() + xiAviso() + ayuda("Una tarjeta por jugador y mercado, en su escalón con más edge.", "Entran titulares con ✅ valor (edge mayor a +3 pts: acierto de los últimos 40 con Suplente+ menos 1/cuota de bet365) y al menos 10 partidos con su club; el resto queda en Explorar.<br><br><b>Puntaje (0–100)</b>: cuánto vale apostar según el criterio de Kelly (edge ponderado por la cuota, usando un piso prudente del acierto para no creerle a muestras chicas) por la confianza del dato (racha, cruce, sede, XI y lectura del partido).<br><br><b>Escalera</b>: ★ marca el escalón con más edge. Bajar la línea no arregla una pata mala: la cuota cae casi en la misma proporción que sube el acierto.<br><br><b>Barras</b>: verdes si el acierto supera el break-even de la cuota, ámbar si no.") +
-    (ps.length ? barra("picks", "Simples", Math.min(LIM.picks, ps.length), ps.length) + listaReg(ps.slice(0, LIM.picks), e => [e], tarjetaSimple, e => e.j.n + " (" + eqDe(e).n + ")") + (ps.length > LIM.picks ? `<button class="btn s mas-btn" data-act="mas" data-v="picks">Ver ${Math.min(20, ps.length - LIM.picks)} más</button>` : "") : `<div class="glass vacio">Ninguna pata con edge en los partidos que quedan. Simples muestra solo remates y al arco, con puntaje 40 o más y cuota hasta 3,5 (lo que rindió en la auditoría); el resto está en Explorar.</div>`);
+  return exigPortada() + xiAviso() + ayuda("Remates que valen su cuota, de mayor a menor.", "Una por jugador, titular, con cuota de bet365 entre 1,30 y 5. Entran solo si <b>chance × cuota</b> da 1 o más; arriba, las que más pagan de más.<br><br>La <b>chance</b> sale del ritmo del jugador cuando es titular, de cuánto deja rematar el rival y de la propia cuota.<br><br><b>Qué dio la prueba:</b> en 1.971 partidos volvieron $109 de cada $100, y $111 (margen ±14) en los que la cuenta no había visto. Con las cuotas que mostró esta app del 8 al 21/12, $99 (±25), contra $77 de la lista anterior. <b>Mejora mucho, pero todavía no está probado que gane.</b><br><br>Al arco, faltas y barridas quedaron afuera porque ahí la cuenta no se sostuvo. Los ves en Explorar.") +
+    (ps.length ? barra("picks", "Simples", Math.min(LIM.picks, ps.length), ps.length) + listaReg(ps.slice(0, LIM.picks), e => [e], tarjetaSimple, e => e.j.n + " (" + eqDe(e).n + ")") + (ps.length > LIM.picks ? `<button class="btn s mas-btn" data-act="mas" data-v="picks">Ver ${Math.min(20, ps.length - LIM.picks)} más</button>` : "") : `<div class="glass vacio">Hoy ningún remate vale su cuota en los partidos que quedan. Es mejor no jugar que forzar: el resto está en Explorar.</div>`);
 }
 let MODO_TK = ls("fb2_tk", "fmt"); if (!ls("fb2_cob", 0)) { MODO_TK = "fmt"; lsw("fb2_cob", 1) }
 // Qué debería ofrecer la casa por cada $10.000 si al 60' a cada pata le falta una acción
@@ -2250,7 +2250,7 @@ function render() {
   const t = D.fecha ? new Date(D.fecha + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "short" }).replace(".", "") : "";
   $("dia").textContent = t.charAt(0).toUpperCase() + t.slice(1);
   const ps = D.partidos.filter(okP);
-  $("kpis").innerHTML = [[ps.length, "partidos"], [A.picks.filter(e => okP(e.p)).length, "simples con edge"], [A.tickets.filter(x => okP(x.p)).length, "tickets"], [A.arq.filter(g => okP(g.p)).length, "arqueros"]].map(([n, l]) => `<div class="kpi lente"><b>${n}</b><span>${l}</span></div>`).join("");
+  $("kpis").innerHTML = [[ps.length, "partidos"], [A.picks.filter(e => okP(e.p)).length, "simples que valen su cuota"], [A.tickets.filter(x => okP(x.p)).length, "tickets"], [A.arq.filter(g => okP(g.p)).length, "arqueros"]].map(([n, l]) => `<div class="kpi lente"><b>${n}</b><span>${l}</span></div>`).join("");
   $("dot").classList.toggle("viejo", Date.now() - D.ts > 3 * 3600000);
   if (D.futuro) { $("est").innerHTML = `📅 <b>${ps.length}</b> partidos · <b>${A.picks.filter(e => okP(e.p)).length}</b> simples · <b>${A.tickets.filter(x => okP(x.p)).length + (A.comb || []).filter(t => t.ps.every(okP)).length}</b> tickets<br><span class="sub">Cuotas de ${hace(D.ts)} · XI probable: las formaciones salen ~1 h antes</span>`; }
   else $("est").innerHTML = `<b>${ps.length}</b> partidos · <b>${A.picks.filter(e => okP(e.p)).length}</b> simples · <b>${A.tickets.filter(x => okP(x.p)).length + (A.comb || []).filter(t => t.ps.every(okP)).length}</b> tickets<br><span class="sub">Robot ${hace(D.ts)} · próxima ${proxRobot()}</span>`;

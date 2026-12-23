@@ -53,18 +53,19 @@ function auditar(D) {
   const A = FB.analizar(D, {}, FB.calibracion(AU, LEGS).f);
   const val = e => { const r = RES[e.p.id]; if (!r || r.e !== "terminado") return null; const j = r.j && r.j[e.j.id]; if (!j) return "nj"; const v = j.s && j.s[e.s]; return v ? v[0] : 0; };
   const salio = e => { const v = val(e); return v == null ? null : v === "nj" ? "nj" : v > e.L; };
-  const cuota = e => e.cuota || e.betano;
+  const cuota = e => (e.vale && e.vale.c) || e.cuota || e.betano;
   // Grupo de simples a 1u cada una: cerradas, salieron, esperado por la app, break-even, resultado
-  const grupo = lista => {
+  const grupo = (lista, ch) => { // ch: chance que prometía la app (si no, el acierto calibrado)
     const g = { n: 0, h: 0, esp: 0, espRaw: 0, be: 0, u: 0, nj: 0 };
-    for (const e of lista) { const s = salio(e), c = cuota(e); if (s == null || !c) continue; if (s === "nj") { g.nj++; continue; } g.n++; g.esp += e.hit; g.espRaw += e.hitRaw != null ? e.hitRaw : e.hit; g.be += 1 / c; if (s) { g.h++; g.u += c - 1; } else g.u -= 1; }
+    for (const e of lista) { const s = salio(e), c = cuota(e); if (s == null || !c) continue; if (s === "nj") { g.nj++; continue; } g.n++; g.esp += ch ? ch(e) : e.hit; g.espRaw += ch ? ch(e) : e.hitRaw != null ? e.hitRaw : e.hit; g.be += 1 / c; if (s) { g.h++; g.u += c - 1; } else g.u -= 1; }
     g.esp = Math.round(g.esp * 1000) / 1000; g.espRaw = Math.round(g.espRaw * 1000) / 1000; g.be = Math.round(g.be * 1000) / 1000; g.u = Math.round(g.u * 100) / 100;
     return g;
   };
   const corto = e => ({ n: e.j.n, eq: e.p.eq[e.j.eq].n, sel: FB.sel(e.s, e.L), s: e.s, c: cuota(e) ? Math.round(cuota(e) * 100) / 100 : null, hit: Math.round(e.hit * 100) / 100, v: val(e), ok: salio(e) });
-  const top = A.picks.slice().sort((a, b) => b.pj.v - a.pj.v);
+  // Desde el 23/12 Simples va por valor (chance × cuota). La regla anterior se sigue midiendo aparte (vieja), y con ella la calibración (st)
+  const top = A.picks, V = A.picksV || [];
   const st = {};
-  for (const k of ["remates", "al_arco", "recibidas", "faltas", "entradas", "atajadas", "tarjetas"]) { const g = grupo(A.picks.filter(e => e.s === k)); if (g.n) st[k] = g; }
+  for (const k of ["remates", "al_arco", "recibidas", "faltas", "entradas", "atajadas", "tarjetas"]) { const g = grupo(V.filter(e => e.s === k)); if (g.n) st[k] = g; }
   const tks = (lista, cu) => {
     const out = { n: 0, h: 0, u: 0, det: [] };
     for (const t of lista) {
@@ -84,7 +85,7 @@ function auditar(D) {
   }
   return {
     ts: Date.now(), partidos: D.partidos.length, conRes: D.partidos.filter(p => RES[p.id] && RES[p.id].e === "terminado").length,
-    simples: grupo(A.picks), top10: grupo(top.slice(0, 10)), top20: grupo(top.slice(0, 20)), st,
+    sv: grupo(A.picks, e => e.vale.pr), vieja: grupo(V), viejaTop10: grupo(V.slice(0, 10)), simples: grupo(A.picks, e => e.vale.pr), top10: grupo(top.slice(0, 10), e => e.vale.pr), top20: grupo(top.slice(0, 20), e => e.vale.pr), st,
     valor: grupo(A.todos.filter(e => e.clase === "valor")), mala: grupo(A.todos.filter(e => e.clase === "mala")),
     tickets: tks(A.tickets, t => t.cuota), techo: tks(A.techo || [], t => t.cuota), techitos: tks(A.techitos || [], t => t.cuota), cashout: tks(A.cashout || [], t => t.cuota), formatos: tks(A.formatos || [], t => t.cuota * 0.88), rem3: tks((A.formatos || []).filter(t => t.fk === "rem3"), t => t.cuota * 0.88), rem2: tks((A.formatos || []).filter(t => t.fk === "rem2"), t => t.cuota * 0.88), arco3: tks((A.formatos || []).filter(t => t.fk === "arco3"), t => t.cuota * 0.88), comb: tks(A.comb || [], t => t.cuota),
     // Para cobrar: dobles (sin cerrar) y las mismas patas sueltas
@@ -94,7 +95,7 @@ function auditar(D) {
     // Arqueros: sueltas con cuota de bet365 (por línea) y combinadas del mismo horario (con cuota / seguras 3+ / altas)
     arqS: grupo(((A.arqAlta && A.arqAlta.lista) || []).filter(x => x.c).map(x => x.e)),
     arqC: tks(((A.arqAlta && A.arqAlta.combos) || []).map(c => ({ patas: c.patas.map(x => x.e), cuota: c.cuota || 0, titulo: c.segura === 2 ? "Arqueros con cuota" : c.segura ? "Arqueros seguros 3+" : "Arqueros cuota alta" })), t => t.cuota || 1),
-    picks: top.slice(0, 20).map(e => ({ ...corto(e), pj: e.pj.v }))
+    picks: top.slice(0, 20).map(e => ({ ...corto(e), pj: e.vale ? Math.round(e.vale.v * 100) : e.pj ? e.pj.v : null }))
   };
 }
 
@@ -111,7 +112,7 @@ for (const fecha of fechas) {
   const r = auditar(D);
   if (process.env.VER) { // resumen parcial, sin guardar
     console.log(`PARCIAL ${fecha}: ${r.conRes} de ${r.partidos} partidos con resultado`);
-    for (const k of ["simples", "top10", "top20", "cobrar", "cobrarS", "techo", "techitos", "cashout", "tickets", "comb", "arqS", "arqC", "rem3", "rem2"]) if (r[k]) console.log(`PARCIAL ${k}: ${r[k].h}/${r[k].n} · ${r[k].u}u`);
+    for (const k of ["sv", "vieja", "viejaTop10", "simples", "top10", "top20", "cobrar", "cobrarS", "techo", "techitos", "cashout", "tickets", "comb", "arqS", "arqC", "rem3", "rem2"]) if (r[k]) console.log(`PARCIAL ${k}: ${r[k].h}/${r[k].n} · ${r[k].u}u`);
     for (const [k, g] of Object.entries(r.st)) console.log(`PARCIAL mercado ${k}: ${g.h}/${g.n} · ${g.u}u`);
     continue;
   }
