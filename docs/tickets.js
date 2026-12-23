@@ -304,7 +304,7 @@
       if (lec.error) throw new Error(lec.error);
       const N = nombres(), casaOK = c => { const x = String(c || "").toLowerCase(); return /betsson/.test(x) ? "Betsson" : /betano/.test(x) ? "Betano" : /365/.test(x) ? "bet365" : /stake/.test(x) ? "Stake" : "Otra"; };
       const conv = t => { const monto = +t.monto || null, pot = +t.pot || null;
-        return { fecha: /^\d{4}-\d\d-\d\d$/.test(t.fecha || "") ? t.fecha : hoy(), casa: casaOK(t.casa), cuota: +t.cuota || (pot && monto ? +(pot / monto).toFixed(2) : null), monto,
+        return { fecha: /^\d{4}-\d\d-\d\d$/.test(t.fecha || "") ? t.fecha : hoy(), casa: casaOK(t.casa), cuota: +t.cuota || (pot && monto ? +(pot / monto).toFixed(2) : null), monto, ...(pot ? { pot } : {}),
           ...(t.bono ? { bono: 1 } : {}), ...(t.estado == "cashout" && +t.cobro ? { cash: +t.cobro } : {}),
           patas: (t.patas || []).map(p => { const raw = String(p.jugador || "").trim(), pk = MERC.some(m => m[0] == p.mercado) ? p.mercado : "otro", eq = /^eq_/.test(pk) && U.triDe(raw), n = pk == "otro" ? raw || "Pata" : /^eq_/.test(pk) ? eq && U.TEAM[eq] : encuentra(raw, N);
             const o = { n: n || raw, pk, l: isFinite(+p.linea) ? +p.linea : 0.5 }; if (p.under) o.u = 1; if (/^\d{4}-\d\d-\d\d$/.test(p.fecha || "") && p.fecha != t.fecha) o.f = p.fecha; if (p.anulada) o.anul = 1; if (pk == "otro") { o.txt = String(p.texto || "").slice(0, 120); if (p.res == "ganada" || p.res == "perdida") { o.res = p.res == "ganada" ? "g" : "p"; o.man = 1; } } if (!n) o.dudosa = true; return o; }) }; };
@@ -485,9 +485,10 @@
     document.querySelectorAll("[data-tku]").forEach(el => { const p = b.patas[+el.dataset.tku]; if (p) { if (el.checked) p.u = 1; else delete p.u; } });
     document.querySelectorAll("[data-tkan]").forEach(el => { const p = b.patas[+el.dataset.tkan]; if (p) { if (el.checked) p.anul = 1; else delete p.anul; } });
   }
-  function juegoDe(n) {
-    const st = A().st(), live = liveDe(st), G = ((st.REM && st.REM.g) || []).map(g => ({ k: g[3] || g[0] + g[1], a: g[0], b: g[1], hora: g[2], id: g[3] }));
-    const row = (st.data || []).find(x => x.n == n), eqd = row ? row.eq : U.triDe(n); let g = eqd && G.find(x => x.a == eqd || x.b == eqd);
+  // El equipo sale de las líneas de hoy y, si el jugador no tiene línea, del plantel. f = jornada de la pata: no la mezclo con los partidos de otro día
+  function juegoDe(n, f) {
+    const st = A().st(), live = liveDe(st), G = (f && st.REM && st.REM.fecha && f != st.REM.fecha ? [] : (st.REM && st.REM.g) || []).map(g => ({ k: g[3] || g[0] + g[1], a: g[0], b: g[1], hora: g[2], id: g[3] }));
+    const row = (st.data || []).find(x => x.n == n), eqd = row ? row.eq : U.triDe(n) || A().eqDe(n); let g = eqd && G.find(x => x.a == eqd || x.b == eqd);
     if (!g && live) for (const lg of live.games) if ((lg.tablas || []).some(tb => (tb.rows || []).some(r => window.LP.sameName(r[0], n)))) { g = G.find(x => x.id == lg.id) || { k: lg.id, a: lg.a, b: lg.b, id: lg.id }; break; }
     return g || null;
   }
@@ -516,8 +517,8 @@
     const dot = E.e == "✅" ? "ok" : E.e == "❌" ? "ko" : E.v != null ? "on" : "";
     const mk = esc((MN[p.pk] || p.pk).toLowerCase().replace(/^1º cuarto: (.*)$/, "$1 1ºC")), tit = p.pk == "dd" ? "Doble-doble" : p.u ? "menos de " + coma(p.l) + " " + mk : E.n + "+ " + mk;
     const shirt = /^eq_/.test(p.pk) ? "" : A().cami(p.n, "", "s");
-    if (E.v == null && !est0(E)) return '<div class="pt fut"><div class="ptn">' + shirt + '<span class="in"><b>' + esc(p.n) + '</b><span class="sub">' + tit + '</span></span></div></div>'; // todavía no empezó: un renglón, sin barra
-    const est = { "🟢": '<span style="color:#30d158">Va bien</span>', "🟡": '<span style="color:#ffd60a">Justo</span>', "🔴": '<span style="color:#ff453a">Viene atrás</span>', "✅": '<span style="color:#30d158">✓ Cumplida</span>', "❌": '<span style="color:#ff453a">✕ No llegó</span>' }[E.e] || "";
+    if (E.v == null && !est0(E)) return '<div class="pt fut"><div class="ptn">' + shirt + '<span class="in"><b>' + esc(p.n) + '</b><span class="sub">' + tit + (shirt && A().eqDe(p.n) ? ' · ' + esc(U.corto(A().eqDe(p.n))) : '') + '</span></span></div></div>'; // todavía no empezó: un renglón, sin barra
+    const est = { "🟢": '<span style="color:#30d158">Va bien</span>', "🟡": '<span style="color:var(--am)">Justo</span>', "🔴": '<span style="color:#ff453a">Viene atrás</span>', "✅": '<span style="color:#30d158">✓ Cumplida</span>', "❌": '<span style="color:#ff453a">✕ No llegó</span>' }[E.e] || "";
     return '<div class="pt ' + dot + '"><div class="ptn">' + shirt + '<span class="in"><b>' + esc(p.n) + (E.enc == 1 ? ' <span class="enc si">● en cancha</span>' : E.enc === 0 ? ' <span class="enc no">● banco</span>' : '') + '</b><span class="sub">' + tit + (E.t && !E.fin ? " · " + esc(E.t) : "") + '</span></span>' + (est ? '<span class="pe">' + est + '</span>' : "") + '</div>' +
       (E.e == "⚪" ? "" : slider(E.n, E.v, E.e, p.pk == "dd" ? "Sí" : coma(E.n - .5))) + '</div>';
   }
@@ -554,23 +555,23 @@
           (act.length ? '<button class="btn s" id="tkAll">' + (act.some(t => OPN[t.id]) ? "Contraer todo" : "Expandir todo") + '</button>' : "") + '</div>'; })();
     if (BORR) h += editor();
     // ¿Algún partido del ticket se está jugando ahora? → arriba, en "En vivo"
-    const LV = liveDe(A().st()), juegaAhora = t => t.patas.some(p => { if (p.res || p.anul) return false; const g = juegoDe(p.n); if (!g || !LV) return false;
+    const LV = liveDe(A().st()), juegaAhora = t => t.patas.some(p => { if (p.res || p.anul) return false; const g = juegoDe(p.n, p.f || t.fecha); if (!g || !LV) return false;
       const lg = LV.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)); if (!lg) return false; const m = A().marcador(lg); return !/final/i.test(m.est || lg.cabeza || "") && !/previa/i.test(m.est || ""); });
-    const hora = t => { const hs = t.patas.map(p => (juegoDe(p.n) || {}).hora).filter(Boolean).sort((a, b) => oH(a) < oH(b) ? -1 : 1); return hs[0] || "99"; };
+    const hora = t => { const hs = t.patas.map(p => (juegoDe(p.n, p.f || t.fecha) || {}).hora).filter(Boolean).sort((a, b) => oH(a) < oH(b) ? -1 : 1); return hs[0] || "99"; };
     const oH = h => h && +h.split(":")[0] < 6 ? "3" + h : h || "99"; // 00:00 va después de 23:30
     const porCh = (a, b) => (ST[b.id].ch - ST[a.id].ch) || (ST[a.id].tot - ST[a.id].g) - (ST[b.id].tot - ST[b.id].g) || (b.id > a.id ? 1 : -1);
     const VIV = act.filter(juegaAhora).sort(porCh), PRX = act.filter(t => !juegaAhora(t)).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0) || (oH(hora(a)) < oH(hora(b)) ? -1 : oH(hora(a)) > oH(hora(b)) ? 1 : 0) || porCh(a, b));
     const orden = VIV.concat(PRX), vivoSet = new Set(VIV.map(t => t.id));
-    const pausaDe = t => { for (const p of t.patas) { if (p.res || p.anul) continue; const g = juegoDe(p.n); const lg = g && LV && LV.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)); if (lg && lg.pausa) return lg.pausa; } return ""; };
+    const pausaDe = t => { for (const p of t.patas) { if (p.res || p.anul) continue; const g = juegoDe(p.n, p.f || t.fecha); const lg = g && LV && LV.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)); if (lg && lg.pausa) return lg.pausa; } return ""; };
     const tkHtml = t => { const s = ST[t.id];
-      const pago = t.monto && t.cuota ? "$" + Math.round(t.monto * t.cuota).toLocaleString("es-AR") : "";
+      const pago = t.monto && t.cuota ? "$" + Math.round(t.pot && Math.abs(t.pot / (t.monto * t.cuota) - 1) < .01 ? t.pot : t.monto * t.cuota).toLocaleString("es-AR") : "";
       const col = s.fin == "cash" ? "#30d158" : s.fin == "perdido" ? "#ff453a" : s.fin == "ganado" ? "#30d158" : "var(--mu)";
       const grupos = [], idx = {};
-      t.patas.forEach((p, i) => { const g = juegoDe(p.n), k = g ? g.k : "?"; if (idx[k] == null) { idx[k] = grupos.length; grupos.push({ g, patas: [] }); } grupos[idx[k]].patas.push([p, s.E[i]]); });
+      t.patas.forEach((p, i) => { const g = juegoDe(p.n, p.f || t.fecha), k = g ? g.k : "?"; if (idx[k] == null) { idx[k] = grupos.length; grupos.push({ g, patas: [] }); } grupos[idx[k]].patas.push([p, s.E[i]]); });
       grupos.sort((a, b) => oH(a.g && a.g.hora) < oH(b.g && b.g.hora) ? -1 : oH(a.g && a.g.hora) > oH(b.g && b.g.hora) ? 1 : 0);
       const dots = s.E.map(e => '<i class="dt ' + (e.anul ? "an" : e.e == "✅" ? "ok" : e.e == "❌" ? "ko" : e.v != null ? "on" : "") + '"></i>').join("");
       const pend = t.cash == null && !s.fin ? t.patas.map((p, i) => [p, s.E[i]]).filter(([p, e]) => e.v != null && e.e != "✅" && e.e != "❌" && !e.anul).map(([p, e]) => esc(p.n.split(" ").slice(-1)[0].replace(/^(Jr\.?|III|II)$/, p.n.split(" ").slice(-2)[0])) + " " + e.v + "/" + e.n).slice(0, 4).join(" · ") : "";
-      const chTxt = !s.fin && t.cash == null ? '<span class="chp" style="color:' + (s.ch >= .5 ? "#30d158" : s.ch >= .2 ? "#ffd60a" : "#ff453a") + '">' + (s.ch < .01 ? '1 en ' + Math.min(99999, Math.round(1 / Math.max(s.ch, 1e-5))).toLocaleString("es-AR") : '≈' + Math.round(s.ch * 100) + '%') + ' de salir</span>' : "";
+      const chTxt = !s.fin && t.cash == null ? '<span class="chp" style="color:' + (s.ch >= .5 ? "#30d158" : s.ch >= .2 ? "var(--am)" : "#ff453a") + '">' + (s.ch < .01 ? '1 en ' + Math.min(99999, Math.round(1 / Math.max(s.ch, 1e-5))).toLocaleString("es-AR") : '≈' + Math.round(s.ch * 100) + '%') + ' de salir</span>' : "";
       return '<details class="tkt' + (vivoSet.has(t.id) ? " vivo" : "") + '" data-tid="' + t.id + '"' + (OPN[t.id] ? " open" : "") + '><summary><div class="tkh"><span><span class="chev">›</span>' + casaTag(t.casa) + (vivoSet.has(t.id) ? (pausaDe(t) ? '<span class="envivo pz">' + esc(pausaDe(t).toUpperCase()) + '</span>' : '<span class="envivo"><i class="rd"></i>EN VIVO</span>') : '') + (t.aj ? ' <span class="sub">👥 ajeno</span>' : '') + '</span><span class="q">' + (t.cuota ? coma(t.cuota) : "—") + '</span></div>' +
         '<div class="dts">' + dots + chTxt + (pago && t.cash == null ? '<span class="sub">cobrás ' + pago + '</span>' : '') + '</div>' + (pend ? '<div class="sub pend">' + pend + '</div>' : '') +
         '<div class="tks"><span style="color:' + col + ';font-weight:700">' + (!vivoSet.has(t.id) && !s.fin && t.cash == null && !s.E.some(e => e.v != null) && hora(t) != "99" ? "🕘 Empieza " + esc(hora(t)) : s.txt) + (s.fin == "cash" ? ' <span class="sub" style="font-weight:500">· si seguía: ' + s.base.replace(/^\S+ /, "") + '</span>' : "") + '</span><span class="sub">' + t.fecha.slice(8) + "/" + t.fecha.slice(5, 7) + '</span></div></summary>' +
@@ -641,7 +642,7 @@
   }
   function ticketsEnJuego(lg) {
     const out = [];
-    TK.forEach(t => { t.patas.forEach(p => { const g = juegoDe(p.n); if (g && mismoJuego(g, lg)) out.push([t, p]); }); });
+    TK.forEach(t => { t.patas.forEach(p => { const g = juegoDe(p.n, p.f || t.fecha); if (g && mismoJuego(g, lg)) out.push([t, p]); }); });
     if (!out.length) return "";
     return out.map(([t, p]) => { const E = estadoPata(p); return '<div class="tkj"><span class="sub">' + esc(t.casa || "Ticket") + (t.cuota ? " @" + coma(t.cuota) : "") + '</span>' + pataHtml(p, E) + '</div>'; }).join("");
   }
