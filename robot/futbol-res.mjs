@@ -15,8 +15,14 @@ const DURA = 110 * 60000;          // no pregunto antes de 110 min después del 
 const MAX = 3 * 86400000;           // dejo de seguir un partido a los 3 días
 const ahora = Date.now();
 
+// Si LudoProps está caída no espero minutos por cada partido: 8 s por pedido y a la segunda falla seguida corto (se reintenta en 10 min)
+let fallas = 0;
 async function get(ruta) {
-  const r = await fetch(URL_FUTBOL + "api/" + ruta, { headers: { "User-Agent": UA, Accept: "application/json", "Accept-Language": "es-AR,es;q=0.9", Referer: URL_FUTBOL } });
+  if (fallas >= 2) throw new Error("LudoProps no responde");
+  try { const x = await get0(ruta); fallas = 0; return x; } catch (e) { if (!/^HTTP 4/.test(e.message)) fallas++; throw e; }
+}
+async function get0(ruta) {
+  const r = await fetch(URL_FUTBOL + "api/" + ruta, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": UA, Accept: "application/json", "Accept-Language": "es-AR,es;q=0.9", Referer: URL_FUTBOL } });
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
 }

@@ -17,7 +17,7 @@ const ANTES = 100 * 60000, DESPUES = 15 * 60000; // ventana: de 100 min antes a 
 const ahora = Date.now();
 
 async function get(ruta) {
-  const r = await fetch(URL_FUTBOL + "api/" + ruta, { headers: { "User-Agent": UA, Accept: "application/json", "Accept-Language": "es-AR,es;q=0.9", Referer: URL_FUTBOL } });
+  const r = await fetch(URL_FUTBOL + "api/" + ruta, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": UA, Accept: "application/json", "Accept-Language": "es-AR,es;q=0.9", Referer: URL_FUTBOL } });
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
 }
