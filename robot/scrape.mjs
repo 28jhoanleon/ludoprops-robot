@@ -46,7 +46,12 @@ try {
     console.log(`⬇️ Unders: ${ru.r.length} filas leídas al revés, ${bajo.length} líneas nuevas con 35% o menos. Ej: ` + bajo.slice(0, 8).map(p => p.n + " " + p.pk + " " + p.l + " u" + p.u + " t" + p.t).join(" | "));
   } catch (e) { console.log("⚠️ Unders no disponibles (" + e.message + ")."); }
   if (process.env.SOLO_UNDERS) { console.log("Solo prueba de unders: no guardo nada."); process.exit(0); }
-  if (!res) throw new Error("No pude leer LudoProps en ningún intento");
+  if (!res) {
+    // LudoProps caído: si anoche dejé leída la jornada de hoy, la publico para que la app, el vivo y los tickets sigan con el día correcto
+    try { const v = await leer(id, "data.json"), m = await leer(id, "manana.json"), hoyJ = LP.artParts(new Date(Date.now() - 6 * 36e5)).fecha;
+      if (m && m.r && m.r.length && m.fecha === hoyJ && (!v || v.fecha < m.fecha)) { await escribir(id, { "data.json": { fecha: m.fecha, ts: m.ts, g: m.g, r: m.r.map(p => ({ ...p, al: undefined })), f: {}, un: 20, prov: 1 } }); console.log("📅 Publico lo leído anoche para hoy:", m.fecha, m.r.length, "líneas,", m.g.length, "partidos"); }
+    } catch (e) { console.log("No pude usar lo de anoche: " + e.message); }
+    throw new Error("No pude leer LudoProps en ningún intento"); }
   // Etapa 2: fichas en una página nueva y liviana
   try {
     await browser.close().catch(() => {}); ({ browser, page } = await navegador()); fwd(page);

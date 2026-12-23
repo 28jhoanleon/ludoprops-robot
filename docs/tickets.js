@@ -501,7 +501,7 @@
     const T = window.LP.TEAM || {}, nom = x => esc(x) + ' <span class="sub">' + esc(window.LP.corto ? window.LP.corto(x) : "") + '</span>';
     if (lg) { const m = A().marcador(lg), fin = /final/i.test(m.est || lg.cabeza || ""), det = String(m.det || "").replace(/º cuarto · /, "º C ").replace(/cuarto/, "C");
       return '<div class="gbox"><span class="gd">' + (fin ? "Final" : lg.pausa ? '<span class="pausa">' + esc(lg.pausa) + '</span>' : '<i class="rd"></i>' + esc(det)) + '</span><span class="gt">' + nom(m.a || g.a) + '</span><b>' + esc(m.pa) + '</b><span class="gt">' + nom(m.b || g.b) + '</span><b>' + esc(m.pb) + '</b></div>'; }
-    return '<div class="gbox"><span class="gd">' + esc(g.hora || "") + '</span><span class="gt">' + nom(g.a) + '</span><b></b><span class="gt">' + nom(g.b) + '</span><b></b></div>';
+    return '<div class="gprev">🕘 <b>' + esc(g.hora || "") + '</b> · ' + esc(window.LP.corto(g.a)) + ' vs ' + esc(window.LP.corto(g.b)) + '</div>';
   }
   function slider(n, v, est, lineaTxt) {
     const has = v != null, max = Math.max(n / 0.88, (has ? v : 0) * 1.04, 1), pc = has ? Math.min(100, v / max * 100) : 0, lp = Math.min(96, n / max * 100);
@@ -509,13 +509,16 @@
     return '<div class="sl"><div class="trk"><i style="width:' + pc + '%;background:' + c + '"></i><span class="tick" style="left:' + lp + '%"><em>' + esc(lineaTxt) + '</em></span>' +
       (has ? '<b class="bub" style="left:' + Math.max(6, Math.min(94, pc)) + '%;' + (est == "✅" ? "background:#30d158;color:#fff" : est == "❌" ? "background:#ff453a;color:#fff" : "") + '">' + v + '</b>' : "") + '</div></div>';
   }
+  const est0 = E => E.e == "✅" || E.e == "❌";
   function pataHtml(p, E) {
     if (E.anul) return '<div class="pt an"><div class="ptn"><b>' + esc(p.n) + ' - ' + (p.pk == "dd" ? "Doble-doble" : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase())) + '</b><span class="pe anl">' + (p.dnp ? "No jugó" : "Anulada") + '</span></div></div>';
     if (p.pk == "otro") { const r = p.res; return '<div class="pt ' + (r == "g" ? "ok" : r == "p" ? "ko" : "") + '"><div class="ptn"><b>' + esc(p.n) + (p.txt ? ' - ' + esc(p.txt) : '') + '</b><span class="pe">' + (r ? (r == "g" ? '<span style="color:#30d158">✓ Cumplida</span>' : '<span style="color:#ff453a">✕ No llegó</span>') : '') + '</span></div><div class="sub">Esta pata no la puedo seguir sola: marcala vos. <button class="btn s" data-man="g" data-k="' + esc(U.pataK(p)) + '">✓ Salió</button><button class="btn s" data-man="p" data-k="' + esc(U.pataK(p)) + '">✕ No salió</button></div></div>'; }
     const dot = E.e == "✅" ? "ok" : E.e == "❌" ? "ko" : E.v != null ? "on" : "";
-    const tit = p.pk == "dd" ? "Doble-doble" : p.u ? "menos de " + coma(p.l) + " " + esc((MN[p.pk] || p.pk).toLowerCase()) : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase());
+    const mk = esc((MN[p.pk] || p.pk).toLowerCase().replace(/^1º cuarto: (.*)$/, "$1 1ºC")), tit = p.pk == "dd" ? "Doble-doble" : p.u ? "menos de " + coma(p.l) + " " + mk : E.n + "+ " + mk;
+    const shirt = /^eq_/.test(p.pk) ? "" : A().cami(p.n, "", "s");
+    if (E.v == null && !est0(E)) return '<div class="pt fut"><div class="ptn">' + shirt + '<span class="in"><b>' + esc(p.n) + '</b><span class="sub">' + tit + '</span></span></div></div>'; // todavía no empezó: un renglón, sin barra
     const est = { "🟢": '<span style="color:#30d158">Va bien</span>', "🟡": '<span style="color:#ffd60a">Justo</span>', "🔴": '<span style="color:#ff453a">Viene atrás</span>', "✅": '<span style="color:#30d158">✓ Cumplida</span>', "❌": '<span style="color:#ff453a">✕ No llegó</span>' }[E.e] || "";
-    return '<div class="pt ' + dot + '"><div class="ptn"><b>' + (/^eq_/.test(p.pk) ? "" : A().cami(p.n, "", "s")) + esc(p.n) + ' - ' + tit + (E.enc == 1 ? ' <span class="enc si">● en cancha</span>' : E.enc === 0 ? ' <span class="enc no">● banco</span>' : '') + '</b>' + (est ? '<span class="pe">' + est + '</span>' : "") + '</div><div class="sub">' + esc((MN[p.pk] || "").replace(/^1º cuarto: /, "1º C ")) + (E.t && !E.fin ? " · " + esc(E.t) : "") + '</div>' +
+    return '<div class="pt ' + dot + '"><div class="ptn">' + shirt + '<span class="in"><b>' + esc(p.n) + (E.enc == 1 ? ' <span class="enc si">● en cancha</span>' : E.enc === 0 ? ' <span class="enc no">● banco</span>' : '') + '</b><span class="sub">' + tit + (E.t && !E.fin ? " · " + esc(E.t) : "") + '</span></span>' + (est ? '<span class="pe">' + est + '</span>' : "") + '</div>' +
       (E.e == "⚪" ? "" : slider(E.n, E.v, E.e, p.pk == "dd" ? "Sí" : coma(E.n - .5))) + '</div>';
   }
   const abierto = t => t.cash == null && !t.patas.every(p => p.res || p.anul) && !t.patas.some(p => p.res == "p" && !p.anul);
@@ -544,7 +547,7 @@
         : '<span class="sub" style="grid-column:1/-1">Todavía no terminó ningún ticket de esta jornada.</span>') +
       (act.length ? '<span class="sub balo">⏳ En juego: ' + $m(apO) + ' en ' + act.length + (act.length == 1 ? ' ticket' : ' tickets') + (potO ? ' · si salen cobrás ' + $m(potO) : '') + '</span>' : '') + '</div>' : "";
     let h = '<div class="glass card"><div class="estado"><b>🎟️ Mis tickets</b><span class="sub">' + (TK.length ? TK.length + " guardados" : "") + '</span></div>' +
-      '<div class="sub">Subí la captura de tu apuesta (Betano, bet365, Stake…) y la sigo en vivo. Arriba van los que tienen más chance de salir; los terminados pasan al historial.</div>' +
+      (TK.length ? '' : '<div class="sub">Subí la captura de tu apuesta (Betano, bet365, Stake…) y la sigo en vivo.</div>') +
       syncHtml() + '<label class="btn" style="display:inline-block">📸 Subir ticket<input type="file" id="tkFile" accept="image/*,video/*" multiple hidden></label><button class="btn s" id="tkManual">✍️ Cargar a mano</button><div class="sub" id="tkMsg">' + esc(LECT) + '</div>' + bal + exposicion() +
       (() => { const L = A().st().LIVE, rt = L && L.rt && Date.now() - L.ts < 90000, hay = L && L.games && L.games.length && Date.now() - L.ts < 6 * 3600000;
         return '<div class="tkbar">' + (hay ? '<span class="sub">' + (rt ? '<b style="color:#30d158">⚡ Tiempo real</b> · ESPN · cada 20 s' : 'Datos en vivo del robot (' + A().hace(L.ts) + ')') + '</span>' : '<span></span>') +
@@ -553,9 +556,10 @@
     // ¿Algún partido del ticket se está jugando ahora? → arriba, en "En vivo"
     const LV = liveDe(A().st()), juegaAhora = t => t.patas.some(p => { if (p.res || p.anul) return false; const g = juegoDe(p.n); if (!g || !LV) return false;
       const lg = LV.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)); if (!lg) return false; const m = A().marcador(lg); return !/final/i.test(m.est || lg.cabeza || "") && !/previa/i.test(m.est || ""); });
-    const hora = t => { const hs = t.patas.map(p => (juegoDe(p.n) || {}).hora).filter(Boolean).sort(); return hs[0] || "99"; };
+    const hora = t => { const hs = t.patas.map(p => (juegoDe(p.n) || {}).hora).filter(Boolean).sort((a, b) => oH(a) < oH(b) ? -1 : 1); return hs[0] || "99"; };
+    const oH = h => h && +h.split(":")[0] < 6 ? "3" + h : h || "99"; // 00:00 va después de 23:30
     const porCh = (a, b) => (ST[b.id].ch - ST[a.id].ch) || (ST[a.id].tot - ST[a.id].g) - (ST[b.id].tot - ST[b.id].g) || (b.id > a.id ? 1 : -1);
-    const VIV = act.filter(juegaAhora).sort(porCh), PRX = act.filter(t => !juegaAhora(t)).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0) || (hora(a) < hora(b) ? -1 : hora(a) > hora(b) ? 1 : 0) || porCh(a, b));
+    const VIV = act.filter(juegaAhora).sort(porCh), PRX = act.filter(t => !juegaAhora(t)).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0) || (oH(hora(a)) < oH(hora(b)) ? -1 : oH(hora(a)) > oH(hora(b)) ? 1 : 0) || porCh(a, b));
     const orden = VIV.concat(PRX), vivoSet = new Set(VIV.map(t => t.id));
     const pausaDe = t => { for (const p of t.patas) { if (p.res || p.anul) continue; const g = juegoDe(p.n); const lg = g && LV && LV.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)); if (lg && lg.pausa) return lg.pausa; } return ""; };
     const tkHtml = t => { const s = ST[t.id];
@@ -563,13 +567,14 @@
       const col = s.fin == "cash" ? "#30d158" : s.fin == "perdido" ? "#ff453a" : s.fin == "ganado" ? "#30d158" : "var(--mu)";
       const grupos = [], idx = {};
       t.patas.forEach((p, i) => { const g = juegoDe(p.n), k = g ? g.k : "?"; if (idx[k] == null) { idx[k] = grupos.length; grupos.push({ g, patas: [] }); } grupos[idx[k]].patas.push([p, s.E[i]]); });
+      grupos.sort((a, b) => oH(a.g && a.g.hora) < oH(b.g && b.g.hora) ? -1 : oH(a.g && a.g.hora) > oH(b.g && b.g.hora) ? 1 : 0);
       const dots = s.E.map(e => '<i class="dt ' + (e.anul ? "an" : e.e == "✅" ? "ok" : e.e == "❌" ? "ko" : e.v != null ? "on" : "") + '"></i>').join("");
       const pend = t.cash == null && !s.fin ? t.patas.map((p, i) => [p, s.E[i]]).filter(([p, e]) => e.v != null && e.e != "✅" && e.e != "❌" && !e.anul).map(([p, e]) => esc(p.n.split(" ").slice(-1)[0].replace(/^(Jr\.?|III|II)$/, p.n.split(" ").slice(-2)[0])) + " " + e.v + "/" + e.n).slice(0, 4).join(" · ") : "";
       const chTxt = !s.fin && t.cash == null ? '<span class="chp" style="color:' + (s.ch >= .5 ? "#30d158" : s.ch >= .2 ? "#ffd60a" : "#ff453a") + '">≈' + Math.round(s.ch * 100) + '% de salir</span>' : "";
       return '<details class="tkt' + (vivoSet.has(t.id) ? " vivo" : "") + '" data-tid="' + t.id + '"' + (OPN[t.id] ? " open" : "") + '><summary><div class="tkh"><span><span class="chev">›</span>' + casaTag(t.casa) + (vivoSet.has(t.id) ? (pausaDe(t) ? '<span class="envivo pz">' + esc(pausaDe(t).toUpperCase()) + '</span>' : '<span class="envivo"><i class="rd"></i>EN VIVO</span>') : '') + (t.aj ? ' <span class="sub">👥 ajeno</span>' : '') + '</span><span class="q">' + (t.cuota ? coma(t.cuota) : "—") + '</span></div>' +
         '<div class="dts">' + dots + chTxt + (pago && t.cash == null ? '<span class="sub">cobrás ' + pago + '</span>' : '') + '</div>' + (pend ? '<div class="sub pend">' + pend + '</div>' : '') +
         '<div class="tks"><span style="color:' + col + ';font-weight:700">' + (!vivoSet.has(t.id) && !s.fin && t.cash == null && !s.E.some(e => e.v != null) && hora(t) != "99" ? "🕘 Empieza " + esc(hora(t)) : s.txt) + (s.fin == "cash" ? ' <span class="sub" style="font-weight:500">· si seguía: ' + s.base.replace(/^\S+ /, "") + '</span>' : "") + '</span><span class="sub">' + t.fecha.slice(8) + "/" + t.fecha.slice(5, 7) + '</span></div></summary>' +
-        grupos.map(G => '<div class="blk">' + G.patas.map(([p, E]) => pataHtml(p, E)).join("") + cajaJuego(G.g) + '</div>').join("") +
+        grupos.map(G => '<div class="blk">' + (c => /gprev/.test(c) ? c + G.patas.map(([p, E]) => pataHtml(p, E)).join("") : G.patas.map(([p, E]) => pataHtml(p, E)).join("") + c)(cajaJuego(G.g) || "") + '</div>').join("") +
         (t.monto ? '<div class="tkm"><span><span class="sub">Apuesta</span><br><b>$' + t.monto.toLocaleString("es-AR") + '</b></span><span style="text-align:right"><span class="sub">Ganancias potenciales</span><br><b>' + (pago || "—") + '</b></span></div>' : "") +
         (t.cash != null ? '<div class="tkm"><span class="sub">Cobraste con cash out</span><b style="color:#30d158">$' + Math.round(t.cash).toLocaleString("es-AR") + (t.monto ? ' (' + (t.cash >= t.monto ? "+" : "−") + '$' + Math.abs(Math.round(t.cash - t.monto)).toLocaleString("es-AR") + ')' : "") + '</b></div>' : "") +
         (CASHED == t.id ? '<div class="cashf"><input id="cashIn" inputmode="decimal" placeholder="¿Cuánto cobraste? ej: 104981,74"><button class="btn" id="cashOk">Guardar</button><button class="btn s" id="cashNo">Cancelar</button></div>' : "") +
