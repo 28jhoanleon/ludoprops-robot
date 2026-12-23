@@ -1,0 +1,24 @@
+name: cuotas-ticket
+run-name: "Cuotas de tus tickets"
+on:
+  workflow_dispatch:
+    inputs:
+      ver: { description: "Solo contar, sin guardar ni avisar", required: false, default: "" }
+concurrency: { group: cuotas-ticket, cancel-in-progress: false }
+jobs:
+  cuotas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/cuotas-ticket.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PUSH_SUB: ${{ secrets.PUSH_SUB }}
+          ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
+          VER: ${{ inputs.ver }}

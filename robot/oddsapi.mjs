@@ -2,7 +2,7 @@
 // Solo se le pide Bet365 (la casa elegida en el plan). Si no hay ODDSAPI_KEY, no hace nada.
 const API = "https://api.odds-api.io/v3";
 // Mercado de Odds-API → stat de la app
-const MERC = {
+export const MERC = {
   "Player Shots": "remates",
   "Player Shots on Target": "al_arco",
   "Goalkeeper Saves": "atajadas",
@@ -10,14 +10,14 @@ const MERC = {
   "Player Fouls": "faltas",
   "Player Tackles": "entradas",
 };
-const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const RUIDO = /^(fc|cf|ac|as|sc|ss|ssc|afc|cd|ud|rc|rcd|club|calcio|de|the|and|sv|vfb|vfl|tsg|fk|nk|sk|bk|if|1|07|04|05|1899|1846|1909)$/;
 const palabras = t => norm(t).split(" ").filter(w => w.length > 2 && !RUIDO.test(w));
-const mismoEquipo = (a, b) => { const A = palabras(a), B = palabras(b); return A.some(x => B.some(y => x === y || (x.length >= 5 && y.length >= 5 && (x.startsWith(y) || y.startsWith(x))))); };
+export const mismoEquipo = (a, b) => { const A = palabras(a), B = palabras(b); return A.some(x => B.some(y => x === y || (x.length >= 5 && y.length >= 5 && (x.startsWith(y) || y.startsWith(x))))); };
 
 // "Aleksa Terzic (2)" → { n: "aleksa terzic", lado: 2 }
-const etiqueta = l => { const m = String(l).match(/^(.*?)\s*\((\d)\)\s*$/); return m ? { n: norm(m[1]), lado: +m[2] } : { n: norm(l), lado: 0 }; };
-function mismoJugador(a, b) {
+export const etiqueta = l => { const m = String(l).match(/^(.*?)\s*\((\d)\)\s*$/); return m ? { n: norm(m[1]), lado: +m[2] } : { n: norm(l), lado: 0 }; };
+export function mismoJugador(a, b) {
   if (!a || !b) return 0;
   if (a === b) return 3;
   const A = a.split(" "), B = b.split(" "), ua = A[A.length - 1], ub = B[B.length - 1];
