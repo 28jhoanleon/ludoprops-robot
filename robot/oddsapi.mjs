@@ -26,7 +26,8 @@ function mismoJugador(a, b) {
   return 0;
 }
 
-export async function completarB365(data, log = console.log) {
+// limpiar: saca antes la cuota anterior de bet365 (si retiraron una línea, no queda la vieja). betanoVieja: borra también la de Betano, que venía de LudoProps
+export async function completarB365(data, log = console.log, { limpiar = false, betanoVieja = false } = {}) {
   const KEY = (process.env.ODDSAPI_KEY || "").trim();
   if (!KEY || !data || !data.partidos || !data.partidos.length) return;
   const t = data.partidos.map(p => Date.parse(p.hora)).filter(Boolean);
@@ -51,6 +52,7 @@ export async function completarB365(data, log = console.log) {
       for (const o of Array.isArray(R) ? R : []) {
         const par = lote.find(x => String(x.e.id) === String(o.id)); if (!par) continue;
         const { p, invertido } = par, M = (o.bookmakers || {}).Bet365 || [];
+        if (limpiar && M.some(m => MERC[m.name])) { for (const [k, f] of Object.entries(p.q || {})) { for (const j of Object.keys(f)) { f[j][0] = 0; if (betanoVieja) f[j][1] = 0; if (!f[j][0] && !f[j][1]) delete f[j]; } if (!Object.keys(f).length) delete p.q[k]; } }
         const loc = p.eq.findIndex(e => e.local) >= 0 ? p.eq.findIndex(e => e.local) : 0;
         // lado 1 = local de Odds-API, 2 = visitante → índice de equipo en LudoProps
         const eqDeLado = lado => lado === 1 ? (invertido ? 1 - loc : loc) : lado === 2 ? (invertido ? loc : 1 - loc) : -1;
@@ -77,6 +79,8 @@ export async function completarB365(data, log = console.log) {
       }
     }
     data.oa = { ts: Date.now(), partidos: partidosConCuota };
+    for (const { p } of pares) if (p.oa) p.oaTs = data.oa.ts;
     log(`Odds-API: ${pares.length}/${data.partidos.length} partidos encontrados, ${partidosConCuota} con props de bet365, ${cuotas} cuotas (${pedidos} pedidos).`);
+    return { partidos: partidosConCuota, cuotas };
   } catch (e) { log("Odds-API:", e.message); }
 }

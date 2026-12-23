@@ -34,6 +34,23 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           PUSH_SUB: ${{ secrets.PUSH_SUB }}
+      - name: Cuotas de bet365 al día (Odds-API, aunque LudoProps esté caída)
+        if: always()
+        continue-on-error: true
+        id: cuotas
+        run: node robot/futbol-cuotas.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
+      - name: Arqueros exigidos con las cuotas nuevas
+        if: always() && steps.cuotas.outputs.nuevas == 'true'
+        continue-on-error: true
+        run: node robot/futbol-arqueros.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PUSH_SUB: ${{ secrets.PUSH_SUB }}
       - name: Resultados de los partidos terminados
         if: always()
         run: node robot/futbol-res.mjs

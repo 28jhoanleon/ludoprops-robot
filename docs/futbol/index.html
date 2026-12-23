@@ -423,10 +423,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612231212"></script>
-<script src="vivo.js?v=202612231212"></script>
-<script src="logic.js?v=202612231212"></script>
-<script src="registro.js?v=202612231212"></script>
+<script src="../config.js?v=202612231222"></script>
+<script src="vivo.js?v=202612231222"></script>
+<script src="logic.js?v=202612231222"></script>
+<script src="registro.js?v=202612231222"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -451,7 +451,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612231212";
+const VER = "202612231222";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -2258,9 +2258,9 @@ function dibujar() {
   $("dia").textContent = t.charAt(0).toUpperCase() + t.slice(1);
   const ps = D.partidos.filter(okP);
   $("kpis").innerHTML = [[ps.length, "partidos"], [A.picks.filter(e => okP(e.p)).length, "simples que valen su cuota"], [A.tickets.filter(x => okP(x.p)).length, "tickets"], [A.arq.filter(g => okP(g.p)).length, "arqueros"]].map(([n, l]) => `<div class="kpi lente"><b>${n}</b><span>${l}</span></div>`).join("");
-  $("dot").classList.toggle("viejo", Date.now() - D.ts > 3 * 3600000);
+  $("dot").classList.toggle("viejo", Date.now() - Math.max(D.ts, (D.oa && D.oa.ts) || 0) > 3 * 3600000);
   if (D.futuro) { $("est").innerHTML = `📅 <b>${ps.length}</b> partidos · <b>${A.picks.filter(e => okP(e.p)).length}</b> simples · <b>${A.tickets.filter(x => okP(x.p)).length + (A.comb || []).filter(t => t.ps.every(okP)).length}</b> tickets<br><span class="sub">Cuotas de ${hace(D.ts)} · XI probable: las formaciones salen ~1 h antes</span>`; }
-  else $("est").innerHTML = `<b>${ps.length}</b> partidos · <b>${A.picks.filter(e => okP(e.p)).length}</b> simples · <b>${A.tickets.filter(x => okP(x.p)).length + (A.comb || []).filter(t => t.ps.every(okP)).length}</b> tickets<br><span class="sub">Robot ${hace(D.ts)} · próxima ${proxRobot()}</span>`;
+  else $("est").innerHTML = `<b>${ps.length}</b> partidos · <b>${A.picks.filter(e => okP(e.p)).length}</b> simples · <b>${A.tickets.filter(x => okP(x.p)).length + (A.comb || []).filter(t => t.ps.every(okP)).length}</b> tickets<br><span class="sub">Cuotas ${hace(Math.max(D.ts, (D.oa && D.oa.ts) || 0))}${Date.now() - D.ts > 6 * 3600000 ? ` · <b class="neg">LudoProps sin responder</b>, historiales ${hace(D.ts)}` : ""}</span>`;
   $("est").title = `${D.partidos.length} partidos leídos${D.saltados ? ` (${D.saltados} de ligas menores quedaron afuera)` : ""} · series de hasta ${D.ultimos} partidos`;
   const ligas = {}; D.partidos.forEach(p => { if (pend(p)) ligas[p.ligaId] = p.liga });
   if (liga && !ligas[liga]) liga = "";
