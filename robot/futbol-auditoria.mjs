@@ -11,6 +11,7 @@ import { gistId, leer, escribir } from "./lib.mjs";
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 new Function(fs.readFileSync(path.join(RAIZ, "docs/futbol/logic.js"), "utf8"))();
 const FB = globalThis.FB;
+const { cobroTicket } = await import("./cobro.mjs");
 const API = process.env.GH_API || "https://api.github.com";
 const H = { Authorization: "Bearer " + process.env.GIST_TOKEN, Accept: "application/vnd.github+json", "User-Agent": "ludoprops-robot" };
 const hoyAR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
@@ -26,7 +27,7 @@ const XI = (await leer(id, "xi.json")) || {};
 
 const forzada = process.env.AUDITAR_FECHA || "";
 const fechas = forzada ? [forzada] : Object.keys(F).filter(f => f < hoyAR() && !AU.dias[f]).sort();
-if (!fechas.length) { console.log("Auditoría: nada pendiente."); process.exit(0); }
+if (!fechas.length) console.log("Auditoría: nada pendiente.");
 
 // Busca en el historial del gist la mejor versión de futbol.json de un día (solo para días sin foto)
 async function desdeHistorial(fecha) {
@@ -48,7 +49,10 @@ async function desdeHistorial(fecha) {
   return mejor && mejor.d;
 }
 
-function auditar(D) {
+// Minuto de cada remate (ESPN) de los partidos de ese día y el siguiente, para medir cuánto daba cerrar
+async function minutos(fecha) { const sig = new Date(Date.parse(fecha + "T00:00:00Z") + 864e5).toISOString().slice(0, 10); const o = []; for (const d of [fecha, sig]) { const r = await leer(id, `ritmo-${d}.json`).catch(() => null); if (r && r.ev) o.push(...Object.values(r.ev)); } return o; }
+
+function auditar(D, evs = []) {
   FB.aplicarXI(D, XI);
   const A = FB.analizar(D, {}, FB.calibracion(AU, LEGS).f);
   const val = e => { const r = RES[e.p.id]; if (!r || r.e !== "terminado") return null; const j = r.j && r.j[e.j.id]; if (!j) return "nj"; const v = j.s && j.s[e.s]; return v ? v[0] : 0; };
@@ -67,13 +71,14 @@ function auditar(D) {
   const st = {};
   for (const k of ["remates", "al_arco", "recibidas", "faltas", "entradas", "atajadas", "tarjetas"]) { const g = grupo(V.filter(e => e.s === k)); if (g.n) st[k] = g; }
   const tks = (lista, cu) => {
-    const out = { n: 0, h: 0, u: 0, det: [] };
+    const out = { n: 0, h: 0, u: 0, det: [] }, co = { n: 0, v: 0, g: 0, t: 0 }; // co: cerrando al 60' (n medidos, v = vuelto por 1 apostado, g = quedaron arriba, t = mejor momento)
     for (const t of lista) {
       const ss = t.patas.map(salio); if (ss.some(x => x == null)) continue;
       const ok = ss.every(x => x === true || x === "nj"); out.n++; if (ok) { out.h++; out.u += cu(t) - 1; } else out.u -= 1;
       out.det.push({ t: t.titulo || null, pa: [...new Set(t.patas.map(e => e.p))].map(p => p.eq.map(q => q.n).join(" vs ")).join(" + "), c: Math.round(cu(t) * 10) / 10, ok, patas: t.patas.map(corto), falta: ss.filter(x => x === false).length });
+      const z = cobroTicket(t.patas, cu(t), { evs, todos: A.todos, RES, chance: e => (e.vale && e.vale.pr) || e.hit }); if (z) { out.det[out.det.length - 1].co = z; co.n++; co.v += z.v; co.t += z.tope; if (z.v >= 1) co.g++; }
     }
-    out.u = Math.round(out.u * 10) / 10; return out;
+    out.u = Math.round(out.u * 10) / 10; if (co.n) { co.v = Math.round(co.v * 100) / 100; co.t = Math.round(co.t * 100) / 100; out.co = co; } return out;
   };
   if (process.env.VER) { // solo mirar: cada recomendación de un mercado con su resultado
     const m = process.env.VER, li = (e, extra) => { const v = val(e); console.log(`VER ${extra} | ${e.j.n} (${e.p.eq[e.j.eq].n}) ${FB.sel(e.s, e.L)} | hit ${Math.round(e.hit * 100)}% | cuota ${cuota(e) || "-"} | hizo ${v} | ${salio(e) === "nj" ? "NO JUGÓ" : salio(e) == null ? "SIN RES" : salio(e) ? "✅" : "❌"} | ${e.p.eq.map(q => q.n).join(" v ")}`) };
@@ -109,16 +114,21 @@ for (const fecha of fechas) {
   const horas = (Date.now() - new Date(fecha + "T23:59:00-03:00")) / 3600e3;
   if (pend) console.log(`${fecha}: partidos sin resultado todavía: ${pend}`);
   if (pend && horas < 14 && !forzada) { console.log(`${fecha}: faltan ${pend} resultados, espero.`); continue; }
-  const r = auditar(D);
+  const evs = await minutos(fecha), r = auditar(D, evs); r.coN = evs.filter(v => v.t).length;
   if (process.env.VER) { // resumen parcial, sin guardar
     console.log(`PARCIAL ${fecha}: ${r.conRes} de ${r.partidos} partidos con resultado`);
-    for (const k of ["sv", "vieja", "viejaTop10", "simples", "top10", "top20", "cobrar", "cobrarS", "techo", "techitos", "cashout", "tickets", "comb", "arqS", "arqC", "rem3", "rem2"]) if (r[k]) console.log(`PARCIAL ${k}: ${r[k].h}/${r[k].n} · ${r[k].u}u`);
+    for (const k of ["sv", "vieja", "viejaTop10", "simples", "top10", "top20", "cobrar", "cobrarS", "techo", "techitos", "cashout", "tickets", "comb", "arqS", "arqC", "rem3", "rem2"]) if (r[k]) console.log(`PARCIAL ${k}: ${r[k].h}/${r[k].n} · ${r[k].u}u${r[k].co ? ` · cerrando 60': ${r[k].co.n} medidos, volvió ${r[k].co.v} (${r[k].co.g} arriba), tope ${r[k].co.t}` : ""}`);
+    for (const k of ["cobrar", "rem3", "rem2", "cashout", "techo", "techitos"]) for (const t of (r[k] && r[k].det) || []) if (t.co) console.log(`CO ${k} @${t.c} v${t.co.v} tope${t.co.tope} | ${t.patas.map(p => `${p.n} (${p.eq}) ${p.sel}=${p.v}`).join(" + ")}`);
     for (const [k, g] of Object.entries(r.st)) console.log(`PARCIAL mercado ${k}: ${g.h}/${g.n} · ${g.u}u`);
     continue;
   }
   AU.dias[fecha] = r; cambios++;
   console.log(`${fecha}: simples ${r.simples.h}/${r.simples.n} (esperado ${r.simples.n ? Math.round(r.simples.esp / r.simples.n * 100) : 0}%) ${r.simples.u >= 0 ? "+" : ""}${r.simples.u}u · tickets ${r.tickets.h}/${r.tickets.n} · techo ${r.techo.h}/${r.techo.n} · combinadas ${r.comb.h}/${r.comb.n} (${r.comb.u}u, sueltas ${r.combSueltas.u}u)`);
 }
+// El minuto de los remates llega más tarde que el resultado: completo el "si cerrabas" de los días que todavía tienen foto
+if (!process.env.VER && !forzada) for (const f of Object.keys(AU.dias).sort().slice(-3)) { if (fechas.includes(f)) continue; const evs = await minutos(f), n = evs.filter(v => v.t).length; if (!n || n === AU.dias[f].coN) continue;
+  const D = await leer(id, "foto-" + f + ".json").catch(() => null); if (!D) continue; const r = auditar(D, evs), X = AU.dias[f]; X.coN = n; cambios++;
+  for (const k of Object.keys(r)) if (r[k] && r[k].co && X[k] && X[k].n === r[k].n) { X[k].co = r[k].co; (r[k].det || []).forEach((t, i) => { if (t.co && X[k].det && X[k].det[i]) X[k].det[i].co = t.co; }); } }
 if (cambios) {
   const dias = Object.keys(AU.dias).sort(); dias.slice(0, -90).forEach(d => delete AU.dias[d]);
   AU.ts = Date.now();
