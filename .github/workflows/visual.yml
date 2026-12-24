@@ -3,7 +3,7 @@ on:
   push:
     branches: [visual]
 permissions:
-  contents: read
+  contents: write
 jobs:
   webkit:
     runs-on: macos-latest
@@ -16,6 +16,8 @@ jobs:
       - run: mkdir -p sale && cd visual && MOTOR=webkit ABAJO=1 DPR=3 node fotos.mjs despues ../sale light,dark simples,tickets,registro,partidos
       - run: cd visual && node mide.mjs
         if: always()
-      - uses: actions/upload-artifact@v4
+      - name: Dejar las fotos en la rama
         if: always()
-        with: { name: webkit, path: sale, retention-days: 3 }
+        run: |
+          mkdir -p visual/webkit; for f in sale/*.png; do sips -s format jpeg -s formatOptions 82 -Z 1311 "$f" --out "visual/webkit/$(basename "$f" .png).jpg" >/dev/null; done
+          git config user.name robot; git config user.email robot@users.noreply.github.com; git add visual/webkit; git commit -qm "Fotos en WebKit [skip ci]" || exit 0; git pull -q --rebase; git push -q
