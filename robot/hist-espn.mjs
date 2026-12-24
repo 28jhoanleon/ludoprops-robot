@@ -1,0 +1,22 @@
+// Solo lectura: 1) minuto a minuto de ESPN de todos los partidos desde agosto; 2) cuotas que tuvo la app cada día (8-21/12)
+import "../docs/futbol/registro.js"; import { gzipSync } from "node:zlib";
+const B = "https://site.api.espn.com/apis/site/v2/sports/soccer/", dorm = ms => new Promise(r => setTimeout(r, ms));
+const js = async u => { for (let k = 0; k < 3; k++) { try { const r = await fetch(u); if (r.ok) return await r.json(); if (r.status === 400 || r.status === 404) return null } catch { } await dorm(800) } return null };
+const par = async (l, f, n) => { const o = new Array(l.length); let i = 0; await Promise.all([...Array(n)].map(async () => { while (i < l.length) { const k = i++; o[k] = await f(l[k]).catch(() => null) } })); return o };
+const suelta = async (tag, x) => { const j = JSON.stringify(await FBR.cifrarPara(process.env.PUB, { z: gzipSync(JSON.stringify(x), { level: 9 }).toString("base64") })); for (let a = 0; a < j.length; a += 60000) console.log(tag + j.slice(a, a + 60000)); console.log("FIN" + tag, j.length) };
+{
+  const L = ["eng.1","esp.1","ita.1","ger.1","fra.1","ned.1","por.1","eng.2","arg.1","bra.1","uefa.champions","uefa.europa","uefa.europa.conf","uefa.nations","eng.league_cup"];
+  const dias = []; for (let d = Date.parse("2025-08-08"); d <= Date.parse("2026-08-13"); d += 7 * 864e5) dias.push(new Date(d).toISOString().slice(0, 10).replace(/-/g, "") + "-" + new Date(d + 6 * 864e5).toISOString().slice(0, 10).replace(/-/g, ""));
+  const Q = L.flatMap(s => dias.map(d => [s, d])), E = new Map(); const cuenta = {};
+  await par(Q, async ([s, d]) => { const x = await js(`${B}${s}/scoreboard?limit=300&dates=${d}`); for (const e of (x && x.events) || []) if (e.status.type.completed && !E.has(e.id)) { E.set(e.id, [s, e.id, e.date]); cuenta[s] = (cuenta[s] || 0) + 1 } }, 24);
+  console.log("PARTIDOS", E.size, JSON.stringify(cuenta));
+  const mi = t => { const m = String(t || "").match(/(\d+)'?(?:\s*\+\s*(\d+))?/); return m ? +m[1] + (m[2] ? Math.min(+m[2], 19) / 100 : 0) : null };
+  const M = await par([...E.values()], async ([s, id, h]) => { const x = await js(`${B}${s}/summary?event=${id}`); if (!x || !x.header) return null; const c = x.header.competitions[0], loc = c.competitors.find(q => q.homeAway === "home"), vis = c.competitors.find(q => q.homeAway === "away");
+    const J = [], ix = {}, arq = [null, null]; for (const r of x.rosters || []) { const l = r.team && r.team.id === loc.team.id ? 0 : 1; for (const a of r.roster || []) { if (!a.athlete) continue; const st = {}; for (const z of a.stats || []) st[z.name] = +z.value || 0; const pos = (a.position && (a.position.abbreviation || a.position.name)) || ""; ix[a.athlete.id] = J.length; ix[a.athlete.displayName] = J.length; if (a.starter && /^(G|GK|Goalkeeper)$/i.test(pos)) arq[l] = J.length; J.push([a.athlete.id, a.athlete.displayName, l, a.starter ? 1 : 0, pos, a.subbedIn ? 1 : 0, a.subbedOut ? 1 : 0, st.totalShots || 0, st.shotsOnTarget || 0, st.foulsCommitted || 0, st.foulsSuffered || 0, st.saves || 0]) } }
+    const C = []; for (const k of x.keyEvents || []) if (/substitution/i.test((k.type && (k.type.type || k.type.text)) || "")) { const p = (k.participants || []).map(z => z.athlete && ix[z.athlete.id]); if (p.length >= 2) C.push([mi(k.clock && k.clock.displayValue), p[0] ?? -1, p[1] ?? -1]) }
+    const T = [], vis2 = new Set(); for (const q of x.commentary || []) { const ty = (q.play && q.play.type && q.play.type.text) || "", tx = q.text || "", m = mi(q.time && q.time.displayValue); if (!q.play) continue; const pp = (q.play.participants || []).map(z => z.athlete && (ix[z.athlete.id] ?? ix[z.athlete.displayName]));
+      if (/^foul$/i.test(ty)) { const k = q.play.id || m + pp.join(); if (vis2.has(k)) continue; vis2.add(k); if (pp[0] != null) T.push([m, pp[0], "F"]); if (pp[1] != null) T.push([m, pp[1], "W"]); continue }
+      if (!/shot|goal|penalty - scored/i.test(ty) || /own goal/i.test(ty + tx) || pp[0] == null) continue; const k = q.play.id || m + "s" + pp[0]; if (vis2.has(k)) continue; vis2.add(k); const t = /goal|scored/i.test(ty) ? "G" : /on target/i.test(ty) ? "A" : "R"; T.push([m, pp[0], t]); if (t === "A") { const g = arq[1 - J[pp[0]][2]]; if (g != null) T.push([m, g, "S"]) } }
+    return { i: id, s, h, e: [loc.team.displayName, vis.team.displayName], g: [+loc.score, +vis.score], J, C, T } }, 24);
+  const ok = M.filter(Boolean); console.log("BAJADOS", ok.length, "con relato", ok.filter(m => m.T.length > 10).length); await suelta("ESP", ok);
+}

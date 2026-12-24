@@ -16,3 +16,13 @@ jobs:
         env:
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
           PUB: ${{ inputs.pub }}
+  espn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node robot/hist-espn.mjs
+        env:
+          PUB: ${{ inputs.pub }}
