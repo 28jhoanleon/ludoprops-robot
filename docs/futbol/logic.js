@@ -311,7 +311,7 @@
     picks.sort((a, b) => b.pj.v - a.pj.v || b.edge - a.edge);
     const simples = armarSimples(todos);
     arq.sort((a, b) => ((b.mejor && b.mejor.clase === "valor") ? 1 : 0) - ((a.mejor && a.mejor.clase === "valor") ? 1 : 0) || b.cr.f * b.evs[0].avg - a.cr.f * a.evs[0].avg);
-    return { C, todos, picks: simples, picksV: picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), techitos: armarTechitos(D, todos), cashout: armarCashout(D, todos), exig: armarExigidos(D, todos), cobrar: armarCobrar(D, todos), formatos: armarFormatos(D, todos), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
+    return { C, todos, picks: simples, picksV: picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), techitos: armarTechitos(D, todos), cashout: armarCashout(D, todos), exig: armarExigidos(D, todos), cobrar: armarCobrar(D, todos), armados: armarArmados(D, todos), formatos: armarFormatos(D, todos), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
   }
 
   /* ---------- Modo ticket ---------- */
@@ -606,6 +606,35 @@
     for (const e of todos) { if (e.s !== "remates" || !e.j.tit || e.j.baja) continue; const c = e.b365; if (!c || c < SIM.min || c > SIM.max) continue;
       const pr = chanceRem(e, c); if (!pr || pr * c < SIM.v) continue; e.vale = { pr, c, v: pr * c }; const k = e.p.id + "|" + e.j.id; if (!M.has(k) || M.get(k).vale.v < e.vale.v) M.set(k, e) }
     return [...M.values()].sort((a, b) => b.vale.v - a.vale.v);
+  }
+  /* Armados (24/12): dobles y triples para cobrar al triplicar. Probados con 4.455 partidos (dic 25–dic 26) y cuotas de cierre:
+     dobles (valor ≥ 0,92) $112 ±25 de cada $100 en 522; triples (valor ≥ 0,95) $115 ±44 en 118, ninguna llegó al verde.
+     Cada jugador va a lo sumo en una doble y una triple. */
+  function armarArmados(D, todos) {
+    const M = new Map(), H = e => Date.parse(e.p.hora);
+    for (const e of todos) { if (e.s !== "remates" || e.L !== 2.5 && e.L !== 3.5 || !e.j.tit || e.j.baja) continue; const c = e.b365; if (!c || c < 2 || c > 9) continue;
+      const pr = chanceRem(e, c); if (!pr || pr * c < 0.92) continue; const k = e.p.id + "|" + e.j.id, x = { e, c, pr, v: pr * c }; if (!M.has(k) || M.get(k).v < x.v) M.set(k, x) }
+    const L = [...M.values()].sort((a, b) => b.v - a.v), out = [];
+    for (const [n, vm, lo] of [[3, 0.95, 20], [2, 0.92, 6]]) { const us = new Set(), C = L.filter(x => x.v >= vm);
+      const pone = g => { const m = new Set(g.map(x => x.e.p.id)).size, cuota = g.reduce((a, x) => a * x.c, 1) * (m === n ? 1 : m === 1 ? 0.88 : 0.92); if (g.length < n || cuota < lo || cuota > 300) return; g.forEach(x => us.add(x));
+        out.push({ n, cuota, ps: g.map(x => x.e.p), patas: g.map(x => x.e), cs: g.map(x => x.c), v: g.reduce((a, x) => a * x.v, 1) }) };
+      if (n === 3) { const P = new Map(); for (const x of C) { if (!P.has(x.e.p.id)) P.set(x.e.p.id, []); P.get(x.e.p.id).push(x) } for (const g of P.values()) pone(g.slice(0, 3)) }
+      for (const x of C) if (!us.has(x)) pone([x, ...C.filter(y => y !== x && !us.has(y) && Math.abs(H(y.e) - H(x.e)) <= 20 * 60000).slice(0, n - 1)]) }
+    out.forEach(t => t.k = "remates");
+    // Al arco 2+ (24/12): jugadores cuyo ritmo de titular (últ. 20) le gana a la cuota, de partidos distintos que arrancan juntos.
+    // 609 dobles: $113 ±22 de cada $100 cerrando al triplicar (temporada pasada menos que esta); 204 triples: $116 ±44.
+    const PA = { DEL: 0.9, MED: 0.4, DEF: 0.18 }, AR = [];
+    for (const e of todos) { if (e.s !== "al_arco" || e.L !== 1.5 || !e.j.tit || e.j.baja || !PA[e.j.pos]) continue; const c = e.b365; if (!c || c < 1.8 || c > 12) continue;
+      const S = (e.j._v && e.j._v.al_arco) || (e.j._s && e.j._s.al_arco); if (!S) continue; const t = S.filter((v, i) => v != null && e.j._ti && e.j._ti[i]).slice(0, 20); if (t.length < 4) continue;
+      const pr = poisMas((t.reduce((a, b) => a + b, 0) + PA[e.j.pos] * 4) / (t.length + 4), 1.5); if (pr * c >= 1) AR.push({ e, c, pr, v: pr * c }) }
+    // Arqueros exigidos (4+ a 6+) con cuota que alcanza: pocos casos y resultados cruzados entre temporadas → van marcados
+    const PO = armarExigidos(D, todos).lista.map(x => { const q = x.lin.filter(q => q.e && q.c && q.n >= 4 && q.n <= 6 && q.c >= q.min).sort((a, b) => b.c * b.pr - a.c * a.pr)[0]; return q ? { e: q.e, c: q.c, pr: q.pr, v: q.c * q.pr } : null }).filter(Boolean);
+    for (const [k, X, lo] of [["al_arco", AR, 12], ["atajadas", PO, 6]]) { X.sort((a, b) => b.v - a.v);
+      for (const n of [3, 2]) { const us = new Set(); for (const x of X) { if (us.has(x)) continue; const g = [x];
+        for (const y of X) if (g.length < n && !us.has(y) && !g.some(z => z.e.p.id === y.e.p.id) && Math.abs(H(y.e) - H(x.e)) <= 20 * 60000) g.push(y);
+        const cuota = g.reduce((a, z) => a * z.c, 1); if (g.length < n || cuota < lo || cuota > 400) continue; g.forEach(z => us.add(z));
+        out.push({ k, n, cuota, ps: g.map(z => z.e.p), patas: g.map(z => z.e), cs: g.map(z => z.c), v: g.reduce((a, z) => a * z.v, 1) }) } } }
+    return out;
   }
   function armarCobrar(D, todos) {
     const M = new Map();

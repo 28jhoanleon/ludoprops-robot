@@ -95,6 +95,8 @@ function auditar(D, evs = []) {
     tickets: tks(A.tickets, t => t.cuota), techo: tks(A.techo || [], t => t.cuota), techitos: tks(A.techitos || [], t => t.cuota), cashout: tks(A.cashout || [], t => t.cuota), formatos: tks(A.formatos || [], t => t.cuota * 0.88), rem3: tks((A.formatos || []).filter(t => t.fk === "rem3"), t => t.cuota * 0.88), rem2: tks((A.formatos || []).filter(t => t.fk === "rem2"), t => t.cuota * 0.88), arco3: tks((A.formatos || []).filter(t => t.fk === "arco3"), t => t.cuota * 0.88), comb: tks(A.comb || [], t => t.cuota),
     // Para cobrar: dobles (sin cerrar) y las mismas patas sueltas
     cobrar: tks((A.cobrar && A.cobrar.dobles) || [], t => t.cuota), cobrarS: grupo(((A.cobrar && A.cobrar.sueltas) || []).map(x => x.e)),
+    // Armados (24/12): los tickets con el método de Jhoan, por tipo
+    ...Object.fromEntries(["remates", "al_arco", "atajadas"].map(k => ["arm_" + k, tks((A.armados || []).filter(t => t.k === k), t => t.cuota)])),
     // Las mismas patas de las combinadas jugadas como simples (1u cada una), para comparar
     combSueltas: grupo([...new Set((A.comb || []).flatMap(t => t.patas))]),
     // Arqueros: sueltas con cuota de bet365 (por línea) y combinadas del mismo horario (con cuota / seguras 3+ / altas)
@@ -117,8 +119,8 @@ for (const fecha of fechas) {
   const evs = await minutos(fecha), r = auditar(D, evs); r.coN = evs.filter(v => v.t).length;
   if (process.env.VER) { // resumen parcial, sin guardar
     console.log(`PARCIAL ${fecha}: ${r.conRes} de ${r.partidos} partidos con resultado`);
-    for (const k of ["sv", "vieja", "viejaTop10", "simples", "top10", "top20", "cobrar", "cobrarS", "techo", "techitos", "cashout", "tickets", "comb", "arqS", "arqC", "rem3", "rem2"]) if (r[k]) console.log(`PARCIAL ${k}: ${r[k].h}/${r[k].n} · ${r[k].u}u${r[k].co ? ` · cerrando 60': ${r[k].co.n} medidos, volvió ${r[k].co.v} (${r[k].co.g} arriba), tope ${r[k].co.t}` : ""}`);
-    for (const k of ["cobrar", "rem3", "rem2", "cashout", "techo", "techitos"]) for (const t of (r[k] && r[k].det) || []) if (t.co) console.log(`CO ${k} @${t.c} v${t.co.v} tope${t.co.tope} | ${t.patas.map(p => `${p.n} (${p.eq}) ${p.sel}=${p.v}`).join(" + ")}`);
+    for (const k of ["sv", "vieja", "viejaTop10", "simples", "top10", "top20", "cobrar", "cobrarS", "techo", "techitos", "cashout", "tickets", "comb", "arqS", "arqC", "rem3", "rem2", "arm_remates", "arm_al_arco", "arm_atajadas"]) if (r[k]) console.log(`PARCIAL ${k}: ${r[k].h}/${r[k].n} · ${r[k].u}u${r[k].co ? ` · cerrando 60': ${r[k].co.n} medidos, volvió ${r[k].co.v} (${r[k].co.g} arriba), tope ${r[k].co.t}` : ""}`);
+    for (const k of ["cobrar", "arm_remates", "arm_al_arco", "arm_atajadas", "rem3", "rem2", "cashout", "techo", "techitos"]) for (const t of (r[k] && r[k].det) || []) if (t.co) console.log(`CO ${k} @${t.c} v${t.co.v} tope${t.co.tope} | ${t.patas.map(p => `${p.n} (${p.eq}) ${p.sel}=${p.v}`).join(" + ")}`);
     for (const [k, g] of Object.entries(r.st)) console.log(`PARCIAL mercado ${k}: ${g.h}/${g.n} · ${g.u}u`);
     continue;
   }

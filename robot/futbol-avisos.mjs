@@ -83,7 +83,10 @@ for (const r of abiertas) {
   if (r.stake && r.cuota && mins.length && cs.every(c => c != null && c > 0) && cs.some(c => c < 1)) {
     const V = FB.valorVivo(cs.map((c, k) => ({ s: r.patas[k].s, c, mid: r.patas[k].mid || r.patas[k].cal }))), pot = r.stake * r.cuota, vale = V.p * pot, of = V.casa * pot, min = Math.max(...mins);
     const zona = of >= 8 * r.stake ? "co8" : min >= 55 && min <= 88 && of >= 2 * r.stake ? "co60" : null;
-    if (zona) await una(`${zona}|${r.id}`, `💸 Mirá el cash out · min ${min}`, `${desc(r)}\nVale ~${plata(vale)}. Deberían ofrecerte ~${plata(of)}.\nCerrá si te dan más de ${plata(vale)}.`);
+    // Su momento de cobrar: 2 a 4 jugadores y a cada uno le falta 1 como mucho (con la oferta estimada en 3 veces o más)
+    const falta = est.map(e => e.v && !e.v.ok && !e.v.noJuega ? Math.ceil(e.v.nec) - (e.v.val || 0) : 0);
+    if (r.patas.length <= 4 && r.patas.length >= 2 && falta.every(n => n <= 1) && of >= 3 * r.stake) await una(`cada1|${r.id}`, `💰 Mirá el cash out: ${falta.filter(Boolean).length === 1 ? "te falta uno solo" : "a cada uno le falta 1"}`, `${r.patas.map((q, k) => `${q.jug.split(" ").slice(-1)[0]} ${falta[k] ? "le falta 1" : "✓"}`).join(" · ")}\nMin ${min} · deberían ofrecerte ~${plata(of)} (${Math.round(of / r.stake)} veces lo que pusiste)`);
+    else if (zona) await una(`${zona}|${r.id}`, `💸 Mirá el cash out · min ${min}`, `${desc(r)}\nVale ~${plata(vale)}. Deberían ofrecerte ~${plata(of)}.\nCerrá si te dan más de ${plata(vale)}.`);
   }
   const faltan = est.map((e, k) => ({ e, pt: r.patas[k] })).filter(({ e }) => !(e.v && e.v.ok));
   if (faltan.length !== 1) continue;
