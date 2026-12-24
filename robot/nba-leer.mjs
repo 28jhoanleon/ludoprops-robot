@@ -49,7 +49,7 @@ const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), jorn =
 for (let k = 0; k < n; k++) caps[k] = await abrirCap(caps[k]);
 const PROMPT = `Sos un lector de tickets de apuestas de la NBA (mercados de jugadores). Te paso ${n} ${VIDEO ? "cuadros sacados de una grabación de pantalla, en orden: la persona fue deslizando por uno o varios tickets, así que los cuadros SE SUPERPONEN y la misma pata puede verse en varios cuadros. Contá cada pata UNA sola vez por ticket (el mismo jugador sí puede repetirse en tickets distintos). Ignorá cuadros con otra pantalla o con notificaciones encima" : "captura(s) de pantalla"} de Betano, bet365, Stake o Betsson, en orden. Hoy es ${hoy} (hora Argentina).
 Puede ser un solo ticket partido en varias capturas (las capturas pueden superponerse: contá cada pata UNA sola vez) o varios tickets distintos, cada uno con su monto y su pie (ganancias potenciales / cash out). Devolvé SOLO un JSON, sin texto alrededor:
-{"tickets":[{"casa":"Betano|bet365|Stake|Betsson|Otra","monto":12000,"cuota":3.14,"pot":37714.28,"fecha":"AAAA-MM-DD","estado":null,"cobro":null,"bono":false,
+{"tickets":[{"casa":"Betano|bet365|Stake|Betsson|Otra","monto":12000,"cuota":3.14,"pot":37714.28,"fecha":"AAAA-MM-DD","estado":null,"cobro":null,"bono":false,"asegurada":false,
  "patas":[{"jugador":"Nombre completo","equipo":"LAL","mercado":"pts","linea":34.5,"under":false,"anulada":false,"res":null,"valor":null}]}]}
 Reglas:
 - Mercados de equipo ("Team Threes Made", triples del equipo, puntos del equipo): mercado eq_pts, eq_reb, eq_ast o eq_fg3m, y jugador = nombre completo del equipo en inglés (p. ej. "Golden State Warriors").
@@ -61,7 +61,7 @@ Reglas:
 - jugador: nombre y apellido completos (aunque el ticket muestre solo inicial o apellido, completalo). equipo: sigla NBA de 3 letras del equipo actual del jugador (usá el partido del bloque para decidir).
 - fecha: la JORNADA del primer partido del ticket ("Vie 18 dic" → 2026-12-18, "Hoy" con hora de tarde o noche → ${hoy}); si no se ve la fecha, o el partido ya se está jugando o terminó, ${jorn}. OJO: un partido que empieza entre las 00:00 y las 05:59 es de la jornada del día ANTERIOR ("Mié 23 dic 00:40" → 2026-12-22).
 - Si alguna pata es de otra jornada, agregale "fecha" con su jornada (misma regla).
-- monto: lo apostado (no el saldo de la cuenta). pot: ganancias potenciales / pago total. cuota: la total del ticket; si no se ve, pot ÷ monto. bono:true si se apostó con bono/apuesta gratis.
+- monto: lo apostado (no el saldo de la cuenta). pot: ganancias potenciales / pago total. cuota: la total del ticket; si no se ve, pot ÷ monto. bono:true si se apostó con bono/apuesta gratis. asegurada:true si el ticket dice "Apuesta asegurada".
 - estado: "ganada", "perdida", "cashout" (cobro = lo que cobró) o null si sigue abierto. Por pata, "res": "ganada"/"perdida" si se ve tilde o cruz, "valor" el número alcanzado si se muestra; si no, null. anulada:true si la pata dice anulada.
 - Ignorá subtítulos como "1º cuarto - Rebotes" (solo indican el mercado), botones y menús. Montos como número, sin símbolos ni separador de miles.
 - En la lista de "Mis apuestas", los tickets cerrados en una sola línea sin patas: ignoralos. Si un ticket se ve cortado, devolvelo igual con null en lo que falte.

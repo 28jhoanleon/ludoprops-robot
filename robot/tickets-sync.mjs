@@ -20,6 +20,8 @@ const n = await cambiarTk(id, T => {
     if (v && LP.canonTk(u) === LP.canonTk(v)) continue;
     delete T.del[x.id]; T.t[x.id] = u; tocados.push(x.id);
   }
+  // {marcar:[{si:{casa,cuota,...},pon:{...}}]}: cambia un dato de los tickets que coinciden, sin conocer su id
+  for (const m of C.marcar || []) for (const t of Object.values(T.t)) if (m.si && Object.keys(m.si).length && Object.entries(m.si).every(([k, v]) => t[k] === v)) { Object.assign(t, m.pon, { mod: Date.now() }); tocados.push(t.id); }
   for (const d of C.del || []) if (!T.del[d] || T.t[d]) { T.del[d] = Date.now(); delete T.t[d]; tocados.push(d); }
   return tocados;
 });
