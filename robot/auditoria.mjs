@@ -181,7 +181,9 @@ async function auditar(fecha, cal) {
       const ln = R.find(y => LP.sameName(y.n, p.n) && LP.pkOf(y) == p.pk && y.l == p.l), pr = ln ? LP.prob(ln) : 0;
       const o = (TKM[who] = TKM[who] || {})[p.pk] = (TKM[who] || {})[p.pk] || { n: 0, g: 0, sp: 0, na: 0 }; o.n++; o.g += hit; if (ln) { o.sp += pr; o.na++; } });
     if (!alguna || (desc && !falla && t.cash == null)) continue;
-    const d = TKD[who] = TKD[who] || { n: 0, g: 0, cash: 0, ap: 0, co: 0, sc: 0, nq: 0 }, st = t.bono ? 0 : (t.monto || 0);
+    const d = TKD[who] = TKD[who] || { n: 0, g: 0, cash: 0, ap: 0, co: 0, sc: 0, nq: 0, on: 0, oc: 0, oa: 0, og: 0 }, st = t.bono ? 0 : (t.monto || 0);
+    // ofertas de cash out: lo que pagaba la casa (oc) y lo que calculaba la app (oa) contra si el ticket al final salía (og)
+    if (!desc) for (const o of t.of || []) if (o.p > 0 && o.ch != null) { d.on++; d.oc += o.v / o.p; d.oa += o.ch; d.og += falla ? 0 : 1; }
     d.n++; d.ap += st; if (t.cuota) { d.sc += 1 / t.cuota; d.nq++; }
     if (t.cash != null) { d.cash++; d.co += t.cash; } else if (!falla) { d.g++; d.co += (t.monto || 0) * (t.cuota || 0) - (t.bono ? (t.monto || 0) : 0); } }
   console.log(`${fecha}: ${R.length} líneas (${D.n} lecturas del robot) · ✅ ${G.ok ? G.ok.g + "/" + G.ok.n : "0"} · 💎 ${G.top ? G.top.g + "/" + G.top.n : "0"} · 🟡 ${G.dud ? G.dud.g + "/" + G.dud.n : "0"} · ⬇️ ${G.under ? G.under.g + "/" + G.under.n : "0"} · combinadas ${cmb.filter(c => c.g).length}/${cmb.length}`);

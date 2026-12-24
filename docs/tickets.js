@@ -537,6 +537,11 @@
     if (!r.length) return ""; const eq = n => { const x = (A().st().data || []).find(p => p.n == n); return x ? " (" + esc(window.LP.corto ? window.LP.corto(x.eq) : x.eq) + ")" : ""; };
     const l = ([n, k]) => '<b>' + esc(n) + '</b>' + eq(n) + ' en ' + k;
     return '<div class="sub expo">👥 Los que más se repiten: ' + r.slice(0, 3).map(l).join(" · ") + ' tickets.' + (r.length > 3 ? '<details class="mas"' + (EXPO ? ' open' : '') + '><summary>Ver los ' + r.length + '</summary><div class="sub">' + r.slice(3).map(l).join(" · ") + '</div></details>' : '') + '</div>'; }
+  /* 💵 Ofertas de cash out: guardo cada una con lo que la app calculaba en ese momento, para medir después cuánto recorta la casa */
+  let OFT = 0; const premio = t => t.pot && Math.abs(t.pot / (t.monto * t.cuota) - 1) < .01 ? t.pot : t.monto * t.cuota;
+  function anotarOferta(t, v, sinGuardar) { const p = premio(t), O = t.of || [], u = O[O.length - 1]; if (!(v > 0) || v > p * 1.05 || (u && u.v == v && Date.now() - u.t < 10 * 60000)) return;
+    const s = estadoTicket(t); t.of = O.concat({ t: Date.now(), v, p: Math.round(p), ch: +chance(s, t).toFixed(4), g: s.g }).slice(-30); if (!sinGuardar) guardar(); }
+  function ofertasHtml(t) { const O = (t.of || []).slice(-4); return O.length ? '<div class="sub" style="margin-top:5px">Anteriores: ' + O.map(o => new Date(o.t).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false }) + ' $' + Math.round(o.v).toLocaleString("es-AR") + ' (' + pcCh(o.v / o.p).replace("≈", "") + ')').join(" · ") + '</div>' : ""; }
   function ticketsCard() {
     const e = $("tickets"); if (!e) return;
     const cerrado = t => t.cash != null || t.patas.every(p => p.res || p.anul) || estadoTicket(t).fin == "perdido";
@@ -622,11 +627,14 @@
     document.querySelectorAll("[data-cash]").forEach(b => b.onclick = () => { CASHED = b.dataset.cash; ticketsCard(); setTimeout(() => $("cashIn") && $("cashIn").focus(), 50); });
     document.querySelectorAll("[data-cashx]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.cashx); if (t) { delete t.cash; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); } });
     if ($("cashOk")) { $("cashOk").onclick = () => { const v = plata($("cashIn").value);
-        if (!(v >= 0)) { $("cashIn").placeholder = "Poné un número"; $("cashIn").value = ""; return; } const t = TK.find(x => x.id == CASHED); if (t) t.cash = v; CASHED = null; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); };
+        if (!(v >= 0)) { $("cashIn").placeholder = "Poné un número"; $("cashIn").value = ""; return; } const t = TK.find(x => x.id == CASHED); clearTimeout(OFT); if (t) { if (t.monto && t.cuota) anotarOferta(t, v, 1); t.cash = v; } CASHED = null; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); };
       $("cashIn").oninput = () => { const t = TK.find(x => x.id == CASHED), v = plata($("cashIn").value), c = $("cashC"); if (!t || !(v > 0) || !t.monto || !t.cuota) { c.textContent = !t || (t.monto && t.cuota) ? "Poné lo que te ofrece la casa y lo comparo con lo que vale tu ticket ahora." : "Para comparar, el ticket necesita monto y cuota."; return; }
-        const pr = t.monto * t.cuota, ch = chance(estadoTicket(t), t), vale = pr * ch, $f = x => "$" + Math.round(x).toLocaleString("es-AR"), ra = v / vale;
-        c.innerHTML = (ra > 1.1 ? '<b style="color:#30d158">La oferta paga más que la chance que le calculo.</b>' : ra < .9 ? '<b style="color:#ff9f0a">La oferta paga menos que la chance que le calculo.</b>' : '<b>Están parejas.</b>') + '<br>Chance de salir ' + pcCh(ch) + ': hoy el ticket vale ≈ ' + $f(vale) + '. La oferta es el ' + pcCh(v / pr).replace("≈", "") + ' del premio. Es una estimación: no ve lesiones ni cambios de rotación.'; };
-      $("cashNo").onclick = () => { CASHED = null; ticketsCard(); }; }
+        const pr = premio(t), ch = chance(estadoTicket(t), t), vale = pr * ch, $f = x => "$" + Math.round(x).toLocaleString("es-AR"), ra = v / vale, seg = t.aseg && t.monto ? t.monto * (1 - ch) : 0;
+        c.innerHTML = (ra > 1.1 ? '<b style="color:#30d158">La oferta paga más que la chance que le calculo.</b>' : ra < .9 ? '<b style="color:#ff9f0a">La oferta paga menos que la chance que le calculo.</b>' : '<b>Están parejas.</b>') +
+          '<div class="cmpc"><span><small>La casa paga</small><b>' + pcCh(v / pr).replace("≈", "") + '</b></span><span><small>Yo calculo</small><b>' + pcCh(ch).replace("≈", "") + '</b></span><span><small>Hoy vale</small><b>≈ ' + $f(vale) + '</b></span></div>' +
+          'La oferta es el ' + pcCh(v / pr).replace("≈", "") + ' del premio' + (v < pr ? ': la casa toma lo que falta como cuota ' + coma((pr / v).toFixed(2)) : '') + '.' + (seg ? ' <b>🛡️ Asegurada:</b> si la devolución es en plata, dejarla vale ≈ ' + $f(vale + seg) + '.' : '') + ' Es una estimación: no ve lesiones ni cambios de rotación.' + ofertasHtml(t);
+        clearTimeout(OFT); OFT = setTimeout(() => anotarOferta(t, v), 2500); };
+      $("cashNo").onclick = () => { const t = TK.find(x => x.id == CASHED), v = plata($("cashIn").value); clearTimeout(OFT); if (t && v > 0 && t.monto && t.cuota) anotarOferta(t, v); CASHED = null; ticketsCard(); }; }
     document.querySelectorAll("[data-tke]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.tke); if (!t) return; BORR = JSON.parse(JSON.stringify(t)); BORR.patas.forEach(p => { delete p.res; delete p.fin; }); CASHED = null; ticketsCard(); $("tickets").scrollIntoView({ behavior: "smooth" }); });
     document.querySelectorAll("[data-man]").forEach(b => b.onclick = () => { const d = b.closest("[data-tid]"), t = d && TK.find(x => x.id == d.dataset.tid), p = t && t.patas.find(x => U.pataK(x) == b.dataset.k); if (!p) return; p.res = b.dataset.man; p.man = 1; delete p.fin; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); });
     document.querySelectorAll("[data-tkx]").forEach(b => b.onclick = () => { if (!confirm("¿Borrar este ticket?")) return; TK = TK.filter(t => t.id != b.dataset.tkx); guardar(); ticketsCard(); });

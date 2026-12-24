@@ -116,10 +116,10 @@ let JUG=ls("jug",null);let AUD=ls("audit",null),AUDd=ls("audDia","");let ATK={},
 
 /* ---- 🎟️ Tus apuestas (y ajenas) dentro del Registro ---- */
 function tusHtml(sel){const D=ATK;const L=window.LP,$m=x=>(x<0?"−":"")+"$"+Math.round(Math.abs(x)).toLocaleString("es-AR");let h="";
-for(const [w,tit] of [["mio","🎟️ TUS APUESTAS"],["aj","👥 TICKETS AJENOS"]]){const T={n:0,g:0,cash:0,ap:0,co:0,sc:0,nq:0},M={};
+for(const [w,tit] of [["mio","🎟️ TUS APUESTAS"],["aj","👥 TICKETS AJENOS"]]){const T={n:0,g:0,cash:0,ap:0,co:0,sc:0,nq:0,on:0,oc:0,oa:0,og:0},M={};
 sel.forEach(f=>{const d=D[f]||{};const t=(d.TK||{})[w];if(t)for(const k in T)T[k]+=t[k]||0;Object.entries((d.TKM||{})[w]||{}).forEach(([k,a])=>{const o=M[k]=M[k]||{n:0,g:0,sp:0,na:0};for(const z in o)o[z]+=a[z]||0})});
 if(!T.n)continue;const r=T.co-T.ap;
-h+='<div class="sec" style="margin-top:12px">'+tit+'</div><div class="sub">Tickets: <b>'+T.g+'/'+T.n+'</b> salieron'+(T.cash?' · '+T.cash+' con cash out':'')+(T.nq?' · la cuota pedía <b>'+Math.round(T.sc/T.nq*100)+'%</b>, salieron <b>'+Math.round(T.g/T.n*100)+'%</b>':'')+(w=="mio"&&T.ap?' · resultado <b style="color:'+(r>=0?"#30d158":"#ff453a")+'">'+$m(r)+'</b>':'')+'</div>'+
+h+='<div class="sec" style="margin-top:12px">'+tit+'</div><div class="sub">Tickets: <b>'+T.g+'/'+T.n+'</b> salieron'+(T.cash?' · '+T.cash+' con cash out':'')+(T.nq?' · la cuota pedía <b>'+Math.round(T.sc/T.nq*100)+'%</b>, salieron <b>'+Math.round(T.g/T.n*100)+'%</b>':'')+(w=="mio"&&T.ap?' · resultado <b style="color:'+(r>=0?"#30d158":"#ff453a")+'">'+$m(r)+'</b>':'')+'</div>'+(T.on?'<div class="sub">💵 Ofertas de cash out: <b>'+T.on+'</b> · la casa pagaba <b>'+Math.round(T.oc/T.on*100)+'%</b> del premio · la app calculaba <b>'+Math.round(T.oa/T.on*100)+'%</b> · habrían salido <b>'+Math.round(T.og/T.on*100)+'%</b></div>':'')+
 '<div class="rg rh" style="grid-template-columns:1.6fr .6fr .8fr .9fr"><span>Patas por mercado</span><span>Jug.</span><span>Salió</span><span>App</span></div>'+
 Object.entries(M).sort((a,b)=>b[1].n-a[1].n).map(([k,a])=>'<div class="rg" style="grid-template-columns:1.6fr .6fr .8fr .9fr"><span>'+esc(L.mName({pk:k,m:""}))+'</span><span>'+a.n+'</span><span><b>'+Math.round(a.g/a.n*100)+'%</b></span><span>'+(a.na?Math.round(a.sp/a.na*100)+'%':'—')+'</span></div>').join("")}
 return h?h+'<div class="sub" style="margin-top:6px">"App" es lo que la app le daba a esas mismas líneas cuando LudoProps las tenía. Las patas de 1º cuarto y los tickets ajenos o viejos los cierra el robot a la mañana.</div>':''}
