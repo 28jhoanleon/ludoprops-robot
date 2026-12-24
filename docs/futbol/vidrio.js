@@ -69,21 +69,21 @@
   function pedir() { if (pedido) return; pedido = 1; requestAnimationFrame(() => { pedido = 0; dibujar() }) }
 
   /* ---------- 2 · Barra de abajo y encabezado ---------- */
-  let barra, gota, anterior = null;
-  const boton = () => $("#tabs button.on");
-  function moverGota(salta) { if (!gota) return; const b = boton(); if (!b) return; const x = b.offsetLeft, w = b.offsetWidth; if (anterior === x + "|" + w) return; const era = anterior; anterior = x + "|" + w;
-    gota.style.width = w + "px"; const de = era ? +era.split("|")[0] : x; gota.style.transform = `translateX(${x}px)`; if (salta || !era || QUIETO.matches || de === x) return;
-    const d = x - de, est = 1 + Math.min(.55, Math.abs(d) / 420); // se estira en el viaje y se asienta, como una gota
-    gota.animate([{ transform: `translateX(${de}px) scale(1)` }, { transform: `translateX(${de + d * .55}px) scale(${est * 1.08},1.12)`, offset: .38 }, { transform: `translateX(${x + d * .035}px) scale(1.06,1.04)`, offset: .72 }, { transform: `translateX(${x}px) scale(1)` }], { duration: 460, easing: "cubic-bezier(.3,.7,.25,1)" }) }
+  let traga = 0, barra, gota, anterior = null;
+  const indice = () => $$("#tabs button").findIndex(b => b.classList.contains("on"));
+  // La gota mide un quinto de la barra: se mueve en porcentaje, así acompaña sola cuando la barra se achica
+  function moverGota(desde) { if (!gota) return; const i = indice(); if (i < 0 || (anterior === i && desde == null)) return; const de = desde != null ? desde : anterior; anterior = i; gota.style.transform = `translateX(${i * 100}%)`; if (de == null || de === i || QUIETO.matches) return;
+    const d = i - de, est = 1 + Math.min(.5, Math.abs(d) * .17); // se estira en el viaje y se asienta, como una gota
+    gota.getAnimations().forEach(a => a instanceof CSSTransition || a.cancel()); gota.animate([{ transform: `translateX(${de * 100}%) scale(1)` }, { transform: `translateX(${(de + d * .55) * 100}%) scale(${est},1.1)`, offset: .38 }, { transform: `translateX(${(i + d * .03) * 100}%) scale(1.05,1.03)`, offset: .72 }, { transform: `translateX(${i * 100}%) scale(1)` }], { duration: 460, easing: "cubic-bezier(.3,.7,.25,1)" }) }
   function arrancarBarra() {
     if (!P(2)) return; barra = $("#tabs"); gota = document.createElement("span"); gota.className = "gota"; gota.setAttribute("aria-hidden", "true"); barra.prepend(gota);
     const velo = document.createElement("div"); velo.className = "velo"; velo.setAttribute("aria-hidden", "true"); document.body.append(velo);
     // Arrastrar el dedo por la barra: la gota se levanta, sigue al dedo y al soltar entra a esa sección
-    let t0 = null, mov = 0, cerca = null; const bs = $$("button", barra);
+    let t0 = null, mov = 0, cerca = null, pos = 0; const bs = $$("button", barra);
     barra.addEventListener("pointerdown", e => { if (innerWidth >= 760) return; t0 = e.clientX; mov = 0 });
-    addEventListener("pointermove", e => { if (t0 == null) return; if (!mov && Math.abs(e.clientX - t0) < 9) return; mov = 1; barra.classList.add("arrastra"); const r = barra.getBoundingClientRect(), w = gota.offsetWidth, x = Math.max(6, Math.min(r.width - w - 6, e.clientX - r.left - w / 2)); gota.style.transform = `translateX(${x}px)`;
-      const n = bs.reduce((a, b) => Math.abs(b.offsetLeft - x) < Math.abs(a.offsetLeft - x) ? b : a); if (n !== cerca) { cerca && cerca.classList.remove("bajo"); n.classList.add("bajo"); cerca = n } });
-    const suelta = () => { if (t0 == null) return; t0 = null; barra.classList.remove("arrastra"); if (cerca) cerca.classList.remove("bajo"); const c = cerca; cerca = null; if (mov) { anterior = null; if (c && !c.classList.contains("on")) c.click(); else moverGota(1) } mov = 0 };
+    addEventListener("pointermove", e => { if (t0 == null) return; if (!mov && Math.abs(e.clientX - t0) < 9) return; mov = 1; barra.classList.add("arrastra"); const r = barra.getBoundingClientRect(), w = gota.offsetWidth; pos = Math.max(0, Math.min(4, (e.clientX - r.left - 6 - w / 2) / w)); gota.getAnimations().forEach(a => a instanceof CSSTransition || a.cancel()); gota.style.transform = `translateX(${pos * 100}%)`;
+      const n = bs[Math.round(pos)]; if (n !== cerca) { cerca && cerca.classList.remove("bajo"); n.classList.add("bajo"); cerca = n } });
+    const suelta = () => { if (t0 == null) return; t0 = null; barra.classList.remove("arrastra"); if (cerca) cerca.classList.remove("bajo"); const c = cerca; cerca = null; if (mov) { traga = performance.now(); anterior = pos; if (c && !c.classList.contains("on")) c.click(); else moverGota(pos) } mov = 0 };
     addEventListener("pointerup", suelta); addEventListener("pointercancel", suelta);
     // Al bajar leyendo, la barra se achica; al subir vuelve
     let ul = 0, ac = 0; addEventListener("scroll", () => { const y = scrollY, d = y - ul; ul = y; R.classList.toggle("bajando", y > 24); if (y < 60 || y + innerHeight > R.scrollHeight - 40) { R.classList.remove("chica"); ac = 0; return } ac = Math.sign(d) === Math.sign(ac) ? ac + d : d; if (ac > 46) R.classList.add("chica"); if (ac < -24) R.classList.remove("chica") }, { passive: true });
@@ -94,10 +94,10 @@
 
   /* ---------- 6 · Movimiento: solo contesta a lo que tocás ---------- */
   const TABS = ["picks", "tickets", "partidos", "explorar", "registro"], puede = () => P(6) && !QUIETO.matches; let pasa = 0;
-  function transicion(clase, cambio) { if (!document.startViewTransition || !puede()) { cambio(); return } R.dataset.va = clase; const t = document.startViewTransition(() => { cambio(); moverGota(1); sello = ""; dibujar() }); t.finished.finally(() => { if (R.dataset.va === clase) delete R.dataset.va }); }
+  function transicion(clase, cambio) { if (!document.startViewTransition || !puede()) { cambio(); return } R.dataset.va = clase; const t = document.startViewTransition(() => { cambio(); moverGota(); sello = ""; dibujar() }); t.finished.finally(() => { if (R.dataset.va === clase) delete R.dataset.va }); }
   // Cambiar de sección: lo nuevo entra desde el lado hacia donde fuiste
-  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#tabs button"); if (!b || pasa || !puede() || !document.startViewTransition) return; const de = $("#tabs button.on"); if (!de || de === b) return; e.stopPropagation(); e.preventDefault();
-    const x0 = anterior; transicion(TABS.indexOf(b.dataset.v) > TABS.indexOf(de.dataset.v) ? "der" : "izq", () => { pasa = 1; b.click(); pasa = 0; scrollTo(0, 0); R.classList.remove("chica", "bajando") }); }, true);
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#tabs button"); if (b && e.isTrusted && performance.now() - traga < 350) { e.stopPropagation(); e.preventDefault(); return } if (!b || pasa || !puede() || !document.startViewTransition) return; const de = $("#tabs button.on"); if (!de || de === b) return; e.stopPropagation(); e.preventDefault();
+    transicion(TABS.indexOf(b.dataset.v) > TABS.indexOf(de.dataset.v) ? "der" : "izq", () => { pasa = 1; b.click(); pasa = 0; scrollTo(0, 0); R.classList.remove("chica", "bajando") }); }, true);
   // Día ↔ noche: el tema nuevo se abre en círculo desde el botón
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#tema button"); if (!b || pasa || !puede() || !document.startViewTransition) return; e.stopPropagation(); e.preventDefault(); const r = b.getBoundingClientRect(); R.style.setProperty("--tx0", r.left + r.width / 2 + "px"); R.style.setProperty("--ty0", r.top + r.height / 2 + "px");
     transicion("luz", () => { pasa = 1; b.click(); pasa = 0; pone() }); }, true);
@@ -114,6 +114,6 @@
   arrancarGL(); arrancarBarra(); pone(); globalThis.VIDRIO = { pedir, medir: () => { sello = ""; dibujar(); gl && gl.finish() }, tema: pone, partes: P, moverGota };
   const main = $("#main"); new MutationObserver(() => { pedir(); moverGota(); crecer() }).observe(main, { childList: true });
   const ro = new ResizeObserver(pedir); ro.observe(main); ro.observe($(".hero")); new MutationObserver(pone).observe(R, { attributes: true, attributeFilter: ["data-theme"] }); OSC.addEventListener("change", pone);
-  if (barra) { new MutationObserver(() => moverGota()).observe(barra, { subtree: true, attributes: true, attributeFilter: ["class"] }); new ResizeObserver(() => { anterior = null; moverGota(1) }).observe(barra) }
+  if (barra) { new MutationObserver(() => moverGota()).observe(barra, { subtree: true, attributes: true, attributeFilter: ["class"] }) }
   addEventListener("scroll", pedir, { passive: true }); addEventListener("resize", pedir); addEventListener("load", pedir); main.addEventListener("transitionend", pedir); main.addEventListener("toggle", pedir, true); pedir();
 })();
