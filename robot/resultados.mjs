@@ -15,7 +15,7 @@ for (const ev of sb.events || []) {
       const [fgm, fga] = ma("FG"), [f3m, f3a] = ma("3PT"), [ftm, fta] = ma("FT");
       const x = { n: a.athlete.displayName, eq: TRI[t.team.abbreviation] || t.team.abbreviation, min: +g("MIN"), pts: +g("PTS"), reb: +g("REB"), ast: +g("AST"), stl: +g("STL"), blk: +g("BLK"), tov: +g("TO"), pf: +g("PF"), oreb: +g("OREB"), dreb: +g("DREB"), fgm, fga, fg3m: f3m, fg3a: f3a, ftm, fta };
       x.pa = x.pts + x.ast; x.pr = x.pts + x.reb; x.ra = x.reb + x.ast; x.pra = x.pts + x.reb + x.ast; x.fg2m = fgm - f3m; x.fg2a = fga - f3a;
-      x.dd = [x.pts, x.reb, x.ast, x.stl, x.blk].filter(v => v >= 10).length >= 2 ? 1 : 0; P.push(x); } } }
+      x.dd = [x.pts, x.reb, x.ast, x.stl, x.blk].filter(v => v >= 10).length >= 2 ? 1 : 0; x.td = [x.pts, x.reb, x.ast, x.stl, x.blk].filter(v => v >= 10).length >= 3 ? 1 : 0; P.push(x); } } }
 const buscar = n => P.find(x => LP.sameName(x.n, n));
 const valor = (n, pk) => { const x = buscar(n); if (!x) return { v: null, nota: "no encontrado" }; if (x.dnp) return { v: null, nota: "no jugó" }; if (/^1q_/.test(pk)) return { v: null, nota: "1º cuarto (sin dato)" }; return { v: x[pk], min: x.min }; };
 // App

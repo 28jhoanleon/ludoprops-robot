@@ -177,9 +177,9 @@ function splitMA(v){const m=String(v).match(/(\d+)\s*[-/]\s*(\d+)/);return m?[+m
 function liveStat(row,ci,pk){const g=k=>ci[k]!=null?row[ci[k]]:null;const n=k=>num(g(k));
 const fg3=g("fg3")!=null?splitMA(g("fg3")):[0,null],fg=g("fg")!=null?splitMA(g("fg")):[0,null],ft=g("ft")!=null?splitMA(g("ft")):[0,null];
 const S={pts:n("pts"),reb:n("reb"),ast:n("ast"),stl:n("stl"),blk:n("blk"),tov:n("tov"),pf:n("pf"),fg3m:fg3[0],fg3a:ci.fg3a!=null?n("fg3a"):fg3[1],fgm:fg[0],fga:ci.fga!=null?n("fga"):fg[1],ftm:ft[0],fta:ci.fta!=null?n("fta"):ft[1]};
-S.sb=S.stl+S.blk;S.pb=S.pts+S.blk;S.prb=S.pts+S.reb+S.blk;S.dd=[S.pts,S.reb,S.ast,S.stl,S.blk].filter(x=>x>=10).length>=2?1:0;S.pa=S.pts+S.ast;S.pr=S.pts+S.reb;S.pra=S.pts+S.reb+S.ast;S.ra=S.reb+S.ast;S.fg2m=S.fgm-S.fg3m;S.fg2a=S.fga!=null&&S.fg3a!=null?S.fga-S.fg3a:null;
+S.sb=S.stl+S.blk;S.pb=S.pts+S.blk;S.prb=S.pts+S.reb+S.blk;S.dd=[S.pts,S.reb,S.ast,S.stl,S.blk].filter(x=>x>=10).length>=2?1:0;S.td=[S.pts,S.reb,S.ast,S.stl,S.blk].filter(x=>x>=10).length>=3?1:0;S.pa=S.pts+S.ast;S.pr=S.pts+S.reb;S.pra=S.pts+S.reb+S.ast;S.ra=S.reb+S.ast;S.fg2m=S.fgm-S.fg3m;S.fg2a=S.fga!=null&&S.fg3a!=null?S.fga-S.fg3a:null;
 const mv=String(g("min")||"");const mm=mv.match(/(\d+):(\d+)/);S.min=mm?+mm[1]+(+mm[2])/60:num(mv);
-return pk in S?{v:S[pk],min:S.min,pf:S.pf}:null}
+return pk in S?{v:S[pk],min:S.min,pf:S.pf,...(pk=="dd"||pk=="td"?{tri:[S.pts,S.reb,S.ast]}:{})}:null}
 function liveFind(p,live){if(!live||!live.games)return null;for(const pasada of [1,2])for(const gm of live.games){if(gm.m&&gm.m.a&&gm.a&&![gm.a,gm.b].includes(gm.m.a)&&![gm.a,gm.b].includes(gm.m.b))continue;for(const tb of gm.tablas||[]){const ci=colIdx(tb.h||[]);if(ci.pts==null&&ci.reb==null&&ci.ast==null)continue;
 const R=tb.rows||[];for(let ri=0;ri<R.length;ri++){const r=R[ri];if(pasada==1?norm(String(r[0]).replace(/\s+(PG|SG|SF|PF|C|G|F)$/,""))==norm(p.n):sameName(r[0],p.n)){const s=liveStat(r,ci,pkOf(p));if(s)return Object.assign(s,{gm,enc:tb.enc?tb.enc[ri]:null})}}}}return null}
 function liveEstado(p,s){if(!s||s.v==null)return{e:"⚪",t:"sin datos"};const fin=/final/i.test(s.gm.cabeza||"");const exp=num(p.mn)||32;
@@ -205,7 +205,9 @@ const PTS={pts:1,pra:1,pr:1,pa:1,pb:1,prb:1};
 function q1Queda(e,p){const paso=p.pk=="1q_pts"?2:1,f=(Math.floor(p.l)+1-e.v)/paso;if(f<=0)return p.u?0:1;
 const la=(p.l+.3)/12*Math.max(0,e.rest)*(e.enc===0?.3:1)/paso,al=k=>{let t=Math.exp(-la),ac=t;for(let i=1;i<k;i++){t*=la/i;ac+=t}return 1-ac};
 const P=(al(Math.max(1,Math.floor(f)))+al(Math.max(1,Math.ceil(f))))/2;return p.u?1-P:P} // 3 puntos: un triple o dos canastas
-function pataPr(e,p,base){if(e.anul||e.e=="✅")return 1;if(e.e=="❌")return 0;if(e.v!=null&&e.rest!=null&&/^1q_/.test(p.pk||""))return q1Queda(e,p);if(e.v==null||e.proj==null||!e.min)return base;
+/* Doble-doble y triple-doble en vivo: chance de llegar a 10 en cada rubro con los minutos que le quedan */
+function triQueda(e,p){const q=Math.max(0,34*(48-e.gm)/48),PR=[.35,.2,.17],P=e.tri.map((v,j)=>{if(v>=10)return 1;const la=q*(v+PR[j]*10)/(e.min+10);let t=Math.exp(-la),ac=t;for(let i=1;i<10-v;i++){t*=la/i;ac+=t}return Math.max(0,1-ac)}),[a,b,c]=P;return p.pk=="td"?a*b*c:a*b+a*c+b*c-2*a*b*c}
+function pataPr(e,p,base){if(e.tri&&e.min>=8&&e.gm!=null&&e.e!="✅"&&e.e!="❌"&&!e.anul)return triQueda(e,p);if(e.anul||e.e=="✅")return 1;if(e.e=="❌")return 0;if(e.v!=null&&e.rest!=null&&/^1q_/.test(p.pk||""))return q1Queda(e,p);if(e.v==null||e.proj==null||!e.min)return base;
 const k=p.u?Math.floor(p.l)-e.v+1:e.n-e.v;if(k<=0)return p.u?0:1;const mu=Math.max(.05,e.proj-e.v);let P;
 if(PTS[p.pk])P=1-Phi((k-.5-mu)/Math.sqrt(1.9*mu+Math.pow(.18*mu,2)));else{let t=Math.exp(-mu),ac=t;for(let i=1;i<k;i++){t*=mu/i;ac+=t}P=1-ac}
 if(p.u)P=1-P;const w=Math.min(1,e.min/18);return Math.max(.005,Math.min(.98,w*P+(1-w)*base))}

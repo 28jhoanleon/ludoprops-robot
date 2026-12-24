@@ -31,7 +31,7 @@ export async function resultados(fecha) {
         const [fgm, fga] = ma("FG"), [f3m, f3a] = ma("3PT"), [ftm, fta] = ma("FT");
         const x = { n: a.athlete.displayName, eq, min: +g("MIN"), pts: +g("PTS"), reb: +g("REB"), ast: +g("AST"), stl: +g("STL"), blk: +g("BLK"), tov: +g("TO"), pf: +g("PF"), fgm, fga, fg3m: f3m, fg3a: f3a, ftm, fta, "1q_pts": 0, "1q_reb": 0, "1q_ast": 0 };
         x.pa = x.pts + x.ast; x.pr = x.pts + x.reb; x.ra = x.reb + x.ast; x.pra = x.pts + x.reb + x.ast; x.fg2m = fgm - f3m; x.fg2a = fga - f3a;
-        x.sb = x.stl + x.blk; x.pb = x.pts + x.blk; x.prb = x.pts + x.reb + x.blk; x.dd = [x.pts, x.reb, x.ast, x.stl, x.blk].filter(v => v >= 10).length >= 2 ? 1 : 0;
+        x.sb = x.stl + x.blk; x.pb = x.pts + x.blk; x.prb = x.pts + x.reb + x.blk; x.dd = [x.pts, x.reb, x.ast, x.stl, x.blk].filter(v => v >= 10).length >= 2 ? 1 : 0; x.td = [x.pts, x.reb, x.ast, x.stl, x.blk].filter(v => v >= 10).length >= 3 ? 1 : 0;
         P.push(x); porId[a.athlete.id] = x;
       }
     }

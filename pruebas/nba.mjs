@@ -116,3 +116,8 @@ test("asegurada: se corrige sola con lo medido, sin mirar el mismo día", () => 
   const d = { "2026-12-24": { G: { asP: { n: 50, g: 10, sp: 20 }, asP_reb: { n: 45, g: 8, sp: 18 } } }, "2026-12-25": { G: { asP: { n: 30, g: 6, sp: 12 } } } };
   L.ajAseg(d); assert.ok(L.ASF["*"] > .6 && L.ASF["*"] < .65 && L.ASF.reb > .6 && L.ASF.reb < .7); L.ajAseg(d, "2026-12-25"); assert.equal(L.ASF["*"], undefined); assert.ok(L.ASF.reb); L.ajAseg({}); assert.deepEqual({ ...L.ASF }, {});
 });
+test("triple-doble en vivo: necesita 10 en los tres rubros", () => {
+  const f = (tri, pk, gm = 24, min = 16) => L.pataPr({ e: "⏳", v: 0, tri, gm, min }, { pk, l: .5 }, .2);
+  assert.ok(f([5, 5, 5], "td") > .04 && f([5, 5, 5], "td") < .2); assert.ok(f([2, 6, 6], "td") < .03); assert.ok(f([12, 10, 9], "td") > .85); assert.ok(f([5, 5, 5], "dd") > f([5, 5, 5], "td")); assert.ok(f([9, 9, 9], "td", 48) < .01);
+  const g = { games: [{ a: "CHI", b: "MIA", tablas: [{ eq: "CHI", h: ["Jugador", "MIN", "PTS", "REB", "AST", "STL", "BLK"], rows: [["Josh Giddey", "30", "11", "10", "12", "1", "0"]] }] }] }; const s = L.liveFind({ n: "Josh Giddey", pk: "td", l: .5 }, g); assert.equal(s.v, 1); assert.deepEqual(s.tri, [11, 10, 12]);
+});
