@@ -128,6 +128,7 @@ test("en vivo: si ya pasó sus minutos habituales pero queda partido, todavía p
 test("camisetas: saca fondo y número de la foto, y usa la del partido que corresponde", () => {
   const M = (a, b) => [...Array(80).fill(a), ...Array(20).fill(b)], [f, n] = L.colorCamiseta(M([212, 212, 212], [85, 37, 131]));
   assert.equal(f, "#fafafa"); assert.equal(n, "#552583"); assert.ok(L.claraCam(f)); assert.equal(L.colorCamiseta(M([28, 57, 115], [40, 60, 110]))[1], "#ffffff");
+  assert.equal(L.colorCamiseta(M([212, 212, 212], [110, 110, 110]))[1], null);
   const C = { d: { "2026-12-23|DEN": ["#a"], "2026-12-25|DEN": ["#b"], "2026-12-27|DEN": ["#c"] } };
   assert.equal(L.camisetaDe(C, "DEN", "2026-12-23")[0], "#a"); assert.equal(L.camisetaDe(C, "DEN", "", "2026-12-24")[0], "#b"); assert.equal(L.camisetaDe(C, "LAL", "", "2026-12-24"), null); assert.equal(L.camisetaDe(null, "LAL"), null);
 });

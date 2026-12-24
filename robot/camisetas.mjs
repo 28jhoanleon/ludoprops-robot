@@ -4,7 +4,7 @@ import { gistId, leer, escribir, navegador, LP } from "./lib.mjs";
 const MES = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
 const TRI = { PHO: "PHX", BRK: "BKN", CHO: "CHA", NOH: "NOP", UTH: "UTA", GS: "GSW", SA: "SAS", NY: "NYK", NO: "NOP" };
 
-const id = await gistId(), A = (await leer(id, "camisetas.json")) || {}; A.d = A.d || {}; A.img = A.img || {};
+const id = await gistId(), A = (await leer(id, "camisetas.json")) || {}; A.d = A.d || {}; if (A.v !== 2) { A.img = {}; A.v = 2; } A.img = A.img || {};
 const hoy = new Date(Date.now() - 9 * 3600e3).toISOString().slice(0, 10); // jornada: la madrugada cuenta como el día anterior
 if (Date.now() - (A.ts || 0) < 20 * 3600e3 && !process.env.FORZAR) { console.log("Camisetas: ya leídas hoy"); process.exit(0); }
 let browser;
@@ -27,7 +27,7 @@ try {
   }
   const lim = new Date(Date.now() - 12 * 86400e3).toISOString().slice(0, 10); for (const k of Object.keys(A.d)) if (k.slice(0, 10) < lim) delete A.d[k];
   if (n) { A.ts = Date.now(); await escribir(id, { "camisetas.json": A }); }
-  console.log(`Camisetas: ${n / 2} partidos leídos (hoy ${hoy})`); for (const [k, v] of Object.entries(A.d)) console.log(" ", k, v.join(" "));
+  console.log(`Camisetas: ${n / 2} partidos leídos (hoy ${hoy})`); for (const [k, v] of Object.entries(A.d)) console.log(" ", k, v.map(x => x || 'equipo').join(" "));
 } catch (e) { console.log("Camisetas: no pude leer, quedan las de antes.", e.message); }
 finally { if (browser) await browser.close(); }
 

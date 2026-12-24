@@ -36,7 +36,7 @@ let CAMI=null;try{CAMI=JSON.parse(localStorage.getItem("cami")||"null")}catch(e)
 function cami(n,eq,c,fecha){eq=eq||eqDe(n);const x=numDe(n),R=rolDe(n),pill=R?'<em class="'+R+'" title="'+({T:"Titular confirmado",P:"Titular probable, sin confirmar",S:"Suplente"})[R]+'">'+(c=="s"?(R=="S"?"S":"T"):R=="S"?"Suplente":"Titular")+'</em>':"";
 if(x===""&&!COL[eq])return'<span class="cami '+(c||"")+'">'+logo(eq,c)+pill+'</span>';
 const U=window.LP.camisetaDe(CAMI,eq,fecha,jorHoy());
-return'<span class="cami '+(c||"")+(U&&window.LP.claraCam(U[0])?" cl":"")+'" style="--c:'+(U?U[0]+";--n:"+U[1]:COL[eq]||"#666")+'"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 3h6c.6 5 7.400 5 8 0h6c.2 6.500 1.800 9.800 5.500 11.700V36a2 2 0 0 1-2 2h-27a2 2 0 0 1-2-2V14.700C8.200 12.800 9.800 9.500 10 3Z"/></svg><b>'+esc(x)+'</b>'+pill+'</span>'}
+return'<span class="cami '+(c||"")+(U&&window.LP.claraCam(U[0])?" cl":"")+'" style="--c:'+(U?U[0]+";--n:"+(U[1]||COL[eq]||"#16181d"):COL[eq]||"#666")+'"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 3h6c.6 5 7.400 5 8 0h6c.2 6.500 1.800 9.800 5.500 11.700V36a2 2 0 0 1-2 2h-27a2 2 0 0 1-2-2V14.700C8.200 12.800 9.800 9.500 10 3Z"/></svg><b>'+esc(x)+'</b>'+pill+'</span>'}
 function setMine(p,o){const k=rk(p);MINE[k]=Object.assign(MINE[k]||{},o);lsw("mias",MINE)}
 async function gistFile(files,name){const f=files&&files[name];if(!f)return null;let t=f.content;if(f.truncated)t=await (await fetch(f.raw_url,{cache:"no-store"})).text();return JSON.parse(t)}
 async function cargar(){if(!CFG.gist){render();$("est").textContent="El robot todavía no corrió. Mientras tanto podés importar a mano.";return}

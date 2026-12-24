@@ -80,7 +80,7 @@ const hx=c=>"#"+c.map(v=>Math.round(v).toString(16).padStart(2,"0")).join(""),lu
 function colorCamiseta(P){const G=new Map();for(const p of P){const k=p.map(v=>v>>5).join();const g=G.get(k)||{n:0,s:[0,0,0]};g.n++;p.forEach((v,i)=>g.s[i]+=v);G.set(k,g)}
 const Q=[...G.values()].map(g=>({n:g.n,c:g.s.map(v=>v/g.n)})).sort((a,b)=>b.n-a.n),dis=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),J=[];
 for(const q of Q){const j=J.find(j=>dis(j.c,q.c)<60);if(j)j.n+=q.n;else J.push({n:q.n,c:q.c})}J.sort((a,b)=>b.n-a.n);if(!J.length)return null;
-let f=J[0].c;if(Math.min(...f)>165&&Math.max(...f)-Math.min(...f)<28)f=[250,250,250];const F=hx(f),o=J.slice(1).find(j=>j.n>P.length*.03&&contra(hx(j.c),F)>=3);return[F,o?hx(o.c):lumi(F)>.4?"#16181d":"#ffffff"]}
+let f=J[0].c;if(Math.min(...f)>165&&Math.max(...f)-Math.min(...f)<28)f=[250,250,250];const F=hx(f),o=J.slice(1).find(j=>j.n>P.length*.03&&contra(hx(j.c),F)>=3);const gris=c=>Math.max(...c)-Math.min(...c)<30;if(!o||gris(o.c))return[F,lumi(F)>.4?(claraCam(F)?null:"#16181d"):"#ffffff"];return[F,hx(o.c)]} // sin un color claro para el número: null = el del equipo
 const claraCam=F=>lumi(F)>.6;
 function camisetaDe(C,eq,fecha,hoy){const d=(C&&C.d)||{};if(fecha)return d[fecha+"|"+eq]||null;const k=Object.keys(d).filter(k=>k.slice(11)==eq&&k.slice(0,10)>=hoy).sort()[0];return k?d[k]:null}
 /* ¿La lectura trae líneas firmes? Una jornada normal tiene cientos con 60%+ */
