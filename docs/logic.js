@@ -183,7 +183,7 @@ return pk in S?{v:S[pk],min:S.min,pf:S.pf,...(pk=="dd"||pk=="td"?{tri:[S.pts,S.r
 function liveFind(p,live){if(!live||!live.games)return null;for(const pasada of [1,2])for(const gm of live.games){if(gm.m&&gm.m.a&&gm.a&&![gm.a,gm.b].includes(gm.m.a)&&![gm.a,gm.b].includes(gm.m.b))continue;for(const tb of gm.tablas||[]){const ci=colIdx(tb.h||[]);if(ci.pts==null&&ci.reb==null&&ci.ast==null)continue;
 const R=tb.rows||[];for(let ri=0;ri<R.length;ri++){const r=R[ri];if(pasada==1?norm(String(r[0]).replace(/\s+(PG|SG|SF|PF|C|G|F)$/,""))==norm(p.n):sameName(r[0],p.n)){const s=liveStat(r,ci,pkOf(p));if(s)return Object.assign(s,{gm,enc:tb.enc?tb.enc[ri]:null})}}}}return null}
 function liveEstado(p,s){if(!s||s.v==null)return{e:"⚪",t:"sin datos"};const fin=/final/i.test(s.gm.cabeza||"");const exp=num(p.mn)||32;
-const w=Math.min(1,(s.min||0)/24),jg=s.gm&&s.gm.m&&(s.gm.m.det||s.gm.m.est)?minJ(s.gm.m):null,rest=Math.max(0,exp-(s.min||0),jg!=null&&jg<48&&!fin?(48-jg)*exp/48*.8:0),proj=s.min>0?s.v+rest*(w*s.v/s.min+(1-w)*p.l/exp):null;
+const w=Math.min(1,(s.min||0)/24),jg=s.gm&&s.gm.m&&(s.gm.m.det||s.gm.m.est)?minJ(s.gm.m):null,rest=Math.max(0,exp-(s.min||0),jg!=null&&jg<48&&!fin?(48-jg)*exp/48:0),proj=s.min>0?s.v+rest*(w*s.v/s.min+(1-w)*p.l/exp):null;
 if(s.v>p.l)return{e:"✅",t:"cumplida ("+s.v+")",proj};if(fin)return{e:"❌",t:"no llegó ("+s.v+")",proj};
 const mg=Math.max(.5,p.l*.1),e=proj==null?"🟡":proj>=p.l+mg?"🟢":proj>p.l-mg?"🟡":"🔴";return{e,t:s.v+" de "+p.l+"+ · "+(s.min?Math.round(s.min)+" min":"sin minutos")+(s.pf>=4?" · ⚠ "+s.pf+" faltas":"")+(proj!=null?" · proyecta "+proj.toFixed(1):""),proj}}
 /* Minutos de juego transcurridos según el detalle del marcador ("3º cuarto · 4:57", "Entretiempo", "Prórroga 1 · 2:10") */

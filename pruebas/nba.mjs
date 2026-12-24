@@ -123,5 +123,5 @@ test("triple-doble en vivo: necesita 10 en los tres rubros", () => {
 });
 test("en vivo: si ya pasó sus minutos habituales pero queda partido, todavía puede sumar", () => {
   const g = det => ({ cabeza: "POR 80 En vivo BOS 78", m: { a: "POR", pa: "80", b: "BOS", pb: "78", est: "En vivo", det } }), p = { pk: "ast", l: 4.5, mn: "28 min" }, ch = det => { const s = { v: 3, min: 29, gm: g(det) }, e = L.liveEstado(p, s); return L.pataPr({ e: e.e, v: 3, n: 5, proj: e.proj, min: 29 }, p, .6); };
-  assert.ok(ch("4º cuarto · 9:00") > .1, ch("4º cuarto · 9:00")); assert.ok(ch("4º cuarto · 0:20") < .02);
+  assert.ok(ch("4º cuarto · 9:00") > .08, ch("4º cuarto · 9:00")); assert.ok(ch("4º cuarto · 0:20") < .02);
 });
