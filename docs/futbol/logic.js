@@ -610,7 +610,14 @@
   /* Armados (24/12): dobles y triples para cobrar al triplicar. Probados con 4.455 partidos (dic 25–dic 26) y cuotas de cierre:
      dobles (valor ≥ 0,92) $112 ±25 de cada $100 en 522; triples (valor ≥ 0,95) $115 ±44 en 118, ninguna llegó al verde.
      Cada jugador va a lo sumo en una doble y una triple. */
-  function armarArmados(D, todos) {
+  /* Suplente+ por liga (24/12). bet365 no publica la lista: vale el cartelito del mercado. 1 = visto en tickets de Jhoan o publicado
+     (Premier, Copa de la Liga, LaLiga, Serie A, Bundesliga, Ligue 1, Champions, Europa, copas de Italia); 0 = visto SIN (Turquía, Arabia).
+     El resto queda sin confirmar y no entra en Armados: sin Suplente+ las mismas dobles bajan de $110 a $91 de cada $100.
+     FB_SS = lo que el usuario confirmó mirando bet365 ({ ligaId: 1|0 }). */
+  const SS_BASE = { 47: 1, 133: 1, 87: 1, 55: 1, 54: 1, 53: 1, 42: 1, 73: 1, 141: 1, 222: 1, 71: 0, 536: 0 };
+  const conSS = p => { const u = (globalThis.FB_SS || {})[p.ligaId]; return u != null ? u : SS_BASE[p.ligaId] };
+  function armarArmados(D, todos0) {
+    const todos = todos0.filter(e => e.s === "atajadas" || conSS(e.p) === 1);
     const M = new Map(), H = e => Date.parse(e.p.hora);
     for (const e of todos) { if (e.s !== "remates" || e.L !== 2.5 && e.L !== 3.5 || !e.j.tit || e.j.baja) continue; const c = e.b365; if (!c || c < 2 || c > 9) continue;
       const pr = chanceRem(e, c); if (!pr || pr * c < 0.92) continue; const k = e.p.id + "|" + e.j.id, x = { e, c, pr, v: pr * c }; if (!M.has(k) || M.get(k).v < x.v) M.set(k, x) }
@@ -1093,6 +1100,6 @@
     return out;
   }
 
-  const FB = { ritmoCal, chanceRem, valorVivo, chanceCasa, ritmoDe, chanceVivo, esperadoArq, probAtaj, candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+  const FB = { conSS, ritmoCal, chanceRem, valorVivo, chanceCasa, ritmoDe, chanceVivo, esperadoArq, probAtaj, candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();
