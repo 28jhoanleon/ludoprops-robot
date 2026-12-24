@@ -7,27 +7,31 @@
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
 <title>Props NBA</title>
 <script>try{const t=JSON.parse(localStorage.getItem("tema")||'"auto"');if(t!="auto")document.documentElement.dataset.theme=t}catch(e){}</script>
-<link rel="stylesheet" href="app.css?v=20261225c"></head><body><div class="wrap">
+<script>(()=>{const m=matchMedia("(prefers-color-scheme:dark)"),h=document.documentElement,f=()=>{h.dataset.modo=(h.dataset.theme||(m.matches?"dark":"light"))=="dark"?"noche":"dia";const c=document.querySelector("meta[name=theme-color]");if(c)c.content=h.dataset.modo=="noche"?"#000000":"#e9f4ff"};f();m.addEventListener("change",f);new MutationObserver(f).observe(h,{attributes:true,attributeFilter:["data-theme"]})})()</script>
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>@import url("app.css?v=20261225d") layer(base);</style><link rel="stylesheet" href="lg.css?v=20261225d"></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tela" x1="0" x2="1" y1="0" y2=".25"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".34" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs></svg><div class="cancha" aria-hidden="true"><div class="luz l1"></div><div class="luz l2"></div><div class="haz"></div><svg class="piso" viewBox="0 0 500 470"><defs>
+<pattern id="tablasN" width="42" height="150" patternUnits="userSpaceOnUse"><rect width="42" height="150" fill="#0d1428"/><rect width="13.500" height="150" fill="#121b35"/><rect x="14" width="13.500" height="150" fill="#0f172d"/><path d="M0 60h14M14 118h14M28 28h14" stroke="#060a16" stroke-width="1"/><path d="M14 0v150M28 0v150M42 0v150" stroke="#060a16" stroke-width=".7"/></pattern>
+<pattern id="tablasD" width="42" height="150" patternUnits="userSpaceOnUse"><rect width="42" height="150" fill="#eec48a"/><rect width="13.500" height="150" fill="#f3cf9b"/><rect x="14" width="13.500" height="150" fill="#e9bb7d"/><path d="M0 60h14M14 118h14M28 28h14" stroke="#c98f4b" stroke-width=".8"/><path d="M14 0v150M28 0v150M42 0v150" stroke="#d3a063" stroke-width=".6"/></pattern></defs>
+<rect class="tabla" width="500" height="470"/><rect class="pint" x="170" y="280" width="160" height="190"/><g class="lin" fill="none" stroke-width="3.500"><path d="M30 470V330A237.500 237.500 0 0 1 470 330V470"/><rect x="170" y="280" width="160" height="190"/><circle cx="250" cy="280" r="60"/><path d="M210 418a40 40 0 0 1 80 0M220 430h60"/><circle cx="250" cy="418" r="8"/><path d="M190 0a60 60 0 0 0 120 0"/></g></svg><div class="luz l3"></div></div>
+<div class="wrap">
 
 <header class="top">
- <div class="marca"><img src="icon-180.png" alt=""><div><h1>Props NBA</h1><div class="sub" id="dia">—</div></div></div>
- <div style="display:flex;gap:6px;align-items:center;flex:none"><a class="btn s ic" href="futbol/" aria-label="Ir a Props Fútbol" title="Props Fútbol">⚽</a>
- <button class="btn s ic" id="refr" aria-label="Actualizar" title="Actualizar">↻</button><button class="btn s ic" id="tema" aria-label="Cambiar tema">◐</button></div>
+ <div class="marca"><img src="icon-180.png" alt=""><div><h1>Props NBA</h1><div class="sub" id="dia">—</div><div class="sub" id="est" style="margin-top:1px;font-weight:450">Cargando…</div></div></div>
+ <div class="caps"><a class="btn s ic" href="futbol/" aria-label="Ir a Props Fútbol"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7.500 4.300 3.100-1.600 5H9.300l-1.600-5zM12 7.500V3.200M16.300 10.600l4.100-1.300M14.700 15.600l2.500 3.500M9.300 15.600l-2.500 3.500M7.700 10.600 3.600 9.300"/></svg></a><button class="btn s ic" id="robotBtn" aria-label="Pedir datos nuevos al robot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.500 9.800 12 14.300l4.500-4.500M4 17v1.500A2.500 2.500 0 0 0 6.500 21h11a2.500 2.500 0 0 0 2.500-2.500V17"/></svg></button><button class="btn s ic" id="refr" aria-label="Actualizar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-1.700 6M20 4.500V11h-6.500"/></svg></button><button class="btn s ic" id="tema" aria-label="Cambiar tema"></button></div>
 </header>
 <section class="glass hero">
  <div class="kpis" id="kpis" data-en="jug"></div>
- <div class="estado"><div class="sub" id="est">Cargando datos del robot…</div><button class="btn s" id="robotBtn" title="Pedir datos nuevos al robot">🤖 Pedir datos</button></div>
  <div id="avis"></div>
  <div id="robotBox"></div>
 </section>
 
 <div id="games" class="games" data-en="jug"></div>
-<div class="tabs vidrio" id="tabs"><button data-tab="cmb"><i>🎯</i>Jugar</button><button data-tab="jug"><i>📋</i>Líneas</button><button data-tab="vivo"><i>⏱️</i>Vivo</button><button data-tab="tk"><i>🎟️</i>Tickets</button><button data-tab="rg"><i>📈</i>Registro</button></div>
+<div class="tabs vidrio" id="tabs"><button data-tab="cmb"><i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.600c3.400 3.600 3.400 9.200 0 12.800M18.400 5.600c-3.400 3.600-3.400 9.200 0 12.800"/></svg></i>Jugar</button><button data-tab="jug"><i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></i>Líneas</button><button data-tab="vivo"><i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.800 7.800a6 6 0 0 0 0 8.400M16.200 16.200a6 6 0 0 0 0-8.400M4.900 4.900a10 10 0 0 0 0 14.200M19.100 19.100a10 10 0 0 0 0-14.200"/><circle cx="12" cy="12" r="1.600" fill="currentColor"/></svg></i>Vivo</button><button data-tab="tk"><i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6Z"/><path d="M14 5v2.500M14 10.800v2.400M14 16.500V19"/></svg></i>Tickets</button><button data-tab="rg"><i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5.500-6 4 3.500L21 6"/><path d="M15.500 6H21v5.500"/></svg></i>Registro</button></div>
 <div id="live" data-en="vivo"></div>
 <div id="tickets" data-en="tk"></div>
 <div id="ideas" data-en="vivo"></div>
 <div id="nuevo" data-en="cmb"></div>
-<details id="masc" class="mas suelto" data-en="cmb"><summary>➕ Más: apuestas seguras y 1º cuarto</summary><div id="ludo"></div><div id="q1c"></div></details>
+<details id="masc" class="mas suelto" data-en="cmb"><summary>Más: apuestas seguras y 1º cuarto</summary><div id="ludo"></div><div id="q1c"></div></details>
 <div id="fl" data-en="jug"></div>
 
 <div id="lst" data-en="jug"></div>
@@ -48,9 +52,9 @@
 <p class="sub">💎 Top: jugable que además acierta 70%+ en los últimos y tiene modelo 55%+. ✅ Jugable: 65%+ en los últimos, 60%+ en la temporada (10+ partidos), consistencia 72+, modelo 50%+, cruce A a C, titular con 28+ min, modelo de LudoProps disponible, sin lesión; en mercados volátiles (faltas, pérdidas, intentados, tiros libres, 1º cuarto) pide 80% últimos y 75% temporada y, si hay cuota, que pague lo que vale. Una por jugador. 🟡 Dudosa: Consist. 55+ y hasta 2 alertas. 🔥 Riesgosa: Techo 45+. ❌ Evitar: el resto. En vivo: ✅ cumplida · 🟢 va bien · 🟡 justa · 🔴 complicada. Es un filtro, no una garantía.</p></details>
 <div class="vidrio sum" id="sum"></div>
 </div>
-<script src="config.js?v=20261225c"></script>
-<script src="futbol/registro.js?v=20261225c"></script>
-<script src="logic.js?v=20261225c"></script>
-<script src="tickets.js?v=20261225c"></script>
-<script src="ludo.js?v=20261225c"></script>
-<script src="app.js?v=20261225c"></script></body></html>
+<script src="config.js?v=20261225d"></script>
+<script src="futbol/registro.js?v=20261225d"></script>
+<script src="logic.js?v=20261225d"></script>
+<script src="tickets.js?v=20261225d"></script>
+<script src="ludo.js?v=20261225d"></script>
+<script src="app.js?v=20261225d"></script><script src="vidrio.js?v=20261225d"></script></body></html>
