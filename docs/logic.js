@@ -75,6 +75,10 @@ function enPrueba(rows){const b={};(rows||[]).forEach((p,i)=>{const pk=pkOf(p),m
    Patas: cuota de Betano, mercado CA o 1º cuarto, 75%+ (si no alcanzan, 70%+ de titulares con 25+ min), una por jugador, 2 por partido como mucho.
    Son distintas entre sí mientras alcancen las líneas: que una pata falle no tiene que tirar los tres tickets. rows → [{k,nm,L:[índices],rep:repetidas}] */
 /* Mínimo 1,25 por pata (pedido de Jhoan, 23/12): lo que paga menos suma riesgo y casi nada de cuota. Si dos patas se ayudan (🔗), la segunda suma 5 puntos al elegir */
+/* ¿La lectura trae líneas firmes? Una jornada normal tiene cientos con 60%+ */
+const sana=r=>(r||[]).filter(p=>p.u>=60).length>=40;
+/* Lo de antes, más lo nuevo que no estaba; lo repetido queda con los datos nuevos */
+const juntarLineas=(a,b)=>{const k=p=>p.n+"|"+pkOf(p)+"|"+p.l,m=new Map(a.map(p=>[k(p),p]));b.forEach(p=>m.set(k(p),p));return[...m.values()]};
 const MINQ=1.25,CXN={c:{}};
 function trio(rows,casa){const b={},CA=caDe(casa),qq=p=>casa=="b365"?p.c3:p.cb;(rows||[]).forEach((p,i)=>{const pk=pkOf(p),mx=p.mx;if(!(CA[pk]||/^1q_/.test(pk))||!(qq(p)>=MINQ)||p.les||(mx&&mx.vu==0&&mx.aus>=2))return;const c=crudo(p);
 if(c<.75&&!(c>=.7&&/titular/.test(p.mn||"")&&num(p.mn)>=25))return;const j=p.id||p.n;if(!b[j]||c>b[j].c)b[j]={i,c,p}});
@@ -243,5 +247,5 @@ const canonTk=v=>JSON.stringify(v,(k,x)=>x&&typeof x=="object"&&!Array.isArray(x
 const nucleoTk=t=>canonTk(Object.assign({},t,{mod:undefined,patas:(t.patas||[]).map(p=>{const o=Object.assign({},p);if(!p.man){delete o.res;delete o.fin}if(p.dnp){delete o.anul;delete o.dnp}return o})}));
 function rival(p){const d=p.dvp;if(!d)return null;return d<=10?{t:"defiende mal ese mercado ("+d+"º de 30)",e:"🟢",c:"#30d158"}:d>=21?{t:"defiende bien ese mercado ("+d+"º de 30)",e:"🔴",c:"#ff453a"}:{t:"defensa normal ("+d+"º de 30)",e:"⚪",c:""}}
 function avisoMin(p){const mx=p.mx;if(!mx)return null;if(mx.vu==0&&mx.aus==1)return"No jugó el último partido (¿descanso o molestia?)";if(mx.vu==0&&mx.aus>=2)return"No jugó los últimos "+mx.aus+" partidos: si juega hoy, vuelve de lesión";if(mx.aus>=2&&mx.vu<=3)return"Vuelve de lesión: se perdió "+mx.aus+" partidos y lleva "+mx.vu+" desde que volvió ("+mx.m3+" min promedio)";if(mx.ms>=20&&mx.m3<mx.ms*.8)return"Minutos en baja: "+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio";return null}
-G.LP={CXN,MINQ,seAyudan,parejas,crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,salto,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={sana,juntarLineas,CXN,MINQ,seAyudan,parejas,crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,salto,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

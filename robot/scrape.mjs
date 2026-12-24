@@ -32,7 +32,8 @@ try {
   const intentos = [{ FICHAS: 0, LIMITE: 240000, MAXLINEAS: 1800 }, { FICHAS: 0, LIMITE: 200000, MAXLINEAS: 1200 }];
   for (let k = 0; k < intentos.length && !res && !process.env.SOLO_UNDERS; k++) {
     try { if (k) { await browser.close().catch(() => {}); ({ browser, page } = await navegador()); fwd(page); }
-      await abrir(page, true); res = await conCorte(page.evaluate(extraer, intentos[k]), intentos[k].LIMITE + 60000); }
+      await abrir(page, true); res = await conCorte(page.evaluate(extraer, intentos[k]), intentos[k].LIMITE + 60000);
+      if (!k && res && !LP.sana(res.r)) { const n = res.r.length; res = null; throw new Error(`solo ${n} líneas, casi ninguna firme`); } }
     catch (e) { console.log(`⚠️ Lectura de líneas falló (intento ${k + 1}: ${e.message}).`); }
   }
   /* Etapa 1b: ⬇️ unders. La tabla carga de mayor a menor %, así que las líneas que casi nunca se superan quedan afuera: las leo ordenando al revés */
@@ -116,6 +117,13 @@ try {
       console.log(`⚠️ Leí solo ${data.r.length} líneas y ya hay ${prev.r.length} guardadas de ${fecha}: no piso nada.`);
       process.exitCode = 1; throw new Error("lectura vacía");
     }
+  }
+  /* 23/12: LudoProps devolvió solo las líneas de 30% o menos y se pisaron las buenas. Si faltan las firmes, me quedo con las que ya tenía de hoy */
+  if (!LP.sana(data.r)) {
+    const prev = await leer(id, "data.json").catch(() => null);
+    if (prev && prev.fecha === fecha && LP.sana(prev.r)) { data.r = LP.juntarLineas(prev.r, data.r); data.ts = prev.ts; if (!(data.dif || []).length) data.dif = prev.dif; txt = JSON.stringify(data);
+      if (txt.length > 900000) { data.r = prev.r; txt = JSON.stringify(data); }
+      console.log(`⚠️ La lectura vino sin líneas firmes: conservo las ${prev.r.length} de antes.`); }
   }
   await escribir(id, { "data.json": data });
   // Etapa 5: la jornada de mañana, para tener las combinadas armadas con tiempo (Betano publica un día antes). Solo líneas firmes: archivo chico

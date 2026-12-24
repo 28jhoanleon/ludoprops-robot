@@ -91,3 +91,7 @@ test("combinadas: nada por debajo de 1,25 y prefiere patas que se ayudan", () =>
   const R = [P("A", "ast", 5.5, { eq: "PHI", rv: "HOU", u: 90 }), P("B", "pts", 9.5, { eq: "PHI", rv: "HOU", u: 80 }), P("D", "pts", 9.5, { eq: "LAL", rv: "DEN", u: 82 }), P("E", "pts", 9.5, { eq: "MIA", rv: "CHI", u: 99, cb: 1.2 })];
   assert.deepEqual(L.trio(R)[0].L, [0, 2]); L.CXN.c = { A: [["B", 23]] }; assert.deepEqual(L.trio(R)[0].L, [0, 1]); L.CXN.c = {}; assert.ok(!L.trio(R).some(c => c.L.includes(3)));
 });
+test("una lectura sin líneas firmes no pisa las buenas", () => {
+  const f = (n, u, i) => ({ n: n + i, pk: "pts", l: 9.5, u }), buena = [...Array(300)].map((_, i) => f("A", 40 + i % 50, i)), mala = [...Array(600)].map((_, i) => f("B", 20, i));
+  assert.ok(L.sana(buena)); assert.ok(!L.sana(mala)); const J = L.juntarLineas(buena, [...mala, { ...buena[0], u: 77 }]); assert.equal(J.length, 900); assert.equal(J.find(p => p.n == "A0").u, 77);
+});

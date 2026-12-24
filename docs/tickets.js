@@ -527,10 +527,12 @@
   const abierto = t => t.cash == null && !t.patas.every(p => p.res || p.anul) && !t.patas.some(p => p.res == "p" && !p.anul);
   function jugRepetidos(nuevo) { const N = new Set(nuevo.patas.map(p => p.n)), r = new Set();
     TK.filter(t => t.id != nuevo.id && abierto(t)).forEach(t => t.patas.forEach(p => { if (!p.res && !p.anul && N.has(p.n)) r.add(p.n); })); return [...r]; }
+  let EXPO = 0; document.addEventListener("toggle", e => { if (e.target.closest && e.target.closest(".expo")) EXPO = e.target.open ? 1 : 0; }, true);
   function exposicion() { const c = {}; TK.filter(t => abierto(t) && !t.aj).forEach(t => { new Set(t.patas.filter(p => !p.res && !p.anul).map(p => p.n)).forEach(n => { c[n] = (c[n] || 0) + 1; }); });
     const r = Object.entries(c).filter(([, k]) => k >= 2).sort((a, b) => b[1] - a[1]);
     if (!r.length) return ""; const eq = n => { const x = (A().st().data || []).find(p => p.n == n); return x ? " (" + esc(window.LP.corto ? window.LP.corto(x.eq) : x.eq) + ")" : ""; };
-    return '<div class="al expo">👥 ' + r.map(([n, k]) => '<b>' + esc(n) + '</b>' + eq(n) + ' está en ' + k + ' tickets').join(" · ") + '. Si falla, se caen todos juntos.</div>'; }
+    const l = ([n, k]) => '<b>' + esc(n) + '</b>' + eq(n) + ' en ' + k;
+    return '<div class="sub expo">👥 Los que más se repiten: ' + r.slice(0, 3).map(l).join(" · ") + ' tickets.' + (r.length > 3 ? '<details class="mas"' + (EXPO ? ' open' : '') + '><summary>Ver los ' + r.length + '</summary><div class="sub">' + r.slice(3).map(l).join(" · ") + '</div></details>' : '') + '</div>'; }
   function ticketsCard() {
     const e = $("tickets"); if (!e) return;
     const cerrado = t => t.cash != null || t.patas.every(p => p.res || p.anul) || estadoTicket(t).fin == "perdido";

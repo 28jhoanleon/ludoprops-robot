@@ -153,6 +153,9 @@ async function auditar(fecha, cal) {
     for (const c of LP.armadoCombos(Z)) { const S = c.L.map(i => Z[i]), q = S.reduce((s, x) => s * x.q, 1), g = S.every(x => x.hit) ? 1 : 0;
       cmb.push({ t: "🤖 " + c.nm + " LudoProps", k: c.k, casa: "Betano", q: +q.toFixed(2), pr: +S.reduce((s, x) => s * x.pr / 100, 1).toFixed(3), g, u: +(g ? q - 1 : -1).toFixed(2), su: +S.reduce((s, x) => s + (x.hit ? x.q - 1 : -1), 0).toFixed(2), p: S.map(x => ({ n: x.n, eq: x.eq, pk: x.pk, l: x.l, u: x.u, v: x.v, hit: x.hit })) }); }
     const JR = JUGO.map(x => x.p); for (const s of LP.suben(JR, D.sin)) { const x = JUGO[s.i]; add(G, "sube12", { hit: x.hit, q: x.p.cb }, LP.prob(x.p)); }
+    // 🔗 parejas: una por pasador y compañero, la línea más cercana al 50% de cada uno
+    { const cerca = {}; for (const x of JUGO) { const k = LP.pkOf(x.p), q = LP.cuotaDe(x.p); if ((k !== "ast" && k !== "pts") || !(q >= 1.25)) continue; const c = x.p.n + "|" + k, d = Math.abs(1 / q - .5); if (!cerca[c] || d < cerca[c].d) cerca[c] = { x, q, d }; }
+      const V = Object.values(cerca); for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) if (LP.seAyudan(LP.CXN, V[i].x.p, V[j].x.p)) add(G, "conex", { hit: V[i].x.hit && V[j].x.hit ? 1 : 0, q: V[i].q * V[j].q }, LP.prob(V[i].x.p) * LP.prob(V[j].x.p)); }
     for (const x of JUGO) if (x.p.cm > 1.05 && x.p.cb > 1.05 && x.p.c3 >= x.p.cb * 1.1) add(G, "men365", { hit: x.v < x.p.l ? 1 : 0, q: x.p.cm }, 1 - LP.prob(x.p)); }
   /* ⚡ Ideas en vivo anotadas por el robot */
   const jug = (n, eq) => P.find(y => LP.sameName(y.n, n) && (!eq || !y.eq || y.eq === eq)) || P.find(y => LP.sameName(y.n, n));
