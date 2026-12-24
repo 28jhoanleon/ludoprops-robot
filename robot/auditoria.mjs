@@ -154,7 +154,9 @@ async function auditar(fecha, cal) {
     for (const c of LP.armadoCombos(Z)) { const S = c.L.map(i => Z[i]), q = S.reduce((s, x) => s * x.q, 1), g = S.every(x => x.hit) ? 1 : 0;
       cmb.push({ t: "🤖 " + c.nm + " LudoProps", k: c.k, casa: "Betano", q: +q.toFixed(2), pr: +S.reduce((s, x) => s * x.pr / 100, 1).toFixed(3), g, u: +(g ? q - 1 : -1).toFixed(2), su: +S.reduce((s, x) => s + (x.hit ? x.q - 1 : -1), 0).toFixed(2), p: S.map(x => ({ n: x.n, eq: x.eq, pk: x.pk, l: x.l, u: x.u, v: x.v, hit: x.hit })) }); }
     // 🛡️ aseguradas: las 3 que muestra la app
+    LP.ajAseg(MEDIDOS, fecha); // con lo medido hasta el día anterior, igual que la app
     for (const c of LP.asegurada(R, D.dif).slice(0, 3)) { const S = c.P.map(x => { const j = P.find(y => LP.sameName(y.n, x.n) && y.eq === x.eq); return !j || j.dnp || j[x.pk] == null ? null : { ...x, v: j[x.pk], hit: j[x.pk] > x.l ? 1 : 0 }; }); if (S.includes(null)) continue;
+      for (const x of S) { add(G, "asP", x, x.pr0); add(G, "asP_" + x.pk, x, x.pr0); } add(G, "asC", { hit: S.every(x => x.hit) ? 1 : 0, q: c.q }, c.pr);
       const g = S.every(x => x.hit) ? 1 : 0; cmb.push({ t: "🛡️ Asegurada", k: "as", casa: "bet365", q: +c.q.toFixed(2), pr: +c.pr.toFixed(3), g, u: +(g ? c.q - 1 : -1).toFixed(2), su: +S.reduce((s, x) => s + (x.hit ? x.q - 1 : -1), 0).toFixed(2), p: S.map(x => ({ n: x.n, eq: x.eq, pk: x.pk, l: x.l, v: x.v, hit: x.hit })) }); }
     const JR = JUGO.map(x => x.p); for (const s of LP.suben(JR, D.sin)) { const x = JUGO[s.i]; add(G, "sube12", { hit: x.hit, q: x.p.cb }, LP.prob(x.p)); }
     // 🔗 parejas: una por pasador y compañero, la línea más cercana al 50% de cada uno
@@ -195,11 +197,11 @@ async function auditar(fecha, cal) {
   return { d: { G, M: Mk, L: L.filter(x => x.k == "ok" || x.k == "top" || x.k == "n75" || x.k == "q1L" || x.k == "arm"), cmb, ts: Date.now(), nl: R.length }, L: CRU, TK: { TK: TKD, TKM } };
 }
 
-let IDEAS = {}, MEDIO = {}, TKS = { t: {} }; const PARCHES = []; // a nivel de módulo: auditarDia() los usa
+let IDEAS = {}, MEDIO = {}, MEDIDOS = {}, TKS = { t: {} }; const PARCHES = []; // a nivel de módulo: auditarDia() los usa
 if (!process.env.SOLO_FUNCS) {
 IDEAS = (await leer(id, "ideas.json")) || {}; MEDIO = (await leer(id, "medio.json").catch(() => null)) || {}; TKS = await leerTk(id);
 /* ---------- Qué días auditar ---------- */
-const aud = (await leer(id, "audit.json")) || {}; aud.dias = aud.dias || {}; aud.sin = aud.sin || {};
+const aud = (await leer(id, "audit.json")) || {}; aud.dias = aud.dias || {}; MEDIDOS = aud.dias; aud.sin = aud.sin || {};
 const TKA = (await leer(id, "atk.json")) || { dias: {} }, LIN = (await leer(id, "audit-l.json")) || {};
 // Pasaje único: la plata de tus tickets sale de audit.json (que es público) y va a atk.json (cifrado); las líneas sueltas, a audit-l.json
 let cambios = 0;

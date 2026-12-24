@@ -112,3 +112,7 @@ test("asegurada: cuota 15 a 40, mismo partido, números que ya alcanzó", () => 
   const R = [f("A", "CHA", "ORL", "reb", alt(6, 14)), f("B", "ORL", "CHA", "ast", alt(5, 11)), f("C", "LAL", "DEN", "pts", alt(15, 31)), f("D", "ORL", "CHA", "pts", alt(9, 10))], D = [["A", "reb", 12.5, 0, 0, 5, 0], ["B", "ast", 9.5, 0, 0, 5.5, 0], ["C", "pts", 29.5, 0, 0, 5, 0], ["D", "pts", 24.5, 0, 0, 6, 0]];
   const S = L.asegurada(R, D); assert.equal(S.length, 1); assert.deepEqual(S[0].P.map(x => x.n).sort(), ["A", "B"]); assert.equal(S[0].q, 27.5); assert.equal(S[0].P[0].h, 5); assert.ok(S[0].pr > .03 && S[0].pr < .07); assert.equal(L.asegurada(R.map(p => ({ ...p, mn: "20 min, suplente" })), D).length, 0);
 });
+test("asegurada: se corrige sola con lo medido, sin mirar el mismo día", () => {
+  const d = { "2026-12-24": { G: { asP: { n: 50, g: 10, sp: 20 }, asP_reb: { n: 45, g: 8, sp: 18 } } }, "2026-12-25": { G: { asP: { n: 30, g: 6, sp: 12 } } } };
+  L.ajAseg(d); assert.ok(L.ASF["*"] > .6 && L.ASF["*"] < .65 && L.ASF.reb > .6 && L.ASF.reb < .7); L.ajAseg(d, "2026-12-25"); assert.equal(L.ASF["*"], undefined); assert.ok(L.ASF.reb); L.ajAseg({}); assert.deepEqual({ ...L.ASF }, {});
+});
