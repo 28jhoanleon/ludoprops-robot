@@ -27,7 +27,7 @@ if (C.reporte) {
 if (C.buscar) {
   const q = C.buscar.map(w => String(w).toLowerCase());
   for (const t of Object.values(R.r)) if ((t.patas || []).some(p => q.some(w => String(p.jug || "").toLowerCase().includes(w))))
-    sale("BUS " + JSON.stringify({ id: t.id, casa: t.casa, tipo: t.tipo, stake: t.stake, cuota: t.cuota, est: t.estado, cobro: t.cobro, sinCO: t.sinCO, ts: t.ts, mod: t.mod, patas: (t.patas || []).map(p => [p.jug, p.s, p.L, p.mid || p.cal || "", p.res, p.nulo ? 1 : 0, p.cal || "", p.calS || "", p.hora || "", p.liga || "", p.pid || ""]) }));
+    sale("BUS " + JSON.stringify({ id: t.id, casa: t.casa, tipo: t.tipo, stake: t.stake, cuota: t.cuota, est: t.estado, cobro: t.cobro, sinCO: t.sinCO, ts: t.ts, mod: t.mod, patas: (t.patas || []).map(p => [p.jug, p.s, p.L, p.mid || p.cal || "", p.res, p.nulo ? 1 : 0, p.cal || "", p.calS || "", p.hora || "", p.liga || "", p.pid || "", p.ss ? 1 : 0, (p.eqn || []).join("|")]) }));
   sale("BORRADOS " + Object.keys(R.del).length);
 }
 // Parches puntuales (correcciones revisadas a mano): { id, t: {campos del ticket}, p: { índice: { set: {…}, del: [campos] } } }
