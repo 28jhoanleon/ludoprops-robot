@@ -1,0 +1,21 @@
+name: Prueba visual en el motor del iPhone
+on:
+  push:
+    branches: [visual]
+permissions:
+  contents: read
+jobs:
+  webkit:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm i --no-save playwright@latest && npx playwright install webkit
+      - run: mkdir -p sale && cd visual && MOTOR=webkit ABAJO=1 DPR=3 node fotos.mjs despues ../sale light,dark simples,tickets,registro,partidos
+      - run: cd visual && node mide.mjs
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: webkit, path: sale, retention-days: 3 }
