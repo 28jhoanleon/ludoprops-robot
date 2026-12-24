@@ -75,6 +75,29 @@ function enPrueba(rows){const b={};(rows||[]).forEach((p,i)=>{const pk=pkOf(p),m
    Patas: cuota de Betano, mercado CA o 1º cuarto, 75%+ (si no alcanzan, 70%+ de titulares con 25+ min), una por jugador, 2 por partido como mucho.
    Son distintas entre sí mientras alcancen las líneas: que una pata falle no tiene que tirar los tres tickets. rows → [{k,nm,L:[índices],rep:repetidas}] */
 /* Mínimo 1,25 por pata (pedido de Jhoan, 23/12): lo que paga menos suma riesgo y casi nada de cuota. Si dos patas se ayudan (🔗), la segunda suma 5 puntos al elegir */
+/* 🚑 Puede no volver: se juntan dos señales. (1) Noticias al minuto (RotoWire en Bluesky): vestuario, dudoso, no vuelve. (2) Tiempo sin jugar:
+   si lleva afuera más que su descanso más largo de los últimos 10 partidos. Los % salen de medir partidos terminados (rot.json → med). */
+function novedad(t){t=String(t||"").replace(/[\u2018\u2019]/g,"'").replace(/https?:\S+/g,"").trim();const m=t.match(/^([^:]{3,40}):\s*(.+)$/);if(!m)return null;const x=m[2];
+const k=/(won't|doesn't|does not|will not|not) return|doubtful to return|done for the|ruled out for (the )?(rest|remainder)|out for (the )?(rest|remainder)/i.test(x)?"no":/^(returns|back (in|on)|available to return|cleared to return|will return|checks back)/i.test(x)?"si":/locker room|questionable to return|^(exits|leaves|departs)\b|injured (in|during)/i.test(x)?"duda":"";return k?{n:m[1].trim(),k,x}:null}
+const minPl=p=>{const q=(p.period||{}).number||1,c=String((p.clock||{}).displayValue||"0"),[m,s]=c.includes(":")?c.split(":").map(Number):[0,parseFloat(c)||0];return q<=4?q*12-m-s/60:48+(q-4)*5-m-s/60};
+/* Cuándo apareció cada jugador en la jugada a jugada de ESPN. hasta = minuto de partido (para volver a pasar partidos viejos) */
+function vistos(S){const A={},PL=(S&&S.plays)||[];(((S||{}).boxscore||{}).players||[]).forEach(t=>{const x=(t.statistics||[])[0]||{},L=x.labels||[],eq=ESPT[t.team.abbreviation]||t.team.abbreviation;(x.athletes||[]).forEach(a=>{if(a.stats&&a.stats.length)A[a.athlete.id]={id:a.athlete.id,n:a.athlete.displayName,eq,st:a.starter?1:0,m:num(a.stats[L.indexOf("MIN")])||0,E:[]}})});
+PL.forEach(p=>(p.participants||[]).forEach((x,i)=>{const a=A[(x.athlete||{}).id];if(a)a.E.push({t:minPl(p),w:p.wallclock?+new Date(p.wallclock):0,out:i==1&&/enters the game for/i.test(p.text||"")?1:0})}));
+return{ahora:PL.length?minPl(PL[PL.length-1]):0,J:Object.values(A).filter(a=>a.E.length)}}
+const ESPT={GS:"GSW",NO:"NOP",NY:"NYK",SA:"SAS",UTAH:"UTA",WSH:"WAS",PHO:"PHX"};
+const NV0={h1:.3,h3:.48,h5:.64,duda:.5,no:.97};
+const chNV=(k,med)=>{const m=(med||{})[k]||[0,0];return Math.min(.99,(m[0]+NV0[k]*20)/(m[1]+20))};
+/* V = vistos(S); rot = {id:[descanso máx, minutos, partidos]}; nov = [{n,k,x,ts}] de más vieja a más nueva; ini = hora de inicio */
+function noVuelve(V,rot,nov,med,ini){const out=[];if(!V)return out;V.J.forEach(a=>{const u=a.E[a.E.length-1],R=(rot||{})[a.id],af=V.ahora-u.t;let c=null;
+const N=(nov||[]).filter(x=>x.ts>=(ini||0)&&sameName(x.n,a.n)).pop();if(N&&N.k!="si"&&!a.E.some(e=>!e.out&&e.w>N.ts+90000))c={k:N.k,x:N.x,ts:N.ts};
+if((!c||c.k=="duda")&&R&&R[2]>=5&&R[1]>=14&&V.ahora<46){const d=af-R[0],k=d>5?"h5":d>3?"h3":d>1?"h1":"";if(k&&(!c||chNV(k,med)>chNV("duda",med)))c=Object.assign({k},c?{x:c.x,ts:c.ts}:{})}
+if(c)out.push({id:a.id,n:a.n,eq:a.eq,st:a.st,af:Math.round(af),max:R?Math.round(R[0]):null,pr:chNV(c.k,med),...c})});return out.sort((a,b)=>b.pr-a.pr)}
+/* Partido terminado: descanso más largo de cada uno y si las señales acertaron. H = historial {id:{h:[[descanso,min,titular]]}} */
+function rotDe(V){return V.J.map(a=>{let g=0,l=a.E[0].t;a.E.forEach(x=>{g=Math.max(g,x.t-l);l=Math.max(l,x.t)});return{id:a.id,n:a.n,eq:a.eq,g:+g.toFixed(1),m:a.m,st:a.st}})}
+const rotP=h=>{h=h.slice(-10);return[Math.max(...h.map(x=>x[0])),Math.round(h.reduce((a,x)=>a+x[1],0)/h.length),h.length]};
+function medirNV(V,rot,nov,med,ini){const add=(k,no)=>{const m=med[k]=med[k]||[0,0];m[1]++;if(no)m[0]++};V.J.forEach(a=>{const R=(rot||{})[a.id];
+if(R&&R[2]>=5&&R[1]>=14)[["h1",1],["h3",3],["h5",5]].forEach(([k,ex])=>{let l=a.E[0].t,hit=null;for(const x of a.E.map(e=>e.t).concat(1e9)){if(x-l>R[0]+ex){hit=l+R[0]+ex;break}l=Math.max(l,x)}if(hit!=null&&hit<40&&hit<V.ahora)add(k,!a.E.some(e=>e.t>hit))});
+const vis={};(nov||[]).filter(x=>x.k!="si"&&x.ts>=ini&&x.ts<ini+3.2*36e5&&sameName(x.n,a.n)).forEach(x=>{if(vis[x.k])return;vis[x.k]=1;add(x.k,!a.E.some(e=>!e.out&&e.w>x.ts+90000))})});return med}
 /* 👕 Camiseta real de cada partido. colorCamiseta: de los píxeles del pecho saca [fondo, número]; camisetaDe: la de esa fecha o, sin fecha, la del próximo partido */
 const hx=c=>"#"+c.map(v=>Math.round(v).toString(16).padStart(2,"0")).join(""),lumi=h=>{const[r,g,b]=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b},contra=(a,b)=>{const x=lumi(a),y=lumi(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
 function colorCamiseta(P){const G=new Map();for(const p of P){const k=p.map(v=>v>>5).join();const g=G.get(k)||{n:0,s:[0,0,0]};g.n++;p.forEach((v,i)=>g.s[i]+=v);G.set(k,g)}
@@ -285,5 +308,5 @@ function asegurada(rows,dif){const F={},J={};(rows||[]).forEach(p=>{const pk=pkO
 const out=[];Object.keys(J).forEach(g=>{const A=J[g].sort((a,b)=>b.ev-a.ev).slice(0,24);let m=null;const ve=S=>{const q=S.reduce((a,x)=>a*x.q,1);if(q<15||q>40)return;const pr=S.reduce((a,x)=>a*x.pr,1),ev=pr*q;if(!m||ev>m.ev)m={k:"as",nm:"Asegurada",P:S,q,pr,ev}};
 for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){if(A[i].id==A[j].id)continue;ve([A[i],A[j]]);for(let k=j+1;k<A.length;k++)if(A[k].id!=A[i].id&&A[k].id!=A[j].id)ve([A[i],A[j],A[k]])}
 if(m)out.push(m)});return out.sort((a,b)=>b.ev-a.ev)}
-G.LP={colorCamiseta,camisetaDe,claraCam,ajAseg,ASF,asegurada,q1Queda,empezo,medio,medioPk,medioTop,sana,juntarLineas,CXN,MINQ,seAyudan,parejas,crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,salto,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={novedad,vistos,noVuelve,rotDe,rotP,medirNV,chNV,colorCamiseta,camisetaDe,claraCam,ajAseg,ASF,asegurada,q1Queda,empezo,medio,medioPk,medioTop,sana,juntarLineas,CXN,MINQ,seAyudan,parejas,crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,salto,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

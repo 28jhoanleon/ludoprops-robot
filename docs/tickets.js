@@ -524,6 +524,7 @@
       (has ? '<b class="bub" style="left:' + Math.max(6, Math.min(94, pc)) + '%;' + (est == "✅" ? "background:#30d158;color:#fff" : est == "❌" ? "background:#ff453a;color:#fff" : "") + '">' + v + '</b>' : "") + '</div></div>';
   }
   const est0 = E => E.e == "✅" || E.e == "❌";
+  const nvTxt = (p, E) => { if (p.u || est0(E) || E.fin || !A().ausente) return ""; const x = A().ausente(p.n); return x ? (x.k == "no" ? "🚑 No vuelve" : "🚑 Puede no volver (" + Math.round(x.pr * 100) + "%)") : ""; };
   function pataHtml(p, E, fecha) {
     if (E.anul) return '<div class="pt an"><div class="ptn"><b>' + esc(p.n) + ' - ' + (SN(p) ? MN[p.pk] : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase())) + '</b><span class="pe anl">' + (p.dnp ? "No jugó" : "Anulada") + '</span></div></div>';
     if (p.pk == "otro") { const r = p.res; return '<div class="pt ' + (r == "g" ? "ok" : r == "p" ? "ko" : "") + '"><div class="ptn"><b>' + esc(p.n) + (p.txt ? ' - ' + esc(p.txt) : '') + '</b><span class="pe">' + (r ? (r == "g" ? '<span style="color:#30d158">✓ Cumplida</span>' : '<span style="color:#ff453a">✕ No llegó</span>') : '') + '</span></div><div class="sub">Esta pata no la puedo seguir sola: marcala vos. <button class="btn s" data-man="g" data-k="' + esc(U.pataK(p)) + '">✓ Salió</button><button class="btn s" data-man="p" data-k="' + esc(U.pataK(p)) + '">✕ No salió</button></div></div>'; }
@@ -532,7 +533,7 @@
     const shirt = /^eq_/.test(p.pk) ? "" : A().cami(p.n, "", "s", fecha);
     if (E.v == null && !est0(E)) return '<div class="pt fut"><div class="ptn">' + shirt + '<span class="in"><b>' + esc(p.n) + '</b><span class="sub">' + tit + (shirt && A().eqDe(p.n) ? ' · ' + esc(U.corto(A().eqDe(p.n))) : '') + '</span></span></div></div>'; // todavía no empezó: un renglón, sin barra
     // Solo lo esencial: cuánto lleva sobre cuánto necesita, y el color recién cuando ya jugó un rato
-    const c = E.c || E.e, col = { "✅": "#30d158", "🟢": "#30d158", "🟡": "var(--am)", "🔴": "#ff453a", "❌": "#ff453a" }[c] || "", tope = p.u ? Math.floor(p.l) : E.n, av = String(E.t || "").split(" · ").filter(x => /⚠/.test(x)).join(" · ");
+    const c = E.c || E.e, col = { "✅": "#30d158", "🟢": "#30d158", "🟡": "var(--am)", "🔴": "#ff453a", "❌": "#ff453a" }[c] || "", tope = p.u ? Math.floor(p.l) : E.n, av = String(E.t || "").split(" · ").filter(x => /⚠/.test(x)).join(" · ") || nvTxt(p, E);
     const val = SN(p) ? (E.e == "✅" ? "Sí" : E.e == "❌" ? "No" : "—") : E.v == null ? "—" : E.v, pc = Math.min(100, (E.v || 0) / (tope || 1) * 100);
     return '<div class="pt ' + dot + '"><div class="ptn">' + shirt + '<span class="in"><b>' + esc(p.n) + (E.fin ? '' : E.enc == 1 ? ' <i class="ec" title="En cancha"></i>' : E.enc === 0 ? ' <i class="ec no" title="En el banco"></i>' : '') + '</b><span class="sub">' + tit + (av ? ' · <span style="color:var(--am)">' + esc(av) + '</span>' : '') + '</span>' +
       (E.v == null || SN(p) ? "" : '<span class="br"><i style="width:' + pc + '%;background:' + (col || "#f2f2f7") + '"></i></span>') + '</span><span class="nv"' + (col ? ' style="color:' + col + '"' : '') + '>' + (E.e == "✅" ? '<i>✓</i>' : E.e == "❌" ? '<i>✕</i>' : "") + val + (SN(p) ? "" : '<small>/' + tope + '</small>') + '</span></div></div>';

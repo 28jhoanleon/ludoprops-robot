@@ -42,6 +42,13 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
+      - name: Descansos normales de cada jugador (para avisar si alguno puede no volver)
+        if: always()
+        continue-on-error: true
+        run: node robot/rotacion.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
       - name: Camisetas de cada partido (una vez por día)
         if: always()
         continue-on-error: true

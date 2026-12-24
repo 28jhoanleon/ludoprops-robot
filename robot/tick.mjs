@@ -150,6 +150,9 @@ if (vivos.length) {
   // ⏸ a la app solo va el entretiempo de los últimos 25 minutos
   try { const M = ((await leer(id, "medio.json")) || {})[data.fecha] || {}, med = {};
     for (const [k, x] of Object.entries(M)) if (Date.now() - x.ts < 25 * 60000) { const r = LP.medio(x.f).slice(0, 40); if (r.length) med[k] = { ts: x.ts, r }; else console.log("⏸ Entretiempo sin filas legibles:", x.a, x.b, (x.f || []).length); }
+    // 🚑 líneas de Betano que había en el entretiempo, para mostrar cuáles "menos" ya se cumplen si un jugador no vuelve
+    const lin = {}; for (const [k, x] of Object.entries(M)) if (Date.now() - x.ts < 2.5 * 3600e3) { const o = {}; for (const r of LP.medio(x.f)) { if (!r.pk || !r.n) continue; (o[r.n] = o[r.n] || []).push([r.pk, r.l, r.u ? r.q : 0]); } if (Object.keys(o).length) lin[k] = o; }
+    if (Object.keys(lin).length) live.lin = lin;
     if (Object.keys(med).length) { live.med = med; console.log("⏸ Entretiempo en la app:", Object.keys(med).length); } } catch {}
   /* ⚡ Anota cada idea en vivo la primera vez que aparece, para corregirla en el Registro */
   let ideasLog = null;

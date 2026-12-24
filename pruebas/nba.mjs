@@ -132,3 +132,11 @@ test("camisetas: saca fondo y número de la foto, y usa la del partido que corre
   const C = { d: { "2026-12-23|DEN": ["#a"], "2026-12-25|DEN": ["#b"], "2026-12-27|DEN": ["#c"] } };
   assert.equal(L.camisetaDe(C, "DEN", "2026-12-23")[0], "#a"); assert.equal(L.camisetaDe(C, "DEN", "", "2026-12-24")[0], "#b"); assert.equal(L.camisetaDe(C, "LAL", "", "2026-12-24"), null); assert.equal(L.camisetaDe(null, "LAL"), null);
 });
+test("puede no volver: noticias y tiempo sin jugar", () => {
+  assert.equal(L.novedad("Coby White: Won\u2019t return Wednesday https://x.y").k, "no"); assert.equal(L.novedad("Derrick White: Leaves for locker room").k, "duda"); assert.equal(L.novedad("Luka Doncic: Exits with quad injury Wednesday").k, "duda");
+  assert.equal(L.novedad("Coby White: Returns Wednesday").k, "si"); for (const t of ["Anthony Davis: Ruled out for Wednesday", "Cameron Boozer: Set to return Monday", "VJ Edgecombe: Shooting slump continues", "sin dos puntos"]) assert.equal(L.novedad(t), null, t);
+  const V = u => ({ ahora: 34, J: [{ id: "1", n: "DeMar DeRozan", eq: "DEN", st: 0, m: 6, E: [{ t: 10, w: 1e6 }, { t: u, w: 2e6, out: 1 }] }] }), rot = { 1: [16, 20, 10] };
+  assert.equal(L.noVuelve(V(16.2), rot, [], {}, 0)[0].k, "h1"); assert.equal(L.noVuelve(V(12), rot, [], {}, 0)[0].k, "h5"); assert.equal(L.noVuelve(V(25), rot, [], {}, 0).length, 0);
+  const no = { n: "DeMar DeRozan", k: "no", x: "", ts: 3e6 }; assert.equal(L.noVuelve(V(25), rot, [no], {}, 0)[0].k, "no"); assert.equal(L.noVuelve(V(25), rot, [no, { ...no, k: "si", ts: 4e6 }], {}, 0).length, 0);
+  assert.equal(L.noVuelve(V(25), rot, [no], {}, 5e6).length, 0, "noticia de antes del partido"); assert.equal(L.noVuelve({ ahora: 34, J: [{ ...V(25).J[0], E: [{ t: 10, w: 1e6 }, { t: 30, w: 9e6 }] }] }, rot, [no], {}, 0).length, 0, "ya volvió");
+});
