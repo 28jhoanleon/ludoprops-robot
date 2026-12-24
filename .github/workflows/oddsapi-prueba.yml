@@ -4,8 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       pub: { required: false, default: "" }
+      que: { required: false, default: "espn" }
 jobs:
   probar:
+    if: inputs.que == 'cuotas'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -17,6 +19,7 @@ jobs:
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
           PUB: ${{ inputs.pub }}
   espn:
+    if: inputs.que == 'espn'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

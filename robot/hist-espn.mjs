@@ -6,9 +6,9 @@ const par = async (l, f, n) => { const o = new Array(l.length); let i = 0; await
 const suelta = async (tag, x) => { const j = JSON.stringify(await FBR.cifrarPara(process.env.PUB, { z: gzipSync(JSON.stringify(x), { level: 9 }).toString("base64") })); for (let a = 0; a < j.length; a += 60000) console.log(tag + j.slice(a, a + 60000)); console.log("FIN" + tag, j.length) };
 {
   const L = ["eng.1","esp.1","ita.1","ger.1","fra.1","ned.1","por.1","eng.2","arg.1","bra.1","uefa.champions","uefa.europa","uefa.europa.conf","uefa.nations","eng.league_cup"];
-  const dias = []; for (let d = Date.parse("2025-08-08"); d <= Date.parse("2026-08-13"); d += 7 * 864e5) dias.push(new Date(d).toISOString().slice(0, 10).replace(/-/g, "") + "-" + new Date(d + 6 * 864e5).toISOString().slice(0, 10).replace(/-/g, ""));
+  const dias = []; for (let d = Date.parse("2025-08-08"); d <= Date.parse("2026-08-13"); d += 864e5) dias.push(new Date(d).toISOString().slice(0, 10).replace(/-/g, ""));
   const Q = L.flatMap(s => dias.map(d => [s, d])), E = new Map(); const cuenta = {};
-  await par(Q, async ([s, d]) => { const x = await js(`${B}${s}/scoreboard?limit=300&dates=${d}`); for (const e of (x && x.events) || []) if (e.status.type.completed && !E.has(e.id)) { E.set(e.id, [s, e.id, e.date]); cuenta[s] = (cuenta[s] || 0) + 1 } }, 24);
+  await par(Q, async ([s, d]) => { const x = await js(`${B}${s}/scoreboard?dates=${d}`); for (const e of (x && x.events) || []) if (e.status.type.completed && !E.has(e.id)) { E.set(e.id, [s, e.id, e.date]); cuenta[s] = (cuenta[s] || 0) + 1 } }, 24);
   console.log("PARTIDOS", E.size, JSON.stringify(cuenta));
   const mi = t => { const m = String(t || "").match(/(\d+)'?(?:\s*\+\s*(\d+))?/); return m ? +m[1] + (m[2] ? Math.min(+m[2], 19) / 100 : 0) : null };
   const M = await par([...E.values()], async ([s, id, h]) => { const x = await js(`${B}${s}/summary?event=${id}`); if (!x || !x.header) return null; const c = x.header.competitions[0], loc = c.competitors.find(q => q.homeAway === "home"), vis = c.competitors.find(q => q.homeAway === "away");
