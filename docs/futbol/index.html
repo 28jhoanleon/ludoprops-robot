@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <title>Props Fútbol</title>
 <script>try{const t=JSON.parse(localStorage.getItem("tema")||'"auto"');if(t!="auto")document.documentElement.dataset.theme=t}catch(e){}
-{const q=new URLSearchParams(location.search).get("partes");for(const p of (q!=null?q:"1,2,3,4,5,6").split(","))if(p)document.documentElement.classList.add("p"+p)}</script>
+{const q=new URLSearchParams(location.search).get("partes");for(const p of (q!=null?q:"1,2,3,4,5,6").split(","))if(p)document.documentElement.classList.add("p"+p);const r=document.documentElement;r.dataset.est=new URLSearchParams(location.search).get("est")||"c";r.dataset.t=r.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}</script>
 <style>
 /* ===== Liquid Glass: material, luz y fondo ===== */
 :root{
@@ -394,7 +394,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .seg5{overflow-x:auto;scrollbar-width:none}.seg5 button{flex:1 0 auto;padding-left:7px;padding-right:7px}
 .real-c{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;margin-top:8px;padding:7px 10px;border-radius:12px;background:rgba(127,127,127,.1);font-size:12.5px;line-height:1.35}
 .salud{border-left:4px solid #f5a623}
-</style><link rel="stylesheet" href="vidrio.css?v=202612240949"></head><body>
+</style><link rel="stylesheet" href="vidrio.css?v=202612241021"></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
 
@@ -424,10 +424,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612240949"></script>
-<script src="vivo.js?v=202612240949"></script>
-<script src="logic.js?v=202612240949"></script>
-<script src="registro.js?v=202612240949"></script>
+<script src="../config.js?v=202612241021"></script>
+<script src="vivo.js?v=202612241021"></script>
+<script src="logic.js?v=202612241021"></script>
+<script src="registro.js?v=202612241021"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -453,7 +453,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612240949";
+const VER = "202612241021";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -2554,5 +2554,5 @@ cargar();
 (function retomar(k) { if (!ls("fb2_lec", null)) return; if (A) { esperarLectura(); return } if (k < 60) setTimeout(() => retomar(k + 1), 1000) })(0);
 }
 </script>
-<script src="vidrio.js?v=202612240949"></script>
+<script src="vidrio.js?v=202612241021"></script>
 </body></html>

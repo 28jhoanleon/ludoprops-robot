@@ -171,3 +171,60 @@ html[data-va=luz]::view-transition-new(root){mix-blend-mode:normal;animation:ama
 .p4 .resumen{border-radius:20px;padding:10px 13px}.p4 .resumen b{font-size:18px}.p4 .seg-fila .seg,.p4 main>.seg{border-radius:18px;padding:4px}.p4 .seg button{border-radius:14px}
 .p5 .partido .vsx .escudo.g{width:38px;height:38px}.p5 .partido .vsx>span{font-size:14.5px;gap:4px}.p5 .partido .donde{margin-top:6px}.duelo{gap:7px;margin:10px 0 2px}.dl{grid-template-columns:36px 1fr 72px 1fr 36px}.dl>b{font-size:15.5px}.dl>b.mas{font-size:17px}.dl-n{font-size:12.5px;line-height:1.15}.dl-n small{font-size:11px}.dl-a,.dl-b{height:8px}
 .p5 .exl b{font-size:16px}.p5 .prev-it{padding:9px 12px;border-radius:15px}.p5 .pata.lente{border-radius:14px}.p5 input,.p5 select{border-radius:13px;min-height:42px}
+
+/* ===== Versión natural: colores planos, letra del sistema, sin reflejos. [data-est=a] neutra · [data-est=b] foto fuera de foco ===== */
+[data-est].p3{--num:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+[data-est] .luz{display:none}
+[data-est][data-t=light]{--bg:#e6e9e4;--tx:#191c1a;--mu:#5c645f;--fuera:#262b28;--g:#1c6e4a;--acc:#2a8a5f;--acc2:#1c6e4a;--o:#8a4b12;--r:#b3372f;--b:#2b5fae;--glass2:rgba(40,50,44,.055);--glass3:rgba(40,50,44,.035);--borde:rgba(30,40,34,.1);--hl1:transparent;--hl2:transparent;
+ --pileta:rgba(40,52,45,.055);--hueco:none;--tubo:rgba(40,52,45,.13);--tubo-s:none;--pildora:#fff;--pildora-s:0 1px 3px rgba(20,30,24,.16);--tinte:rgba(250,251,249,.76);--flota:0 8px 26px -8px rgba(25,35,28,.3),0 0 0 .5px rgba(25,35,28,.1);--aro:inset 0 0 0 .75px rgba(255,255,255,.75)}
+[data-est][data-t=dark]{--bg:#0a0c0b;--tx:#eceeec;--mu:#98a19c;--fuera:#cdd3cf;--g:#6cc79b;--acc:#58b98b;--acc2:#3c9a6f;--o:#dcaa62;--r:#e58478;--b:#8fb4e6;--glass2:rgba(255,255,255,.06);--glass3:rgba(255,255,255,.035);--borde:rgba(255,255,255,.09);--hl1:transparent;--hl2:transparent;
+ --pileta:rgba(255,255,255,.05);--hueco:none;--tubo:rgba(255,255,255,.12);--tubo-s:none;--pildora:rgba(255,255,255,.13);--pildora-s:none;--tinte:rgba(28,32,30,.72);--flota:0 10px 30px -8px rgba(0,0,0,.65);--aro:inset 0 0 0 .75px rgba(255,255,255,.13)}
+[data-est=b][data-t=light]{--bg:#b4c4b8;--mu:#4c554f;--fuera:#18201b}[data-est=b][data-t=dark]{--bg:#050807}
+[data-est][data-t=light] .velo{background:rgba(232,235,230,.84)}[data-est][data-t=dark] .velo{background:rgba(10,12,11,.84)}[data-est=b][data-t=light] .velo{background:rgba(190,205,194,.8)}[data-est=b][data-t=dark] .velo{background:rgba(9,16,13,.8)}
+/* Barra: vidrio neutro y una marca lisa */
+[data-est] .gota{background:rgba(40,52,45,.085);box-shadow:none}[data-est][data-t=dark] .gota{background:rgba(255,255,255,.11)}[data-est] .tabbar.arrastra .gota{background:var(--tinte);box-shadow:var(--flota)}
+[data-est].p2 .tabbar button.on{color:var(--tx)}[data-est].p2 .tabbar button span{font-weight:560}[data-est].p2 .top h1{font-weight:680;letter-spacing:-.018em}
+/* Números y títulos: letra del sistema, peso normal */
+[data-est] :is(.quien,.barra b){font-weight:660!important;letter-spacing:-.014em!important}[data-est] .res-l{border-radius:13px}[data-est] .res-l b{font-weight:620}
+[data-est] :is(.res-l .q,.q-techo b,.bt-m,.vl-t b,.vl-c b,.resumen b,.bt-f b,.lg-c,.b3-v,.bt-pt b,.casas b,.xc b,.kpi b,.big,.dl>b,.exl b){font-family:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif!important;font-weight:640!important;font-variant-numeric:tabular-nums;letter-spacing:-.02em!important;text-shadow:none!important}
+[data-est] .res-l .q{font-size:21px;color:var(--tx)}[data-est] .q-techo b{font-size:23px}[data-est] .bt-m{font-size:15.5px}[data-est] .vl-t b{font-size:15px}[data-est] .vl-c b{font-size:15.5px}[data-est] .resumen b{font-size:15.5px}[data-est] .bt-f b{font-size:14px}[data-est] :is(.lg-c,.b3-v,.bt-pt b){font-size:12.5px!important}[data-est] :is(.casas b,.xc b){font-size:1em}[data-est] .dl>b{font-size:13.5px;color:var(--mu)}[data-est] .dl>b.mas{font-size:13.5px;color:var(--tx)}[data-est] .exl b{font-size:14px}
+[data-est] .bt-tipo{font-weight:560;color:var(--mu)!important}
+/* Chance: un anillo fino en lugar de la esfera */
+[data-est] .orbe,[data-est] .orbe-v{width:46px}[data-est] .orbe-v{height:46px;box-shadow:none;background:conic-gradient(var(--anillo,var(--acc)) calc(var(--n)*1%),var(--tubo) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px))}[data-est] .orbe-v>i,[data-est] .orbe-v::after{display:none}
+[data-est] .orbe b{height:46px;line-height:46px;font:640 14.5px/46px -apple-system,"SF Pro Text",Inter,system-ui,sans-serif;text-shadow:none!important;letter-spacing:-.02em}[data-est] .orbe.medio{--anillo:var(--o)}[data-est] .orbe.bajo-n{--anillo:var(--mu)}
+/* Barras, botones y etiquetas planas */
+[data-est].p4 :is(.bt-pb i,.b3-f),[data-est] .dl i{background:var(--l2,var(--c));box-shadow:none;opacity:1}[data-est].p4 :is(.bt-pb,.b3){--l2:#d8854a}[data-est].p4 :is(.bt-pg.ok .bt-pb,.b3.ok){--l2:var(--acc)}[data-est].p4 :is(.bt-pg.mal .bt-pb,.b3.mal){--l2:var(--r)}[data-est].p4 .bt-pb{height:5px}[data-est].p4 .bt .b3,[data-est].p4 .b3.vivo{height:4px}
+[data-est] .dl-a i{--c:var(--tx)}[data-est] .dl-b i{--c:var(--tx)}[data-est] .dl i{opacity:.32}[data-est] .dl:has(>b:first-child.mas) .dl-a i,[data-est] .dl:has(>b:last-child.mas) .dl-b i{--c:var(--acc);opacity:1}[data-est] :is(.dl-a,.dl-b){height:5px}
+[data-est] .btn,[data-est] .btn.s,[data-est] .btn.betano{box-shadow:none}[data-est] .btn{background:var(--acc2)}[data-est] .btn.s{background:var(--glass2);color:var(--tx)}[data-est] .btn.betano{background:#d9601f}[data-est] .betano-o{background:var(--glass2);border-color:transparent!important;color:var(--tx)!important}
+[data-est] .ca{background:none;border-color:var(--borde)}[data-est] .chip:not(.on),[data-est] .fil button:not(.on){box-shadow:none!important;background:var(--tinte)!important}[data-est] .chip.on,[data-est] .fil button.on{font-weight:620}
+[data-est] .corte{border-top:1px solid var(--borde);margin-left:0;margin-right:0}[data-est].p4 .vl::before{width:1.5px;background:var(--borde)}[data-est].p4 .vl li::before{width:9px;height:9px;left:-21px;top:6px;background:var(--mu);box-shadow:none}
+[data-est] .vsx .escudo.g{filter:none!important}[data-est] .prev-it{box-shadow:none!important}
+[data-est] :is(.xi-b,.xi,.pl2,.pm){background:var(--glass2)!important;border-color:transparent!important;font-weight:560!important}[data-est] .casa-t{border-radius:6px}
+[data-est] .grp{background:none!important}[data-est][data-est=b] .grp{background:var(--tinte)!important}
+
+/* ===== [data-est=c] Los colores de siempre: menta, celeste y lila de día; azul noche y esmeralda de noche. Fondo parejo de punta a punta y vidrio fino encima ===== */
+[data-est=c][data-t=light]{--bg:#e9f1f8;--tx:#0e1726;--mu:#51607a;--fuera:#17233a;--g:#04795a;--acc:#10b981;--acc2:#047857;--o:#a14708;--r:#c62828;--b:#1d5fd6;--glass2:rgba(255,255,255,.55);--glass3:rgba(255,255,255,.35);--borde:rgba(40,70,130,.13);
+ --pileta:rgba(255,255,255,.55);--tubo:rgba(40,70,120,.15);--pildora:rgba(255,255,255,.95);--pildora-s:0 1px 4px rgba(40,70,130,.2);--tinte:rgba(250,253,255,.72);--flota:0 10px 30px -10px rgba(40,70,140,.38),0 0 0 .5px rgba(40,70,130,.1);--aro:inset 0 0 0 .75px rgba(255,255,255,.9);--carta:rgba(255,255,255,.58);--carta-b:rgba(255,255,255,.85);--carta-s:0 6px 22px -10px rgba(40,70,140,.28)}
+[data-est=c][data-t=dark]{--bg:#050a18;--tx:#eef3fb;--mu:#9aa9c2;--fuera:#c9d5ea;--g:#3ddc9b;--acc:#22c88a;--acc2:#0ea571;--o:#ffb95c;--r:#ff8080;--b:#7fb2ff;--glass2:rgba(170,200,255,.08);--glass3:rgba(170,200,255,.045);--borde:rgba(170,200,255,.13);
+ --pileta:rgba(170,200,255,.075);--tubo:rgba(170,200,255,.16);--pildora:rgba(170,200,255,.17);--pildora-s:none;--tinte:rgba(14,24,50,.74);--flota:0 12px 32px -8px rgba(0,0,12,.7);--aro:inset 0 0 0 .75px rgba(180,208,255,.19);--carta:rgba(120,160,240,.085);--carta-b:rgba(180,208,255,.14);--carta-s:0 8px 24px -12px rgba(0,0,10,.6)}
+[data-est=c] .aurora{display:block!important}[data-est=c] .aurora i{width:150vw;height:95vh;border-radius:0}
+[data-est=c][data-t=light] .aurora{background:linear-gradient(180deg,#dff5ee,#e3edfb 48%,#ece7fa)}
+[data-est=c][data-t=light] .aurora i:nth-child(1){left:-70vw;top:-38vh;background:radial-gradient(closest-side,rgba(110,238,196,.78),transparent)}
+[data-est=c][data-t=light] .aurora i:nth-child(2){right:-75vw;left:auto;top:-12vh;background:radial-gradient(closest-side,rgba(118,172,255,.7),transparent)}
+[data-est=c][data-t=light] .aurora i:nth-child(3){left:-65vw;bottom:-32vh;background:radial-gradient(closest-side,rgba(196,170,255,.6),transparent)}
+[data-est=c][data-t=light] .aurora i:nth-child(4){right:-70vw;left:auto;bottom:-42vh;width:150vw;height:95vh;background:radial-gradient(closest-side,rgba(120,228,214,.6),transparent)}
+[data-est=c][data-t=dark] .aurora{background:linear-gradient(180deg,#04110f,#060c1e 50%,#0a0a1f)}
+[data-est=c][data-t=dark] .aurora i:nth-child(1){left:-75vw;top:-40vh;background:radial-gradient(closest-side,rgba(8,150,104,.62),transparent)}
+[data-est=c][data-t=dark] .aurora i:nth-child(2){right:-75vw;left:auto;top:-8vh;background:radial-gradient(closest-side,rgba(28,72,190,.62),transparent)}
+[data-est=c][data-t=dark] .aurora i:nth-child(3){left:-70vw;bottom:-34vh;background:radial-gradient(closest-side,rgba(84,58,190,.42),transparent)}
+[data-est=c][data-t=dark] .aurora i:nth-child(4){right:-70vw;left:auto;bottom:-44vh;width:150vw;height:95vh;background:radial-gradient(closest-side,rgba(10,130,120,.4),transparent)}
+/* El fondo ya es suave: la tarjeta no necesita desenfocar nada, y así cuesta mucho menos al bajar */
+[data-est=c] main .glass,[data-est=c] .hero .lente{background:var(--carta);border:1px solid var(--carta-b);box-shadow:var(--carta-s);-webkit-backdrop-filter:none;backdrop-filter:none}[data-est=c] main .glass::before{display:none}
+[data-est=c] main .glass .lente,[data-est=c] .res-l{box-shadow:none;border:0}
+[data-est=c] main .glass.enjuego{border-color:color-mix(in srgb,#ff8a3d 62%,transparent)}[data-est=c] main .glass.enjuego.caida{border-color:var(--carta-b)}[data-est=c] main .glass.ganada{border-color:color-mix(in srgb,var(--acc) 60%,transparent)}
+[data-est=c][data-t=light] .velo{background:linear-gradient(90deg,rgba(190,240,224,.86),rgba(200,220,252,.86))}[data-est=c][data-t=dark] .velo{background:linear-gradient(90deg,rgba(5,42,38,.86),rgba(8,24,62,.86))}
+[data-est=c].p2 .tabbar button.on{color:var(--acc2)}[data-est=c][data-t=dark].p2 .tabbar button.on{color:var(--g)}[data-est=c][data-t=light] .gota{background:rgba(255,255,255,.95);box-shadow:0 2px 8px -2px rgba(40,70,140,.28)}[data-est=c][data-t=dark] .gota{background:rgba(61,220,155,.14)}
+[data-est=c] .res-l .q,[data-est=c] .q-techo b{color:var(--g)}[data-est=c] .bt-tipo{color:var(--g)!important}
+[data-est=c].p4 :is(.bt-pb,.b3){--l2:linear-gradient(90deg,#ffb23e,#ff6a2b)}[data-est=c].p4 :is(.bt-pg.ok .bt-pb,.b3.ok){--l2:var(--acc)}[data-est=c].p4 :is(.bt-pg.mal .bt-pb,.b3.mal){--l2:var(--r)}
+[data-est=c] .dl-b i{--c:#4b8bff!important}[data-est=c] .dl-a i{--c:var(--acc)!important}[data-est=c] .dl i{opacity:.45}[data-est=c] .btn.s{background:var(--glass2)}[data-est=c][data-t=light] .chip.on,[data-est=c][data-t=light] .fil button.on{background:#0e1726}
+[data-est=c][data-t=light] :is(.xi-b,.xi,.pl2,.pm){background:rgba(255,255,255,.6)!important}[data-est=c] .betano-o{color:var(--o)!important}
