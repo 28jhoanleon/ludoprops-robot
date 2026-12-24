@@ -622,7 +622,7 @@
       for (const x of C) if (!us.has(x)) pone([x, ...C.filter(y => y !== x && !us.has(y) && Math.abs(H(y.e) - H(x.e)) <= 20 * 60000).slice(0, n - 1)]) }
     out.forEach(t => t.k = "remates");
     // Al arco 2+ (24/12): jugadores cuyo ritmo de titular (últ. 20) le gana a la cuota, de partidos distintos que arrancan juntos.
-    // 609 dobles: $113 ±22 de cada $100 cerrando al triplicar (temporada pasada menos que esta); 204 triples: $116 ±44.
+    // Con este mismo armado (24/12, 766 dobles): $100 ±19 de cada $100 cerrando al triplicar (87 la temporada pasada, 108 esta). Pedir 3/10 o más no cambia de forma clara.
     const PA = { DEL: 0.9, MED: 0.4, DEF: 0.18 }, AR = [];
     for (const e of todos) { if (e.s !== "al_arco" || e.L !== 1.5 || !e.j.tit || e.j.baja || !PA[e.j.pos]) continue; const c = e.b365; if (!c || c < 1.8 || c > 12) continue;
       const S = (e.j._v && e.j._v.al_arco) || (e.j._s && e.j._s.al_arco); if (!S) continue; const t = S.filter((v, i) => v != null && e.j._ti && e.j._ti[i]).slice(0, 20); if (t.length < 4) continue;
