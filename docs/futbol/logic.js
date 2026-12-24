@@ -624,7 +624,7 @@
     const bt = casa === "Betano", cu = e => bt ? e.betano : e.b365;
     const todos = todos0.filter(e => e.s === "atajadas" ? !bt : conSS(e.p, casa) === 1);
     const M = new Map(), H = e => Date.parse(e.p.hora);
-    for (const e of todos) { if (e.s !== "remates" || e.L !== 2.5 && e.L !== 3.5 || !e.j.tit || e.j.baja) continue; const c = cu(e); if (!c || c < 2 || c > 9) continue;
+    for (const e of todos) { if (e.s !== "remates" || e.L !== 2.5 && e.L !== 3.5 || !e.j.tit || e.j.baja) continue; const c = cu(e); if (!c || c < 2 || c > 9) continue; if (bt && e.W[10].h < 2) continue; /* cuotas de Betano sin historial para probarlas: pido que lo haya hecho 2 de 10 al menos */
       const pr = chanceRem(e, e.b365 || c); if (!pr || pr * c < 0.92) continue; const k = e.p.id + "|" + e.j.id, x = { e, c, pr, v: pr * c }; if (!M.has(k) || M.get(k).v < x.v) M.set(k, x) }
     const L = [...M.values()].sort((a, b) => b.v - a.v), out = [];
     for (const [n, vm, lo] of [[3, 0.95, 20], [2, 0.92, 6]]) { const us = new Set(), C = L.filter(x => x.v >= vm);
@@ -636,7 +636,7 @@
     // Al arco 2+ (24/12): jugadores cuyo ritmo de titular (últ. 20) le gana a la cuota, de partidos distintos que arrancan juntos.
     // Con este mismo armado (24/12, 766 dobles): $100 ±19 de cada $100 cerrando al triplicar (87 la temporada pasada, 108 esta). Pedir 3/10 o más no cambia de forma clara.
     const PA = { DEL: 0.9, MED: 0.4, DEF: 0.18 }, AR = [];
-    for (const e of todos) { if (e.s !== "al_arco" || e.L !== 1.5 || !e.j.tit || e.j.baja || !PA[e.j.pos]) continue; const c = cu(e); if (!c || c < 1.8 || c > 12) continue;
+    for (const e of todos) { if (e.s !== "al_arco" || e.L !== 1.5 || !e.j.tit || e.j.baja || !PA[e.j.pos]) continue; const c = cu(e); if (!c || c < 1.8 || c > 12) continue; if (bt && e.W[10].h < 2) continue;
       const S = (e.j._v && e.j._v.al_arco) || (e.j._s && e.j._s.al_arco); if (!S) continue; const t = S.filter((v, i) => v != null && e.j._ti && e.j._ti[i]).slice(0, 20); if (t.length < 4) continue;
       const pr = poisMas((t.reduce((a, b) => a + b, 0) + PA[e.j.pos] * 4) / (t.length + 4), 1.5); if (pr * c >= 1) AR.push({ e, c, pr, v: pr * c }) }
     // Arqueros exigidos (4+ a 6+) con cuota que alcanza: pocos casos y resultados cruzados entre temporadas → van marcados
