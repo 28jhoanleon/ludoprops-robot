@@ -289,3 +289,5 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom))}body.con-sum[data-
 .tkc>div.mdt{gap:4px;flex-wrap:wrap}
 
 .nvc{margin-bottom:12px;border:1px solid rgba(255,159,10,.55);padding-top:6px}.nvc .sec{margin-top:4px}.nvf{align-items:flex-start;padding:9px 0}.nvf .in{flex:1;min-width:0;text-align:left}.nvf .in .sub{display:block;white-space:normal;overflow:visible;font-weight:400}.nvf .in b .sub{display:inline}.nvf .q{color:var(--am);font-weight:800;text-align:right;flex:none}.nvf.si .q{color:#30d158}
+
+.tkc .sub{gap:10px}.tkc .sub>span:first-child{flex:none}.tkc .sub>.cder{flex:0 1 auto;min-width:0}

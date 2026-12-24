@@ -23,8 +23,11 @@ const fin = async r => {
   const files = { [`lec-${LOTE}.json`]: { content: JSON.stringify(PUB && !r.error ? { ...(await FBR.cifrarPara(PUB, r)), ts: Date.now() } : { ...r, ts: Date.now() }) } };
   // Borro lecturas viejas (más de un día) para no llenar el gist
   try { const g = await (await fetch(`${GH}/gists/${id}`, { headers: HG(GIST_TOKEN) })).json();
-    for (const [k, f] of Object.entries(g.files || {})) if (/^(lec|cap)-/.test(k) && k !== `lec-${LOTE}.json`) { let ts = 0; try { ts = JSON.parse(f.content).ts || 0 } catch { } if (Date.now() - ts > 864e5) files[k] = null } } catch { }
-  for (let k = 0; k < 5; k++) { const r2 = await fetch(`${GH}/gists/${id}`, { method: "PATCH", headers: HG(GIST_TOKEN), body: JSON.stringify({ files }) }); if (r2.ok) return; await dormir(2000) }
+    for (const [k, f] of Object.entries(g.files || {})) if (/^(lec|cap)-/.test(k) && k !== `lec-${LOTE}.json`) { let ts = 0; try { ts = +(String(f.content || "").match(/"ts":(\d{13})/) || [])[1] || (f.raw_url && +((await (await fetch(f.raw_url)).text()).match(/"ts":(\d{13})/) || [])[1]) || 0 } catch { } if (ts && Date.now() - ts > 864e5) files[k] = null } } catch { }
+  for (let k = 0; k < 5; k++) { const r2 = await fetch(`${GH}/gists/${id}`, { method: "PATCH", headers: HG(GIST_TOKEN), body: JSON.stringify({ files }) });
+    // Otro robot puede escribir a la vez y pisar esta lectura: compruebo que quedó y, si no, la vuelvo a guardar
+    if (r2.ok) { await dormir(1500); const g = await (await fetch(`${GH}/gists/${id}`, { headers: HG(GIST_TOKEN) })).json().catch(() => ({})); if (((g || {}).files || {})[`lec-${LOTE}.json`]) return; }
+    await dormir(1000 + Math.random() * 2000) }
   throw new Error("No pude guardar el resultado en el gist");
 };
 // Junto las capturas (artefactos cap-LOTE-0 … cap-LOTE-(N-1)); las de otros disparos pueden tardar en aparecer

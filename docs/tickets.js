@@ -281,27 +281,32 @@
     for (const f of files) { if (!esVideo(f)) { imgs.push(...await piezas(f)); continue; }
       const cs = await cuadrosDeVideo(f, x => lecMsg("🎬 Sacando cuadros del video… " + Math.round(x * 100) + "%")); for (const c of cs) imgs.push(...await piezas(c)); }
     if (imgs.length > 40) throw new Error("Son demasiadas capturas juntas (" + imgs.length + ").");
-    for (let k = 0; k < imgs.length; k++) {
-      lecMsg("🤖 Mandando captura " + (k + 1) + " de " + imgs.length + " a Claude…");
+    const video1 = video ? "1" : "", mandar = async lote => { for (let k = 0; k < imgs.length; k++) {
+      if (!ESPER) lecMsg("🤖 Mandando captura " + (k + 1) + " de " + imgs.length + " a Claude…");
       const c = await FBR.cifrarPara(CFG.vapid, FBR.de64(imgs[k])); // la captura viaja cifrada y la lectura vuelve cifrada para este dispositivo
-      try { await despachar(tok, "nba-leer.yml", { lote, i: String(k), n: String(imgs.length), img: "x1." + c.e + "." + c.iv + "." + c.d, casas: "", video: video ? "1" : "", pub: par.pub }); }
+      try { await despachar(tok, "nba-leer.yml", { lote, i: String(k), n: String(imgs.length), img: "x1." + c.e + "." + c.iv + "." + c.d, casas: "", video: video1, pub: par.pub }); }
       catch (e) { throw new Error(e.message == "token" ? "GitHub rechazó el token (le falta el permiso Actions)." : "No pude mandar la captura (" + e.message + ")."); }
-    }
-    lsw("tkLec", { lote, n: imgs.length, t0: Date.now() }); await esperarLectura();
+    } };
+    await mandar(lote); REENV[lote] = mandar; const L = { lote, n: imgs.length, t0: Date.now() };
+    if (ls("tkLec", null)) { lsw("tkLecQ", ls("tkLecQ", []).concat(L)); lecMsg("🤖 Este lo leo apenas termine con el anterior."); if (!ESPER) await esperarLectura(); return; }
+    lsw("tkLec", L); await esperarLectura();
   }
-  let ESPER = 0;
+  let ESPER = 0; const REENV = {}; // si una lectura no llega, se vuelve a mandar sola una vez
+  const tope = L => (L.n > 6 ? 5 : L.n > 1 ? 3 : 1.5) * 60000;
   async function esperarLectura() {
     const L = ls("tkLec", null); if (!L || ESPER) return; ESPER = 1;
     try {
       let lec = null;
-      while (Date.now() - L.t0 < 15 * 60000) {
+      for (;;) {
         lec = await fetch(RAW("lec-" + L.lote + ".json"), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
         if (lec && lec.d) lec = await FBR.abrirMio((await miPar()).jwk, lec);
-        if (lec) break; lecMsg("🤖 Claude está leyendo" + (L.n > 1 ? " las " + L.n + " capturas" : "") + "… (≈ 40 segundos, " + Math.round((Date.now() - L.t0) / 1000) + " s). Podés salir de la app, sigue sola.");
+        if (lec) break;
+        if (Date.now() - L.t0 > tope(L)) { const m = REENV[L.lote]; if (!m || L.re) break; lecMsg("🤖 No llegó la lectura. La vuelvo a mandar sola…"); const nl = Math.random().toString(36).slice(2, 12).padEnd(8, "0"); await m(nl); L.lote = nl; L.t0 = Date.now(); L.re = 1; lsw("tkLec", L); }
+        lecMsg("🤖 Claude está leyendo" + (L.n > 1 ? " las " + L.n + " capturas" : "") + "… (≈ 40 segundos, " + Math.round((Date.now() - L.t0) / 1000) + " s). Podés salir de la app, sigue sola.");
         await new Promise(ok => setTimeout(ok, 2000));
       }
       lsw("tkLec", null);
-      if (!lec) throw new Error("Claude tardó demasiado.");
+      if (!lec) throw new Error("No llegó la lectura. Mandá la captura de nuevo.");
       if (lec.error) throw new Error(lec.error);
       const N = nombres(), casaOK = c => { const x = String(c || "").toLowerCase(); return /betsson/.test(x) ? "Betsson" : /betano/.test(x) ? "Betano" : /365/.test(x) ? "bet365" : /stake/.test(x) ? "Stake" : "Otra"; };
       const conv = t => { const monto = +t.monto || null, pot = +t.pot || null;
@@ -324,7 +329,7 @@
       nuevos.splice(0, nuevos.length, ...rev); COLA = nuevos.slice(1); BORR = nuevos[0]; ticketsCard(); A().irTab && A().irTab("tk");
       lecMsg((gu ? gu + " Falta revisar: " : "") + "🤖 Claude leyó " + (nuevos.length > 1 ? nuevos.length + " tickets. Este es el 1 de " + nuevos.length + ": revisalo y guardalo." : BORR.patas.length + " patas. Revisalo y guardalo.") + (rep ? " (" + rep + " ya estaba" + (rep > 1 ? "n" : "") + " cargado" + (rep > 1 ? "s" : "") + ")" : "") + ((k => k ? " Ojo: " + k + (k > 1 ? " patas no las puedo seguir: las marcás vos" : " pata no la puedo seguir: la marcás vos") + " en el ticket cuando termine." : "")(BORR.patas.filter(p => p.pk == "otro").length)));
     } catch (e) { lsw("tkLec", null); lecMsg("🤖 " + (e.message || e)); }
-    finally { ESPER = 0; }
+    finally { ESPER = 0; const Q = ls("tkLecQ", []), sig = Q.shift(); lsw("tkLecQ", Q); if (sig) { lsw("tkLec", sig); const v = LECT; setTimeout(() => { if (BORR) { const t = setInterval(() => { if (!BORR) { clearInterval(t); esperarLectura(); } }, 1500); } else esperarLectura(); }, v ? 2500 : 0); } }
   }
   setTimeout(() => { if (ls("tkLec", null)) esperarLectura(); }, 2500);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && ls("tkLec", null)) esperarLectura(); });
