@@ -108,6 +108,18 @@ if (h >= 6 && process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) try {
   }
 }
 
+// 🎯 Cerrar en vivo: guardo las aseguradas de cada partido hasta que empieza; después sigo su chance (cierre.json). No manda avisos
+let CIE = null, cieN = 0;
+try {
+  CIE = (await leer(id, "cierre.json")) || {}; const D = CIE[data.fecha] = CIE[data.fecha] || {};
+  if (games.some(g => g.st && now < g.st)) {
+    const cu = await leer(id, "cuotas.json").catch(() => null), dif = cu && cu.fecha === data.fecha && cu.ts > data.ts && (cu.dif || []).length ? cu.dif : data.dif;
+    const au = await leer(id, "audit.json").catch(() => null); LP.ajAseg((au || {}).dias);
+    const antes = games.filter(g => g.st && now < g.st), C = LP.asegurada(R.filter(p => antes.some(g => p.eq === g.a || p.eq === g.b)), dif);
+    cieN += LP.cierreCongela(D, C, games, +now); console.log(`🎯 Para cerrar en vivo: ${C.length} guardada(s)`);
+  }
+} catch (e) { console.log("Cerrar en vivo: " + e.message); CIE = null; }
+
 // 4) En vivo: solo si hay partidos en juego
 const vivos = games.filter(g => g.st && g.id && now >= g.st - 5 * 60000 && now <= +g.st + 3.5 * 3600000);
 if (vivos.length) {
@@ -164,6 +176,7 @@ if (vivos.length) {
     const lim = new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10); for (const f of Object.keys(IL)) if (f < lim) delete IL[f];
     if (nuevas) { ideasLog = IL; console.log("⚡ Ideas en vivo nuevas:", nuevas); }
   } catch (e) { console.log("Ideas en vivo: " + e.message); }
+  try { if (CIE) cieN += LP.cierreAnota(CIE[data.fecha], live.games); } catch (e) { console.log("Cerrar en vivo: " + e.message); }
   await escribir(id, { "live.json": live, ...(ideasLog ? { "ideas.json": ideasLog } : {}) });
   console.log("En vivo:", out.map(x => `${x.a}-${x.b} (${x.tablas.length} tablas) ${x.cabeza.slice(0, 60)}`).join(" | "));
 
@@ -212,6 +225,9 @@ if (vivos.length) {
     cambio = true;
   } catch (e) { console.log("Avisos de tickets:", e.message); }
 }
+
+if (CIE && cieN) { const lim = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10); for (const f of Object.keys(CIE)) if (f < lim) delete CIE[f];
+  try { await escribir(id, { "cierre.json": CIE }); console.log("🎯 Cerrar en vivo: " + cieN + " cambio(s)"); } catch (e) { console.log("Cerrar en vivo: " + e.message); } }
 
 // 5) El GIST_TOKEN vence: aviso una vez por día en los últimos 10 días
 if (TOKEN_VENCE) { const dias = Math.floor((new Date(TOKEN_VENCE) - now) / 86400e3);

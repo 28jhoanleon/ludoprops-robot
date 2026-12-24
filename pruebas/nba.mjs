@@ -144,3 +144,12 @@ test("cómo gana: separa cash out, devoluciones y qué pasaba si aguantaba", () 
   const Z = L.estilo([{ st: 10, co: 100, q: 20, n: 3, cash: 1, pr: 200, sal: 0 }, { st: 10, co: 50, q: 30, n: 2, cash: 1, pr: 300, sal: 1 }, { st: 10, co: 10, q: 8, n: 2, cash: 1, pr: 80, sal: 1 }, { st: 20, co: 0, q: 6, n: 5, cash: false, pr: 120, sal: 0 }, { st: 5, co: 20, q: 4, n: 1, cash: false, pr: 20, sal: 1 }]);
   assert.equal(Z.dev, 1); assert.equal(Z.n, 4); assert.equal(Z.res, 125); assert.equal(Z.top, 90); assert.deepEqual([Z.cerro.n, Z.fin.n, Z.fin.v], [2, 2, 1]); assert.deepEqual(Z.vs, { n: 2, co: 150, si: 300, sal: 1 }); assert.equal(Z.cuota.find(g => g.t == "De 15 a 40").n, 2);
 });
+test("cerrar en vivo: congela antes del salto, sigue la chance y mide cerrar contra aguantar", () => {
+  const D = {}, C = [{ q: 20, pr: .05, P: [{ n: "Austin Reaves", eq: "LAL", rv: "DEN", pk: "ast", l: 9.5, q: 4, pr: .22, mn: "34 min" }, { n: "Jamal Murray", eq: "DEN", rv: "LAL", pk: "reb", l: 6.5, q: 5, pr: .2, mn: "34 min" }] }], G = [{ id: "1", a: "LAL", b: "DEN", st: 1000 }];
+  assert.equal(L.cierreCongela(D, C, G, 500), 1); assert.equal(L.cierreCongela(D, C, G, 600), 0); assert.equal(L.cierreCongela(D, [], G, 2000), 0); assert.ok(D[1]);
+  const box = (det, ast, reb, min, est = "En vivo") => [{ id: "1", a: "LAL", b: "DEN", cabeza: "LAL 50 " + est + " DEN 50", m: { a: "LAL", b: "DEN", pa: "50", pb: "50", est, det }, tablas: [{ eq: "LAL", h: ["Jugador", "MIN", "PTS", "REB", "AST"], rows: [["Austin Reaves", min, "9", "2", ast]] }, { eq: "DEN", h: ["Jugador", "MIN", "PTS", "REB", "AST"], rows: [["Jamal Murray", min, "9", reb, "1"]] }] }];
+  L.cierreAnota(D, box("1º cuarto · 6:00", 1, 1, "6")); L.cierreAnota(D, box("1º cuarto · 6:00", 1, 1, "6")); assert.equal(D[1].h.length, 1); L.cierreAnota(D, box("Entretiempo", 9, 6, "18")); assert.ok(D[1].h[1][0] == 24 && D[1].h[1][1] > .7, JSON.stringify(D[1].h));
+  L.cierreAnota(D, box("", 9, 8, "36", "Final")); assert.deepEqual([D[1].fin, D[1].g, D[1].anul, D[1].v], [1, 0, undefined, [9, 8]]); assert.equal(L.cierreAnota(D, box("", 9, 8, "36", "Final")), 0);
+  const Z = L.cierreMide({ d: D }, .8), r = Object.fromEntries(Z.R.map(x => [x.k, x])); assert.equal(Z.n, 1); assert.equal(r.ag.x, 0); assert.ok(r.et.x > 11 && r.c4.x == r.et.x && r.c4.n == 1); assert.equal(L.cierreMide({}), null);
+  const F = { 1: { ...D[1], fin: undefined, g: undefined, h: [] } }, f = box("", 11, 8, "36", "Final"); f[0].tablas.pop(); L.cierreAnota(F, f); assert.equal(F[1].anul, 1); assert.equal(L.cierreMide({ d: F }), null);
+});
