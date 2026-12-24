@@ -311,7 +311,7 @@
     picks.sort((a, b) => b.pj.v - a.pj.v || b.edge - a.edge);
     const simples = armarSimples(todos);
     arq.sort((a, b) => ((b.mejor && b.mejor.clase === "valor") ? 1 : 0) - ((a.mejor && a.mejor.clase === "valor") ? 1 : 0) || b.cr.f * b.evs[0].avg - a.cr.f * a.evs[0].avg);
-    return { C, todos, picks: simples, picksV: picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), techitos: armarTechitos(D, todos), cashout: armarCashout(D, todos), exig: armarExigidos(D, todos), cobrar: armarCobrar(D, todos), formatos: armarFormatos(D, todos), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
+    return { C, todos, picks: simples, picksV: picks, arq, arqAlta: arqAlta(arq, lecturas), tickets: armarTickets(D, todos, lecturas), techo: armarTecho(D, todos, lecturas), techitos: armarTechitos(D, todos), cashout: armarCashout(D, todos), exig: armarExigidos(D, todos), cobrar: armarCobrar(D, todos), armados: armarArmados(todos), formatos: armarFormatos(D, todos), comb: armarCombinadas(picks), lecturas, equipos: equipos(D, lecturas) };
   }
 
   /* ---------- Modo ticket ---------- */
@@ -606,6 +606,21 @@
     for (const e of todos) { if (e.s !== "remates" || !e.j.tit || e.j.baja) continue; const c = e.b365; if (!c || c < SIM.min || c > SIM.max) continue;
       const pr = chanceRem(e, c); if (!pr || pr * c < SIM.v) continue; e.vale = { pr, c, v: pr * c }; const k = e.p.id + "|" + e.j.id; if (!M.has(k) || M.get(k).vale.v < e.vale.v) M.set(k, e) }
     return [...M.values()].sort((a, b) => b.vale.v - a.vale.v);
+  }
+  /* Armados (24/12): dobles y triples para cobrar al triplicar. Probados con 4.455 partidos (dic 25–dic 26) y cuotas de cierre:
+     dobles (valor ≥ 0,92) $112 ±25 de cada $100 en 522; triples (valor ≥ 0,95) $115 ±44 en 118, ninguna llegó al verde.
+     Cada jugador va a lo sumo en una doble y una triple. */
+  function armarArmados(todos) {
+    const M = new Map(), H = e => Date.parse(e.p.hora);
+    for (const e of todos) { if (e.s !== "remates" || e.L !== 2.5 && e.L !== 3.5 || !e.j.tit || e.j.baja) continue; const c = e.b365; if (!c || c < 2 || c > 9) continue;
+      const pr = chanceRem(e, c); if (!pr || pr * c < 0.92) continue; const k = e.p.id + "|" + e.j.id, x = { e, c, pr, v: pr * c }; if (!M.has(k) || M.get(k).v < x.v) M.set(k, x) }
+    const L = [...M.values()].sort((a, b) => b.v - a.v), out = [];
+    for (const [n, vm, lo] of [[3, 0.95, 20], [2, 0.92, 6]]) { const us = new Set(), C = L.filter(x => x.v >= vm);
+      const pone = g => { const m = new Set(g.map(x => x.e.p.id)).size, cuota = g.reduce((a, x) => a * x.c, 1) * (m === n ? 1 : m === 1 ? 0.88 : 0.92); if (g.length < n || cuota < lo || cuota > 300) return; g.forEach(x => us.add(x));
+        out.push({ n, cuota, ps: g.map(x => x.e.p), patas: g.map(x => x.e), cs: g.map(x => x.c), v: g.reduce((a, x) => a * x.v, 1) }) };
+      if (n === 3) { const P = new Map(); for (const x of C) { if (!P.has(x.e.p.id)) P.set(x.e.p.id, []); P.get(x.e.p.id).push(x) } for (const g of P.values()) pone(g.slice(0, 3)) }
+      for (const x of C) if (!us.has(x)) pone([x, ...C.filter(y => y !== x && !us.has(y) && Math.abs(H(y.e) - H(x.e)) <= 20 * 60000).slice(0, n - 1)]) }
+    return out;
   }
   function armarCobrar(D, todos) {
     const M = new Map();
