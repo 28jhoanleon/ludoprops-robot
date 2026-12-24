@@ -247,5 +247,18 @@ const canonTk=v=>JSON.stringify(v,(k,x)=>x&&typeof x=="object"&&!Array.isArray(x
 const nucleoTk=t=>canonTk(Object.assign({},t,{mod:undefined,patas:(t.patas||[]).map(p=>{const o=Object.assign({},p);if(!p.man){delete o.res;delete o.fin}if(p.dnp){delete o.anul;delete o.dnp}return o})}));
 function rival(p){const d=p.dvp;if(!d)return null;return d<=10?{t:"defiende mal ese mercado ("+d+"º de 30)",e:"🟢",c:"#30d158"}:d>=21?{t:"defiende bien ese mercado ("+d+"º de 30)",e:"🔴",c:"#ff453a"}:{t:"defensa normal ("+d+"º de 30)",e:"⚪",c:""}}
 function avisoMin(p){const mx=p.mx;if(!mx)return null;if(mx.vu==0&&mx.aus==1)return"No jugó el último partido (¿descanso o molestia?)";if(mx.vu==0&&mx.aus>=2)return"No jugó los últimos "+mx.aus+" partidos: si juega hoy, vuelve de lesión";if(mx.aus>=2&&mx.vu<=3)return"Vuelve de lesión: se perdió "+mx.aus+" partidos y lleva "+mx.vu+" desde que volvió ("+mx.m3+" min promedio)";if(mx.ms>=20&&mx.m3<mx.ms*.8)return"Minutos en baja: "+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio";return null}
-G.LP={sana,juntarLineas,CXN,MINQ,seAyudan,parejas,crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,salto,colIdx,sameName,liveStat,liveFind,liveEstado};
+/* ¿Ya hay datos reales del partido? Antes del salto el robot lo mira igual, pero viene vacío */
+const empezo=g=>{const m=(g&&g.m)||{};return!!(g&&((g.tablas&&g.tablas.length)||(m.pa!==""&&m.pa!=null)||/final/i.test(g.cabeza||"")))};
+/* ⏸ Entretiempo: filas de la tabla "En vivo" de LudoProps (jugador, apuesta, …, %, %, cuota) */
+function medioPk(t){t=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+const P=/\b(pts|puntos)\b/.test(t),R=/\b(reb|rebotes)\b/.test(t),A=/\b(ast|asist|asistencias)\b/.test(t);
+if(/ofens|defens|cuarto|mitad|intent/.test(t))return"";
+if(/\+/.test(t)){if(/rob|tap|bloq/.test(t))return"";return P&&R&&A?"pra":P&&R?"pr":P&&A?"pa":R&&A?"ra":""}
+if(/^triples( convertidos)?$/.test(t))return"fg3m";if(/^robos?$/.test(t))return"stl";if(/^(tapones|tapas|bloqueos)$/.test(t))return"blk";if(/^perdidas$/.test(t))return"tov";
+return/^(pts|puntos)$/.test(t)?"pts":/^(reb|rebotes)$/.test(t)?"reb":/^(ast|asist|asistencias)$/.test(t)?"ast":""}
+function medio(f){const out=[];(f||[]).forEach(c=>{const i=c.findIndex(x=>/^(m[aá]s|menos) de [\d.,]+ /i.test(x));if(i<0)return;const m=c[i].match(/^(m[aá]s|menos) de ([\d.,]+) (.+)$/i),l=num(m[2]);
+const nom=c.slice(0,i).join(" ").replace(/\s+/g," ").trim(),e=nom.match(/^(.*?)[ ·(]+([A-Z]{2,3})\)?$/),pc=c.slice(i+1).filter(x=>/^\d+([.,]\d+)? ?%$/.test(x)).map(num),u=c[c.length-1],q=/^\d+([.,]\d+)?$/.test(u)?num(u):null;
+if(!nom||l==null||!pc.length)return;out.push({n:e?e[1]:nom,eq:e?e[2]:"",u:/^menos/i.test(m[1])?1:0,l,mk:m[3],pk:medioPk(m[3]),pr:pc[0],pc:pc[1]==null?null:pc[1],q,ya:c[i+1]&&!/%$/.test(c[i+1])?c[i+1]:""})});return out}
+const medioTop=(R,k,min)=>R.filter(x=>!min||x.q>=min).slice(0,k);
+G.LP={empezo,medio,medioPk,medioTop,sana,juntarLineas,CXN,MINQ,seAyudan,parejas,crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,salto,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

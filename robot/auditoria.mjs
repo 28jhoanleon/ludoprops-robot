@@ -161,6 +161,10 @@ async function auditar(fecha, cal) {
   const jug = (n, eq) => P.find(y => LP.sameName(y.n, n) && (!eq || !y.eq || y.eq === eq)) || P.find(y => LP.sameName(y.n, n));
   for (const x of Object.values((IDEAS || {})[fecha] || {})) { const j = jug(x.n, x.eq); if (!j || j.dnp || j[x.pk] == null) continue;
     const r = { hit: j[x.pk] >= x.N ? 1 : 0, q: 0 }; add(G, "vivo", r, x.pr); add(G, x.tipo == "seg" ? "vivoS" : "vivoV", r, x.pr); }
+  /* ⏸ Entretiempo de LudoProps: las primeras 12 de cada partido, y las primeras 12 que pagan 1,25 o más */
+  for (const m of Object.values((MEDIO || {})[fecha] || {})) { const R = LP.medio(m.f);
+    for (const [k, min] of [["medio", 0], ["medio25", 1.25]]) for (const x of LP.medioTop(R, 12, min)) { const j = x.pk && jug(x.n, x.eq); if (!j || j.dnp || j[x.pk] == null) continue;
+      add(G, k, { hit: (x.u ? j[x.pk] < x.l : j[x.pk] > x.l) ? 1 : 0, q: x.q || 0 }, x.pr / 100); } }
   /* 🎟️ Tickets (tuyos y ajenos): corrige patas pendientes (también 1º cuarto) y arma estadísticas */
   const TKD = {}, TKM = {};
   for (const t of Object.values((TKS && TKS.t) || {})) { if (t.fecha !== fecha && !t.patas.some(p => p.f === fecha)) continue; const who = t.aj ? "aj" : "mio";
@@ -185,9 +189,9 @@ async function auditar(fecha, cal) {
   return { d: { G, M: Mk, L: L.filter(x => x.k == "ok" || x.k == "top" || x.k == "n75" || x.k == "q1L" || x.k == "arm"), cmb, ts: Date.now(), nl: R.length }, L: CRU, TK: { TK: TKD, TKM } };
 }
 
-let IDEAS = {}, TKS = { t: {} }; const PARCHES = []; // a nivel de módulo: auditarDia() los usa
+let IDEAS = {}, MEDIO = {}, TKS = { t: {} }; const PARCHES = []; // a nivel de módulo: auditarDia() los usa
 if (!process.env.SOLO_FUNCS) {
-IDEAS = (await leer(id, "ideas.json")) || {}; TKS = await leerTk(id);
+IDEAS = (await leer(id, "ideas.json")) || {}; MEDIO = (await leer(id, "medio.json").catch(() => null)) || {}; TKS = await leerTk(id);
 /* ---------- Qué días auditar ---------- */
 const aud = (await leer(id, "audit.json")) || {}; aud.dias = aud.dias || {}; aud.sin = aud.sin || {};
 const TKA = (await leer(id, "atk.json")) || { dias: {} }, LIN = (await leer(id, "audit-l.json")) || {};

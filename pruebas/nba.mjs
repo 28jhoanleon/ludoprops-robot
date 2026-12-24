@@ -95,3 +95,11 @@ test("una lectura sin líneas firmes no pisa las buenas", () => {
   const f = (n, u, i) => ({ n: n + i, pk: "pts", l: 9.5, u }), buena = [...Array(300)].map((_, i) => f("A", 40 + i % 50, i)), mala = [...Array(600)].map((_, i) => f("B", 20, i));
   assert.ok(L.sana(buena)); assert.ok(!L.sana(mala)); const J = L.juntarLineas(buena, [...mala, { ...buena[0], u: 77 }]); assert.equal(J.length, 900); assert.equal(J.find(p => p.n == "A0").u, 77);
 });
+test("en vivo solo cuando hay datos reales, no antes del salto", () => {
+  assert.ok(!L.empezo({ a: "DET", b: "ATL", cabeza: "", m: { a: "", pa: "", b: "", pb: "" }, tablas: [] })); assert.ok(L.empezo({ m: { pa: "0", pb: "2" }, tablas: [] })); assert.ok(L.empezo({ m: {}, tablas: [{}] }));
+});
+test("entretiempo de LudoProps: lee jugador, apuesta, % y cuota", () => {
+  const R = L.medio([["Jugador", "Apuesta", "En la 1ª mitad", "Qué necesita", "Nuestra", "Casa", "Cuota"], ["Jaylen Brown BOS", "Menos de 2,5 triples", "lleva 0 · 14 min", "0,1 en 15 min", "95%", "80%", "1,17"], ["Trae Young", "Más de 20,5 pts + reb + ast", "lleva 14", "", "61%", "52%", "1,83"], ["", ""]]);
+  assert.equal(R.length, 2); assert.deepEqual([R[0].n, R[0].eq, R[0].u, R[0].l, R[0].pk, R[0].pr, R[0].q], ["Jaylen Brown", "BOS", 1, 2.5, "fg3m", 95, 1.17]); assert.deepEqual([R[1].n, R[1].u, R[1].pk, R[1].q], ["Trae Young", 0, "pra", 1.83]);
+  assert.deepEqual(L.medioTop(R, 12, 1.25).map(x => x.n), ["Trae Young"]); assert.equal(L.medioPk("rebotes ofensivos"), ""); assert.equal(L.medioPk("asistencias"), "ast"); assert.equal(L.medioPk("reb + ast"), "ra");
+});

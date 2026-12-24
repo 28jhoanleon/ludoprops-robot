@@ -138,14 +138,19 @@ if (vivos.length) {
       await page.goto("about:blank"); await page.goto(URL_LP + "#vivo", { waitUntil: "domcontentloaded", timeout: 60000 }); await page.waitForTimeout(5000);
       const nb = (await page.$$("#vivo-partidos button, #vivo-partidos a")).length, nue = [];
       for (let i = 0; i < nb; i++) { const b = (await page.$$("#vivo-partidos button, #vivo-partidos a"))[i]; if (!b) continue; await b.click().catch(() => {}); await page.waitForTimeout(3500);
-        const x = await page.evaluate(() => { const e = document.getElementById("vivo-cuerpo"); if (!e) return null; const c = e.cloneNode(true); c.querySelectorAll("svg,img,script,style").forEach(y => y.remove()); return { t: e.innerText.replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").slice(0, 12000), h: c.innerHTML.replace(/\s+/g, " ").slice(0, 40000) }; });
+        const x = await page.evaluate(() => { const e = document.getElementById("vivo-cuerpo"); if (!e) return null; const c = e.cloneNode(true); c.querySelectorAll("svg,img,script,style").forEach(y => y.remove()); return { t: e.innerText.replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").slice(0, 12000), h: c.innerHTML.replace(/\s+/g, " ").slice(0, 40000),
+          f: [...e.querySelectorAll("table")].filter(t => /apuesta/i.test((t.querySelector("thead") || t.rows[0] || {}).textContent || "")).slice(0, 1).flatMap(t => [...t.querySelectorAll("tr")].slice(0, 121).map(r => [...r.cells].map(z => (z.innerText || z.textContent).replace(/\s+/g, " ").trim()))) }; });
         if (x && x.t.length > 250 && !/se analizan en el entretiempo/i.test(x.t)) nue.push(x); }
       if (nue.length) { const M = (await leer(id, "medio.json").catch(() => null)) || {}, D = M[data.fecha] = M[data.fecha] || {}; let k = 0;
-        for (const x of nue) { const g = vivos.find(g => x.t.slice(0, 80).includes(g.a) && x.t.slice(0, 80).includes(g.b)); if (!g || D[g.id]) continue; D[g.id] = { ts: Date.now(), a: g.a, b: g.b, t: x.t, ...(k++ ? {} : { h: x.h }) }; }
+        for (const x of nue) { const g = vivos.find(g => x.t.slice(0, 80).includes(g.a) && x.t.slice(0, 80).includes(g.b)); if (!g || D[g.id]) continue; D[g.id] = { ts: Date.now(), a: g.a, b: g.b, t: x.t, f: x.f, ...(k++ ? {} : { h: x.h }) }; }
         const lim = new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10); for (const f of Object.keys(M)) if (f < lim) delete M[f]; if (k) { await escribir(id, { "medio.json": M }); console.log("⏸ Entretiempo guardado:", k); } }
     } catch (e) { console.log("Entretiempo no disponible: " + e.message); }
   } finally { await browser.close(); }
-  const live = { ts: Date.now(), games: out };
+  const live = { ts: Date.now(), games: out.filter(LP.empezo) };
+  // ⏸ a la app solo va el entretiempo de los últimos 25 minutos
+  try { const M = ((await leer(id, "medio.json")) || {})[data.fecha] || {}, med = {};
+    for (const [k, x] of Object.entries(M)) if (Date.now() - x.ts < 25 * 60000) { const r = LP.medio(x.f).slice(0, 40); if (r.length) med[k] = { ts: x.ts, r }; else console.log("⏸ Entretiempo sin filas legibles:", x.a, x.b, (x.f || []).length); }
+    if (Object.keys(med).length) { live.med = med; console.log("⏸ Entretiempo en la app:", Object.keys(med).length); } } catch {}
   /* ⚡ Anota cada idea en vivo la primera vez que aparece, para corregirla en el Registro */
   let ideasLog = null;
   try {
