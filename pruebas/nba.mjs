@@ -121,3 +121,7 @@ test("triple-doble en vivo: necesita 10 en los tres rubros", () => {
   assert.ok(f([5, 5, 5], "td") > .04 && f([5, 5, 5], "td") < .2); assert.ok(f([2, 6, 6], "td") < .03); assert.ok(f([12, 10, 9], "td") > .85); assert.ok(f([5, 5, 5], "dd") > f([5, 5, 5], "td")); assert.ok(f([9, 9, 9], "td", 48) < .01);
   const g = { games: [{ a: "CHI", b: "MIA", tablas: [{ eq: "CHI", h: ["Jugador", "MIN", "PTS", "REB", "AST", "STL", "BLK"], rows: [["Josh Giddey", "30", "11", "10", "12", "1", "0"]] }] }] }; const s = L.liveFind({ n: "Josh Giddey", pk: "td", l: .5 }, g); assert.equal(s.v, 1); assert.deepEqual(s.tri, [11, 10, 12]);
 });
+test("en vivo: si ya pasó sus minutos habituales pero queda partido, todavía puede sumar", () => {
+  const g = det => ({ cabeza: "POR 80 En vivo BOS 78", m: { a: "POR", pa: "80", b: "BOS", pb: "78", est: "En vivo", det } }), p = { pk: "ast", l: 4.5, mn: "28 min" }, ch = det => { const s = { v: 3, min: 29, gm: g(det) }, e = L.liveEstado(p, s); return L.pataPr({ e: e.e, v: 3, n: 5, proj: e.proj, min: 29 }, p, .6); };
+  assert.ok(ch("4º cuarto · 9:00") > .1, ch("4º cuarto · 9:00")); assert.ok(ch("4º cuarto · 0:20") < .02);
+});
