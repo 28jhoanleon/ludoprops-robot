@@ -297,8 +297,8 @@
       while (Date.now() - L.t0 < 15 * 60000) {
         lec = await fetch(RAW("lec-" + L.lote + ".json"), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
         if (lec && lec.d) lec = await FBR.abrirMio((await miPar()).jwk, lec);
-        if (lec) break; lecMsg("🤖 Claude está leyendo" + (L.n > 1 ? " las " + L.n + " capturas" : "") + "… (≈ 1 minuto, " + Math.round((Date.now() - L.t0) / 1000) + " s). Podés salir de la app, sigue sola.");
-        await new Promise(ok => setTimeout(ok, 5000));
+        if (lec) break; lecMsg("🤖 Claude está leyendo" + (L.n > 1 ? " las " + L.n + " capturas" : "") + "… (≈ 40 segundos, " + Math.round((Date.now() - L.t0) / 1000) + " s). Podés salir de la app, sigue sola.");
+        await new Promise(ok => setTimeout(ok, 2000));
       }
       lsw("tkLec", null);
       if (!lec) throw new Error("Claude tardó demasiado.");
@@ -315,8 +315,14 @@
       const todos = (lec.tickets || []).map(conv).map(t => jornada(t, Date.now())).filter(r => r.patas.length), nuevos = todos.filter(r => !ya(r)), rep = todos.length - nuevos.length;
       if (!todos.length) throw new Error("Claude no encontró ningún ticket en las capturas.");
       LECT = ""; if (!nuevos.length) { lecMsg("Ese ticket ya lo tenías cargado: no lo dupliqué."); return; }
-      COLA = nuevos.slice(1); BORR = nuevos[0]; ticketsCard(); A().irTab && A().irTab("tk");
-      lecMsg("🤖 Claude leyó " + (nuevos.length > 1 ? nuevos.length + " tickets. Este es el 1 de " + nuevos.length + ": revisalo y guardalo." : BORR.patas.length + " patas. Revisalo y guardalo.") + (rep ? " (" + rep + " ya estaba" + (rep > 1 ? "n" : "") + " cargado" + (rep > 1 ? "s" : "") + ")" : "") + ((k => k ? " Ojo: " + k + (k > 1 ? " patas no las puedo seguir: las marcás vos" : " pata no la puedo seguir: la marcás vos") + " en el ticket cuando termine." : "")(BORR.patas.filter(p => p.pk == "otro").length)));
+      // Si cierra todo (jugadores reconocidos y monto × cuota = premio), se guarda solo; lo que no cierra, lo revisás vos
+      const bien = r => r.monto > 0 && r.cuota > 1 && r.pot > 0 && Math.abs(r.pot / (r.monto * r.cuota) - 1) < .02 && r.casa != "Otra" && r.patas.every(p => !p.dudosa && p.pk != "otro" && p.n);
+      const solos = nuevos.filter(bien), rev = nuevos.filter(r => !bien(r));
+      if (solos.length) { solos.forEach((r, i) => TK.push(Object.assign({}, r, { id: (Date.now() + i).toString(36) }))); guardar(); }
+      const gu = solos.length ? "✅ Guardé " + solos.map(r => r.casa + " @" + coma(r.cuota) + " · $" + r.monto.toLocaleString("es-AR") + " · " + r.patas.length + (r.patas.length > 1 ? " patas" : " pata")).join(" | ") + "." : "";
+      if (!rev.length) { COLA = []; BORR = null; ticketsCard(); A().irTab && A().irTab("tk"); A().tabsUpd && A().tabsUpd(); lecMsg(gu + (rep ? " (" + rep + " ya estaba cargado)" : "")); return; }
+      nuevos.splice(0, nuevos.length, ...rev); COLA = nuevos.slice(1); BORR = nuevos[0]; ticketsCard(); A().irTab && A().irTab("tk");
+      lecMsg((gu ? gu + " Falta revisar: " : "") + "🤖 Claude leyó " + (nuevos.length > 1 ? nuevos.length + " tickets. Este es el 1 de " + nuevos.length + ": revisalo y guardalo." : BORR.patas.length + " patas. Revisalo y guardalo.") + (rep ? " (" + rep + " ya estaba" + (rep > 1 ? "n" : "") + " cargado" + (rep > 1 ? "s" : "") + ")" : "") + ((k => k ? " Ojo: " + k + (k > 1 ? " patas no las puedo seguir: las marcás vos" : " pata no la puedo seguir: la marcás vos") + " en el ticket cuando termine." : "")(BORR.patas.filter(p => p.pk == "otro").length)));
     } catch (e) { lsw("tkLec", null); lecMsg("🤖 " + (e.message || e)); }
     finally { ESPER = 0; }
   }
@@ -508,7 +514,7 @@
     const T = window.LP.TEAM || {}, nom = x => esc(x) + ' <span class="sub">' + esc(window.LP.corto ? window.LP.corto(x) : "") + '</span>';
     if (lg) { const m = A().marcador(lg), fin = /final/i.test(m.est || lg.cabeza || ""), det = String(m.det || "").replace(/º cuarto · /, "º C ").replace(/cuarto/, "C");
       const lado = (x, pt, r) => '<span class="gl' + (r ? ' r' : '') + '">' + A().logo(x, "s") + '<span><small>' + esc(U.corto(x)) + '</small><b>' + esc(pt) + '</b></span></span>';
-      return '<div class="gbar">' + lado(m.a || g.a, m.pa) + '<span class="gm0">' + (fin ? '<span class="sub">Final</span>' : (lg.pausa ? '<span class="pausa">' + esc(lg.pausa) + '</span>' : '') + (/Entretiempo|Fin del/.test(lg.pausa || "") ? '' : '<span>' + esc(det) + '</span>')) + '</span>' + lado(m.b || g.b, m.pb, 1) + '</div>'; }
+      return '<div class="gbar">' + lado(m.a || g.a, m.pa) + '<span class="gm0">' + (fin ? '<span class="sub">Final</span>' : (lg.pausa ? '<span class="pausa">' + esc(lg.pausa) + '</span>' : '') + (/Entretiempo/.test(lg.pausa || "") ? '<span class="sub">terminó el 2º cuarto</span>' : /Fin del/.test(lg.pausa || "") ? '' : '<span>' + esc(det) + '</span>')) + '</span>' + lado(m.b || g.b, m.pb, 1) + '</div>'; }
     return '<div class="gprev">🕘 <b>' + esc(U.salto(g.hora)) + '</b> · ' + esc(window.LP.corto(g.a)) + ' vs ' + esc(window.LP.corto(g.b)) + '</div>';
   }
   function slider(n, v, est, lineaTxt) {
