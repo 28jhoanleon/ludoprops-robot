@@ -90,7 +90,8 @@
   }
 
   const IC = { refr: '<path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20.5 5.5V11H15"/>', robotBtn: '<path d="M12 3v10.5M7.8 9.6 12 13.8l4.2-4.2"/><path d="M4.5 15.5v2a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3v-2"/>', claudeBtn: '<rect x="8.5" y="8.5" width="11.5" height="12" rx="3"/><path d="M15.5 5.5A2.5 2.5 0 0 0 13 3.5H6.5A3 3 0 0 0 3.5 6.5V14A2.5 2.5 0 0 0 5.6 16.4"/>', nba: '<circle cx="12" cy="12" r="8.8"/><path d="M3.2 12h17.6M12 3.2v17.6M5.8 5.8c3 3.2 3 9.2 0 12.4M18.2 5.8c-3 3.2-3 9.2 0 12.4"/>', auto: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>', light: '<circle cx="12" cy="12" r="4.3" fill="currentColor"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/>', dark: '<path d="M20 14.2A8.4 8.4 0 0 1 9.8 4 8.4 8.4 0 1 0 20 14.2z" fill="currentColor"/>' };
-  function iconos() { if (!P(2)) return; const p = (e, k) => { if (e) e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>` }; for (const k of ["refr", "robotBtn", "claudeBtn"]) p($("#" + k), k); p($('.acciones-top a.ibtn'), "nba"); $$("#tema button").forEach(b => p(b, b.dataset.t)); }
+  function iconos() { if (!P(2)) return; const p = (e, k) => { if (e) e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>` }; for (const k of ["refr", "robotBtn", "claudeBtn"]) p($("#" + k), k); p($('.acciones-top a.ibtn'), "nba"); $$("#tema button").forEach(b => p(b, b.dataset.t));
+    const r = $("#refr"), ve = () => { const t = r.textContent.trim(); if (!t) return; r.classList.toggle("gira", /…|⏳|\.\.\./.test(t)); p(r, "refr") }; new MutationObserver(ve).observe(r, { childList: true, characterData: true, subtree: true }); }
 
   /* ---------- 6 · Movimiento: solo contesta a lo que tocás ---------- */
   const TABS = ["picks", "tickets", "partidos", "explorar", "registro"], puede = () => P(6) && !QUIETO.matches; let pasa = 0;
