@@ -140,3 +140,7 @@ test("puede no volver: noticias y tiempo sin jugar", () => {
   const no = { n: "DeMar DeRozan", k: "no", x: "", ts: 3e6 }; assert.equal(L.noVuelve(V(25), rot, [no], {}, 0)[0].k, "no"); assert.equal(L.noVuelve(V(25), rot, [no, { ...no, k: "si", ts: 4e6 }], {}, 0).length, 0);
   assert.equal(L.noVuelve(V(25), rot, [no], {}, 5e6).length, 0, "noticia de antes del partido"); assert.equal(L.noVuelve({ ahora: 34, J: [{ ...V(25).J[0], E: [{ t: 10, w: 1e6 }, { t: 30, w: 9e6 }] }] }, rot, [no], {}, 0).length, 0, "ya volvió");
 });
+test("cómo gana: separa cash out, devoluciones y qué pasaba si aguantaba", () => {
+  const Z = L.estilo([{ st: 10, co: 100, q: 20, n: 3, cash: 1, pr: 200, sal: 0 }, { st: 10, co: 50, q: 30, n: 2, cash: 1, pr: 300, sal: 1 }, { st: 10, co: 10, q: 8, n: 2, cash: 1, pr: 80, sal: 1 }, { st: 20, co: 0, q: 6, n: 5, cash: false, pr: 120, sal: 0 }, { st: 5, co: 20, q: 4, n: 1, cash: false, pr: 20, sal: 1 }]);
+  assert.equal(Z.dev, 1); assert.equal(Z.n, 4); assert.equal(Z.res, 125); assert.equal(Z.top, 90); assert.deepEqual([Z.cerro.n, Z.fin.n, Z.fin.v], [2, 2, 1]); assert.deepEqual(Z.vs, { n: 2, co: 150, si: 300, sal: 1 }); assert.equal(Z.cuota.find(g => g.t == "De 15 a 40").n, 2);
+});
