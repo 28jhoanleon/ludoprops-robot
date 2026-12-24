@@ -101,7 +101,7 @@ test("en vivo solo cuando hay datos reales, no antes del salto", () => {
 test("entretiempo de LudoProps: lee jugador, apuesta, % y cuota", () => {
   const R = L.medio([["Jugador", "Apuesta", "En la 1ª mitad", "Qué necesita", "Nuestra", "Casa", "Cuota"], ["Jaylen Brown BOS", "Menos de 2,5 triples", "lleva 0 · 14 min", "0,1 en 15 min", "95%", "80%", "1,17"], ["Trae Young", "Más de 20,5 pts + reb + ast", "lleva 14", "", "61%", "52%", "1,83"], ["", ""]]);
   assert.equal(R.length, 2); assert.deepEqual([R[0].n, R[0].eq, R[0].u, R[0].l, R[0].pk, R[0].pr, R[0].q], ["Jaylen Brown", "BOS", 1, 2.5, "fg3m", 95, 1.17]); assert.deepEqual([R[1].n, R[1].u, R[1].pk, R[1].q], ["Trae Young", 0, "pra", 1.83]);
-  assert.deepEqual(L.medioTop(R, 12, 1.25).map(x => x.n), ["Trae Young"]); assert.equal(L.medioPk("rebotes ofensivos"), ""); assert.equal(L.medioPk("asistencias"), "ast"); assert.equal(L.medioPk("reb + ast"), "ra");
+  assert.deepEqual(L.medioTop(R, 12, 1.25).map(x => x.n), ["Trae Young"]); assert.equal(L.medioPk("rebotes ofensivos"), ""); assert.equal(L.medioPk("asistencias"), "ast"); assert.equal(L.medioPk("dobles anotados"), "fg2m"); assert.equal(L.medioPk("reb + ast"), "ra");
 });
 test("1º cuarto en vivo: cuenta lo que falta y si está en el banco", () => {
   const p = { pk: "1q_ast", l: 1.5 }, f = (v, rest, enc) => L.pataPr({ e: "🟡", v, rest, enc }, p, .55);

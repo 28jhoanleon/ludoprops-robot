@@ -258,7 +258,7 @@ function medioPk(t){t=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0
 const P=/\b(pts|puntos)\b/.test(t),R=/\b(reb|rebotes)\b/.test(t),A=/\b(ast|asist|asistencias)\b/.test(t);
 if(/ofens|defens|cuarto|mitad|intent/.test(t))return"";
 if(/\+/.test(t)){if(/rob|tap|bloq/.test(t))return"";return P&&R&&A?"pra":P&&R?"pr":P&&A?"pa":R&&A?"ra":""}
-if(/^triples( convertidos)?$/.test(t))return"fg3m";if(/^robos?$/.test(t))return"stl";if(/^(tapones|tapas|bloqueos)$/.test(t))return"blk";if(/^perdidas$/.test(t))return"tov";
+if(/^triples( convertidos)?$/.test(t))return"fg3m";if(/^dobles (anotados|convertidos)$/.test(t))return"fg2m";if(/^robos?$/.test(t))return"stl";if(/^(tapones|tapas|bloqueos)$/.test(t))return"blk";if(/^perdidas$/.test(t))return"tov";
 return/^(pts|puntos)$/.test(t)?"pts":/^(reb|rebotes)$/.test(t)?"reb":/^(ast|asist|asistencias)$/.test(t)?"ast":""}
 function medio(f){const out=[];(f||[]).forEach(c=>{const i=c.findIndex(x=>/^(m[aá]s|menos) de [\d.,]+ /i.test(x));if(i<0)return;const m=c[i].match(/^(m[aá]s|menos) de ([\d.,]+) (.+)$/i),l=num(m[2]);
 const nom=c.slice(0,i).join(" ").replace(/\s+/g," ").trim(),e=nom.match(/^(.*?)[ ·(]+([A-Z]{2,3})\)?$/),pc=c.slice(i+1).filter(x=>/^\d+([.,]\d+)? ?%$/.test(x)).map(num),u=c[c.length-1],q=/^\d+([.,]\d+)?$/.test(u)?num(u):null;
