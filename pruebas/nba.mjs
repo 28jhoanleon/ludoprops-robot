@@ -107,3 +107,8 @@ test("1º cuarto en vivo: cuenta lo que falta y si está en el banco", () => {
   const p = { pk: "1q_ast", l: 1.5 }, f = (v, rest, enc) => L.pataPr({ e: "🟡", v, rest, enc }, p, .55);
   assert.ok(f(1, 1.67, 0) < .15, f(1, 1.67, 0)); assert.ok(f(1, 1.67, 1) < .3); assert.ok(f(1, 9, 1) > .6); assert.ok(f(0, 2, 1) < .1); assert.ok(L.pataPr({ e: "🟡", v: 1, rest: 1, enc: 1 }, { ...p, u: 1 }, .5) > .7);
 });
+test("asegurada: cuota 15 a 40, mismo partido, números que ya alcanzó", () => {
+  const f = (id, eq, rv, pk, v) => ({ id, n: id, eq, rv, pk, l: 5.5, tn: 25, u: 60, t: 60, mn: "32 min, titular probable", v }), alt = (a, b) => Array.from({ length: 20 }, (_, i) => i % 4 ? a : b);
+  const R = [f("A", "CHA", "ORL", "reb", alt(6, 14)), f("B", "ORL", "CHA", "ast", alt(5, 11)), f("C", "LAL", "DEN", "pts", alt(15, 31)), f("D", "ORL", "CHA", "pts", alt(9, 10))], D = [["A", "reb", 12.5, 0, 0, 5, 0], ["B", "ast", 9.5, 0, 0, 5.5, 0], ["C", "pts", 29.5, 0, 0, 5, 0], ["D", "pts", 24.5, 0, 0, 6, 0]];
+  const S = L.asegurada(R, D); assert.equal(S.length, 1); assert.deepEqual(S[0].P.map(x => x.n).sort(), ["A", "B"]); assert.equal(S[0].q, 27.5); assert.equal(S[0].P[0].h, 5); assert.ok(S[0].pr > .03 && S[0].pr < .07); assert.equal(L.asegurada(R.map(p => ({ ...p, mn: "20 min, suplente" })), D).length, 0);
+});

@@ -74,16 +74,17 @@ export async function lineasDelDia(fecha) {
   }
   if (!snaps.length) return null;
   snaps.sort((a, b) => a.ts - b.ts);
-  const M = new Map(), Q = new Map(), AR = new Map(), SI = new Map(), mx = {}, sx = {}, g = snaps[snaps.length - 1].g || [], hora = {};
+  const M = new Map(), Q = new Map(), AR = new Map(), SI = new Map(), DF = new Map(), mx = {}, sx = {}, g = snaps[snaps.length - 1].g || [], hora = {};
   snaps.forEach(s => (s.g || []).forEach(x => { hora[x[0]] = hora[x[1]] = x[2]; }));
   for (const s of snaps) {
     Object.assign(mx, s.mx || {}); Object.assign(sx, s.sx || {});
     for (const p of s.r) { const st = LP.startOf(fecha, hora[p.eq]); if (st && s.ts >= +st) continue; M.set(p.n + "|" + p.pk + "|" + p.l, s.dif ? LP.conDif([p], s.dif)[0] : p); }
+    { const E = {}; for (const p of s.r) E[p.id] = p.eq; for (const x of s.dif || []) { const st = E[x[0]] && LP.startOf(fecha, hora[E[x[0]]]); if (!st || s.ts >= +st) continue; DF.set(x[0] + "|" + x[1] + "|" + x[2] + "|" + x[3], x); } }
     for (const x of s.arm || []) { const st = LP.startOf(fecha, hora[x.eq]); if (st && s.ts >= +st) continue; for (const [k, y] of AR) if (y.eq == x.eq && y.ts < s.ts) AR.delete(k); AR.set(x.id + "|" + x.pk + "|" + x.l + "|" + x.u, { ...x, ts: s.ts }); } // solo el último armado antes del partido
     for (const x of s.sin || []) { const st = LP.startOf(fecha, hora[x.eq]); if (st && s.ts >= +st) continue; SI.set(x.id, x); }
     for (const x of s.q1 || []) { const st = LP.startOf(fecha, hora[x.eq]); if (st && s.ts >= +st) continue; Q.set(x.id + "|" + x.pk + "|" + x.l + "|" + x.u, x); }
   }
-  return { r: [...M.values()], q1: [...Q.values()], arm: [...AR.values()], sin: [...SI.values()], mx, sx, g, un: snaps[snaps.length - 1].un, n: snaps.length };
+  return { r: [...M.values()], q1: [...Q.values()], arm: [...AR.values()], sin: [...SI.values()], dif: [...DF.values()], mx, sx, g, un: snaps[snaps.length - 1].un, n: snaps.length };
 }
 
 /* ---------- Combinadas armadas (mismas reglas que la web) ---------- */
@@ -152,6 +153,9 @@ async function auditar(fecha, cal) {
     for (const i of LP.armado(Z)) { const x = Z[i]; add(G, x.u ? "armMen" : "armMas", x, x.pr / 100); L.push({ n: x.n, eq: x.eq, pk: x.pk, l: x.l, u: x.u, v: x.v, hit: x.hit, q: x.q, pr: x.pr / 100, k: "arm", rv: x.rv }); }
     for (const c of LP.armadoCombos(Z)) { const S = c.L.map(i => Z[i]), q = S.reduce((s, x) => s * x.q, 1), g = S.every(x => x.hit) ? 1 : 0;
       cmb.push({ t: "🤖 " + c.nm + " LudoProps", k: c.k, casa: "Betano", q: +q.toFixed(2), pr: +S.reduce((s, x) => s * x.pr / 100, 1).toFixed(3), g, u: +(g ? q - 1 : -1).toFixed(2), su: +S.reduce((s, x) => s + (x.hit ? x.q - 1 : -1), 0).toFixed(2), p: S.map(x => ({ n: x.n, eq: x.eq, pk: x.pk, l: x.l, u: x.u, v: x.v, hit: x.hit })) }); }
+    // 🛡️ aseguradas: las 3 que muestra la app
+    for (const c of LP.asegurada(R, D.dif).slice(0, 3)) { const S = c.P.map(x => { const j = P.find(y => LP.sameName(y.n, x.n) && y.eq === x.eq); return !j || j.dnp || j[x.pk] == null ? null : { ...x, v: j[x.pk], hit: j[x.pk] > x.l ? 1 : 0 }; }); if (S.includes(null)) continue;
+      const g = S.every(x => x.hit) ? 1 : 0; cmb.push({ t: "🛡️ Asegurada", k: "as", casa: "bet365", q: +c.q.toFixed(2), pr: +c.pr.toFixed(3), g, u: +(g ? c.q - 1 : -1).toFixed(2), su: +S.reduce((s, x) => s + (x.hit ? x.q - 1 : -1), 0).toFixed(2), p: S.map(x => ({ n: x.n, eq: x.eq, pk: x.pk, l: x.l, v: x.v, hit: x.hit })) }); }
     const JR = JUGO.map(x => x.p); for (const s of LP.suben(JR, D.sin)) { const x = JUGO[s.i]; add(G, "sube12", { hit: x.hit, q: x.p.cb }, LP.prob(x.p)); }
     // 🔗 parejas: una por pasador y compañero, la línea más cercana al 50% de cada uno
     { const cerca = {}; for (const x of JUGO) { const k = LP.pkOf(x.p), q = LP.cuotaDe(x.p); if ((k !== "ast" && k !== "pts") || !(q >= 1.25)) continue; const c = x.p.n + "|" + k, d = Math.abs(1 / q - .5); if (!cerca[c] || d < cerca[c].d) cerca[c] = { x, q, d }; }
