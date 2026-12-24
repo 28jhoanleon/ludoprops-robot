@@ -32,9 +32,11 @@ function rolDe(n){if(LIVE&&LIVE.games)for(const g of LIVE.games)for(const t of g
 const m=ROL[n]||"";return/titular confirmado/i.test(m)?"T":/titular/i.test(m)?"P":m&&!/min$/.test(m)?"S":""}
 const _num={};
 function numDe(n){if(!JUG||!JUG.num)return"";if(_num[n]==null){const k=JUG.num[n]!=null?n:Object.keys(JUG.num).find(k=>window.LP.sameName(k,n));_num[n]=k==null?"":String(JUG.num[k])}return _num[n]}
-function cami(n,eq,c){eq=eq||eqDe(n);const x=numDe(n),R=rolDe(n),pill=R?'<em class="'+R+'" title="'+({T:"Titular confirmado",P:"Titular probable, sin confirmar",S:"Suplente"})[R]+'">'+(c=="s"?(R=="S"?"S":"T"):R=="S"?"Suplente":"Titular")+'</em>':"";
+let CAMI=null;try{CAMI=JSON.parse(localStorage.getItem("cami")||"null")}catch(e){}let CAMIt=0;const jorHoy=()=>new Date(Date.now()-9*36e5).toISOString().slice(0,10);
+function cami(n,eq,c,fecha){eq=eq||eqDe(n);const x=numDe(n),R=rolDe(n),pill=R?'<em class="'+R+'" title="'+({T:"Titular confirmado",P:"Titular probable, sin confirmar",S:"Suplente"})[R]+'">'+(c=="s"?(R=="S"?"S":"T"):R=="S"?"Suplente":"Titular")+'</em>':"";
 if(x===""&&!COL[eq])return'<span class="cami '+(c||"")+'">'+logo(eq,c)+pill+'</span>';
-return'<span class="cami '+(c||"")+'" style="--c:'+(COL[eq]||"#666")+'"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 3h6c.6 5 7.400 5 8 0h6c.2 6.500 1.800 9.800 5.500 11.700V36a2 2 0 0 1-2 2h-27a2 2 0 0 1-2-2V14.700C8.200 12.800 9.800 9.500 10 3Z"/></svg><b>'+esc(x)+'</b>'+pill+'</span>'}
+const U=window.LP.camisetaDe(CAMI,eq,fecha,jorHoy());
+return'<span class="cami '+(c||"")+(U&&window.LP.claraCam(U[0])?" cl":"")+'" style="--c:'+(U?U[0]+";--n:"+U[1]:COL[eq]||"#666")+'"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 3h6c.6 5 7.400 5 8 0h6c.2 6.500 1.800 9.800 5.500 11.700V36a2 2 0 0 1-2 2h-27a2 2 0 0 1-2-2V14.700C8.200 12.800 9.800 9.500 10 3Z"/></svg><b>'+esc(x)+'</b>'+pill+'</span>'}
 function setMine(p,o){const k=rk(p);MINE[k]=Object.assign(MINE[k]||{},o);lsw("mias",MINE)}
 async function gistFile(files,name){const f=files&&files[name];if(!f)return null;let t=f.content;if(f.truncated)t=await (await fetch(f.raw_url,{cache:"no-store"})).text();return JSON.parse(t)}
 async function cargar(){if(!CFG.gist){render();$("est").textContent="El robot todavía no corrió. Mientras tanto podés importar a mano.";return}
@@ -43,7 +45,7 @@ $("refr").textContent="…";
 const raw=n=>"https://gist.githubusercontent.com/"+(CFG.user||"28jhoanleon")+"/"+CFG.gist+"/raw/"+n+"?t="+Date.now();
 const traer=async n=>{try{const r=await fetch(raw(n),{cache:"no-store"});if(r.ok)return await r.json();if(r.status==404)return null}catch(e){}
 const r=await fetch((CFG.api||"https://api.github.com")+"/gists/"+CFG.gist,{cache:"no-store"});if(!r.ok)throw new Error(r.status==403?"límite de GitHub, probá en unos minutos":"error "+r.status);return gistFile((await r.json()).files,n)};
-try{const d=await traer("data.json");let l=null;try{l=await traer("live.json")}catch(e){}try{const rr=await traer("rend.json");if(rr){REND=rr;lsw("rend",rr)}}catch(e){}if(!AUD||!AUDt||Date.now()-AUDt>20*60000)try{const au=await traer("audit.json");if(au){AUDt=Date.now();AUD=au;lsw("audit",au);ponerCal()}if(window.TK&&TK.privado){const x=await TK.privado("atk.json");if(x&&x.dias)ATK=x.dias}}catch(e){}try{if(!JUG||!JUG.num||Date.now()-(JUG.ts||0)>864e5){const j=await traer("jug.json");if(j){JUG=j;lsw("jug",j)}}}catch(e){}
+try{const d=await traer("data.json");let l=null;try{l=await traer("live.json")}catch(e){}try{const rr=await traer("rend.json");if(rr){REND=rr;lsw("rend",rr)}}catch(e){}if(!AUD||!AUDt||Date.now()-AUDt>20*60000)try{const au=await traer("audit.json");if(au){AUDt=Date.now();AUD=au;lsw("audit",au);ponerCal()}if(window.TK&&TK.privado){const x=await TK.privado("atk.json");if(x&&x.dias)ATK=x.dias}}catch(e){}if(!CAMIt||Date.now()-CAMIt>36e5)try{const cm=await traer("camisetas.json");CAMIt=Date.now();if(cm&&cm.d){CAMI={d:cm.d};lsw("cami",CAMI)}}catch(e){}try{if(!JUG||!JUG.num||Date.now()-(JUG.ts||0)>864e5){const j=await traer("jug.json");if(j){JUG=j;lsw("jug",j)}}}catch(e){}
 try{const c=await traer("cuotas.json");if(window.LUDO)window.LUDO.sure(c);if(d&&c&&c.fecha==d.fecha&&c.ts>d.ts&&c.dif&&c.dif.length)d.dif=c.dif}catch(e){}try{if(window.LUDO)window.LUDO.manana(await traer("manana.json"))}catch(e){}if(d){REM=d;lsw("remoto",d)}if(l){l.games=(l.games||[]).filter(window.LP.empezo);LIVE=l;lsw("vivo",l)}aplicarRT();render()}catch(e){render();$("est").textContent="No pude traer los datos ("+e.message+"). Muestro lo último guardado."}
 $("refr").textContent="↻"}
 /* ---- 🧩 Combinadas armadas por la app (💎 sin cuota de la casa entran con cuota ≈) ---- */
@@ -244,7 +246,7 @@ function tabsUpd(){document.body.dataset.tab=TAB;const nv=liveActivo()?LIVE.game
 document.querySelectorAll("#tabs button").forEach(b=>{const t=b.dataset.tab;b.classList.toggle("on",t==TAB);if(t=="vivo")b.innerHTML='<i>'+(nv?'<span class="rd"></span>':'⏱️')+'</i>Vivo'+(nv?'<span class="n">'+nv+'</span>':'');if(t=="tk")b.innerHTML='<i>🎟️</i>Tickets'+(nt?'<span class="n">'+nt+'</span>':'')})}
 function irTab(t){TAB=t;lsw("tab2",t);tabsUpd();window.scrollTo(0,0)}
 document.addEventListener("click",e=>{const b=e.target.closest("#tabs button,[data-goto]");if(b)irTab(b.dataset.tab||b.dataset.goto)});
-window.APP={st:()=>({LIVE,data,REM,JUG}),eqDe:n=>eqDe(n),espn:(id,ev,S)=>espnAGame(id,ev,S),hace:t=>hace(t),logo:(t,c)=>logo(t,c),cami:(n,eq,c)=>cami(n,eq,c),irTab:t=>irTab(t),tabsUpd:()=>tabsUpd(),marcador:g=>marcador(g),hace:t=>hace(t)};
+window.APP={st:()=>({LIVE,data,REM,JUG}),eqDe:n=>eqDe(n),espn:(id,ev,S)=>espnAGame(id,ev,S),hace:t=>hace(t),logo:(t,c)=>logo(t,c),cami:(n,eq,c,f)=>cami(n,eq,c,f),irTab:t=>irTab(t),tabsUpd:()=>tabsUpd(),marcador:g=>marcador(g),hace:t=>hace(t)};
 function marcador(g){const m=g.m;if(m&&m.a)return m;const t=String(g.cabeza||"").replace(/\s+/g," ").trim();
 const r=t.match(/^([A-Z]{2,3}) .*? (\d+) (En vivo|Final|Finalizado|Entretiempo|Descanso|Previa)\s*(.*?) ([A-Z]{2,3}) .*? (\d+)$/i);
 return r?{a:r[1],pa:+r[2],est:r[3],det:r[4],b:r[5],pb:+r[6]}:{a:g.a,b:g.b,pa:"",pb:"",est:"",det:t}}

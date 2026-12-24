@@ -125,3 +125,9 @@ test("en vivo: si ya pasó sus minutos habituales pero queda partido, todavía p
   const g = det => ({ cabeza: "POR 80 En vivo BOS 78", m: { a: "POR", pa: "80", b: "BOS", pb: "78", est: "En vivo", det } }), p = { pk: "ast", l: 4.5, mn: "28 min" }, ch = det => { const s = { v: 3, min: 29, gm: g(det) }, e = L.liveEstado(p, s); return L.pataPr({ e: e.e, v: 3, n: 5, proj: e.proj, min: 29 }, p, .6); };
   assert.ok(ch("4º cuarto · 9:00") > .08, ch("4º cuarto · 9:00")); assert.ok(ch("4º cuarto · 0:20") < .02);
 });
+test("camisetas: saca fondo y número de la foto, y usa la del partido que corresponde", () => {
+  const M = (a, b) => [...Array(80).fill(a), ...Array(20).fill(b)], [f, n] = L.colorCamiseta(M([212, 212, 212], [85, 37, 131]));
+  assert.equal(f, "#fafafa"); assert.equal(n, "#552583"); assert.ok(L.claraCam(f)); assert.equal(L.colorCamiseta(M([28, 57, 115], [40, 60, 110]))[1], "#ffffff");
+  const C = { d: { "2026-12-23|DEN": ["#a"], "2026-12-25|DEN": ["#b"], "2026-12-27|DEN": ["#c"] } };
+  assert.equal(L.camisetaDe(C, "DEN", "2026-12-23")[0], "#a"); assert.equal(L.camisetaDe(C, "DEN", "", "2026-12-24")[0], "#b"); assert.equal(L.camisetaDe(C, "LAL", "", "2026-12-24"), null); assert.equal(L.camisetaDe(null, "LAL"), null);
+});

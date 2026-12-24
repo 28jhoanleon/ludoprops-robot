@@ -75,6 +75,14 @@ function enPrueba(rows){const b={};(rows||[]).forEach((p,i)=>{const pk=pkOf(p),m
    Patas: cuota de Betano, mercado CA o 1º cuarto, 75%+ (si no alcanzan, 70%+ de titulares con 25+ min), una por jugador, 2 por partido como mucho.
    Son distintas entre sí mientras alcancen las líneas: que una pata falle no tiene que tirar los tres tickets. rows → [{k,nm,L:[índices],rep:repetidas}] */
 /* Mínimo 1,25 por pata (pedido de Jhoan, 23/12): lo que paga menos suma riesgo y casi nada de cuota. Si dos patas se ayudan (🔗), la segunda suma 5 puntos al elegir */
+/* 👕 Camiseta real de cada partido. colorCamiseta: de los píxeles del pecho saca [fondo, número]; camisetaDe: la de esa fecha o, sin fecha, la del próximo partido */
+const hx=c=>"#"+c.map(v=>Math.round(v).toString(16).padStart(2,"0")).join(""),lumi=h=>{const[r,g,b]=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b},contra=(a,b)=>{const x=lumi(a),y=lumi(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+function colorCamiseta(P){const G=new Map();for(const p of P){const k=p.map(v=>v>>5).join();const g=G.get(k)||{n:0,s:[0,0,0]};g.n++;p.forEach((v,i)=>g.s[i]+=v);G.set(k,g)}
+const Q=[...G.values()].map(g=>({n:g.n,c:g.s.map(v=>v/g.n)})).sort((a,b)=>b.n-a.n),dis=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),J=[];
+for(const q of Q){const j=J.find(j=>dis(j.c,q.c)<60);if(j)j.n+=q.n;else J.push({n:q.n,c:q.c})}J.sort((a,b)=>b.n-a.n);if(!J.length)return null;
+let f=J[0].c;if(Math.min(...f)>165&&Math.max(...f)-Math.min(...f)<28)f=[250,250,250];const F=hx(f),o=J.slice(1).find(j=>j.n>P.length*.03&&contra(hx(j.c),F)>=3);return[F,o?hx(o.c):lumi(F)>.4?"#16181d":"#ffffff"]}
+const claraCam=F=>lumi(F)>.6;
+function camisetaDe(C,eq,fecha,hoy){const d=(C&&C.d)||{};if(fecha)return d[fecha+"|"+eq]||null;const k=Object.keys(d).filter(k=>k.slice(11)==eq&&k.slice(0,10)>=hoy).sort()[0];return k?d[k]:null}
 /* ¿La lectura trae líneas firmes? Una jornada normal tiene cientos con 60%+ */
 const sana=r=>(r||[]).filter(p=>p.u>=60).length>=40;
 /* Lo de antes, más lo nuevo que no estaba; lo repetido queda con los datos nuevos */
@@ -277,5 +285,5 @@ function asegurada(rows,dif){const F={},J={};(rows||[]).forEach(p=>{const pk=pkO
 const out=[];Object.keys(J).forEach(g=>{const A=J[g].sort((a,b)=>b.ev-a.ev).slice(0,24);let m=null;const ve=S=>{const q=S.reduce((a,x)=>a*x.q,1);if(q<15||q>40)return;const pr=S.reduce((a,x)=>a*x.pr,1),ev=pr*q;if(!m||ev>m.ev)m={k:"as",nm:"Asegurada",P:S,q,pr,ev}};
 for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){if(A[i].id==A[j].id)continue;ve([A[i],A[j]]);for(let k=j+1;k<A.length;k++)if(A[k].id!=A[i].id&&A[k].id!=A[j].id)ve([A[i],A[j],A[k]])}
 if(m)out.push(m)});return out.sort((a,b)=>b.ev-a.ev)}
-G.LP={ajAseg,ASF,asegurada,q1Queda,empezo,medio,medioPk,medioTop,sana,juntarLineas,CXN,MINQ,seAyudan,parejas,crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,salto,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={colorCamiseta,camisetaDe,claraCam,ajAseg,ASF,asegurada,q1Queda,empezo,medio,medioPk,medioTop,sana,juntarLineas,CXN,MINQ,seAyudan,parejas,crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,salto,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

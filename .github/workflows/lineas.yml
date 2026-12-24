@@ -42,6 +42,13 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
+      - name: Camisetas de cada partido (una vez por día)
+        if: always()
+        continue-on-error: true
+        run: node robot/camisetas.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
       - name: Guardar configuración de la web
         run: |
           git config user.name "ludoprops-robot"

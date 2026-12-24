@@ -176,7 +176,8 @@ body[data-tab=jug] #kpis{display:grid!important}body[data-tab=jug] #games{displa
 .cbv{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sepv{width:1px;height:20px;background:var(--edge);margin:0 2px}
 /* 👕 Camiseta */
 .cami{position:relative;display:inline-grid;place-items:center;width:44px;height:46px;flex:none;align-self:center}.cami svg{width:42px;height:42px;grid-area:1/1;fill:var(--c);stroke:rgba(255,255,255,.55);stroke-width:1.200;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
-.cami>b{grid-area:1/1;position:relative;z-index:1;font:800 15px/1 system-ui;color:#fff;margin-top:7px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.cami>b{grid-area:1/1;position:relative;z-index:1;font:800 15px/1 system-ui;color:var(--n,#fff);margin-top:7px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.cami.cl svg{stroke:rgba(90,96,110,.6)}
 .cami em{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);font:700 9px/1 system-ui;font-style:normal;padding:2.500px 6px;border-radius:99px;white-space:nowrap;background:#e8b84a;color:#2b2000;border:1px solid #e8b84a}
 .cami em.P{background:var(--bg2);color:#c98a00;border-color:#e8b84a}:root[data-theme=dark] .cami em.P{color:#f0c566}.cami em.S{background:var(--bg2);color:var(--mu);border-color:var(--edge)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cami em.P{color:#f0c566}}

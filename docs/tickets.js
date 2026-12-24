@@ -524,12 +524,12 @@
       (has ? '<b class="bub" style="left:' + Math.max(6, Math.min(94, pc)) + '%;' + (est == "✅" ? "background:#30d158;color:#fff" : est == "❌" ? "background:#ff453a;color:#fff" : "") + '">' + v + '</b>' : "") + '</div></div>';
   }
   const est0 = E => E.e == "✅" || E.e == "❌";
-  function pataHtml(p, E) {
+  function pataHtml(p, E, fecha) {
     if (E.anul) return '<div class="pt an"><div class="ptn"><b>' + esc(p.n) + ' - ' + (SN(p) ? MN[p.pk] : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase())) + '</b><span class="pe anl">' + (p.dnp ? "No jugó" : "Anulada") + '</span></div></div>';
     if (p.pk == "otro") { const r = p.res; return '<div class="pt ' + (r == "g" ? "ok" : r == "p" ? "ko" : "") + '"><div class="ptn"><b>' + esc(p.n) + (p.txt ? ' - ' + esc(p.txt) : '') + '</b><span class="pe">' + (r ? (r == "g" ? '<span style="color:#30d158">✓ Cumplida</span>' : '<span style="color:#ff453a">✕ No llegó</span>') : '') + '</span></div><div class="sub">Esta pata no la puedo seguir sola: marcala vos. <button class="btn s" data-man="g" data-k="' + esc(U.pataK(p)) + '">✓ Salió</button><button class="btn s" data-man="p" data-k="' + esc(U.pataK(p)) + '">✕ No salió</button></div></div>'; }
     const dot = E.e == "✅" ? "ok" : E.e == "❌" ? "ko" : E.v != null ? "on" : "";
     const mk = esc((MN[p.pk] || p.pk).toLowerCase().replace(/^1º cuarto: (.*)$/, "$1 1ºC")), tit = SN(p) ? MN[p.pk] + (E.tri ? " · " + E.tri[0] + " pts, " + E.tri[1] + " reb, " + E.tri[2] + " ast" : "") : p.u ? "menos de " + coma(p.l) + " " + mk : E.n + "+ " + mk;
-    const shirt = /^eq_/.test(p.pk) ? "" : A().cami(p.n, "", "s");
+    const shirt = /^eq_/.test(p.pk) ? "" : A().cami(p.n, "", "s", fecha);
     if (E.v == null && !est0(E)) return '<div class="pt fut"><div class="ptn">' + shirt + '<span class="in"><b>' + esc(p.n) + '</b><span class="sub">' + tit + (shirt && A().eqDe(p.n) ? ' · ' + esc(U.corto(A().eqDe(p.n))) : '') + '</span></span></div></div>'; // todavía no empezó: un renglón, sin barra
     // Solo lo esencial: cuánto lleva sobre cuánto necesita, y el color recién cuando ya jugó un rato
     const c = E.c || E.e, col = { "✅": "#30d158", "🟢": "#30d158", "🟡": "var(--am)", "🔴": "#ff453a", "❌": "#ff453a" }[c] || "", tope = p.u ? Math.floor(p.l) : E.n, av = String(E.t || "").split(" · ").filter(x => /⚠/.test(x)).join(" · ");
@@ -602,7 +602,7 @@
       return '<details class="tkt' + (vivoSet.has(t.id) ? " vivo" : "") + (t.aseg ? " aseg" : "") + '" data-tid="' + t.id + '"' + (OPN[t.id] ? " open" : "") + '><summary>' + compacto(t, s, dots, pend, pago, chTxt) + '<div class="tkh"><span><span class="chev">›</span>' + casaTag(t.casa) + (vivoSet.has(t.id) ? (pausaDe(t) ? '<span class="envivo pz">' + esc(pausaDe(t).toUpperCase()) + '</span>' : '<span class="envivo"><i class="rd"></i>EN VIVO</span>') : '') + (t.aj ? ' <span class="sub">👥 ajeno</span>' : '') + '</span><span class="q">' + (t.cuota ? coma(t.cuota) : "—") + '</span></div>' + (t.aseg ? '<span class="asg">🛡️ Asegurada</span>' : '') +
         '<div class="tkp"><span>' + (t.monto ? '$' + t.monto.toLocaleString("es-AR") + (t.bono ? ' bono' : '') + (pago && t.cash == null && s.fin != "perdido" ? ' → <b>' + pago + '</b>' : '') : '') + '</span>' + chTxt + '</div><div class="dts">' + dots + '</div>' + (pend ? '<div class="sub pend">' + pend + '</div>' : '') +
         (vivoSet.has(t.id) && t.fecha == hoy() ? '' : '<div class="tks"><span style="color:' + col + ';font-weight:700">' + (!vivoSet.has(t.id) && !s.fin && t.cash == null && !s.E.some(e => e.v != null) && hora(t) != "99" ? "🕘 Empieza " + esc(U.salto(hora(t))) : s.txt) + (t.aseg && s.fin == "perdido" ? ' <span class="sub" style="font-weight:600">· asegurada: fijate la devolución</span>' : '') + (s.fin == "cash" ? ' <span class="sub" style="font-weight:500">· si seguía: ' + s.base.replace(/^\S+ /, "") + '</span>' : "") + '</span><span class="sub">' + (t.fecha == hoy() ? '' : t.fecha.slice(8) + "/" + t.fecha.slice(5, 7)) + '</span></div>') + '</summary>' +
-        grupos.map(G => '<div class="blk">' + (cajaJuego(G.g) || "") + G.patas.map(([p, E]) => pataHtml(p, E)).join("") + '</div>').join("") +
+        grupos.map(G => '<div class="blk">' + (cajaJuego(G.g) || "") + G.patas.map(([p, E]) => pataHtml(p, E, t.fecha)).join("") + '</div>').join("") +
         (t.cash != null ? '<div class="tkm"><span class="sub">Cobraste con cash out</span><b style="color:#30d158">$' + Math.round(t.cash).toLocaleString("es-AR") + (t.monto ? ' (' + (t.cash >= t.monto ? "+" : "−") + '$' + Math.abs(Math.round(t.cash - t.monto)).toLocaleString("es-AR") + ')' : "") + '</b></div>' : "") +
         (CASHED == t.id ? '<div class="cashf"><input id="cashIn" inputmode="decimal" placeholder="Cuánto te ofrecen"><button class="btn" id="cashOk">Ya cobré</button><button class="btn s" id="cashNo">Cancelar</button></div><div class="cashc" id="cashC">Poné lo que te ofrece la casa y lo comparo con lo que vale tu ticket ahora.</div>' : "") +
         '<div class="tkf">' + (t.cash != null ? '<button class="btn s" data-cashx="' + t.id + '">↩️ Quitar cash out</button>' : CASHED == t.id ? "" : '<button class="btn s" data-cash="' + t.id + '">💵 Cash out</button>') +
@@ -678,7 +678,7 @@
     const out = [];
     TK.forEach(t => { t.patas.forEach(p => { const g = juegoDe(p.n, p.f || t.fecha); if (g && mismoJuego(g, lg)) out.push([t, p]); }); });
     if (!out.length) return "";
-    return out.map(([t, p]) => { const E = estadoPata(p); return '<div class="tkj"><span class="sub">' + esc(t.casa || "Ticket") + (t.cuota ? " @" + coma(t.cuota) : "") + '</span>' + pataHtml(p, E) + '</div>'; }).join("");
+    return out.map(([t, p]) => { const E = estadoPata(p); return '<div class="tkj"><span class="sub">' + esc(t.casa || "Ticket") + (t.cuota ? " @" + coma(t.cuota) : "") + '</span>' + pataHtml(p, E, t.fecha) + '</div>'; }).join("");
   }
   function selHtml() {
     const sel = Object.values(SELI); if (!sel.length) return "";
