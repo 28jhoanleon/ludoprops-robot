@@ -150,3 +150,5 @@ html[data-va=luz]::view-transition-new(root){mix-blend-mode:normal;animation:ama
 @media(max-width:600px){.p5 .fil:has(#cPot){display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:visible}.p5 .fil:has(#cPot)>div{display:grid;gap:3px}.p5 .fil:has(#cPot) input{width:100%!important}}
 .p2 #refr.gira svg{animation:gira .8s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
 .p1[data-t=light] :is(.intro,.barra) .lnk,.p1[data-t=light] .intro summary,.p1[data-t=light] main>.lnk{color:#07368c}
+.p2 .ibtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:760px){.gota{display:none}.p4 main>.seg button{height:auto;padding:8px 6px}.p1 .top .ibtn{color:var(--tx)}}
