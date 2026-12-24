@@ -228,3 +228,5 @@ html[data-va=luz]::view-transition-new(root){mix-blend-mode:normal;animation:ama
 [data-est=c].p4 :is(.bt-pb,.b3){--l2:linear-gradient(90deg,#ffb23e,#ff6a2b)}[data-est=c].p4 :is(.bt-pg.ok .bt-pb,.b3.ok){--l2:var(--acc)}[data-est=c].p4 :is(.bt-pg.mal .bt-pb,.b3.mal){--l2:var(--r)}
 [data-est=c] .dl-b i{--c:#4b8bff!important}[data-est=c] .dl-a i{--c:var(--acc)!important}[data-est=c] .dl i{opacity:.45}[data-est=c] .btn.s{background:var(--glass2)}[data-est=c][data-t=light] .chip.on,[data-est=c][data-t=light] .fil button.on{background:#0e1726}
 [data-est=c][data-t=light] :is(.xi-b,.xi,.pl2,.pm){background:rgba(255,255,255,.6)!important}[data-est=c] .betano-o{color:var(--o)!important}
+/* Partidos del ticket: el nombre no toca el borde redondeado */
+.p4 .bt .pm{padding:5px 11px;margin:4px 0;border-radius:11px}

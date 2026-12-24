@@ -324,7 +324,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .pm{cursor:pointer;border-radius:10px}.pm:active{background:var(--glass2)}.pm-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .pm{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:8px;font-size:13px;padding:3px 0}.pm-e{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap}.pm-e.d{justify-content:flex-end}.pm-t{font-size:12px;min-width:38px;text-align:center}.pm .rel{color:#e5484d;font-weight:700}
 .bt-f{display:flex;justify-content:space-between;margin-top:4px;padding-top:6px;border-top:1px solid var(--borde)}.bt-f div{display:flex;align-items:baseline;gap:6px}.bt-f span{font-size:12px;color:var(--mu)}.bt-f b{font-size:14.5px;font-variant-numeric:tabular-nums}
-.bt-acts{display:flex;justify-content:space-between;margin-top:2px}.bt-acts .lnk{white-space:nowrap;font-size:12.5px;padding:7px 0}.bt-acts .lnk.neg{color:#e5484d}
+.bt-acts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;margin-top:2px}.bt-acts .lnk{white-space:nowrap;font-size:12.5px;padding:7px 0}.bt-acts .lnk.neg{color:#e5484d}
 .bt .reg-ed{margin-top:10px}
 .nota-l{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:14px;margin-bottom:8px;font-size:13.5px}.nota-l .sub{font-size:12.5px}.nota-l .btn{flex:none}
 .fil{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:0 0 10px;scrollbar-width:none}.fil::-webkit-scrollbar{display:none}.fil button{flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--borde);background:var(--glass2);font:inherit;font-size:12.5px;font-weight:650;color:var(--mu);cursor:pointer}.fil button.on{background:var(--tx);color:var(--bg,#fff);border-color:var(--tx)}
@@ -394,7 +394,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .seg5{overflow-x:auto;scrollbar-width:none}.seg5 button{flex:1 0 auto;padding-left:7px;padding-right:7px}
 .real-c{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;margin-top:8px;padding:7px 10px;border-radius:12px;background:rgba(127,127,127,.1);font-size:12.5px;line-height:1.35}
 .salud{border-left:4px solid #f5a623}
-</style><link rel="stylesheet" href="vidrio.css?v=202612241148"></head><body>
+</style><link rel="stylesheet" href="vidrio.css?v=202612241203"></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
 
@@ -424,10 +424,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612241148"></script>
-<script src="vivo.js?v=202612241148"></script>
-<script src="logic.js?v=202612241148"></script>
-<script src="registro.js?v=202612241148"></script>
+<script src="../config.js?v=202612241203"></script>
+<script src="vivo.js?v=202612241203"></script>
+<script src="logic.js?v=202612241203"></script>
+<script src="registro.js?v=202612241203"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -453,7 +453,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612241148";
+const VER = "202612241203";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1986,7 +1986,7 @@ function estadoAb(r) {
 }
 // Link de "Compartir" de bet365: reabre el mismo ticket en su app, con la cuota del momento. Se acepta solo ese formato, aunque venga con texto alrededor
 const linkB3 = t => { const m = String(t || "").match(/https:\/\/www\.bet365\.(?:bet\.ar|com|[a-z]{2,3}(?:\.[a-z]{2})?)\/s\/r\/[\w-]{3,40}(?![\w./-])/i); return m ? m[0] : "" };
-const botB3 = r => { const l = linkB3(r.link); return l ? `<a class="lnk" href="${esc(l)}" target="_blank" rel="noopener" title="Abre este mismo ticket en bet365 con la cuota de ahora">🔗 Abrir en bet365</a>` : "" };
+const botB3 = (r, corto) => { const l = linkB3(r.link); return l ? `<a class="lnk" href="${esc(l)}" target="_blank" rel="noopener" title="Abre este mismo ticket en bet365 con la cuota de ahora">${corto ? "bet365 ↗" : "🔗 Abrir en bet365"}</a>` : "" };
 function editar(r) {
   return `<div class="reg-ed"><div><label>Monto $</label><input data-r="${r.id}" data-f="stake" inputmode="decimal" value="${r.stake || ""}"></div><div><label>Cuota</label><input data-r="${r.id}" data-f="cuota" inputmode="decimal" value="${r.cuota || ""}"></div>
    <div><label>Casa</label><select data-r="${r.id}" data-f="casa">${CASAS.map(c => `<option ${c === (r.casa || "bet365") ? "selected" : ""}>${c}</option>`).join("")}</select></div>
@@ -2163,7 +2163,7 @@ function filaApuesta(r) {
      <div class="bt-f"><div><span>Apuesta</span><b>${r.stake ? plata(r.stake) : "—"}</b></div><div><span>${res ? "Ganancias" : "Ganancias potenciales"}</span><b class="${r.estado === "ganada" || r.estado === "cashout" ? "pos" : ""}">${res ? plata(cobrado(r)) : r.stake && r.cuota ? (ce => ce.n && ce.c ? "~" + plata(r.stake * ce.c) : ce.n ? "a recalcular" : plata(r.stake * r.cuota))(cuotaEf(r, sts)) : "—"}</b></div></div>
      ${(ce => ce.n && r.stake && (r.estado === "pendiente" || (r.estado === "ganada" && !num(r.cobro))) ? `<div class="sub bt-rec">⚠ ${ce.n} pata${ce.n > 1 ? "s anuladas" : " anulada"}: ${esc(r.casa || "la casa")} recalcula la cuota sin ${ce.n > 1 ? "ellas" : "ella"}${ce.todas ? " (si se anulan todas, te devuelven lo apostado)" : ce.c ? ` · estimo @${fmtC(ce.c)} con la cuota suelta de las que quedan` : " · no tengo la cuota suelta de las que quedan"}. Cuando cobres, poné el monto real en ✏️ Editar.</div>` : "")(cuotaEf(r, sts))}
      ${ed ? editar(r) : ""}
-     <div class="bt-acts">${!res ? botB3(r) || ((r.casa || "bet365") === "bet365" ? `<button class="lnk" data-act="pegaB3" data-r="${r.id}">🔗 Pegar link</button>` : "") : ""}${(() => { const ms = [...new Set(r.patas.map(p => (infoP(p) || {}).mid).filter(Boolean).map(String))]; return ms.length ? `<button class="lnk" data-act="prevAbrir" data-mid="${esc(ms[0])}" data-mids="${esc(ms.join(","))}">🔭 Previa${ms.length > 1 ? ` (${ms.length})` : ""}</button>` : "" })()}${!res ? `<button class="lnk" data-act="hiceCO" data-r="${r.id}">💰 Cobré</button><button class="lnk" data-act="calcReg" data-r="${r.id}" data-m="${(r.patas.map(infoP).find(i => i && VIV[i.mid]) || {}).mid || ""}">🧮 Cashout</button>` : ""}<button class="lnk" data-act="tog" data-k="e${r.id}">${ed ? "Listo" : "✏️ Editar"}</button><button class="lnk neg" data-act="borrar" data-r="${r.id}">Borrar</button></div></div>` : ""}</li>`;
+     <div class="bt-acts">${!res ? botB3(r, 1) || ((r.casa || "bet365") === "bet365" ? `<button class="lnk" data-act="pegaB3" data-r="${r.id}">Pegar link</button>` : "") : ""}${(() => { const ms = [...new Set(r.patas.map(p => (infoP(p) || {}).mid).filter(Boolean).map(String))]; return ms.length ? `<button class="lnk" data-act="prevAbrir" data-mid="${esc(ms[0])}" data-mids="${esc(ms.join(","))}">Previa${ms.length > 1 ? ` (${ms.length})` : ""}</button>` : "" })()}${!res ? `<button class="lnk" data-act="hiceCO" data-r="${r.id}">Cobré</button><button class="lnk" data-act="calcReg" data-r="${r.id}" data-m="${(r.patas.map(infoP).find(i => i && VIV[i.mid]) || {}).mid || ""}">Cashout</button>` : ""}<button class="lnk" data-act="tog" data-k="e${r.id}">${ed ? "Listo" : "Editar"}</button><button class="lnk neg" data-act="borrar" data-r="${r.id}">Borrar</button></div></div>` : ""}</li>`;
 }
 /* Calibración con todo, retroactiva: robot + tus tickets + ajenos. Qué tan cerca quedan las patas, cómo salen tus
    tickets contra lo que estimaba la app y qué te dejan los cash out. */
@@ -2560,5 +2560,5 @@ cargar();
 (function retomar(k) { if (!ls("fb2_lec", null)) return; if (A) { esperarLectura(); return } if (k < 60) setTimeout(() => retomar(k + 1), 1000) })(0);
 }
 </script>
-<script src="vidrio.js?v=202612241148"></script>
+<script src="vidrio.js?v=202612241203"></script>
 </body></html>
