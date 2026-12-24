@@ -349,7 +349,7 @@
       if (f.fin || (!p.u && ok) || (p.u && f.v > p.l)) { p.res = ok ? "g" : "p"; p.fin = f.v; guardar(); return { e: ok ? "✅" : "❌", t: ok ? "Cumplida" : "No llegó", v: f.v, n, fin: 1 }; }
       const row1 = (st.data || []).find(x => x.n == p.n), s1 = window.LP.liveFind({ n: p.n, pk: "pts", l: 0, mn: row1 && row1.mn }, L0); // si está en cancha, igual que en las otras patas
       const mt = String((A().marcador(f.gm) || {}).det || "").match(/(\d+):(\d+)/), ju = mt ? Math.max(0, 12 - mt[1] - mt[2] / 60) : 0, ri = ju ? f.v / ju * 12 : 0; // color por ritmo, recién con medio cuarto jugado
-      return { c: ju < 5 ? "⏳" : p.u ? (ri > p.l + 1 ? "🔴" : ri > p.l - .5 ? "🟡" : "🟢") : ri >= n * 1.15 ? "🟢" : ri >= n * .6 ? "🟡" : "🔴", e: "🟡", t: "1º cuarto en juego · lleva " + f.v + (s1 && s1.min ? " · " + Math.round(s1.min) + " min" : ""), v: f.v, n, enc: s1 ? s1.enc : null };
+      return { c: ju < 5 ? "⏳" : p.u ? (ri > p.l + 1 ? "🔴" : ri > p.l - .5 ? "🟡" : "🟢") : ri >= n * 1.15 ? "🟢" : ri >= n * .6 ? "🟡" : "🔴", e: "🟡", t: "1º cuarto en juego · lleva " + f.v + (s1 && s1.min ? " · " + Math.round(s1.min) + " min" : ""), v: f.v, n, rest: mt ? +mt[1] + mt[2] / 60 : null, enc: s1 ? s1.enc : null };
     }
     const live = liveDe(st), row = (st.data || []).find(x => x.n == p.n);
     const q = { n: p.n, pk: p.pk, l: p.l, mn: row && row.mn };
@@ -504,7 +504,8 @@
     const live = liveDe(A().st()), lg0 = live && live.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)), mm = lg0 && A().marcador(lg0), lg = lg0 && (!mm || !mm.a || [g.a, g.b].includes(mm.a) || [g.a, g.b].includes(mm.b)) ? lg0 : null;
     const T = window.LP.TEAM || {}, nom = x => esc(x) + ' <span class="sub">' + esc(window.LP.corto ? window.LP.corto(x) : "") + '</span>';
     if (lg) { const m = A().marcador(lg), fin = /final/i.test(m.est || lg.cabeza || ""), det = String(m.det || "").replace(/º cuarto · /, "º C ").replace(/cuarto/, "C");
-      return '<div class="gbar"><b>' + esc(m.a || g.a) + '</b><span class="gs">' + esc(m.pa) + '</span><span class="gm0">' + (fin ? "Final" : lg.pausa ? '<span class="pausa">' + esc(lg.pausa) + '</span>' : esc(det)) + '</span><span class="gs">' + esc(m.pb) + '</span><b>' + esc(m.b || g.b) + '</b></div>'; }
+      const lado = (x, pt, r) => '<span class="gl' + (r ? ' r' : '') + '">' + A().logo(x, "s") + '<span><small>' + esc(U.corto(x)) + '</small><b>' + esc(pt) + '</b></span></span>';
+      return '<div class="gbar">' + lado(m.a || g.a, m.pa) + '<span class="gm0">' + (fin ? '<span class="sub">Final</span>' : (lg.pausa ? '<span class="pausa">' + esc(lg.pausa) + '</span>' : '') + (/Entretiempo|Fin del/.test(lg.pausa || "") ? '' : '<span>' + esc(det) + '</span>')) + '</span>' + lado(m.b || g.b, m.pb, 1) + '</div>'; }
     return '<div class="gprev">🕘 <b>' + esc(U.salto(g.hora)) + '</b> · ' + esc(window.LP.corto(g.a)) + ' vs ' + esc(window.LP.corto(g.b)) + '</div>';
   }
   function slider(n, v, est, lineaTxt) {

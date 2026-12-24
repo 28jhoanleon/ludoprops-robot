@@ -201,7 +201,11 @@ return{k:no.length?"no":"ok",pr,no,pro}}
 /* Chance de que una pata del ticket salga, mirando lo que lleva y lo que proyecta. base = lo que dice la cuota (para lo que no empezó).
    e: {e,v,n,proj,min,anul}; p: {pk,l,u} */
 const PTS={pts:1,pra:1,pr:1,pa:1,pb:1,prb:1};
-function pataPr(e,p,base){if(e.anul||e.e=="✅")return 1;if(e.e=="❌")return 0;if(e.v==null||e.proj==null||!e.min)return base;
+/* 1º cuarto en juego: chance de sumar lo que falta en los minutos que quedan (en el banco, bastante menos) */
+function q1Queda(e,p){const paso=p.pk=="1q_pts"?2:1,f=(Math.floor(p.l)+1-e.v)/paso;if(f<=0)return p.u?0:1;
+const la=(p.l+.3)/12*Math.max(0,e.rest)*(e.enc===0?.3:1)/paso,al=k=>{let t=Math.exp(-la),ac=t;for(let i=1;i<k;i++){t*=la/i;ac+=t}return 1-ac};
+const P=(al(Math.max(1,Math.floor(f)))+al(Math.max(1,Math.ceil(f))))/2;return p.u?1-P:P} // 3 puntos: un triple o dos canastas
+function pataPr(e,p,base){if(e.anul||e.e=="✅")return 1;if(e.e=="❌")return 0;if(e.v!=null&&e.rest!=null&&/^1q_/.test(p.pk||""))return q1Queda(e,p);if(e.v==null||e.proj==null||!e.min)return base;
 const k=p.u?Math.floor(p.l)-e.v+1:e.n-e.v;if(k<=0)return p.u?0:1;const mu=Math.max(.05,e.proj-e.v);let P;
 if(PTS[p.pk])P=1-Phi((k-.5-mu)/Math.sqrt(1.9*mu+Math.pow(.18*mu,2)));else{let t=Math.exp(-mu),ac=t;for(let i=1;i<k;i++){t*=mu/i;ac+=t}P=1-ac}
 if(p.u)P=1-P;const w=Math.min(1,e.min/18);return Math.max(.005,Math.min(.98,w*P+(1-w)*base))}
@@ -260,5 +264,5 @@ function medio(f){const out=[];(f||[]).forEach(c=>{const i=c.findIndex(x=>/^(m[a
 const nom=c.slice(0,i).join(" ").replace(/\s+/g," ").trim(),e=nom.match(/^(.*?)[ ·(]+([A-Z]{2,3})\)?$/),pc=c.slice(i+1).filter(x=>/^\d+([.,]\d+)? ?%$/.test(x)).map(num),u=c[c.length-1],q=/^\d+([.,]\d+)?$/.test(u)?num(u):null;
 if(!nom||l==null||!pc.length)return;out.push({n:e?e[1]:nom,eq:e?e[2]:"",u:/^menos/i.test(m[1])?1:0,l,mk:m[3],pk:medioPk(m[3]),pr:pc[0],pc:pc[1]==null?null:pc[1],q,ya:c[i+1]&&!/%$/.test(c[i+1])?c[i+1]:""})});return out}
 const medioTop=(R,k,min)=>R.filter(x=>!min||x.q>=min).slice(0,k);
-G.LP={empezo,medio,medioPk,medioTop,sana,juntarLineas,CXN,MINQ,seAyudan,parejas,crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,salto,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={q1Queda,empezo,medio,medioPk,medioTop,sana,juntarLineas,CXN,MINQ,seAyudan,parejas,crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,salto,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

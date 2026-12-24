@@ -103,3 +103,7 @@ test("entretiempo de LudoProps: lee jugador, apuesta, % y cuota", () => {
   assert.equal(R.length, 2); assert.deepEqual([R[0].n, R[0].eq, R[0].u, R[0].l, R[0].pk, R[0].pr, R[0].q], ["Jaylen Brown", "BOS", 1, 2.5, "fg3m", 95, 1.17]); assert.deepEqual([R[1].n, R[1].u, R[1].pk, R[1].q], ["Trae Young", 0, "pra", 1.83]);
   assert.deepEqual(L.medioTop(R, 12, 1.25).map(x => x.n), ["Trae Young"]); assert.equal(L.medioPk("rebotes ofensivos"), ""); assert.equal(L.medioPk("asistencias"), "ast"); assert.equal(L.medioPk("reb + ast"), "ra");
 });
+test("1º cuarto en vivo: cuenta lo que falta y si está en el banco", () => {
+  const p = { pk: "1q_ast", l: 1.5 }, f = (v, rest, enc) => L.pataPr({ e: "🟡", v, rest, enc }, p, .55);
+  assert.ok(f(1, 1.67, 0) < .15, f(1, 1.67, 0)); assert.ok(f(1, 1.67, 1) < .3); assert.ok(f(1, 9, 1) > .6); assert.ok(f(0, 2, 1) < .1); assert.ok(L.pataPr({ e: "🟡", v: 1, rest: 1, enc: 1 }, { ...p, u: 1 }, .5) > .7);
+});
