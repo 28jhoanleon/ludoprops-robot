@@ -54,7 +54,7 @@
 .p2[data-t=dark]{--tinte:linear-gradient(180deg,rgba(18,36,29,.74),rgba(3,10,8,.8));--flota:0 18px 40px -8px rgba(0,0,0,.8);--aro:inset 0 1px .5px rgba(225,255,242,.55),inset 1px 0 .5px rgba(225,255,242,.16),inset 0 -1px .5px rgba(190,255,225,.24),inset 0 12px 16px -12px rgba(210,255,236,.4),inset 0 -12px 18px -14px rgba(60,240,154,.35)}
 .p2 .tabbar button{position:relative;color:var(--mu);font-size:10.5px;padding:8px 2px 7px;gap:3px;transition:color .25s,transform .35s var(--resorte)}.p2 .tabbar button.on{background:none!important;box-shadow:none;color:var(--acc2)}.p2[data-t=dark] .tabbar button.on{color:var(--g)}
 .p2 .tabbar button svg{width:25px;height:25px;transition:transform .45s var(--resorte)}.p2 .tabbar button.on svg{transform:scale(1.06);stroke-width:2.1}.p2 .tabbar button span{transition:opacity .2s,max-height .35s;max-height:16px;overflow:hidden}
-.gota{position:absolute;left:6px;width:calc((100% - 12px)/5);top:6px;bottom:6px;border-radius:30px;z-index:0;pointer-events:none;will-change:transform;transition:box-shadow .25s}
+.gota{position:absolute;left:6px;width:calc((100% - 12px)/4);top:6px;bottom:6px;border-radius:30px;z-index:0;pointer-events:none;will-change:transform;transition:box-shadow .25s}
 .p2 .tabbar button,.p2 .tabbar button>*{z-index:1}
 [data-t=light] .gota{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.95));box-shadow:inset 0 1px 1px #fff,inset 0 -1.5px 2px rgba(4,116,63,.16),0 5px 14px -5px rgba(2,60,32,.45)}
 [data-t=dark] .gota{background:radial-gradient(120% 90% at 50% 120%,rgba(60,240,154,.34),transparent 65%),rgba(255,255,255,.09);box-shadow:inset 0 1px .5px rgba(225,255,242,.6),inset 0 -1px .5px rgba(60,240,154,.55),0 0 22px -6px rgba(60,240,154,.55)}
@@ -159,7 +159,7 @@ html[data-va=luz]::view-transition-new(root){mix-blend-mode:normal;animation:ama
 
 /* ===== Medidas: todo del tamaño de la app de siempre; lo que cambia es el material, no la escala ===== */
 @media(max-width:759px){.p2 .top .logo{width:32px;height:32px;border-radius:10px}.p2 .top h1{font-size:16.5px}.p2 .top #dia{font-size:11.5px}.p2 .acciones-top{padding:2px}.p2 .top .ibtn,.p2 #tema button{width:36px;height:36px}.p2 .top .ibtn svg,.p2 #tema svg{width:17.5px;height:17.5px}
-.p2 .tabbar{padding:5px;border-radius:32px}.p2 .tabbar button{padding:6px 2px 5px;gap:2px;font-size:10px}.p2 .tabbar button svg{width:22px;height:22px}.gota{left:5px;width:calc((100% - 10px)/5);top:5px;bottom:5px}.p2.chica .tabbar button{padding:9px 2px}.p2.chica .tabbar{width:min(calc(100% - 140px),380px)}}
+.p2 .tabbar{padding:5px;border-radius:32px}.p2 .tabbar button{padding:6px 2px 5px;gap:2px;font-size:10px}.p2 .tabbar button svg{width:22px;height:22px}.gota{left:5px;width:calc((100% - 10px)/4);top:5px;bottom:5px}.p2.chica .tabbar button{padding:9px 2px}.p2.chica .tabbar{width:min(calc(100% - 140px),380px)}}
 .p1 main .glass.card{border-radius:24px}.p3 .card{padding:14px}.p3 .quien{font-size:17px;font-weight:740;letter-spacing:-.02em}.p3 .club{font-size:13.5px;margin-top:3px}.p3 .donde{font-size:12.5px;margin-top:2px}.p3 .xi{padding:3px 9px}.p3 .barra b{font-size:18px}
 .p3 .res-l{margin-top:9px;padding:7px 11px 7px 12px;border-radius:16px}.p3 .res-l b{font-size:15px}.p3 .res-l>span:first-child .sub{font-size:12px;margin-top:0}.p3 .res-l .q{font-size:27px}.p3 .q-techo b{font-size:29px}.p3 .vl-c b,.p3 .casas b,.p3 .xc b{font-size:1.12em}
 .p3 .real-c{margin-top:8px}.p3 .casas{margin-top:8px}.p3 .tog{margin-top:3px}.p3 .blq h3{font-size:14px}
