@@ -1,31 +1,19 @@
-// Prueba de Odds-API.io (solo lectura): ¿ya muestra los remates de bet365 de partidos lejanos?
-const KEY = (process.env.ODDSAPI_KEY || "").trim();
-if (!KEY) { console.log("FALTA el secreto ODDSAPI_KEY en GitHub"); process.exit(1); }
-const B = "https://api.odds-api.io/v3";
-let n = 0;
-const get = async (ruta, q) => { n++; const u = `${B}${ruta}?apiKey=${encodeURIComponent(KEY)}&${q}`; const r = await fetch(u); const t = await r.text(); let j; try { j = JSON.parse(t) } catch { j = { raw: t.slice(0, 300) } } return { st: r.status, j }; };
-const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const BUSCO = [["roma", "frosinone"], ["paderborn", "leipzig"], ["lille", "strasbourg"], ["paris fc", "havre"], ["aston villa", "liverpool"], ["liverpool", "tottenham"]];
-const hasta = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 19) + "Z"; // sin "to" la API corta a 14 días
-const { st, j } = await get("/events", `sport=football&bookmaker=Bet365&status=pending&to=${hasta}&limit=5000`);
-if (st !== 200) { console.log("events → HTTP", st, JSON.stringify(j).slice(0, 300)); process.exit(1); }
-const ev = Array.isArray(j) ? j : j.data || j.events || [];
-console.log("Partidos de fútbol pendientes en bet365:", ev.length, "· forma:", JSON.stringify(ev[0] || {}).slice(0, 300));
-const ligas = {}; for (const e of ev) { const l = (e.league && e.league.name) || "?"; if (/argentin|brazil|brasil/i.test(l)) ligas[l] = (ligas[l] || 0) + 1; }
-console.log("Argentina/Brasil en los próximos 45 días:", JSON.stringify(ligas));
-const nom = e => [e.home, e.away, e.home_team, e.away_team, e.homeTeam, e.awayTeam].filter(Boolean).map(x => norm(x.name || x));
-for (const [a, b] of BUSCO) {
-  const e = ev.find(x => { const t = nom(x).join(" | "); return t.includes(a) && t.includes(b); });
-  if (!e) { console.log(`\n❓ ${a} vs ${b}: no está en la lista de bet365`); continue; }
-  const o = await get("/odds", `eventId=${e.id}&bookmakers=Bet365`);
-  if (o.st !== 200) { console.log(`\n${nom(e).join(" vs ")} → HTTP ${o.st}`, JSON.stringify(o.j).slice(0, 200)); continue; }
-  if (!globalThis._vi) { globalThis._vi = 1; console.log("  claves de la respuesta:", Object.keys(o.j).join(", "), "| urls:", JSON.stringify(o.j.urls || o.j.bookmakerUrls || o.j.links || null).slice(0, 300)); const txt = JSON.stringify(o.j); const m = txt.match(/https?:[^"]+bet365[^"]*/i); console.log("  link bet365 en la respuesta:", m ? m[0] : "ninguno"); }
-  const mk = ((o.j.bookmakers || {}).Bet365 || []);
-  const nombres = mk.map(m => `${m.name}(${(m.odds || []).length})`);
-  const jug = mk.filter(m => /player|shot|remate|tiro|save/i.test(m.name));
-  console.log(`\n${nom(e).join(" vs ")} · ${e.date || e.startTime || e.commence_time || ""}`);
-  console.log("  mercados de jugadores:", jug.length ? jug.map(m => `${m.name} (${m.odds.length}) act. ${m.updatedAt}`).join(" | ") : "ninguno todavía");
-  if (jug[0]) console.log("  ejemplo:", JSON.stringify(jug[0].odds.slice(0, 3)).slice(0, 300));
-  if (!jug.length) console.log("  (todos los mercados:", nombres.slice(0, 25).join(", "), ")");
-}
-console.log("\nConsultas usadas:", n);
+// Prueba de Odds-API.io (solo lectura, solo Bet365): ¿qué funciona además de las cuotas previas?
+const KEY = (process.env.ODDSAPI_KEY || "").trim(); if (!KEY) process.exit(1); const B = "https://api.odds-api.io/v3"; let n = 0;
+const get = async (ruta, q = "") => { n++; try { const r = await fetch(`${B}${ruta}?apiKey=${encodeURIComponent(KEY)}&${q}`, { signal: AbortSignal.timeout(20000) }), t = await r.text(); let j; try { j = JSON.parse(t) } catch { j = t } return { st: r.status, j } } catch (e) { return { st: 0, j: e.message } } };
+const c = (x, k = 500) => (typeof x === "string" ? x : JSON.stringify(x) || "").replaceAll(KEY, "•").slice(0, k), L = (...a) => console.log("»", ...a), iso = m => new Date(m).toISOString().slice(0, 19) + "Z", arr = j => Array.isArray(j) ? j : (j && (j.data || j.events || j.items)) || [];
+const PJ = /shot|remate|save|foul|tackle|scorer/i;
+{ const r = await get("/sgp/bookmakers"); L("SGP casas", r.st, c((arr(r.j).length ? arr(r.j) : r.j.bookmakers || [r.j]).map(x => x.name || x.bookmaker || x), 900)); }
+// Movimientos: Newcastle – Man City
+const ev = arr((await get("/events", `sport=football&bookmaker=Bet365&status=pending&to=${iso(Date.now() + 4 * 864e5)}&limit=5000`)).j), nc = ev.find(e => /newcastle/i.test(e.home) && /city/i.test(e.away)) || ev.find(e => /premier/i.test(e.league?.name)); L("partido", c(nc, 300));
+if (nc) { const o = (await get("/odds", `eventId=${nc.id}&bookmakers=Bet365`)).j; L("href", c(o.urls || o.bookmakerUrls || o.href, 200), "| mercados", (o.bookmakers?.Bet365 || []).map(m => m.name).join(", ").slice(0, 1500)); const ps = (o.bookmakers?.Bet365 || []).find(m => m.name === "Player Shots"); L("ejemplo remates", c(ps?.odds?.slice(0, 2)), ps?.updatedAt);
+  for (const q of ["market=ML", "market=Player%20Shots", ps?.odds?.[0] ? `market=Player%20Shots&marketLine=${encodeURIComponent(ps.odds[0].hdp)}` : "", ps?.odds?.[0]?.label ? `market=Player%20Shots&marketLine=${encodeURIComponent(ps.odds[0].label)}` : ""]) if (q) { const r = await get("/odds/movements", `eventId=${nc.id}&bookmaker=Bet365&${q}`); L("movimientos", q, r.st, c(r.j, 700), "| cantidad", (r.j?.movements || []).length) } }
+// Históricos
+{ const lg = nc?.league?.slug, a = iso(Date.now() - 6 * 864e5), b = iso(Date.now() - 864e5); const r = await get("/historical/closing-lines", `sport=football&leagues=${lg}&from=${a}&to=${b}&markets=${encodeURIComponent("Player Shots,Player Shots on Target,Goalkeeper Saves")}&bookmakers=Bet365&limit=5`); L("cierre", lg, r.st, c(r.j, 1200));
+  const h = await get("/historical/events", `sport=football&league=${lg}&from=${a}&to=${b}`), E = arr(h.j); L("histórico partidos", h.st, E.length, c(E[0], 250)); for (const e of E.slice(0, 2)) { const o = await get("/historical/odds", `eventId=${e.id}&bookmakers=Bet365`), M = o.j?.bookmakers?.Bet365 || []; L("histórico cuotas", e.home, e.away, o.st, M.map(m => m.name).filter(x => PJ.test(x)).join(", ") || c(o.j, 300), "|", c(M.find(m => m.name === "Player Shots")?.odds?.slice(0, 2), 300)) }
+  const v = await get("/historical/closing-lines", `sport=football&leagues=${lg}&from=2026-08-01T00:00:00Z&to=2026-08-31T00:00:00Z&markets=${encodeURIComponent("Player Shots")}&bookmakers=Bet365&limit=3`); L("cierre agosto", v.st, c(v.j, 500)) }
+// En vivo
+{ const r = await get("/events/live", "sport=football"), E = arr(r.j); L("en vivo", r.st, E.length, c([...new Set(E.map(e => e.league?.name))], 500)); let con = 0, jug = new Set(), ej = null; for (let i = 0; i < Math.min(E.length, 60); i += 10) { const o = await get("/odds/multi", `eventIds=${E.slice(i, i + 10).map(e => e.id).join(",")}&bookmakers=Bet365`); for (const x of arr(o.j)) { const M = x.bookmakers?.Bet365 || []; if (M.length) con++; for (const m of M) if (PJ.test(m.name)) { jug.add(m.name); ej = ej || [x.home, x.away, m.name, m.updatedAt, m.odds.slice(0, 2)] } } } L("en vivo con bet365", con, "| mercados de jugador:", [...jug].join(", ") || "ninguno", "|", c(ej, 500)) }
+{ const r = await get("/value-bets", "bookmaker=Bet365&sport=football&includeEventDetails=true"), V = arr(r.j), k = {}; for (const v of V) { const m = v.market?.name || v.market; k[m] = (k[m] || 0) + 1 } L("value-bets", r.st, V.length, c(k, 600), "|", c(V.find(v => PJ.test(v.market?.name || "")) || V[0] || r.j, 600)) }
+{ const r = await get("/markets", "sport=football"); L("catálogo jugador", r.st, c(arr(r.j).map(m => m.name || m).filter(x => PJ.test(x) || /player|assist|card|pass/i.test(x)), 900)) }
+L("consultas", n);
