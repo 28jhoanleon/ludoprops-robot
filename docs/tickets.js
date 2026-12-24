@@ -540,6 +540,7 @@
   const abierto = t => t.cash == null && !t.patas.every(p => p.res || p.anul) && !t.patas.some(p => p.res == "p" && !p.anul);
   function jugRepetidos(nuevo) { const N = new Set(nuevo.patas.map(p => p.n)), r = new Set();
     TK.filter(t => t.id != nuevo.id && abierto(t)).forEach(t => t.patas.forEach(p => { if (!p.res && !p.anul && N.has(p.n)) r.add(p.n); })); return [...r]; }
+  let PEST = ls("tkPest", ""); // pestaña de la lista de tickets
   let EXPO = 0, MNU = ""; document.addEventListener("toggle", e => { const mn = e.target.dataset && e.target.dataset.mnu; if (mn) MNU = e.target.open ? mn : MNU == mn ? "" : MNU; if (e.target.closest && e.target.closest(".expo")) EXPO = e.target.open ? 1 : 0; }, true);
   function exposicion() { const c = {}; TK.filter(t => abierto(t) && !t.aj).forEach(t => { new Set(t.patas.filter(p => !p.res && !p.anul).map(p => p.n)).forEach(n => { c[n] = (c[n] || 0) + 1; }); });
     const r = Object.entries(c).filter(([, k]) => k >= 2).sort((a, b) => b[1] - a[1]);
@@ -568,10 +569,10 @@
     const bal = (jor.length || act.length) ? '<div class="bal">' + (jor.length ? '<span><span class="sub">Apostado (terminados)</span><b>' + $m(CJ.ap) + '</b></span><span><span class="sub">Cobrado</span><b>' + $m(CJ.co) + '</b></span><span><span class="sub">Resultado</span>' + resTxt(CJ.res) + '</span>' +
         '<details class="cta"><summary class="sub">Ver la cuenta ticket por ticket</summary><div class="cl ch"><span>Ticket</span><span>Apostado</span><span>Cobrado</span><span>Resultado</span></div>' + CJ.fil.join("") + '<div class="sub" style="margin-top:6px">Si un monto no coincide, editá ese ticket. Las apuestas con bono no cuentan como plata apostada.</div></details>'
         : '<span class="sub" style="grid-column:1/-1">Todavía no terminó ningún ticket de esta jornada.</span>') +
-      (act.length ? '<span class="sub balo">⏳ En juego: ' + $m(apO) + ' en ' + act.length + (act.length == 1 ? ' ticket' : ' tickets') + (potO ? ' · si salen cobrás ' + $m(potO) : '') + '</span>' : '') + '</div>' : "";
+      (act.length ? '<span class="sub balo">⏳ En juego: ' + $m(apO) + ' en ' + act.length + (act.length == 1 ? ' ticket' : ' tickets') + (potO ? ' · si salen todos cobrás ' + $m(potO) : '') + (jor.length && apO ? '<br>Si se pierde todo lo abierto, el día cierra en ' + resTxt(CJ.res - apO) : '') + '</span>' : '') + '</div>' : "";
     let h = '<div class="glass card"><div class="estado"><b>🎟️ Mis tickets</b><span class="sub">' + (TK.length ? TK.length + " guardados" : "") + '</span></div>' +
       (TK.length ? '' : '<div class="sub">Subí la captura de tu apuesta (Betano, bet365, Stake…) y la sigo en vivo.</div>') +
-      syncHtml() + '<label class="btn" style="display:inline-block">📸 Subir ticket<input type="file" id="tkFile" accept="image/*,video/*" multiple hidden></label><button class="btn s" id="tkManual">✍️ Cargar a mano</button><div class="sub" id="tkMsg">' + esc(LECT) + '</div>' + bal + exposicion() +
+      syncHtml() + '<label class="btn" style="display:inline-block">📸 Subir ticket<input type="file" id="tkFile" accept="image/*,video/*" multiple hidden></label><button class="btn s" id="tkManual">✍️ Cargar a mano</button><div class="sub" id="tkMsg">' + esc(LECT) + '</div>' + bal +
       (() => { const L = A().st().LIVE, rt = L && L.rt && Date.now() - L.ts < 90000, hay = L && L.games && L.games.length && Date.now() - L.ts < 6 * 3600000;
         return '<div class="tkbar">' + (hay ? '<span class="sub">' + (rt ? '<b style="color:#30d158">⚡ Tiempo real</b> · ESPN · cada 20 s' : 'Datos en vivo del robot (' + A().hace(L.ts) + ')') + '</span>' : '<span></span>') +
           (act.length ? '<button class="btn s" id="tkAll">' + (act.some(t => OPN[t.id]) ? "Contraer todo" : "Expandir todo") + '</button>' : "") + '</div>'; })();
@@ -585,6 +586,10 @@
     const VIV = act.filter(juegaAhora).sort(porCh), PRX = act.filter(t => !juegaAhora(t)).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0) || (oH(hora(a)) < oH(hora(b)) ? -1 : oH(hora(a)) > oH(hora(b)) ? 1 : 0) || porCh(a, b));
     const orden = VIV.concat(PRX), vivoSet = new Set(VIV.map(t => t.id));
     const pausaDe = t => { for (const p of t.patas) { if (p.res || p.anul) continue; const g = juegoDe(p.n, p.f || t.fecha); const lg = g && LV && LV.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)); if (lg && lg.pausa) return lg.pausa; } return ""; };
+    // Cerrado ocupa dos renglones: casa, cuota, cómo va y la chance. Abierto se ve entero
+    const compacto = (t, s, dots, pend, pago, chTxt) => { const act1 = !s.fin && t.cash == null, neto = (s.fin == "cash" ? t.cash : s.fin == "ganado" ? (t.monto || 0) * (t.cuota || 0) - (t.bono ? t.monto || 0 : 0) : 0) - (t.bono ? 0 : t.monto || 0);
+      const der = act1 ? (vivoSet.has(t.id) ? (s.tot - s.g <= 2 && pend ? pend : s.g + " de " + s.tot) : hora(t) != "99" ? "🕘 " + esc(U.salto(hora(t))) : "") : { cash: "cash out", ganado: "ganado", perdido: "perdido" }[s.fin] || "";
+      return '<div class="tkc"><div>' + (t.aseg ? '<i class="ash">🛡️</i>' : '') + casaTag(t.casa) + '<b>' + (t.cuota ? coma(t.cuota) : "—") + '</b><span class="mdt">' + dots + '</span>' + (act1 ? chTxt.replace(" de salir", "") : t.aj ? '<span class="chp sub">👥</span>' : '<span class="chp">' + resTxt(neto) + '</span>') + '</div><div class="sub"><span>' + (t.monto ? "$" + Math.round(t.monto).toLocaleString("es-AR") + (act1 && pago ? " → " + pago : "") : "") + '</span><span class="cder">' + der + '</span></div></div>'; };
     const tkHtml = t => { const s = ST[t.id];
       const pago = t.monto && t.cuota ? "$" + Math.round(t.pot && Math.abs(t.pot / (t.monto * t.cuota) - 1) < .01 ? t.pot : t.monto * t.cuota).toLocaleString("es-AR") : "";
       const col = s.fin == "cash" ? "#30d158" : s.fin == "perdido" ? "#ff453a" : s.fin == "ganado" ? "#30d158" : "var(--mu)";
@@ -594,7 +599,7 @@
       const dots = s.E.map(e => '<i class="dt ' + (e.anul ? "an" : e.e == "✅" ? "ok" : e.e == "❌" ? "ko" : e.v != null ? "on" : "") + '"></i>').join("");
       const pend = t.cash == null && !s.fin ? t.patas.map((p, i) => [p, s.E[i]]).filter(([p, e]) => e.v != null && e.e != "✅" && e.e != "❌" && !e.anul).map(([p, e]) => esc(p.n.split(" ").slice(-1)[0].replace(/^(Jr\.?|III|II)$/, p.n.split(" ").slice(-2)[0])) + " " + e.v + "/" + e.n).slice(0, 4).join(" · ") : "";
       const chTxt = !s.fin && t.cash == null ? '<span class="chp" style="color:' + (s.ch >= .5 ? "#30d158" : s.ch >= .2 ? "var(--am)" : "#ff453a") + '">' + pcCh(s.ch) + ' de salir</span>' : "";
-      return '<details class="tkt' + (vivoSet.has(t.id) ? " vivo" : "") + (t.aseg ? " aseg" : "") + '" data-tid="' + t.id + '"' + (OPN[t.id] ? " open" : "") + '><summary><div class="tkh"><span><span class="chev">›</span>' + casaTag(t.casa) + (vivoSet.has(t.id) ? (pausaDe(t) ? '<span class="envivo pz">' + esc(pausaDe(t).toUpperCase()) + '</span>' : '<span class="envivo"><i class="rd"></i>EN VIVO</span>') : '') + (t.aj ? ' <span class="sub">👥 ajeno</span>' : '') + '</span><span class="q">' + (t.cuota ? coma(t.cuota) : "—") + '</span></div>' + (t.aseg ? '<span class="asg">🛡️ Asegurada</span>' : '') +
+      return '<details class="tkt' + (vivoSet.has(t.id) ? " vivo" : "") + (t.aseg ? " aseg" : "") + '" data-tid="' + t.id + '"' + (OPN[t.id] ? " open" : "") + '><summary>' + compacto(t, s, dots, pend, pago, chTxt) + '<div class="tkh"><span><span class="chev">›</span>' + casaTag(t.casa) + (vivoSet.has(t.id) ? (pausaDe(t) ? '<span class="envivo pz">' + esc(pausaDe(t).toUpperCase()) + '</span>' : '<span class="envivo"><i class="rd"></i>EN VIVO</span>') : '') + (t.aj ? ' <span class="sub">👥 ajeno</span>' : '') + '</span><span class="q">' + (t.cuota ? coma(t.cuota) : "—") + '</span></div>' + (t.aseg ? '<span class="asg">🛡️ Asegurada</span>' : '') +
         '<div class="tkp"><span>' + (t.monto ? '$' + t.monto.toLocaleString("es-AR") + (t.bono ? ' bono' : '') + (pago && t.cash == null && s.fin != "perdido" ? ' → <b>' + pago + '</b>' : '') : '') + '</span>' + chTxt + '</div><div class="dts">' + dots + '</div>' + (pend ? '<div class="sub pend">' + pend + '</div>' : '') +
         (vivoSet.has(t.id) && t.fecha == hoy() ? '' : '<div class="tks"><span style="color:' + col + ';font-weight:700">' + (!vivoSet.has(t.id) && !s.fin && t.cash == null && !s.E.some(e => e.v != null) && hora(t) != "99" ? "🕘 Empieza " + esc(U.salto(hora(t))) : s.txt) + (t.aseg && s.fin == "perdido" ? ' <span class="sub" style="font-weight:600">· asegurada: fijate la devolución</span>' : '') + (s.fin == "cash" ? ' <span class="sub" style="font-weight:500">· si seguía: ' + s.base.replace(/^\S+ /, "") + '</span>' : "") + '</span><span class="sub">' + (t.fecha == hoy() ? '' : t.fecha.slice(8) + "/" + t.fecha.slice(5, 7)) + '</span></div>') + '</summary>' +
         grupos.map(G => '<div class="blk">' + (cajaJuego(G.g) || "") + G.patas.map(([p, E]) => pataHtml(p, E)).join("") + '</div>').join("") +
@@ -604,15 +609,18 @@
         '<details class="mnu" data-mnu="' + t.id + '"' + (MNU == t.id ? " open" : "") + '><summary class="btn s" aria-label="Más opciones">⋯</summary><span><button class="btn s" data-tke="' + t.id + '">✏️ Editar</button><button class="btn s" data-tkx="' + t.id + '">🗑 Borrar</button></span></details></div></details>';
     };
     const secT = (t, n) => '<div class="sec tksec">' + t + ' <span class="cnt">' + n + '</span></div>';
-    h += orden.length ? (VIV.length ? secT('<i class="rd"></i> En vivo', VIV.length) + VIV.map(tkHtml).join("") : "") + (PRX.length ? secT("⏳ Próximos", PRX.length) + PRX.map(tkHtml).join("") : "") : '<div class="sub vacio">No tenés tickets en juego.</div>';
-    if (hist.length) { const dias = {}; hist.forEach(t => (dias[t.fecha] = dias[t.fecha] || []).push(t));
+    // Una lista por vez: en vivo, próximos o terminados
+    const PES = [["viv", "En vivo", VIV.length], ["prx", "Próximos", PRX.length], ["fin", "Terminados", hist.length]], hayP = k => (PES.find(x => x[0] == k) || [])[2] > 0;
+    let pes = PEST && hayP(PEST) ? PEST : (PES.find(x => x[2] > 0) || PES[0])[0];
+    if (TK.length) h += '<div class="tkseg">' + PES.map(x => '<button data-pest="' + x[0] + '"' + (x[0] == pes ? ' class="on"' : '') + (x[2] ? '' : ' disabled') + '>' + x[1] + ' <b>' + x[2] + '</b></button>').join("") + '</div>';
+    if (pes != "fin") { const L = pes == "viv" ? VIV : PRX; h += L.length ? L.map(tkHtml).join("") : '<div class="sub vacio">No tenés tickets en juego.</div>'; h += exposicion(); }
+    else { const dias = {}; hist.forEach(t => (dias[t.fecha] = dias[t.fecha] || []).push(t));
       const F = Object.keys(dias).sort().reverse().slice(0, 30), DN = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-      h += '<details class="hist"' + (OPN.__hist ? " open" : "") + ' data-tid="__hist"><summary class="sec" style="display:flex"><span>📚 Historial <span class="cnt">' + hist.length + '</span></span><span class="sub">' + (OPN.__hist ? "ocultar" : "ver") + '</span></summary>' +
-        F.map(f => { const L = dias[f], C = cuenta(L), d = new Date(f + "T12:00:00");
-          return '<details class="hday" data-tid="__d' + f + '"' + (OPN["__d" + f] ? " open" : "") + '><summary><span><b>' + DN[d.getDay()] + ' ' + f.slice(8) + '/' + f.slice(5, 7) + '</b> <span class="sub">· ' + L.length + (L.length == 1 ? ' ticket' : ' tickets') + '</span></span>' + resTxt(C.res) + '</summary>' +
-            L.slice().sort((a, b) => (b.id > a.id ? 1 : -1)).map(tkHtml).join("") + '</details>'; }).join("") + '</details>';
-    }
+      h += F.map((f, k) => { const L = dias[f], C = cuenta(L), d = new Date(f + "T12:00:00"), ab = OPN["__d" + f] == null ? !k : OPN["__d" + f], ord = t => ST[t.id].fin == "cash" || ST[t.id].fin == "ganado" ? 0 : 1;
+          return '<details class="hday" data-tid="__d' + f + '"' + (ab ? " open" : "") + '><summary><span><b>' + DN[d.getDay()] + ' ' + f.slice(8) + '/' + f.slice(5, 7) + '</b> <span class="sub">· ' + L.length + (L.length == 1 ? ' ticket' : ' tickets') + '</span></span>' + resTxt(C.res) + '</summary>' +
+            L.slice().sort((a, b) => ord(a) - ord(b) || (b.id > a.id ? 1 : -1)).map(tkHtml).join("") + '</details>'; }).join(""); }
     e.innerHTML = h + '</div>'; bindSync();
+    e.querySelectorAll("[data-pest]").forEach(b => b.onclick = () => { PEST = b.dataset.pest; lsw("tkPest", PEST); const y = b.getBoundingClientRect().top; ticketsCard(); const n = document.querySelector('[data-pest="' + PEST + '"]'); if (n) window.scrollBy(0, n.getBoundingClientRect().top - y); });
     const msg = t => { const m = $("tkMsg"); if (m) m.textContent = t; };
     $("tkFile").onchange = async ev => { const f = [...ev.target.files]; if (!f.length) return;
       if (ls("ghTok", "")) { try { await leerConClaude(f); return; } catch (x) { msg("🤖 " + (x.message || x) + " Leo con el lector común…"); } }
