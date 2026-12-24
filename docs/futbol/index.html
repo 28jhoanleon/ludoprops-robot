@@ -402,12 +402,13 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .hy-c .sub{flex:none}.hy-j .sub{font-size:12.5px}.hy-j{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left;line-height:1.25}.hy-no,.hy-ok{font-size:11px;font-weight:600;padding:1px 6px;border-radius:9px;white-space:nowrap}.hy-no{background:rgba(245,166,35,.2);color:#92400e}[data-t=dark] .hy-no{color:#fbbf24}.hy-ok{background:rgba(16,160,100,.16);color:var(--g)}.hy-q i.c3,.hy-q i.cb{all:unset;font-weight:700;font-size:12.5px;padding:1px 6px;border-radius:7px;background:#126e51;color:#ffe418}.hy-q i.cb{background:#ff5a00;color:#fff}
 .hy-ca{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px 0;border-top:1px solid rgba(127,127,127,.18)}.hy-ca>div{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:7px 10px;border-radius:14px;background:rgba(127,127,127,.09);line-height:1.25}.hy-ca>.mj{box-shadow:inset 0 0 0 2px var(--g)}.hy-ca b{font-size:17px;vertical-align:middle}.hy-ya input{padding-left:12px!important}.hy-ca .sub{font-size:12.5px}
 .hy-bt{display:flex;flex-wrap:wrap;gap:8px;padding-top:10px}.hy-bt .btn{flex:1 1 auto;justify-content:center;text-align:center}.hy-bt .sub{flex-basis:100%}.hy-ya{margin-top:4px;font-size:14px}.hy-ya summary{cursor:pointer;font-weight:600;color:var(--acc2);padding:6px 0}.hy-ya .registrar{margin-top:6px}
+.hy-l li{flex-wrap:wrap}.hy-l li>details{flex-basis:100%;min-width:0;margin:-9px 0 -5px}.hy-l li>details>summary{margin-left:28px}.hy-l li>details[open]{margin-bottom:0}
 .hy-r1{font-size:13px;font-weight:600;color:#b45309;padding:7px 0;border-top:1px solid rgba(127,127,127,.18)}[data-t=dark] .hy-r1{color:#fbbf24}.hy-p{font-size:13px;padding-top:8px;border-top:1px solid rgba(127,127,127,.18)}
 .hy-d{display:flex;align-items:center;gap:20px;padding-top:10px;border-top:1px solid rgba(127,127,127,.18)}.hy-d>div{display:flex;flex-direction:column;line-height:1.25}.hy-d>div b{font-size:18px}.hy-d .btn{margin-left:auto}
 .hy-pa{font-weight:700;font-size:14px;margin-bottom:8px}.hy-g{display:grid;gap:7px}.hy-b{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border-radius:15px;border:0;background:rgba(127,127,127,.1);color:inherit;font:inherit;font-size:14.5px;min-height:50px}.hy-b.on{box-shadow:inset 0 0 0 2px var(--g);background:color-mix(in srgb,var(--g) 14%,transparent)}.hy-q{display:flex;flex-direction:column;text-align:right;line-height:1.25;white-space:nowrap}.hy-b i{font-style:normal;font-weight:700;font-size:17px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.18);flex:none}.hy-b.on i{background:var(--g);color:#fff}
 .hy-f{position:sticky;bottom:104px;z-index:5;display:flex;align-items:center;gap:8px;padding:11px 13px;margin-top:12px;border-radius:20px;background:#fff!important;box-shadow:0 8px 26px -8px rgba(0,0,0,.35)!important}[data-t=dark] .hy-f{background:#16243a!important}.hy-f>div{flex:1;display:flex;flex-direction:column;line-height:1.3;font-size:14.5px}
 .hy-ls{padding:3px 15px}.hy-r{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid rgba(127,127,127,.18);background:none;color:inherit;font:inherit;padding:13px 0;text-align:left;font-size:15.5px}.hy-r:first-child{border-top:0}.hy-r>span{display:flex;flex-direction:column}.hy-r i{font-style:normal;font-size:22px;opacity:.5}
-</style><link rel="stylesheet" href="vidrio.css?v=202612241538"></head><body>
+</style><link rel="stylesheet" href="vidrio.css?v=202612241548"></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
 
@@ -436,10 +437,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612241538"></script>
-<script src="vivo.js?v=202612241538"></script>
-<script src="logic.js?v=202612241538"></script>
-<script src="registro.js?v=202612241538"></script>
+<script src="../config.js?v=202612241548"></script>
+<script src="vivo.js?v=202612241548"></script>
+<script src="logic.js?v=202612241548"></script>
+<script src="registro.js?v=202612241548"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -465,7 +466,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612241538";
+const VER = "202612241548";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1061,7 +1062,7 @@ function graficoJug(e) {
       ${barras}<line x1="0" x2="${W}" y1="${y(L)}" y2="${y(L)}" stroke="#f5a623" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W - 2}" y="${y(L) - 3}" text-anchor="end" class="gl" style="fill:#f5a623">${L}</text>
       ${pts.includes(" ") ? `<polyline points="${pts}" fill="none" stroke="#3b82f6" stroke-width="1.6" opacity=".8"/>` : ""}</svg>
     <div class="g-ch">${chip(5, "L5")}${chip(10, "L10")}${chip(20, "L20")}${chip(40, "L40")}</div>
-    <div class="sub g-ley"><i style="background:#f5a623"></i>línea <i style="background:#3b82f6"></i>minutos <i style="background:#2bb5a5"></i>lo que sumó su reemplazo</div></div>`;
+    <div class="sub g-ley"><i style="background:#f5a623"></i>línea <i style="background:#3b82f6"></i>minutos <i style="background:#2bb5a5"></i>de ese total, lo que hizo su reemplazo</div></div>`;
 }
 const grafDet = e => `<details class="g-d"><summary>📊 Gráfico</summary>${graficoJug(e)}</details>`;
 // Lo ya registrado va abajo y contenido; tocás y se abre entero
@@ -1248,7 +1249,7 @@ function casasArm(t) { const f = t.cuota / t.cs.reduce((a, c) => a * c, 1), bk =
   return `<div class="hy-ca"><div class="${m === 1 ? "mj" : ""}"><span>${casaTag("bet365")} <b>~${fmtC(t.cuota)}</b></span><span class="sub">$10.000 → ${plata(10000 * t.cuota)}</span></div><div class="${m === 2 ? "mj" : ""}">${bt ? `<span>${casaTag("Betano")} <b>${bk && bk.c ? "" : "~"}${fmtC(bt)}</b></span><span class="sub">$10.000 → ${plata(10000 * bt)}</span>` : `<span>${casaTag("Betano")}</span><span class="sub">No tiene a ${sin.map(ap).join(", ")}</span>`}</div></div>` }
 function cardArm(t) { const id = "y" + Object.keys(OBJ).length, ms = new Set(t.ps.map(p => p.id)).size, p0 = t.patas[0].p, u = ms === 1 && p0.casas && p0.casas.b365 && p0.casas.b365.e === "ok" && p0.casas.b365.u; OBJ[id] = { tipo: ms > 1 ? "Combinada" : "Crear Apuesta", patas: t.patas, cuota: t.cuota };
   return `<article class="glass card hy"><div class="hy-c"><span>${ms > 1 ? `${ms} partidos a la misma hora` : esc(partidoTxt(p0))}</span><span class="sub">🕐 ${hora(p0.hora)}</span></div>${marcaReg(t.patas)}
-   <ul class="hy-l">${t.patas.map((e, i) => { const q = e.p.eq[1 - e.j.eq], r = t.k !== "atajadas" && q.res && q.res.remates && q.res.remates[1], x = FB.xiEstado(e.p, e.j); return `<li>${escudo(eqDe(e), "m")}<span class="hy-j"><b>${esc(e.j.n)}${x.k === "banco" ? ` <span class="hy-no">${e.p.xi === "confirmed" ? "suplente" : "puede ser suplente"}</span>` : x.k === "ok" || x.k === "entra" ? ` <span class="hy-ok">titular ✓</span>` : ""}</b><span class="sub">${esc(eqDe(e).n)}${ms > 1 ? ` vs ${esc(q.n)} · ${hora(e.p.hora)}<br>Salió` : " · salió"} ${e.W[10].h}/${e.W[10].n}${r ? ` · rival recibe ${Math.round(r)}` : ""}</span></span><span class="hy-q"><b>${e.L + 0.5}+ ${ARM_T[t.k][1]}</b><span class="sub"><i class="c3">${fmtC(t.cs[i])}</i>${e.betano ? ` <i class="cb">${fmtC(e.betano)}</i>` : ""}</span></span></li>` }).join("")}</ul>${t.k === "atajadas" ? `<div class="hy-r1">Más riesgoso: poné menos</div>` : ""}
+   <ul class="hy-l">${t.patas.map((e, i) => { const q = e.p.eq[1 - e.j.eq], r = t.k !== "atajadas" && q.res && q.res.remates && q.res.remates[1], x = FB.xiEstado(e.p, e.j); return `<li>${escudo(eqDe(e), "m")}<span class="hy-j"><b>${esc(e.j.n)} ${posP(e.j.pos)}${x.k === "banco" ? ` <span class="hy-no">${e.p.xi === "confirmed" ? "suplente" : "puede ser suplente"}</span>` : x.k === "ok" || x.k === "entra" ? ` <span class="hy-ok">titular ✓</span>` : ""}</b><span class="sub">${esc(eqDe(e).n)}${ms > 1 ? ` vs ${esc(q.n)} · ${hora(e.p.hora)}<br>Salió` : " · salió"} ${e.W[10].h}/${e.W[10].n}${r ? ` · rival recibe ${Math.round(r)}` : ""}</span></span><span class="hy-q"><b>${e.L + 0.5}+ ${ARM_T[t.k][1]}</b><span class="sub"><i class="c3">${fmtC(t.cs[i])}</i>${e.betano ? ` <i class="cb">${fmtC(e.betano)}</i>` : ""}</span></span>${grafDet(e)}</li>` }).join("")}</ul>${t.k === "atajadas" ? `<div class="hy-r1">Más riesgoso: poné menos</div>` : ""}
    ${casasArm(t)}
    <div class="hy-bt">${t.patas.every(e => e.betano) || bkDe(t.patas) ? btnBetano(t.patas, id) : ""}${u ? `<a class="btn s" href="${esc(u)}" target="_blank" rel="noopener">bet365 ↗</a>` : ""}<button class="btn s" data-act="copiar" data-id="${id}">Copiar</button></div>
    <details class="hy-ya"><summary>Ya lo jugué: seguirlo</summary><div class="registrar"><input inputmode="decimal" placeholder="Monto $" id="st-${id}" data-pot="${id}" aria-label="Monto apostado"><input class="rc" inputmode="decimal" placeholder="Cuota" id="cu-${id}" data-pot="${id}" value="${cuotaCasa(id, "bet365")}" aria-label="Cuota real"><select id="cs-${id}" data-casa="${id}" aria-label="Casa">${["bet365", "Betano", "Stake", "Otra"].map(c => `<option>${c}</option>`).join("")}</select><button class="btn s" data-act="reg" data-id="${id}">Guardar en Mis tickets</button><span class="pot" id="pot-${id}">Poné la cuota que te dio la casa. Te aviso cuando a cada uno le falte 1.</span></div></details></article>` }
@@ -2592,5 +2593,5 @@ cargar();
 (function retomar(k) { if (!ls("fb2_lec", null)) return; if (A) { esperarLectura(); return } if (k < 60) setTimeout(() => retomar(k + 1), 1000) })(0);
 }
 </script>
-<script src="vidrio.js?v=202612241538"></script>
+<script src="vidrio.js?v=202612241548"></script>
 </body></html>
