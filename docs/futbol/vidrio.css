@@ -38,7 +38,7 @@
 .velo{position:fixed;left:0;right:0;top:0;height:calc(96px + env(safe-area-inset-top));z-index:19;pointer-events:none;opacity:0;transition:opacity .25s;-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);-webkit-mask:linear-gradient(#000 58%,transparent);mask:linear-gradient(#000 58%,transparent)}
 [data-t=light] .velo{background:rgba(152,214,164,.84)}[data-t=dark] .velo{background:rgba(5,32,22,.84)}
 .p2.bajando .velo{opacity:1}
-.p2 .top{background:none;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:4px 0;align-items:center}.p2 .top::before{display:none}
+.p2 .top{background:none;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:2px 0;align-items:center}.p2 .top::before{display:none}
 .p2 .top .logo{width:38px;height:38px;border-radius:12px}.p2 .top h1{font-size:19px;letter-spacing:-.03em;color:var(--fuera,var(--tx))}.p2 .top #dia{font-size:12.5px;color:var(--fuera,var(--mu));opacity:.86}
 .p2 .acciones-top{gap:0!important;padding:3px;border-radius:999px;position:relative;isolation:isolate}.p2 .acciones-top .botones{gap:0!important}
 .p2 .top .ibtn{width:38px;height:38px;background:none;border:0;box-shadow:none;color:var(--tx)}.p2 .top .ibtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -152,3 +152,7 @@ html[data-va=luz]::view-transition-new(root){mix-blend-mode:normal;animation:ama
 .p1[data-t=light] :is(.intro,.barra) .lnk,.p1[data-t=light] .intro summary,.p1[data-t=light] main>.lnk{color:#07368c}
 .p2 .ibtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 @media(min-width:760px){.gota{display:none}.p4 main>.seg button{height:auto;padding:8px 6px}.p1 .top .ibtn{color:var(--tx)}}
+/* Registro compacto: misma altura que antes, con más jerarquía */
+.p4 .bts{gap:8px}.p4 .bt{border-radius:22px}.p4 .bt-h{padding:10px 14px 10px;gap:2px 10px}.p4 .bt-m{font-size:22px}.p4 .bt-2{font-size:14px}.p4 .bt-3{font-size:12.5px}
+.p4 .bt-pg{flex-wrap:nowrap;margin-top:5px;gap:10px}.p4 .bt-pb{flex:1;height:12px}.p4 .bt-pt{font-size:13px}.p4 .bt-pt b{font-size:16.5px}
+.p4 .bt-d{padding:0 14px 6px}.p4 .bt-d .corte{margin:5px 0 6px}.p4 .lg{padding:4px 0}.p4 .bt .b3,.p4 .b3.vivo{height:9px}.p4 .bt .lg-b>.lg-t{font-size:14.5px}
