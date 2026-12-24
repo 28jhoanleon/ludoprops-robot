@@ -44,3 +44,10 @@ test("simples: solo remates que valen su cuota, una por jugador y ordenadas por 
   assert.ok(P.length); assert.equal(new Set(P.map(e => e.p.id + "|" + e.j.id)).size, P.length); assert.ok(Array.isArray(A.picksV));
   P.forEach((e, i) => { assert.equal(e.s, "remates"); assert.ok(e.vale.v >= 1 && e.b365 >= 1.3 && e.b365 <= 5 && e.j.tit); if (i) assert.ok(P[i - 1].vale.v >= e.vale.v); });
 });
+
+const { cobroDe, minutoA } = await import("../robot/cobro.mjs");
+test("cuánto daba cerrar: cumplido vale más que faltando, y cero si el jugador ya salió", () => {
+  const h = "2026-12-26T15:00:00Z", x = (id, ev, k = {}) => ({ e: { s: "remates", L: 2.5, p: { id, hora: h } }, c: 4, m: 2, ev, sale: null, res: false, ...k });
+  const bien = cobroDe([x(1, [5, 20, 40], { res: true }), x(2, [10, 50])], 16), mal = cobroDe([x(1, []), x(2, [10])], 16), salio = cobroDe([x(1, [5, 20, 40], { res: true }), x(2, [10, 50], { sale: 55 })], 16);
+  assert.ok(bien.v > 1 && bien.v < 16 && mal.v < bien.v && bien.tope >= bien.v); assert.equal(salio.v, 0); assert.equal(minutoA(78), 60);
+});

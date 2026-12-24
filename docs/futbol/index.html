@@ -423,10 +423,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612231253"></script>
-<script src="vivo.js?v=202612231253"></script>
-<script src="logic.js?v=202612231253"></script>
-<script src="registro.js?v=202612231253"></script>
+<script src="../config.js?v=202612240152"></script>
+<script src="vivo.js?v=202612240152"></script>
+<script src="logic.js?v=202612240152"></script>
+<script src="registro.js?v=202612240152"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -451,7 +451,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612231253";
+const VER = "202612240152";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1201,7 +1201,7 @@ function tarjetaTecho(t) {
    <div class="q-techo"><b>${fmtC(cuota)}</b><span>${bk && bk.c ? "Betano" : "sueltas"}</span>${(() => { if (bk && bk.c || multi) return ""; const fc = factorCA("Betano", t.patas.length), su = t.patas.every(e => e.betano) ? t.patas.reduce((a, e) => a * e.betano, 1) : null;
      return fc && su ? `<span class="sub" title="Aprendido de ${fc.n} tickets cargados">en Betano ~@${fmtC(su * fc.f)}</span>` : "" })()}</div></div>
   <div class="res-l"><span><b>1 en ${unoEn}</b> <span class="sub">· ${t.tipo === "formato" ? `armada paga ~${fmtC(r1(cuota * 0.88))}, justa ~${fmtC(r1(justa))}` : `cuota justa ~${Math.round(justa)}`}</span></span><span class="sub">${t.tipo === "formato" ? (cuota * 0.88 >= justa ? "parejo, sin comprobar" : '<b class="neg">no paga lo que vale</b>') : cuota > justa ? "según el historial paga, sin comprobar" : "paga menos de lo justo"}</span></div>
-  ${t.tipo === "formato" ? realCard(t.fk, "Esta forma") : realCard(SEC_REAL[t.tipo] || "techo", t.tipo === "cobrar" ? "Dobles así, sin cerrar" : t.tipo === "techito" ? "Techitos así" : t.tipo === "cashout" ? "Enteros, sin cerrar" : "Techos así")}${t.tipo === "cobrar" ? planCobrar(t) : ""}
+  ${t.tipo === "formato" ? cobroCard(t.fk, "Esta forma") : t.tipo === "cobrar" ? cobroCard("cobrar", "Dobles así") : realCard(SEC_REAL[t.tipo] || "techo", t.tipo === "techito" ? "Techitos así" : t.tipo === "cashout" ? "Enteros, sin cerrar" : "Techos así")}${t.tipo === "cobrar" ? planCobrar(t) : ""}
   <ol class="vl tk">${t.patas.map((e, i) => `<li><div class="vl-t"><b>${e.s === "tarjetas" ? "Tarjeta" : e.L + 0.5 + "+"}</b> <span class="sub">${ico(e.s)}${esc(FB.CORTO[e.s])}</span></div>
     <div class="vl-f"><div class="vl-n">${escudo(eqDe(e), "m")}<b style="color:var(--tx)">${esc(e.j.n)}</b> ${posP(e.j.pos)}<span class="sub">(${esc(eqDe(e).n)})</span>${t.tipo === "formato" && !e.j.tit ? ' <span class="badge c-floja">⚠️ no titular probable</span>' : ""}<br><span class="sub">últ. 10 ${e.W[10].h}/${e.W[10].n} · últ. 40 ${pct(e.hit)} · estimo ${pct(t.pr[i])}</span></div><div class="vl-c"><span><b>${fmtC(t.cs[i])}</b></span></div></div>${grafDet(e)}</li>`).join("")}</ol>
   ${ABIERTO.has(k) ? `<div class="blq"><h3>Por qué este ticket</h3>
@@ -1258,6 +1258,10 @@ function vTickets() {
 function realDe(k) { const g = { n: 0, h: 0, u: 0 }; for (const d of Object.values((AUD && AUD.dias) || {})) { const x = d[k]; if (x && x.n) { g.n += x.n; g.h += x.h; g.u += x.u || 0 } } return g }
 // En cada tarjeta: cómo salieron de verdad las jugadas de ese tipo que propuso la app (por $100 apostados, todas igual)
 const SEC_REAL = { cobrar: "cobrar", techo: "techo", techito: "techitos", cashout: "cashout", comb: "comb" };
+// Secciones pensadas para cerrar: lo que cuenta es la oferta estimada al 60', no si se cumplió entera
+function cobroCard(k, nom) { const g = { n: 0, v: 0, g: 0 }; for (const d of Object.values((AUD && AUD.dias) || {})) { const c = d[k] && d[k].co; if (c) { g.n += c.n; g.v += c.v; g.g += c.g } }
+  if (!g.n) return `<div class="real-c"><span>💸 ${nom}, cerrando al 60'</span><span class="sub">todavía sin medir</span></div>`;
+  const v = Math.round(100 * g.v / g.n); return `<div class="real-c"><span>💸 ${nom}, cerrando al 60': quedaron arriba <b>${g.g} de ${g.n}</b></span><span>de $100 volvieron <b class="${v >= 100 ? "pos" : "neg"}">$${v}</b> <span class="sub">· estimado${g.n < 30 ? ", pocos casos" : ""}</span></span></div>` }
 function realCard(k, nom, merc) { const g = { n: 0, h: 0, u: 0 }; for (const d of Object.values((AUD && AUD.dias) || {})) { const x = merc ? d.st && d.st[merc] : d[k]; if (x && x.n) { g.n += x.n; g.h += x.h; g.u += x.u || 0 } }
   if (!g.n) return `<div class="real-c"><span>📊 ${nom}</span><span class="sub">todavía sin resultados</span></div>`;
   const v = Math.round(100 + 100 * g.u / g.n), poco = g.n < 30 || g.h < 5;
