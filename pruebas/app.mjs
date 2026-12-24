@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url"; import path from "node:path"; import h
 import webpush from "web-push";
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let mal = 0; const ok = (n, c) => { console.log((c ? "✅ " : "❌ ") + n); if (!c) mal++ };
-const TIPO = { html: "text/html", js: "text/javascript", json: "application/json", png: "image/png" };
+const TIPO = { html: "text/html", css: "text/css", js: "text/javascript", json: "application/json", png: "image/png" };
 http.createServer((q, r) => { let f = path.join(RAIZ, "docs", decodeURIComponent(q.url.split("?")[0])); if (f.endsWith("/")) f += "index.html"; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { "content-type": TIPO[f.split(".").pop()] || "text/plain" }); r.end(b) }) }).listen(8790);
 const K = webpush.generateVAPIDKeys(), G = "a".repeat(32);
 const D = JSON.parse(fs.readFileSync(new URL("./futbol.json", import.meta.url), "utf8")); D.ts = Date.now(); D.fecha = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); D.partidos.forEach((p, i) => p.hora = new Date(Date.now() + ((i >> 1) + 1) * 3600e3).toISOString());

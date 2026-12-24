@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#0b0e14"><meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <title>Props Fútbol</title>
-<script>try{const t=JSON.parse(localStorage.getItem("tema")||'"auto"');if(t!="auto")document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=JSON.parse(localStorage.getItem("tema")||'"auto"');if(t!="auto")document.documentElement.dataset.theme=t}catch(e){}
+{const q=new URLSearchParams(location.search).get("partes");for(const p of (q!=null?q:"1,2,3,4,5,6").split(","))if(p)document.documentElement.classList.add("p"+p)}</script>
 <style>
 /* ===== Liquid Glass: material, luz y fondo ===== */
 :root{
@@ -393,7 +394,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .seg5{overflow-x:auto;scrollbar-width:none}.seg5 button{flex:1 0 auto;padding-left:7px;padding-right:7px}
 .real-c{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;margin-top:8px;padding:7px 10px;border-radius:12px;background:rgba(127,127,127,.1);font-size:12.5px;line-height:1.35}
 .salud{border-left:4px solid #f5a623}
-</style></head><body>
+</style><link rel="stylesheet" href="vidrio.css?v=202612240949"></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
 
@@ -423,16 +424,17 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612240152"></script>
-<script src="vivo.js?v=202612240152"></script>
-<script src="logic.js?v=202612240152"></script>
-<script src="registro.js?v=202612240152"></script>
+<script src="../config.js?v=202612240949"></script>
+<script src="vivo.js?v=202612240949"></script>
+<script src="logic.js?v=202612240949"></script>
+<script src="registro.js?v=202612240949"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
 const $ = i => document.getElementById(i);
 const ls = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } };
 const lsw = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } };
+const PV = n => document.documentElement.classList.contains("p" + n); // parte n del diseño nuevo
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // Acepta "2.50", "2,50" y montos con puntos de miles ("1.300.000" o "1.300.000,50")
 const num = v => { let s = String(v == null ? "" : v).trim().replace(/[$\s]/g, ""); if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, "").replace(",", "."); else s = s.replace(",", "."); const x = parseFloat(s); return isFinite(x) ? x : null };
@@ -451,7 +453,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612240152";
+const VER = "202612240949";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -721,7 +723,7 @@ function factorCA(casa, n) { // cuánto de las sueltas paga el Crear Apuesta (m�
 function cardDescuento() {
   const filas = ["Betano", "bet365"].map(casa => { const de = CAB.filter(m => m.casa === casa); if (!de.length) return "";
     const por = [2, 3, 4].map(n => { const g = de.filter(m => n >= 4 ? m.n >= 4 : m.n === n); return g.length ? `<span class="gc ${mediana(g.map(m => m.f)) >= 0.9 ? "pos" : "neg"}"><i>${n >= 4 ? "4+" : n} patas</i><b>${Math.round(mediana(g.map(m => m.f)) * 100)}%</b><em>${g.length} tk</em></span>` : `<span class="gc"><i>${n >= 4 ? "4+" : n} patas</i><b>–</b><em>0 tk</em></span>` }).join("");
-    return `<div style="margin-top:10px"><b>${casa}</b> <span class="sub">· ${de.length} bloque${de.length > 1 ? "s" : ""}</span><div class="g-ch" style="grid-template-columns:repeat(3,1fr)">${por}</div></div>` }).join("");
+    return `<div style="margin-top:10px"><b>${casa}</b> <span class="sub"><i class="pto">· </i>${de.length} bloque${de.length > 1 ? "s" : ""}</span><div class="g-ch" style="grid-template-columns:repeat(3,1fr)">${por}</div></div>` }).join("");
   return `<div class="glass" style="padding:14px 16px;margin-top:12px"><b>🧮 Cuánto paga de verdad un Crear Apuesta</b>
     <div class="sub" style="margin-top:4px">Cuota real del bloque dividida por las cuotas sueltas de esas mismas patas en la casa. 100% = paga igual que jugarlas sueltas; 60% = paga 40% menos. Sale de los tickets que cargás (tuyos y ajenos).</div>
     ${filas || '<div class="sub" style="margin-top:8px">Todavía no hay tickets con datos. Cargá capturas de Crear Apuesta (tuyas o ajenas, terminadas o no) y se va llenando.</div>'}
@@ -968,6 +970,7 @@ function ventanas(e) {
 // Puntaje como anillo (0–100)
 function anillo(v, titulo, nom) {
   if (v == null) return "";
+  if (PV(3)) return `<div class="orbe ${nom ? "" : v >= 70 ? "alto" : v >= 40 ? "medio" : "bajo-n"}" style="--n:${v}" title="${esc(titulo || "")}" role="img" aria-label="${nom ? nom + " " + v + "%" : "Puntaje " + v + " de 100"}"><span class="orbe-v"><i></i></span><b>${v}${nom ? "<em>%</em>" : ""}</b><small>${nom || "puntaje"}</small></div>`;
   const c = 2 * Math.PI * 22, col = v >= 70 ? "var(--g)" : v >= 40 ? "var(--o)" : "var(--mu)";
   return `<div class="anillo" title="${esc(titulo || "")}" aria-label="${nom ? nom + " " + v + "%" : "Puntaje " + v + " de 100"}"><div class="aro"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" class="pista"/><circle cx="26" cy="26" r="22" stroke="${col}" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 26 26)"/></svg><span>${v}${nom ? "<i>%</i>" : ""}</span></div><small>${nom || "puntaje"}</small></div>`;
 }
@@ -1124,7 +1127,7 @@ function tarjetaSimple(e) {
   const bk = bkDe([e]);
   return `<article class="glass card">
   <div class="cab"><div class="tit"><div class="quien">${esc(e.j.n)}</div><div class="club">${escudo(eqDe(e))}${esc(eqDe(e).n)} <span class="sub">· ${esc(POS[e.j.pos] || e.j.pos)}</span></div><div class="donde">vs ${escudo(rivDe(e), "m")}${esc(rivDe(e).n)} (${eqDe(e).local ? "local" : "visitante"}) · ${hora(e.p.hora)} · ${esc(e.p.liga)}</div><div class="chips-c">${xiChip(e.p, e.j)}${e.vale ? "" : claseB(e.clase)}</div></div>${e.vale ? anillo(Math.round(100 * e.vale.pr), porQue(e), "chance") : anillo(e.pj && e.pj.v, porQue(e))}</div>
-  ${(k => ABIERTO.has(k) ? "" : `<div class="res-l"><span><b>${selI(e.s, e.L)}</b> <span class="sub">· ${e.vale ? `conviene desde @${fmtC(1 / e.vale.pr)}` : `${pct(e.hit)} · edge ${edgeTxt(e)}`}</span></span><span class="q">${fmtC(e.cuota)}</span></div>${realCard("sv", "Simples así")}${grafDet(e)}${miniAcc(id, [e])}${tog(k)}</article>`)(FB.clave(e.p, e.j, e.s, e.L)) || `
+  ${(k => ABIERTO.has(k) ? "" : `<div class="res-l"><span><b>${selI(e.s, e.L)}</b> <span class="sub"><i class="pto">· </i>${e.vale ? `conviene desde @${fmtC(1 / e.vale.pr)}` : `${pct(e.hit)} · edge ${edgeTxt(e)}`}</span></span><span class="q">${fmtC(e.cuota)}</span></div>${realCard("sv", "Simples así")}${grafDet(e)}${miniAcc(id, [e])}${tog(k)}</article>`)(FB.clave(e.p, e.j, e.s, e.L)) || `
   ${realCard("sv", "Simples así")}${graficoJug(e)}
   <div class="blq"><h3><em>1</em>Mercado y selección</h3>
   <div class="pick lente"><div><div class="sel">${selI(e.s, e.L)}</div><div class="sub">Simple · break-even ${e.be ? pct(e.be) : "–"} · edge ${edgeTxt(e)}</div></div>${cuotaInput(e)}</div>
@@ -1200,9 +1203,9 @@ function tarjetaTecho(t) {
   <div class="cab"><div class="tit"><div class="quien">${t.emoji} ${esc(t.titulo)}</div><div class="donde">${multi ? t.ps.map(p => esc(partidoTxt(p))).join(" · ") : `${vsHtml(t.p)}`}</div><div class="donde">${hora(t.p.hora)} · ${t.patas.length} patas · ${t.tipo === "cashout" ? `${t.bloques.length} Crear Apuesta del mismo horario · entera ${pct(t.prob)} · ${t.bloques.length - 1} de ${t.bloques.length} bloques (cash out) ${pct(t.tres)}${t.est ? " · cuota estimada, poné la real" : ""}` : t.bloques ? "2 Crear Apuesta combinados (" + t.bloques.map(b => "@" + fmtC(b.cuota)).join(" × ") + " sueltas" + (() => { const fc = factorCA("Betano", 3); return fc ? ` · en Betano ~@${fmtC(t.bloques.reduce((a, b) => a * b.cuota * fc.f, 1))}` : "" })() + ")" : multi ? "combinada" : "Crear Apuesta"}</div></div>
    <div class="q-techo"><b>${fmtC(cuota)}</b><span>${bk && bk.c ? "Betano" : "sueltas"}</span>${(() => { if (bk && bk.c || multi) return ""; const fc = factorCA("Betano", t.patas.length), su = t.patas.every(e => e.betano) ? t.patas.reduce((a, e) => a * e.betano, 1) : null;
      return fc && su ? `<span class="sub" title="Aprendido de ${fc.n} tickets cargados">en Betano ~@${fmtC(su * fc.f)}</span>` : "" })()}</div></div>
-  <div class="res-l"><span><b>1 en ${unoEn}</b> <span class="sub">· ${t.tipo === "formato" ? `armada paga ~${fmtC(r1(cuota * 0.88))}, justa ~${fmtC(r1(justa))}` : `cuota justa ~${Math.round(justa)}`}</span></span><span class="sub">${t.tipo === "formato" ? (cuota * 0.88 >= justa ? "parejo, sin comprobar" : '<b class="neg">no paga lo que vale</b>') : cuota > justa ? "según el historial paga, sin comprobar" : "paga menos de lo justo"}</span></div>
+  <div class="res-l"><span><b>1 en ${unoEn}</b> <span class="sub"><i class="pto">· </i>${t.tipo === "formato" ? `armada paga ~${fmtC(r1(cuota * 0.88))}, justa ~${fmtC(r1(justa))}` : `cuota justa ~${Math.round(justa)}`}</span></span><span class="sub">${t.tipo === "formato" ? (cuota * 0.88 >= justa ? "parejo, sin comprobar" : '<b class="neg">no paga lo que vale</b>') : cuota > justa ? "según el historial paga, sin comprobar" : "paga menos de lo justo"}</span></div>
   ${t.tipo === "formato" ? cobroCard(t.fk, "Esta forma") : t.tipo === "cobrar" ? cobroCard("cobrar", "Dobles así") : realCard(SEC_REAL[t.tipo] || "techo", t.tipo === "techito" ? "Techitos así" : t.tipo === "cashout" ? "Enteros, sin cerrar" : "Techos así")}${t.tipo === "cobrar" ? planCobrar(t) : ""}
-  <ol class="vl tk">${t.patas.map((e, i) => `<li><div class="vl-t"><b>${e.s === "tarjetas" ? "Tarjeta" : e.L + 0.5 + "+"}</b> <span class="sub">${ico(e.s)}${esc(FB.CORTO[e.s])}</span></div>
+  ${PV(4) ? `<div class="corte" aria-hidden="true"></div>` : ""}<ol class="vl tk">${t.patas.map((e, i) => `<li><div class="vl-t"><b>${e.s === "tarjetas" ? "Tarjeta" : e.L + 0.5 + "+"}</b> <span class="sub">${ico(e.s)}${esc(FB.CORTO[e.s])}</span></div>
     <div class="vl-f"><div class="vl-n">${escudo(eqDe(e), "m")}<b style="color:var(--tx)">${esc(e.j.n)}</b> ${posP(e.j.pos)}<span class="sub">(${esc(eqDe(e).n)})</span>${t.tipo === "formato" && !e.j.tit ? ' <span class="badge c-floja">⚠️ no titular probable</span>' : ""}<br><span class="sub">últ. 10 ${e.W[10].h}/${e.W[10].n} · últ. 40 ${pct(e.hit)} · estimo ${pct(t.pr[i])}</span></div><div class="vl-c"><span><b>${fmtC(t.cs[i])}</b></span></div></div>${grafDet(e)}</li>`).join("")}</ol>
   ${ABIERTO.has(k) ? `<div class="blq"><h3>Por qué este ticket</h3>
    ${fila("🎯", "Guion", t.titulo === "Partido con roce" ? "Faltas, barridas y tarjetas de un mismo partido: si se juega cortado, suben todas juntas." : t.titulo === "Arqueros con trabajo" ? "Arqueros de partidos distintos que van a recibir muchos remates al arco: no hay correlación entre ellos, es pura acumulación." : t.titulo === "Cash out" ? "Un Crear Apuesta de 3 patas muy seguras por partido, en partidos que empiezan a la misma hora. Se juega pensando en el cash out: cuando 2 o 3 bloques ya están cumplidos, el cobro anticipado suele ser grande." : t.titulo === "Techito doble" ? "Un Crear Apuesta de 3 atacantes en cada partido, de partidos que empiezan a la misma hora: los dos bloques avanzan juntos y podés seguir el cash out minuto a minuto. EXPERIMENTAL: lo mide la auditoría; jugalo chico." : t.titulo === "Partido abierto" ? "Los dos equipos proyectan muchos remates: si el partido se abre, las patas suben juntas." : "Un equipo que va a atacar: sus jugadores rematan y el arquero rival ataja. Si el guion se da, salen juntas.")}
@@ -1440,9 +1443,9 @@ function vPartidos() {
     const p = q.p, top = A.picks.filter(e => e.p.id === p.id).slice(0, 4);
     const bajas = p.eq.flatMap(e => (e.bajas || []).map(b => e.n + ": " + b.n + (b.v ? " (" + b.v + ")" : "")));
     const b365 = p.casas && p.casas.b365 && p.casas.b365.e === "ok" && p.casas.b365.u;
-    return `<article class="glass card"><div class="cab"><div class="tit"><div class="quien">${vsHtml(p)}</div><div class="donde">${hora(p.hora)} · ${esc(p.liga)}${p.arb ? " · Árbitro " + esc(p.arb.n) + " (" + r1(p.arb.am) + " amarillas)" : ""}</div><div class="chips-c">${xiTxt(p)}<span class="tag">${esc(q.A.forma.join(""))} · ${esc(q.B.forma.join(""))}</span></div></div></div>
+    return `<article class="glass card partido"><div class="cab"><div class="tit"><div class="quien">${vsHtml(p)}</div><div class="donde">${hora(p.hora)} · ${esc(p.liga)}${p.arb ? " · Árbitro " + esc(p.arb.n) + " (" + r1(p.arb.am) + " amarillas)" : ""}</div><div class="chips-c">${xiTxt(p)}<span class="tag">${esc(q.A.forma.join(""))} · ${esc(q.B.forma.join(""))}</span></div></div></div>
     ${tagsLec(q.lec) || '<div class="lec"><span aria-hidden="true">🧭</span><span>Sin sesgo claro de asedio ni de partido abierto.</span></div>'}
-    <table class="proy" style="margin-top:10px"><thead><tr><th style="width:28%">Proyección</th><th class="n">${escudo(q.A, "m")}<span class="nom">${esc(q.A.n)}</span></th><th class="n">${escudo(q.B, "m")}<span class="nom">${esc(q.B.n)}</span></th><th class="n" style="width:17%">Total</th></tr></thead><tbody>${q.filas.map(f => `<tr><td>${N[f.s]}</td><td class="n">${f.pa}</td><td class="n">${f.pb}</td><td class="n"><b>${f.tot}</b></td></tr>`).join("")}</tbody></table>
+    ${PV(5) ? `<div class="duelo" role="table" aria-label="Proyección">${q.filas.map(f => { const m = Math.max(+f.pa, +f.pb) || 1; return `<div class="dl" role="row"><b role="cell" class="${+f.pa > +f.pb ? "mas" : ""}">${f.pa}</b><span class="dl-a"><i style="--v:${+f.pa / m}"></i></span><span class="dl-n" role="rowheader">${N[f.s]}<small>${f.tot}</small></span><span class="dl-b"><i style="--v:${+f.pb / m}"></i></span><b role="cell" class="${+f.pb > +f.pa ? "mas" : ""}">${f.pb}</b></div>` }).join("")}</div>` : `<table class="proy" style="margin-top:10px"><thead><tr><th style="width:28%">Proyección</th><th class="n">${escudo(q.A, "m")}<span class="nom">${esc(q.A.n)}</span></th><th class="n">${escudo(q.B, "m")}<span class="nom">${esc(q.B.n)}</span></th><th class="n" style="width:17%">Total</th></tr></thead><tbody>${q.filas.map(f => `<tr><td>${N[f.s]}</td><td class="n">${f.pa}</td><td class="n">${f.pb}</td><td class="n"><b>${f.tot}</b></td></tr>`).join("")}</tbody></table>`}
     ${bajas.length ? alertasHtml(["Bajas: " + bajas.join(" · ")]) : ""}
     ${top.length ? `<div class="blq"><h3>Patas con edge</h3>${top.map(e => `<div class="pata lente"><div class="pata-cab"><b>${escudo(eqDe(e), "m")}${esc(e.j.n)}</b><span>${selI(e.s, e.L)} <b>@${fmtC(e.cuota)}</b></span></div><div class="sub">${pct(e.hit)} en los últ. 40 · edge ${pts(e.edge)}${e.pj ? " · puntaje " + e.pj.v : ""}</div></div>`).join("")}</div>` : `<div class="sub" style="margin-top:8px">${Object.keys(p.q || {}).length ? "Sin patas con edge." : "Sin cuotas de jugador en LudoProps para este partido."}</div>`}
     <div class="acciones"><button class="btn s" data-act="prevAbrir" data-mid="${p.id}">🔭 Previa</button>${b365 ? `<a class="btn s" href="${esc(b365)}" target="_blank" rel="noopener">Abrir en bet365 ↗</a>` : ""}</div></article>`;
@@ -2146,13 +2149,13 @@ function filaApuesta(r) {
   const fuera = sts.filter(s => s.k === "banco" || s.k === "nula").length, cs = sts.map((s, k) => s.k === "banco" || s.k === "nula" ? 1 : s.k === "ok" ? 1 : s.c != null ? s.c : s.k === "vivo" ? null : r.patas[k].p40 ?? null), vv = vivo && cs.every(c => c != null) ? FB.valorVivo(cs.map((c, k) => ({ s: r.patas[k].s, c, mid: (infoP(r.patas[k]) || {}).mid }))) : null, chance = vv ? vv.p : null; r._casa = vv ? vv.casa : null; r._min = vivo ? Math.max(0, ...r.patas.map(p => { const i = infoP(p), x = i && VIV[i.mid]; return x && x.est === "in" ? minutoDe(x) : 0 })) : null;
   const pts_ = r.patas.map((p, k) => `<span class="rs-${sts[k].k}">${sts[k].rep ? `<i class="ent-m">▲</i>` : ""}${esc((sts[k].rep || p.jug).split(" ").slice(-1)[0])} ${esc(p.sel.split(" ")[0])}</span>`).join(", ");
   const partidos = [...new Set(r.patas.map(p => { const i = infoP(p); return i ? i.eq.map(eqCorto).join(" v ") : "" }))].filter(Boolean).join(", ");
-  return `<li class="bt glass ${r.estado} ${ab ? "abierta" : ""}"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="${ab}">
+  return `<li class="bt glass ${r.estado} ${ab ? "abierta" : ""}${vivo ? " enjuego" : ""}${vivo && sts.some(s => s.k === "mal") ? " caida" : ""}"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="${ab}">
      <span class="bt-1"><b class="bt-m">${r.stake ? plata(r.stake) : "—"}</b><span class="bt-tipo">${esc(r.tipo)}</span><span class="bt-pa">${esc(partidos)}</span></span>${pillEst(r)}
      ${(n => n && r.estado === "pendiente" ? `<span class="bt-xi">⚠ ${n === 1 ? esc(r.patas[sts.findIndex(s => s.pre)].jug.split(" ").slice(-1)[0]) + " no es titular" : n + " no son titulares"} · esa${n > 1 ? "s patas se anulan" : " pata se anula"}</span>` : "")(sts.filter(s => s.pre).length)}
      <span class="bt-2">${pts_}</span>
      <span class="bt-3">${casaTag(r.casa)}${r.orig === "app" ? ` <span class="orig" title="${esc(r.origT || "")}">📱 de la app</span>` : r.orig === "mixto" ? ` <span class="orig" title="${esc(r.origT || "")}">🧩 mitad app</span>` : ""} @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? (ce => ce.n ? ` · <s>${plata(r.stake * r.cuota)}</s> ${ce.c ? `paga ~${plata(r.stake * ce.c)}` : "paga menos"}` : ` · paga ${plata(r.stake * r.cuota)}`)(cuotaEf(r, sts)) : ""}${!res && !vivo ? segTxt(r) : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}` : ""}</span>${vivo || res ? barraTicket(sts, chance) : ""}${(r.estado === "perdida" || (r.estado === "cashout" && r.sinCO)) ? faltoTxt(r, sts) : ""}</button>
    ${r.estado === "cashout" && (vivo || r.sinCO) ? tiraCO(r, chance, sts) : ""}
-   ${ab ? `<div class="bt-d"><ol class="lgs">${r.patas.map((pt, k) => filaPata(r, pt, k)).join("")}</ol>
+   ${ab ? `<div class="bt-d">${PV(4) ? `<div class="corte" aria-hidden="true"></div>` : ""}<ol class="lgs">${r.patas.map((pt, k) => filaPata(r, pt, k)).join("")}</ol>
      <div class="pms">${partidosDe(r)}</div>
      <div class="bt-f"><div><span>Apuesta</span><b>${r.stake ? plata(r.stake) : "—"}</b></div><div><span>${res ? "Ganancias" : "Ganancias potenciales"}</span><b class="${r.estado === "ganada" || r.estado === "cashout" ? "pos" : ""}">${res ? plata(cobrado(r)) : r.stake && r.cuota ? (ce => ce.n && ce.c ? "~" + plata(r.stake * ce.c) : ce.n ? "a recalcular" : plata(r.stake * r.cuota))(cuotaEf(r, sts)) : "—"}</b></div></div>
      ${(ce => ce.n && r.stake && (r.estado === "pendiente" || (r.estado === "ganada" && !num(r.cobro))) ? `<div class="sub bt-rec">⚠ ${ce.n} pata${ce.n > 1 ? "s anuladas" : " anulada"}: ${esc(r.casa || "la casa")} recalcula la cuota sin ${ce.n > 1 ? "ellas" : "ella"}${ce.todas ? " (si se anulan todas, te devuelven lo apostado)" : ce.c ? ` · estimo @${fmtC(ce.c)} con la cuota suelta de las que quedan` : " · no tengo la cuota suelta de las que quedan"}. Cuando cobres, poné el monto real en ✏️ Editar.</div>` : "")(cuotaEf(r, sts))}
@@ -2551,4 +2554,5 @@ cargar();
 (function retomar(k) { if (!ls("fb2_lec", null)) return; if (A) { esperarLectura(); return } if (k < 60) setTimeout(() => retomar(k + 1), 1000) })(0);
 }
 </script>
+<script src="vidrio.js?v=202612240949"></script>
 </body></html>
