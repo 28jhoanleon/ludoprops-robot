@@ -212,3 +212,8 @@ body.con-sum[data-tab=jug],body.con-sum[data-tab=cmb]{padding-bottom:calc(360px 
 /* Combinada y festejo */
 .sum{border-radius:26px;padding:13px 15px;bottom:calc(78px + env(safe-area-inset-bottom))}.sum .q{font-size:24px}.gano .pase{width:min(290px,78vw);border-radius:32px;padding:26px 20px 22px}.gano .pase .t{font-size:20px}.gano .pase b{font-size:46px;margin:7px 0 5px}.gano .pase span{font-size:14.5px}
 .lvc.card,.glass.lvc{padding:0}.lvc>:last-child{margin-bottom:14px}
+
+/* Combinada ya jugada (Registro) */
+.cmb .cbx.arm{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(158deg,var(--v1),transparent 46%,var(--v2)),var(--hondo);box-shadow:var(--int);border-radius:22px;padding:12px 13px 4px;--t1:var(--ko);--t2:transparent}.cmb .cbx.arm.si{--t1:var(--ok)}.cmb .cbx.arm::after{opacity:.2!important}
+.cmb .cbx.arm .cbh .q{font-size:28px}.cmb .cbx.arm .cbh .aroT b.tt{font-size:15.5px}.cbx.arm .cami em{display:none}.cmb .cbx.arm .cbl .c{white-space:nowrap}.cmb .cbx.arm .pats{margin-top:8px}.cmb .cbx.arm .aroT .sub b{font-weight:700}
+.cmb .cbx.arm .cbh{gap:8px}.cmb .cbx.arm .cbh .aroT{min-width:0;flex:1}.cmb .cbx.arm .cbh .q{flex:none;padding-right:3px;font-size:26px}.cmb .cbx.arm .cbh .q small{font-size:.6em;margin-right:2px}
