@@ -19,5 +19,6 @@ try {
     const c = await page.evaluate(() => [...document.querySelectorAll("[id*=comb],[class*=comb]")].filter(e => e.offsetParent !== null || getComputedStyle(e).position === "fixed").filter(e => !/boton-comb/.test(e.className) && (e.innerText || "").trim()).slice(0, 6).map(e => ({ q: e.id + "." + e.className, t: e.innerText.slice(0, 1500) }))); c.forEach(x => { L("  caja", x.q); x.t.split("\n").filter(Boolean).forEach(y => L("    ", y)); }); };
   await muestra("TRAS SUMAR");
   const ab = await page.evaluate(() => { const b = [...document.querySelectorAll("button,a")].filter(e => (e.offsetParent !== null || getComputedStyle(e).position === "fixed") && !/boton-comb/.test(e.className) && /combinada/i.test(e.innerText || e.getAttribute("aria-label") || "")); if (b[0]) { b[0].click(); return b.map(x => x.innerText.trim().slice(0, 60)); } return []; }); L("abro", ab.join(" | ")); await page.waitForTimeout(5000);
-  await muestra("COMBINADA ABIERTA");
+  const f = await page.evaluate(() => { const c = document.getElementById("comb"); return { fin: c.innerText.slice(-2500), b: [...c.querySelectorAll("button,a,input,select")].map(e => `${e.tagName}.${e.className} «${(e.innerText || e.getAttribute("aria-label") || e.title || "").replace(/\s+/g, " ").trim().slice(0, 80)}» ${e.href || ""}`) }; });
+  L("BOTONES DE LA COMBINADA"); f.b.forEach(x => L("  c", x)); L("FINAL"); f.fin.split("\n").filter(Boolean).forEach(x => L("  z", x));
 } catch (e) { L("error", e.message.slice(0, 200)); } finally { await browser.close(); }
