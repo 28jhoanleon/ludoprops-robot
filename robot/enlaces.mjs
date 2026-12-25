@@ -16,4 +16,13 @@ export async function enlacesBetano(log = () => { }) {
     const u = (o.urls || {})[casa] || Object.values(o.urls || {})[0] || "", ar = aArgentina(u), M = (o.bookmakers || {})[casa] || []; log(`${e.home} - ${e.away} · ${e.status} · ${M.length} mercados · ${ar || "sin enlace"}`); if (ar) out.push({ h: e.home, a: e.away, u: ar, vivo: e.status === "live" ? 1 : 0 }); }
   return out;
 }
+// A mano: qué mercados de jugador trae cada casa en los partidos que faltan y en los que se juegan (solo cuotas, nada privado)
+async function mercados(log) {
+  const iso = m => new Date(m).toISOString().slice(0, 19) + "Z", J = (x, n) => (JSON.stringify(x) || "").slice(0, n);
+  const ev = arr(await get("/events", `sport=basketball&league=usa-nba&from=${iso(Date.now() - 4 * 36e5)}&to=${iso(Date.now() + 14 * 36e5)}&limit=50`)).filter(e => !e.league || /usa-nba$/.test(e.league.slug || ""));
+  for (const e of ev.slice(0, 5)) { const o = await get("/odds", `eventId=${e.id}&bookmakers=Betano,Bet365`).catch(x => ({ mal: x.message })); if (o.mal) log(e.home + " " + o.mal);
+    for (const [c, M] of Object.entries(o.bookmakers || {})) { log(`${e.home} · ${e.status} · ${c}: ` + M.map(m => `${m.name}(${(m.odds || []).length})`).join(", ").slice(0, 1500)); const P = M.filter(m => /player|points|assist|rebound|three|prop/i.test(m.name)); for (const m of P.slice(0, 4)) log("   " + m.name + " " + (m.updatedAt || "") + " " + J((m.odds || []).slice(0, 3), 500)); } }
+  log("armador: " + J(await get("/sgp/bookmakers").catch(x => x.message), 600));
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) await mercados(x => console.log("» " + x)).catch(e => console.log("» error: " + e.message));
 if (process.argv[1] === fileURLToPath(import.meta.url)) await enlacesBetano(x => console.log("» " + x)).catch(e => console.log("» error: " + e.message));
