@@ -49,6 +49,12 @@ jobs:
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+      - name: Medir los menos del entretiempo con las líneas reales
+        if: always()
+        continue-on-error: true
+        run: node robot/medio-menos.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
       - name: Camisetas de cada partido (una vez por día)
         if: always()
         continue-on-error: true
