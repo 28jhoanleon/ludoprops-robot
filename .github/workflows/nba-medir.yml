@@ -1,0 +1,18 @@
+name: nba-medir
+run-name: "Mide cuántas veces no vuelven los titulares"
+on:
+  workflow_dispatch:
+    inputs:
+      dias: { description: "Días para atrás", default: "40" }
+permissions:
+  contents: read
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node robot/medir-vuelve.mjs
+        env: { DIAS: "${{ inputs.dias }}" }
