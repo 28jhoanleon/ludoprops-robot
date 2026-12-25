@@ -4,7 +4,7 @@ new Function(fs.readFileSync(new URL("../docs/logic.js", import.meta.url), "utf8
 const P = (n, pk, l, x) => ({ n, id: n, pk, l, u: 80, t: 80, tn: 20, mod: 80, cb: 1.6, eq: "LAL", rv: "DEN", fecha: "2026-12-22", v: [], ...x });
 const T = (mod, patas, x) => ({ id: "a", mod, fecha: "2026-12-16", casa: "Betano", cuota: 5, monto: 100, patas, ...x });
 
-test("los archivos de la app se pueden leer", () => { for (const f of ["app.js", "tickets.js", "logic.js"]) execFileSync("node", ["--check", "docs/" + f]); });
+test("los archivos de la app se pueden leer", () => { for (const f of ["app.js", "tickets.js", "logic.js", "cancha.js"]) execFileSync("node", ["--check", "docs/" + f]); });
 test("Betano: dentro de un partido solo se combinan los mercados CA", () => {
   const pts = P("A", "pts", 10.5), reb = P("B", "reb", 5.5), q1 = P("C", "1q_pts", 2.5), otro = P("D", "1q_pts", 2.5, { eq: "BOS", rv: "NYK" });
   assert.ok(L.entraBetano([pts], reb)); assert.ok(!L.entraBetano([pts], q1)); assert.ok(!L.entraBetano([q1], reb)); assert.ok(L.entraBetano([q1], otro));
@@ -172,4 +172,14 @@ test("Un Final antes de hora (LudoProps) no cierra tickets y la corrección de E
   const T = p => ({ id: "a", mod: 1, fecha: "2026-12-25", patas: [{ n: "X", pk: "pts", l: 5.5, ...p }] }), mal = T({ res: "p", fin: 3 }), bien = T({ rv: 9 });
   for (const u of [L.unirTk(mal, bien), L.unirTk(bien, mal)]) assert.deepEqual(u.patas[0], { n: "X", pk: "pts", l: 5.5, rv: 9 });
   assert.equal(L.unirTk(mal, T({ rv: 9, res: "g", fin: 8 })).patas[0].res, "g"); assert.equal(L.unirTk(T({}), mal).patas[0].res, "p"); assert.equal(L.nucleoTk(mal), L.nucleoTk(bien));
+});
+
+test("Cancha: cada jugada de ESPN sale con quién, dónde y si entró", () => {
+  const S = { boxscore: { players: [{ team: { id: "2", abbreviation: "BOS" }, statistics: [{ athletes: [["6", "Jayson Tatum"], ["7", "Derrick White"]].map(([id, displayName]) => ({ athlete: { id, displayName } })) }] }, { team: { id: "14", abbreviation: "MIA" }, statistics: [{ athletes: [{ athlete: { id: "5", displayName: "Bam Adebayo" } }] }] }] } };
+  const J = (t, ty, text, ids, o = {}) => ({ type: { text: ty }, text, team: { id: t }, period: { number: 1 }, clock: { displayValue: "9:00" }, participants: ids.map(id => ({ athlete: { id } })), ...o });
+  S.plays = [J("2", "Jump Shot", "Jayson Tatum makes 26-foot three point jumper (Derrick White assists)", ["6", "7"], { shootingPlay: true, scoringPlay: true, scoreValue: 3, coordinate: { x: 25, y: 26 } }),
+    J("14", "Layup", "Derrick White blocks Bam Adebayo's 3-foot layup", ["5", "7"], { shootingPlay: true, scoringPlay: false, coordinate: { x: -214748340, y: -214748365 } }),
+    J("2", "Defensive Rebound", "Celtics defensive team rebound", []), J("2", "Defensive Rebound", "Jayson Tatum defensive rebound", ["6"]), J("14", "Free Throw - 1 of 2", "Bam Adebayo misses free throw 1 of 2", ["5"], { shootingPlay: true })];
+  const R = L.jugadasDe(S); assert.deepEqual(R.map(j => [j.k, j.n, j.eq, j.ok]), [["tiro", "Jayson Tatum", "BOS", 1], ["tiro", "Bam Adebayo", "MIA", 0], ["reb", "Jayson Tatum", "BOS", undefined], ["libre", "Bam Adebayo", "MIA", 0]]);
+  assert.deepEqual([R[0].t3, R[0].n2, R[0].y, R[1].tap, R[1].y], [1, "Derrick White", 26, "Derrick White", 3]);
 });

@@ -270,7 +270,7 @@ const pon=(b,h)=>{if(b._h!=h){b._h=h;b.innerHTML=h}};document.querySelectorAll("
 let RGf="";const rgFirma=()=>{let k="";try{k=localStorage.getItem("tickets")||""}catch(e){}return k+"|"+((AUD||{}).ts||"")+"|"+Object.keys(CIE||{}).length+"|"+CIEn};
 function irTab(t){TAB=t;lsw("tab2",t);if(t=="rg")try{const f=rgFirma();if(f!=RGf||!$("rend").innerHTML){registroCard();RGf=f}}catch(e){console.log(e)}tabsUpd();if(window.scrollY)window.scrollTo(0,0)}
 document.addEventListener("click",e=>{const b=e.target.closest("#tabs button,[data-goto]");if(b)irTab(b.dataset.tab||b.dataset.goto)});
-window.APP={ausente:n=>ausente(n),st:()=>({LIVE,data,REM,JUG}),eqDe:n=>eqDe(n),espn:(id,ev,S)=>espnAGame(id,ev,S),hace:t=>hace(t),logo:(t,c)=>logo(t,c),cami:(n,eq,c,f)=>cami(n,eq,c,f),irTab:t=>irTab(t),tabsUpd:()=>tabsUpd(),marcador:g=>marcador(g),hace:t=>hace(t)};
+window.APP={ausente:n=>ausente(n),color:e=>COL[e]||"#567",num:n=>numDe(n),colCami:e=>{const U=window.LP.camisetaDe(CAMI,e,null,jorHoy());return U?[U[0],U[1]||COL[e]||"#fff"]:[COL[e]||"#666","#fff"]},st:()=>({LIVE,data,REM,JUG}),eqDe:n=>eqDe(n),espn:(id,ev,S)=>espnAGame(id,ev,S),hace:t=>hace(t),logo:(t,c)=>logo(t,c),cami:(n,eq,c,f)=>cami(n,eq,c,f),irTab:t=>irTab(t),tabsUpd:()=>tabsUpd(),marcador:g=>marcador(g),hace:t=>hace(t)};
 function marcador(g){const m=g.m;if(m&&m.a)return m;const t=String(g.cabeza||"").replace(/\s+/g," ").trim();
 const r=t.match(/^([A-Z]{2,3}) .*? (\d+) (En vivo|Final|Finalizado|Entretiempo|Descanso|Previa)\s*(.*?) ([A-Z]{2,3}) .*? (\d+)$/i);
 return r?{a:r[1],pa:+r[2],est:r[3],det:r[4],b:r[5],pb:+r[6]}:{a:g.a,b:g.b,pa:"",pb:"",est:"",det:t}}
@@ -301,7 +301,7 @@ return{eq:tri(t.team&&t.team.abbreviation),h:["Jugador"].concat(x.labels||[]),ro
 const PL=S.plays||[],ul=PL[PL.length-1]||{},ut=((ul.type||{}).text||"")+" "+(ul.text||"");let pausa="";
 if(est=="Entretiempo")pausa="⏸ Entretiempo";else if(est=="En vivo"){if(/timeout/i.test(ut))pausa=/official|tv/i.test(ut)?"⏸ Tiempo muerto (TV)":"⏸ Tiempo muerto";
 else if(/end of (the )?(\d|1st|2nd|3rd|4th|quarter|period)|end period/i.test(ut)||((clk=="0.0"||clk=="0:00")&&per<4))pausa="⏸ Fin del "+per+"º cuarto";}
-return{id,a,b,rt:1,per,pausa,vis:est=="Final"?null:window.LP.vistos(S),ini:+new Date(ev.date||comp.date||0),q1:window.LP.q1De(S),m:{a,pa:String(away.score||0),b,pb:String(home.score||0),est,det},cabeza:a+" "+(away.score||0)+" "+est+" "+det+" "+b+" "+(home.score||0),tablas}}
+return{id,a,b,rt:1,per,pausa,vis:est=="Final"?null:window.LP.vistos(S),ini:+new Date(ev.date||comp.date||0),pl:window.LP.jugadasDe(S),q1:window.LP.q1De(S),m:{a,pa:String(away.score||0),b,pb:String(home.score||0),est,det},cabeza:a+" "+(away.score||0)+" "+est+" "+det+" "+b+" "+(home.score||0),tablas}}
 function aplicarRT(){const ids=Object.keys(RTG).filter(k=>Date.now()-RTG[k].ts<90000);if(!ids.length)return;
 if(!LIVE||!LIVE.games)LIVE={ts:Date.now(),games:[]};LIVE=Object.assign({},LIVE,{games:LIVE.games.filter(window.LP.empezo)});
 ids.forEach(id=>{const g=RTG[id].g;const i=LIVE.games.findIndex(x=>x.id==id||(x.a==g.a&&x.b==g.b));if(i>=0)LIVE.games[i]=g;else LIVE.games.push(g)});
@@ -354,7 +354,7 @@ const pa=+m.pa||0,pb=+m.pb||0,l3=Math.max(pa,pb)>99?" l3":"",mj=minJugados(m),la
 const sb='<div class="jumbo" style="--a:'+(COL[m.a||g.a]||"#345")+';--b:'+(COL[m.b||g.b]||"#543")+'">'+lado(m.a||g.a,m.pa,pa<pb,"a")+'<span class="rel">'+(f?'<span class="fin">Final</span>':'<span class="env"><i class="rd"></i>En vivo</span>')+(f?'':'<span>'+esc(dt.replace(/ ·.*/,""))+'</span>'+(ck?'<b>'+ck+'</b>':''))+(g.pausa&&!f?'<span class="pausa">'+esc(g.pausa.replace("⏸ ",""))+'</span>':'')+'</span>'+lado(m.b||g.b,m.pb,pb<pa,"b")+'<span class="cuartos">'+[0,1,2,3].map(i=>'<i style="--q:'+Math.round(Math.max(0,Math.min(1,(f?48:mj)/12-i))*100)+'%"></i>').join("")+'</span></div>';
 const mias=S.map(p=>({p,s:liveFind(p,{games:[g]})})).filter(x=>x.s);
 const sec=(ic,t,n,body,info)=>'<div class="sec"><span>'+ic+' '+t+(n?' <span class="cnt">'+n+'</span>':'')+'</span>'+(info?'<details class="inf"><summary>ℹ️</summary><div class="sub">'+info+'</div></details>':'')+'</div>'+body;
-let h=chips+'<div class="glass card lvc">'+sb+(ritmo?'<div class="pace">'+ritmo+'</div>':'')+'<div class="sub upd">'+(g.rt&&Date.now()-LIVE.ts<90000?'<b style="color:var(--ok)">⚡ Tiempo real</b> · ESPN · se actualiza cada 20 s':'Datos del robot de '+hace(LIVE.ts)+' · cada ~10 min')+'</div>';
+let h=chips+'<div class="glass card lvc">'+sb+'<div class="cnh0"></div>'+(ritmo?'<div class="pace">'+ritmo+'</div>':'')+'<div class="sub upd">'+(g.rt&&Date.now()-LIVE.ts<90000?'<b style="color:var(--ok)">⚡ Tiempo real</b> · ESPN · se actualiza cada 20 s':'Datos del robot de '+hace(LIVE.ts)+' · cada ~10 min')+'</div>';
 if(!(g.tablas&&g.tablas.length))h+='<div class="sub vacio">No pude leer el box score de este partido todavía.</div>';
 else{
  const al=alertas(g,m);
@@ -364,7 +364,7 @@ else{
  h+='<details class="lvj"'+(LVJ?' open':'')+'><summary class="sec" style="display:flex"><span>'+(mine?'Tu combinada':'Cómo van las jugables')+' <span class="cnt">'+mias.length+'</span></span><span class="sub">'+(LVJ?'ocultar':'ver')+'</span></summary>'+(mias.length?mias.map(x=>legHtml(x.p,x.s)).join(""):'<div class="sub vacio">'+(mine?'Ninguna pata de tu combinada en este partido.':'Ninguna ✅ en este partido.')+'</div>')+'</details>';
 }
 h+='</div>'+(window.TK?TK.selHtml():"");
-e.innerHTML=nvHtml()+h;
+e.innerHTML=nvHtml()+h;if(window.CANCHA)try{CANCHA.poner(e.querySelector(".cnh0"),g)}catch(x){}
 const dj=e.querySelector("details.lvj");if(dj)dj.addEventListener("toggle",()=>{LVJ=dj.open;const t=dj.querySelector("summary .sub");if(t)t.textContent=LVJ?"ocultar":"ver"});
 e.querySelectorAll("[data-lsel]").forEach(b=>b.onclick=()=>{LSEL=b.dataset.lsel;lsw("lsel",LSEL);liveCard()});
 if(window.TK)TK.bindLive(liveCard)}
