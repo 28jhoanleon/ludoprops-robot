@@ -2,16 +2,30 @@
 (() => {
   const calma = matchMedia("(prefers-reduced-motion:reduce)").matches, T = document.getElementById("tabs"), bs = [...T.querySelectorAll("button")], M = "cubic-bezier(.3,1.45,.45,1)";
   const g = document.createElement("span"); g.className = "gota"; T.prepend(g);
-  let x = null, w = 0; const caja = b => ({ x: b.offsetLeft, w: b.offsetWidth });
-  function pone(b, rapido) { const c = caja(b); if (!c.w) return; g.style.width = c.w + "px"; if (x == null || rapido || calma) { x = c.x; g.getAnimations().forEach(a => a.cancel()); g.style.transform = `translateX(${x}px)`; return; } if (c.x == x) return;
-    const d = c.x - x, e = Math.min(1.75, 1 + Math.abs(d) / 190), m = x + d * .5; g.style.transform = `translateX(${c.x}px)`;
-    // se estira hacia donde va, se afina y rebota al llegar, como una gota
-    g.animate([{ transform: `translateX(${x}px) scale(1,1)` }, { transform: `translateX(${m}px) scale(${e},.8)`, offset: .34, easing: "cubic-bezier(.2,.7,.3,1)" }, { transform: `translateX(${c.x + Math.sign(d) * 7}px) scale(.9,1.1)`, offset: .66 }, { transform: `translateX(${c.x - Math.sign(d) * 2}px) scale(1.03,.97)`, offset: .84 }, { transform: `translateX(${c.x}px) scale(1,1)` }], { duration: 560, easing: "ease-in-out" }); x = c.x; }
-  const act = () => bs.find(b => b.dataset.tab == document.body.dataset.tab);
+  const act = () => bs.find(b => b.dataset.tab == document.body.dataset.tab), caja = b => ({ x: b.offsetLeft, w: b.offsetWidth });
+  /* La lente: copias de los íconos en anillos finitos; cada anillo muestra lo que está un poco más adentro, así el borde dobla la imagen
+     como un vidrio curvo. Es solo CSS (recorte y escala): Safari no aplica los filtros SVG de deformación. Se ve mientras se mueve o la tocás */
+  const lz = document.createElement("span"); lz.className = "lente"; lz.setAttribute("aria-hidden", "true"); T.append(lz);
+  let AN = [], LW = 0, LH = 0, TW = 0, TH = 0, x = null, w = 0, v = 0, meta = 0, lift = 0, lv = 0, ar = null, anda = 0, t0 = 0, vis = "";
+  const pill = (x0, y0, a, h) => { const r = h / 2; return `M${x0 + r} ${y0}H${x0 + a - r}A${r} ${r} 0 0 1 ${x0 + a - r} ${y0 + h}H${x0 + r}A${r} ${r} 0 0 1 ${x0 + r} ${y0}Z`; };
+  const copia = () => bs.map(b => `<span class="bt" style="left:${b.offsetLeft}px;top:${b.offsetTop}px;width:${b.offsetWidth}px;height:${b.offsetHeight}px">${b.innerHTML}</span>`).join("");
+  let firma = ""; function armaLente() { const f = T.offsetWidth + "|" + bs.map(b => b.innerHTML).join(""); if (!T.offsetWidth || f == firma) return; firma = f; TW = T.offsetWidth; TH = T.offsetHeight; w = bs[0].offsetWidth; LW = Math.round(w * 1.3); LH = TH + 12; lz.style.width = LW + "px"; lz.style.height = LH + "px"; lz.innerHTML = "<b></b>"; AN = []; const N = 24, P = .75, B = N * P, h = copia();
+    for (let i = 0; i <= N; i++) { const d = i * P, q = d + P + .35, a = document.createElement("span"), c = document.createElement("span"), r = LH / 2 - d, k = i == N ? 1 : r / (r - 12 * (1 - (d + P / 2) / B) ** 2); a.className = "an"; c.className = "co"; c.style.width = TW + "px"; c.style.height = TH + "px"; c.innerHTML = h; a.style.clipPath = `path(evenodd,"${pill(d, d, LW - 2 * d, LH - 2 * d)}${i == N ? "" : pill(q, q, LW - 2 * q, LH - 2 * q)}")`; a.append(c); lz.append(a); AN.push([c, 1.16 * k]); }
+    lz.append(Object.assign(document.createElement("i"), { className: "bri" })); vis = ""; }
+  function pinta() { const c = x + w / 2, L = Math.max(0, Math.min(1.15, lift)), e = Math.min(.2, Math.abs(v) / 5200), sx = (.84 + .16 * L) * (1 + e), sy = (.84 + .16 * L) * (1 - e * .7), on = L > .02; g.style.width = w + "px"; g.style.transform = `translateX(${x}px)`; g.style.opacity = 1 - Math.min(1, L * 1.4); lz.style.visibility = on ? "visible" : "hidden";
+    if (on) { lz.style.transform = `translate3d(${c - LW / 2}px,-6px,0) scale(${sx},${sy})`; lz.style.opacity = Math.min(1, L * 2.2); const vs = bs.map(b => Math.abs(b.offsetLeft + w / 2 - c) < LW / 2 + w / 2 ? 1 : 0).join(""); if (vs != vis) { vis = vs; AN.forEach(([k]) => [...k.children].forEach((q, i) => q.style.display = vs[i] == "1" ? "" : "none")); }
+      AN.forEach(([k, s]) => { k.style.transform = `translate(${LW / 2 - c * s}px,${LH / 2 - TH / 2 * s}px) scale(${s})`; }); }
+    // los íconos de abajo se recortan justo donde está la lente, así no se ven dobles
+    const W = LW * sx, H = LH * sy; bs.forEach(b => { const o = c - b.offsetLeft - W / 2; b.style.clipPath = L > .3 && o < b.offsetWidth && o + W > 0 ? `path(evenodd,"M-50 -50H400V200H-50Z${pill(o, TH / 2 - b.offsetTop - H / 2, W, H)}")` : ""; }); }
+  function paso(t) { const dt = Math.min(.032, (t - t0) / 1000 || .016), h = dt / 4, sube = ar || Math.abs(meta - x) > 3 || Math.abs(v) > 60 ? 1 : 0; t0 = t; for (let i = 0; i < 4; i++) { v += ((meta - x) * (ar ? 900 : 260) - v * (ar ? 52 : 23)) * h; x += v * h; lv += ((sube - lift) * 420 - lv * 30) * h; lift += lv * h; }
+    if (sube || Math.abs(lift) > .004 || Math.abs(lv) > .01) { pinta(); requestAnimationFrame(paso); } else { anda = 0; x = meta; v = lift = lv = 0; pinta(); } }
+  const corre = () => { if (!anda) { armaLente(); anda = 1; t0 = performance.now(); requestAnimationFrame(paso); } };
+  function pone(b, rapido) { const c = caja(b); if (!c.w) return; w = c.w; meta = c.x; if (x == null || rapido || calma) { armaLente(); x = meta; v = lift = lv = 0; pinta(); return; } if (x != meta || anda) corre(); }
   // Se puede arrastrar el dedo por la barra
-  let ar = null; T.addEventListener("pointerdown", e => { ar = { x: e.clientX, m: 0 }; });
-  T.addEventListener("pointermove", e => { if (!ar) return; if (Math.abs(e.clientX - ar.x) > 8) ar.m = 1; if (!ar.m) return; const r = T.getBoundingClientRect(), s = r.width / T.offsetWidth, a = g.offsetWidth, nx = Math.max(5, Math.min(T.offsetWidth - a - 5, (e.clientX - r.left) / s - a / 2)); g.getAnimations().forEach(q => q.cancel()); g.style.transform = `translateX(${nx}px) scale(1.12,1.12)`; x = nx; });
-  const suelta = e => { if (!ar) return; const m = ar.m; ar = null; if (!m) return; const c = x + g.offsetWidth / 2, b = bs.reduce((p, q) => Math.abs(q.offsetLeft + q.offsetWidth / 2 - c) < Math.abs(p.offsetLeft + p.offsetWidth / 2 - c) ? q : p); T.dataset.arr = 1; setTimeout(() => delete T.dataset.arr, 60); if (b.dataset.tab == document.body.dataset.tab) pone(b); else window.APP.irTab(b.dataset.tab); };
+  const dedo = e => { const r = T.getBoundingClientRect(), s = r.width / T.offsetWidth; meta = Math.max(1, Math.min(T.offsetWidth - w - 1, (e.clientX - r.left) / s - w / 2)); };
+  T.addEventListener("pointerdown", e => { if (x == null) return; ar = { x: e.clientX, m: 0 }; if (calma) return; dedo(e); corre(); });
+  T.addEventListener("pointermove", e => { if (!ar) return; if (Math.abs(e.clientX - ar.x) > 8) ar.m = 1; if (!ar.m) return; dedo(e); if (calma) { x = meta; pinta(); } else corre(); });
+  const suelta = e => { if (!ar) return; if (calma && !ar.m) dedo(e); ar = null; const c = meta + w / 2, b = bs.reduce((p, q) => Math.abs(q.offsetLeft + q.offsetWidth / 2 - c) < Math.abs(p.offsetLeft + p.offsetWidth / 2 - c) ? q : p); if (e.type == "pointercancel") { const a = act(); if (a) pone(a); return; } /* el toque también se resuelve acá: el recorte de la lente deja al botón sin click */ T.dataset.arr = 1; setTimeout(() => delete T.dataset.arr, 60); if (b.dataset.tab == document.body.dataset.tab) pone(b); else window.APP.irTab(b.dataset.tab); };
   addEventListener("pointerup", suelta); addEventListener("pointercancel", suelta);
   T.addEventListener("click", e => { if (T.dataset.arr) e.stopPropagation(); }, true);
   // Pantalla nueva: entra desde el lado hacia el que te movés
@@ -21,7 +35,7 @@
       let k = 0; document.querySelectorAll(`[data-en="${t}"]`).forEach(e => { const H = [...e.querySelectorAll(".cbx,.row,.gm,.lgc,.lvc,.nvc,.bal,.tkt,.rk,.rgv")].filter(q => q.getBoundingClientRect().top < innerHeight).slice(0, 14); (H.length ? H : [e]).forEach(q => q.animate([{ transform: `translate3d(${s * 46}px,0,0) scale(.965)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, delay: k++ * 26, easing: "cubic-bezier(.2,1.1,.3,1)", fill: "backwards" })); });
       document.querySelectorAll(`[data-en="${t}"] .aro`).forEach(a => { const p = a.style.getPropertyValue("--p"); a.animate([{ "--p": 0 }, { "--p": p }], { duration: 950, easing: "cubic-bezier(.2,.9,.25,1)" }); }); }
     ant = t; }
-  new MutationObserver(pestana).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] }); addEventListener("resize", () => { const b = act(); if (b) pone(b, 1); });
+  new MutationObserver(pestana).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] }); addEventListener("resize", () => { const b = act(); if (b) { firma = ""; pone(b, 1); } });
   // La barra se achica al bajar y vuelve al subir
   let y0 = scrollY, ac = 0; addEventListener("scroll", () => { const d = scrollY - y0; y0 = scrollY; ac = Math.sign(d) == Math.sign(ac) ? ac + d : d; if (scrollY < 40 || ac < -24) document.body.classList.remove("baja"); else if (ac > 40) document.body.classList.add("baja"); }, { passive: true });
   // Números que cambian en vivo: el viejo sale por arriba y el nuevo entra
