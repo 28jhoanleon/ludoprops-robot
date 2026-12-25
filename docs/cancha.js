@@ -127,7 +127,7 @@
       else if (f <= 0) bola = [x + .9, 7.2, z - .2, 0];
       else if (f < 1) { bola = [...tray(f), f * 9]; cx.save(); for (let i = 1; i < 16; i++) { const q = f - i * .035; if (q < 0) break; const p = pr(...tray(q)); cx.globalAlpha = .5 * (1 - i / 16); cx.fillStyle = v.ok ? "#ffd27a" : "#ffe9d2"; cx.beginPath(); cx.arc(p[0], p[1], p[2] * .5 * (1 - i / 20), 0, 7); cx.fill(); } cx.restore(); }
       else if (v.ok) { const c = (el - a0 - vu) / 1000; red = J ? Math.max(0, Math.sin(Math.min(1, c / .45) * 3.14)) : 0; const y = Math.max(.8, 10.2 - 26 * c * c - 3 * c); bola = J ? [ax, y, az, 9] : null;
-        if (J && c < 1.3) { const p = pr(ax + (ax < 47 ? 5 : -5), 9.5 + c * 3, az); flota("+" + v.pts, "#38f08c", p[0], p[1], W / 9, 2.6 - c * 2.2); } }
+        if (J && c < 1.3) { const p = pr(ax + (ax < 47 ? 7 : -7), 9 + c * 2, az); flota("+" + v.pts, "#38f08c", p[0], Math.max(p[1], W * .125 + 14 + W / 11), W / 9, 2.6 - c * 2.2); } }
       else if (J) { const c = (el - a0 - vu) / 1000, m = lado(v.eq === E.g.a, 1) < 47 ? 1 : -1; bola = [ax + m * 6 * c, Math.max(.8, 10.2 + 9 * c - 16 * c * c), az + sale * 6 * c, 9 + c * 8]; }
     } else if (v && v.k == "reb") { const eqAro = v.of ? v.eq : v.eq === E.g.a ? E.g.b : E.g.a, [ax] = aro(eqAro), m = ax < 47 ? 1 : -1, x = ax + m * 4.5, z = 22; const a = J ? ease(el / 280) : 1; jg = [v, x, z, a]; bola = [x + .6, J && el < 420 ? 10.2 - 2.4 * ease(el / 420) : 7.6, z - .6, 0]; }
     else if (v && v.n) { const [x, z] = v.x == null ? [lado(v.eq === E.g.a, 32), 21] : enCancha(v); jg = [v, x, z, J ? ease(el / 280) : 1]; }
@@ -141,7 +141,7 @@
     if (J && el > DUR[J.k]) { E.ult = J; E.act = null; if (J.k == "tiro") { E.puntos.push(J); if (E.puntos.length > 6) E.puntos.shift(); } sigue(t); if (!E.act) E.quieto = t + 900; }
   }
   function sigue(t) { const j = E.cola.shift(); if (!j) return; j.t0 = t; j.vel = E.cola.length > 7 ? 2.2 : E.cola.length > 3 ? 1.45 : 1; E.act = j; j.eq = j.eq || E.g.a; rotulo(j); }
-  function bucle(t) { raf = 0; if (MANUAL) return; const ve = cv && cv.isConnected && cv.offsetParent && !document.hidden; if (!ve) return; cuadro(t); if (E.act || E.cola.length || t < (E.quieto || 0)) raf = requestAnimationFrame(bucle); }
+  function bucle(t) { raf = 0; if (MANUAL) return; const ve = cv && cv.isConnected && cv.offsetParent && !document.hidden; if (!ve) return; cuadro(t); if ((E.modo != "tiros" && (E.act || E.cola.length)) || t < (E.quieto || 0)) raf = requestAnimationFrame(bucle); }
   const anda = () => { E.reloj = 0; E.quieto = performance.now() + 900; if (!raf) raf = requestAnimationFrame(bucle); };
 
   /* ---------- Rótulo, los cinco y botones ---------- */
@@ -169,7 +169,7 @@
     cv = caja.querySelector("canvas"); cx = cv.getContext("2d");
     caja.addEventListener("click", e => { const m = e.target.closest("[data-cm]"), q = e.target.closest("[data-eqt]"), j = e.target.closest("[data-cj]");
       if (m) { E.modo = m.dataset.cm; E.jug = ""; E.eqT = E.eqT || E.g.b; } else if (q) { E.eqT = q.dataset.eqt; E.jug = ""; } else if (j) { const n = (E.g.pl.find(x => x.n && L().sameName(x.n, j.dataset.cj)) || {}).n || j.dataset.cj, ya = E.modo == "tiros" && E.jug === n; E.modo = ya ? "vivo" : "tiros"; E.jug = ya ? "" : n; E.eqT = j.dataset.ce; } else return;
-      cinco(); E.modo == "tiros" ? mapa() : rotulo(E.act || E.ult); anda(); });
+      cinco(); if (E.modo != "tiros" && E.act) E.act.t0 = performance.now(); E.modo == "tiros" ? mapa() : rotulo(E.act || E.ult); anda(); });
     new ResizeObserver(mide).observe(caja.querySelector(".cnv")); document.addEventListener("visibilitychange", () => { if (!document.hidden) anda(); });
   }
   function mide() { const r = cv.parentElement.getBoundingClientRect(); if (!r.width || Math.abs(r.width - W) < 1) return; W = r.width; H = Math.round(W * .66); DPR = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.height = H + "px"; anda(); }
@@ -183,7 +183,7 @@
     const fin = /final/i.test((g.m || {}).est || g.cabeza || ""), P = g.pl.filter(j => DUR[j.k]), sin = P.filter(j => !E.vis[j.id]); P.forEach(j => { E.vis[j.id] = 1; });
     const cola = (nuevo ? sin.slice(fin ? -1 : -4) : sin.slice(-12)).map(j => { const o = Object.assign({}, j); o.mia = pataDe(j.n, j.k == "libre" ? "tiro" : j.k, j) || (j.n2 && pataDe(j.n2, j.k == "tiro" ? "ast" : "rob", j)) || (j.tap && pataDe(j.tap, "tap", j)) || null; return o; });
     if (nuevo) E.puntos = P.filter(j => j.k == "tiro").slice(-10, -4);
-    E.cola.push(...cola); if (!E.act && E.cola.length) sigue(MANUAL || performance.now()); else if (!E.act && E.modo == "vivo") rotulo(E.ult);
+    E.cola.push(...cola); if (E.cola.length > 8) E.cola = E.cola.filter((j, i, Q) => i >= Q.length - 6 || (j.mia && i >= Q.length - 20)); if (!E.act && E.cola.length) sigue(MANUAL || performance.now()); else if (!E.act && E.modo == "vivo") rotulo(E.ult);
     cinco(); if (E.modo == "tiros") mapa(); anda();
   }
   window.CANCHA = { poner, film: t => { MANUAL = t || 1; cuadro(t); }, est: E };
