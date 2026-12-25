@@ -86,24 +86,49 @@
   function pedir() { if (pedido) return; pedido = 1; requestAnimationFrame(() => { pedido = 0; dibujar() }) }
 
   /* ---------- 2 · Barra de abajo y encabezado ---------- */
-  let traga = 0, barra, gota, anterior = null;
-  const indice = () => $$("#tabs button").findIndex(b => b.classList.contains("on"));
-  // La gota mide un quinto de la barra: se mueve en porcentaje, así acompaña sola cuando la barra se achica
-  function moverGota(desde) { if (!gota) return; const i = indice(); if (i < 0 || (anterior === i && desde == null)) return; const de = desde != null ? desde : anterior; anterior = i; gota.style.transform = `translateX(${i * 100}%)`; if (de == null || de === i || QUIETO.matches) return;
-    const d = i - de, est = 1 + Math.min(.5, Math.abs(d) * .17); // se estira en el viaje y se asienta, como una gota
-    gota.getAnimations().forEach(a => a instanceof CSSTransition || a.cancel()); gota.animate([{ transform: `translateX(${de * 100}%) scale(1)` }, { transform: `translateX(${(de + d * .55) * 100}%) scale(${est},1.1)`, offset: .38 }, { transform: `translateX(${(i + d * .03) * 100}%) scale(1.05,1.03)`, offset: .72 }, { transform: `translateX(${i * 100}%) scale(1)` }], { duration: 460, easing: "cubic-bezier(.3,.7,.25,1)" }) }
+  let traga = 0, barra, gota, moverGota = () => { };
   function arrancarBarra() {
     if (!P(2)) return; barra = $("#tabs"); gota = document.createElement("span"); gota.className = "gota"; gota.setAttribute("aria-hidden", "true"); barra.prepend(gota);
     const velo = document.createElement("div"); velo.className = "velo"; velo.setAttribute("aria-hidden", "true"); document.body.append(velo);
-    // Arrastrar el dedo por la barra: la gota se levanta, sigue al dedo y al soltar entra a esa sección
-    let t0 = null, mov = 0, cerca = null, pos = 0; const bs = $$("button", barra);
-    barra.addEventListener("pointerdown", e => { if (innerWidth >= 760) return; t0 = e.clientX; mov = 0 });
-    addEventListener("pointermove", e => { if (t0 == null) return; if (!mov && Math.abs(e.clientX - t0) < 9) return; mov = 1; barra.classList.add("arrastra"); const r = barra.getBoundingClientRect(), w = gota.offsetWidth; pos = Math.max(0, Math.min(4, (e.clientX - r.left - 6 - w / 2) / w)); gota.getAnimations().forEach(a => a instanceof CSSTransition || a.cancel()); gota.style.transform = `translateX(${pos * 100}%)`;
-      const n = bs[Math.round(pos)]; if (n !== cerca) { cerca && cerca.classList.remove("bajo"); n.classList.add("bajo"); cerca = n } });
-    const suelta = () => { if (t0 == null) return; t0 = null; barra.classList.remove("arrastra"); if (cerca) cerca.classList.remove("bajo"); const c = cerca; cerca = null; if (mov) { traga = performance.now(); anterior = pos; if (c && !c.classList.contains("on")) c.click(); else moverGota(pos) } mov = 0 };
+    const T = barra, bs = $$("button", T), CEL = matchMedia("(max-width:759px)"), calma = () => QUIETO.matches || !P(6);
+    /* La lente (la misma de la app de NBA, docs/vidrio.js): copias de los íconos en anillos finitos; cada anillo muestra lo que está un poco más
+       adentro, así el borde dobla la imagen como un vidrio curvo. Solo CSS (recorte y escala): Safari no aplica los filtros SVG. Se ve mientras se mueve o la tocás */
+    const lz = document.createElement("span"); lz.className = "lupa"; lz.setAttribute("aria-hidden", "true"); T.append(lz);
+    let AN = [], LW = 0, LH = 0, TW = 0, TH = 0, x = null, w = 0, v = 0, meta = 0, lift = 0, lv = 0, ar = null, anda = 0, t0 = 0, vis = "", firma = "", quieta = -1;
+    const act = () => bs.find(b => b.classList.contains("on"));
+    const pill = (x0, y0, a, h) => { const r = h / 2; return `M${x0 + r} ${y0}H${x0 + a - r}A${r} ${r} 0 0 1 ${x0 + a - r} ${y0 + h}H${x0 + r}A${r} ${r} 0 0 1 ${x0 + r} ${y0}Z` };
+    const copia = () => bs.map(b => `<span class="bt-l" style="left:${b.offsetLeft}px;top:${b.offsetTop}px;width:${b.offsetWidth}px;height:${b.offsetHeight}px">${b.innerHTML}</span>`).join("");
+    function armaLente() { const f = T.offsetWidth + "|" + T.offsetHeight + "|" + bs.map(b => b.innerHTML).join(""); if (!T.offsetWidth || f === firma) return; firma = f; TW = T.offsetWidth; TH = T.offsetHeight; w = bs[0].offsetWidth; LW = Math.round(w * 1.36); LH = TH + 12; lz.style.width = LW + "px"; lz.style.height = LH + "px"; lz.style.fontFamily = getComputedStyle(bs[0]).fontFamily; lz.innerHTML = "<b></b>"; AN = []; const N = 24, PA = .75, B = N * PA, h = copia();
+      for (let i = 0; i <= N; i++) { const d = i * PA, q = d + PA + .35, a = document.createElement("span"), c = document.createElement("span"), r = LH / 2 - d, k = i === N ? 1 : r / (r - 9 * (1 - (d + PA / 2) / B) ** 2); a.className = "an"; c.className = "co"; c.style.width = TW + "px"; c.style.height = TH + "px"; c.innerHTML = h; a.style.clipPath = `path(evenodd,"${pill(d, d, LW - 2 * d, LH - 2 * d)}${i === N ? "" : pill(q, q, LW - 2 * q, LH - 2 * q)}")`; a.append(c); lz.append(a); AN.push([c, 1.12 * k]) }
+      lz.append(Object.assign(document.createElement("i"), { className: "bri" })); vis = "" }
+    // La gota se ubica en porcentaje: quieta, acompaña sola cuando la barra se achica
+    const ponGota = () => { gota.style.transform = `translateX(${((x - bs[0].offsetLeft) / w * 100).toFixed(2)}%)` };
+    function pinta() { const c = x + w / 2, L = Math.max(0, Math.min(1.15, lift)), e = Math.min(.2, Math.abs(v) / 5200), sx = (.84 + .16 * L) * (1 + e), sy = (.84 + .16 * L) * (1 - e * .7), on = L > .02; ponGota(); gota.style.opacity = 1 - Math.min(1, L * 7); T.classList.toggle("lev", on); lz.style.visibility = on ? "visible" : "hidden";
+      if (on) { lz.style.transform = `translate3d(${c - LW / 2}px,-6px,0) scale(${sx},${sy})`; lz.style.opacity = Math.min(1, L * 7); const vs = bs.map(b => Math.abs(b.offsetLeft + w / 2 - c) < LW / 2 + w / 2 ? 1 : 0).join(""); if (vs !== vis) { vis = vs; AN.forEach(([k]) => [...k.children].forEach((q, i) => q.style.display = vs[i] === "1" ? "" : "none")) }
+        AN.forEach(([k, s]) => { k.style.transform = `translate(${LW / 2 - c * s}px,${LH / 2 - TH / 2 * s}px) scale(${s})` }) }
+      // los íconos de abajo se recortan justo donde está la lente, así no se ven dobles
+      const W = LW * sx, H = LH * sy; bs.forEach(b => { const o = c - b.offsetLeft - W / 2; b.style.clipPath = L > .07 && o < b.offsetWidth && o + W > 0 ? `path(evenodd,"M-50 -50H600V200H-50Z${pill(o, TH / 2 - b.offsetTop - H / 2, W, H)}")` : "" }) }
+    function lisa() { anda = 0; v = lift = lv = 0; x = meta; pinta() }
+    function paso(t) { if (!anda) return; if (!CEL.matches) return lisa(); const dt = Math.min(.032, (t - t0) / 1000 || .016), h = dt / 4, sube = ar || Math.abs(meta - x) > 3 || Math.abs(v) > 60 ? 1 : 0; t0 = t; for (let i = 0; i < 4; i++) { v += ((meta - x) * (ar ? 900 : 260) - v * (ar ? 52 : 23)) * h; x += v * h; lv += ((sube - lift) * 420 - lv * 30) * h; lift += lv * h }
+      if (sube || Math.abs(lift) > .004 || Math.abs(lv) > .01) { pinta(); requestAnimationFrame(paso) } else lisa() }
+    // Achicada se abre de golpe por dentro y crece por fuera, para que la lente trabaje siempre con la barra entera
+    function abreBarra() { if (!R.classList.contains("chica")) return; const a = T.getBoundingClientRect().width; T.classList.add("fija"); R.classList.remove("chica"); const n = T.offsetWidth; T.animate([{ transform: `translateX(-50%) scale(${a / n})` }, { transform: "translateX(-50%)" }], { duration: 340, easing: "cubic-bezier(.2,1.2,.4,1)" }); requestAnimationFrame(() => requestAnimationFrame(() => T.classList.remove("fija"))) }
+    const corre = () => { if (anda) return; abreBarra(); armaLente(); w = bs[0].offsetWidth; if (quieta >= 0) x = bs[quieta].offsetLeft; anda = 1; t0 = performance.now(); requestAnimationFrame(paso) };
+    // La sección cambió (por un toque o desde un botón de la app): la gota viaja hasta ahí. Con el dedo apoyado manda el dedo
+    moverGota = rapido => { const b = act(); if (!b || ar) return; const i = bs.indexOf(b); if (rapido === true || x == null || calma() || !CEL.matches) { if (!b.offsetWidth) return; w = b.offsetWidth; quieta = i; meta = b.offsetLeft; return lisa() } if (i === quieta && !anda) return; corre(); quieta = i; meta = b.offsetLeft };
+    const dedo = e => { const r = T.getBoundingClientRect(), s = r.width / T.offsetWidth; meta = Math.max(1, Math.min(T.offsetWidth - w - 1, (e.clientX - r.left) / s - w / 2)) };
+    const cerca = c => bs.reduce((p, q) => Math.abs(q.offsetLeft + w / 2 - c) < Math.abs(p.offsetLeft + w / 2 - c) ? q : p);
+    T.addEventListener("dragstart", e => e.preventDefault()); T.addEventListener("contextmenu", e => CEL.matches && e.preventDefault());
+    T.addEventListener("pointerdown", e => { if (!CEL.matches || x == null || ar || e.button) return; const r = T.getBoundingClientRect(), b = bs[Math.max(0, Math.min(bs.length - 1, Math.floor((e.clientX - r.left) / r.width * bs.length)))];
+      if (!calma()) corre(); ar = { id: e.pointerId, x: e.clientX, m: 0 }; quieta = bs.indexOf(b); meta = b.offsetLeft; seccion(b) }); // la pantalla cambia al tocar, sin esperar a que sueltes; la gota sigue al dedo recién si lo movés
+    addEventListener("pointermove", e => { if (!ar || e.pointerId !== ar.id) return; if (Math.abs(e.clientX - ar.x) > 8) ar.m = 1; if (!ar.m) return; dedo(e); if (calma()) { x = meta; pinta() } });
+    const suelta = e => { if (!ar || e.pointerId !== ar.id) return; const m = ar.m; ar = null; traga = performance.now(); if (e.type === "pointercancel" || !m) { const b = act(); quieta = bs.indexOf(b); meta = b.offsetLeft; if (calma()) lisa(); return }
+      const b = cerca(meta + w / 2); quieta = bs.indexOf(b); meta = b.offsetLeft; if (!b.classList.contains("on")) seccion(b); if (calma()) lisa() }; // al arrastrar se resuelve acá: el recorte de la lente deja al botón sin click
     addEventListener("pointerup", suelta); addEventListener("pointercancel", suelta);
+    new ResizeObserver(() => { if (!anda) { if (x != null && quieta >= 0 && bs[quieta].offsetWidth) { w = bs[quieta].offsetWidth; x = meta = bs[quieta].offsetLeft; ponGota() } } }).observe(T);
+    setTimeout(() => { if (CEL.matches && !anda && !R.classList.contains("chica")) armaLente() }, 600); // armada de antemano: el primer toque no espera
     // Al bajar leyendo, la barra se achica; al subir vuelve
-    let ul = 0, ac = 0; addEventListener("scroll", () => { const y = scrollY, d = y - ul; ul = y; R.classList.toggle("bajando", y > 24); if (y < 60 || y + innerHeight > R.scrollHeight - 40) { R.classList.remove("chica"); ac = 0; return } ac = Math.sign(d) === Math.sign(ac) ? ac + d : d; if (ac > 46) R.classList.add("chica"); if (ac < -24) R.classList.remove("chica") }, { passive: true });
+    let ul = 0, ac = 0; addEventListener("scroll", () => { const y = scrollY, d = y - ul; ul = y; R.classList.toggle("bajando", y > 24); if (anda) return; if (y < 60 || y + innerHeight > R.scrollHeight - 40) { R.classList.remove("chica"); ac = 0; return } ac = Math.sign(d) === Math.sign(ac) ? ac + d : d; if (ac > 46) R.classList.add("chica"); if (ac < -24) R.classList.remove("chica") }, { passive: true });
   }
 
   const IC = { refr: '<path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20.5 5.5V11H15"/>', robotBtn: '<path d="M12 3v10.5M7.8 9.6 12 13.8l4.2-4.2"/><path d="M4.5 15.5v2a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3v-2"/>', claudeBtn: '<rect x="8.5" y="8.5" width="11.5" height="12" rx="3"/><path d="M15.5 5.5A2.5 2.5 0 0 0 13 3.5H6.5A3 3 0 0 0 3.5 6.5V14A2.5 2.5 0 0 0 5.6 16.4"/>', nba: '<circle cx="12" cy="12" r="8.8"/><path d="M3.2 12h17.6M12 3.2v17.6M5.8 5.8c3 3.2 3 9.2 0 12.4M18.2 5.8c-3 3.2-3 9.2 0 12.4"/>', auto: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>', light: '<circle cx="12" cy="12" r="4.3" fill="currentColor"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/>', dark: '<path d="M20 14.2A8.4 8.4 0 0 1 9.8 4 8.4 8.4 0 1 0 20 14.2z" fill="currentColor"/>' };
@@ -111,11 +136,13 @@
     const r = $("#refr"), ve = () => { const t = r.textContent.trim(); if (!t) return; r.classList.toggle("gira", /…|⏳|\.\.\./.test(t)); p(r, "refr") }; new MutationObserver(ve).observe(r, { childList: true, characterData: true, subtree: true }); }
 
   /* ---------- 6 · Movimiento: solo contesta a lo que tocás ---------- */
-  const TABS = ["picks", "tickets", "partidos", "explorar", "registro"], puede = () => P(6) && !QUIETO.matches; let pasa = 0;
-  function transicion(clase, cambio) { if (!document.startViewTransition || !puede()) { cambio(); return } R.dataset.va = clase; const t = document.startViewTransition(() => { cambio(); moverGota(); sello = ""; dibujar() }); t.finished.finally(() => { if (R.dataset.va === clase) delete R.dataset.va }); }
-  // Cambiar de sección: lo nuevo entra desde el lado hacia donde fuiste
-  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#tabs button"); if (b && e.isTrusted && performance.now() - traga < 350) { e.stopPropagation(); e.preventDefault(); return } if (!b || pasa || !puede() || !document.startViewTransition) return; const de = $("#tabs button.on"); if (!de || de === b) return; e.stopPropagation(); e.preventDefault();
-    transicion(TABS.indexOf(b.dataset.v) > TABS.indexOf(de.dataset.v) ? "der" : "izq", () => { pasa = 1; b.click(); pasa = 0; scrollTo(0, 0); R.classList.remove("chica", "bajando") }); }, true);
+  const puede = () => P(6) && !QUIETO.matches; let pasa = 0;
+  function transicion(clase, cambio) { if (!document.startViewTransition || !puede()) { cambio(); return } R.dataset.va = clase; const t = document.startViewTransition(() => { cambio(); sello = ""; dibujar() }); t.finished.finally(() => { if (R.dataset.va === clase) delete R.dataset.va }); }
+  // Cambiar de sección: lo nuevo entra desde el lado hacia donde fuiste. Se anima solo lo que está en pantalla, así la barra nunca se congela
+  const ENTRA = "linear(0,.12 5%,.55 17%,.86 30%,.99 42%,1.018 52%,1.01 66%,1)";
+  function seccion(b) { const bs = $$("#tabs button"), de = bs.findIndex(q => q.classList.contains("on")), i = bs.indexOf(b); pasa = 1; b.dispatchEvent(new MouseEvent("click", { bubbles: true })); pasa = 0; scrollTo({ top: 0, behavior: "instant" }); R.classList.remove("bajando"); if (de === i || !puede()) return; const lado = i > de ? 44 : -44;
+    for (const e of $("#main").children) { const r = e.getBoundingClientRect(); if (r.top > innerHeight) break; if (r.height) e.animate([{ opacity: 0, transform: `translateX(${lado}px)` }, { opacity: 1, offset: .4 }, { opacity: 1, transform: "none" }], { duration: 440, easing: ENTRA }) } }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#tabs button"); if (!b || pasa || !barra) return; e.stopPropagation(); e.preventDefault(); if (e.detail && performance.now() - traga < 350) return; seccion(b) }, true); // teclado, lector de pantalla o PC; el click que sigue a un toque ya se atendió
   // Día ↔ noche: el tema nuevo se abre en círculo desde el botón
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#tema button"); if (!b || pasa || !puede() || !document.startViewTransition) return; e.stopPropagation(); e.preventDefault(); const r = b.getBoundingClientRect(); R.style.setProperty("--tx0", r.left + r.width / 2 + "px"); R.style.setProperty("--ty0", r.top + r.height / 2 + "px");
     transicion("luz", () => { pasa = 1; b.click(); pasa = 0; pone() }); }, true);
@@ -129,9 +156,9 @@
 
   /* ---------- arranque ---------- */
   iconos();
-  arrancarGL(); arrancarBarra(); pone(); globalThis.VIDRIO = { pedir, medir: () => { sello = ""; dibujar(); gl && gl.finish() }, tema: pone, partes: P, moverGota };
+  arrancarGL(); arrancarBarra(); pone(); globalThis.VIDRIO = { pedir, medir: () => { sello = ""; dibujar(); gl && gl.finish() }, tema: pone, partes: P, moverGota: () => moverGota() };
   const main = $("#main"); new MutationObserver(() => { pedir(); moverGota(); crecer() }).observe(main, { childList: true });
   const ro = new ResizeObserver(pedir); ro.observe(main); ro.observe($(".hero")); new MutationObserver(pone).observe(R, { attributes: true, attributeFilter: ["data-theme"] }); OSC.addEventListener("change", pone);
-  if (barra) { new MutationObserver(() => moverGota()).observe(barra, { subtree: true, attributes: true, attributeFilter: ["class"] }) }
+  if (barra) { moverGota(true); if (document.fonts) document.fonts.ready.then(() => moverGota(true)) }
   addEventListener("scroll", pedir, { passive: true }); addEventListener("resize", pedir); addEventListener("load", pedir); main.addEventListener("transitionend", pedir); main.addEventListener("toggle", pedir, true); pedir();
 })();
