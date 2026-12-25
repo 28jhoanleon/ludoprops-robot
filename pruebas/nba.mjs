@@ -184,3 +184,12 @@ test("Cancha: cada jugada de ESPN sale con quién, dónde y si entró", () => {
   assert.deepEqual([L.totalesDe(R, "Jayson Tatum", 99), L.totalesDe(R, "Derrick White", 99)], [{ pts: 3, reb: 1, ast: 0, fg3m: 1, stl: 0, blk: 0, tov: 0, pf: 0 }, { pts: 0, reb: 0, ast: 1, fg3m: 0, stl: 0, blk: 1, tov: 0, pf: 0 }]);
   assert.deepEqual([R[0].t3, R[0].n2, R[0].y, R[1].tap, R[1].y], [1, "Derrick White", 26, "Derrick White", 3]);
 });
+
+test("🧹 combinada de paliza: junta los menos ya cumplidos de los titulares sentados", () => {
+  const j = (n, pts, reb, ast, x) => ({ n, eq: "MIA", af: 9, fuera: 1, v: { pts, reb, ast }, ...x });
+  const J = [j("Davion Mitchell", 4, 3, 2), j("Giannis Antetokounmpo", 21, 7, 1), j("Bam Adebayo", 10, 7, 2)];
+  const lin = { "Giannis Antetokounmpo": [["pts", 21.5, 0], ["reb", 7.5, 0], ["ast", 2.5, 0]], "Bam Adebayo": [["pts", 17.5, 0], ["reb", 8.5, 0], ["ast", 3.5, 1.65], ["pra", 29.5, 0]], "Davion Mitchell": [["pts", 7.5, 0], ["reb", 2.5, 0], ["ast", 4.5, 0]] };
+  const x = L.paliza(38, 41, J, lin); assert.equal(x.eq, "MIA"); assert.deepEqual(x.J.map(a => a.p.map(p => p.pk + p.l).join(" ")), ["pts21.5 reb7.5 ast2.5", "pts17.5 reb8.5 ast3.5", "pts7.5 ast4.5"]);
+  assert.equal(L.paliza(38, 12, J, lin), null, "partido parejo"); assert.equal(L.paliza(25, 41, J, lin), null, "temprano"); assert.equal(L.paliza(38, 41, J.map(a => ({ ...a, fuera: 0 })), lin), null, "están jugando");
+  assert.equal(L.paliza(38, 41, J, {}).lineas, 0, "sin líneas avisa igual a quién mirar");
+});

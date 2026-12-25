@@ -11,7 +11,7 @@
 
   /* ---------- Cámara ---------- */
   const ALTO = 31, LEJOS = -46, PIT = Math.atan2(25, 71), sP = Math.sin(PIT), cP = Math.cos(PIT);
-  const pr = (x, y, z) => { const dx = x - E.foco, dy = y - ALTO, dz = z - LEJOS, p = -dy * sP + dz * cP, u = dy * cP + dz * sP, f = W * 1.32 / Math.max(6, p); return [W / 2 + dx * f, H * .455 - u * f, f]; };
+  const pr = (x, y, z) => { const dx = x - E.foco, dy = y - ALTO, dz = z - LEJOS, p = -dy * sP + dz * cP, u = dy * cP + dz * sP, f = W * 1.14 / Math.max(6, p); return [W / 2 + dx * f, W * .205 - u * f, f]; };
   const poli = (P, y) => { cx.beginPath(); P.forEach((p, i) => { const q = pr(p[0], y || 0, p[1]); i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]); }); };
   const arco = (x, z, r, a, b, n) => Array.from({ length: n + 1 }, (_, i) => { const t = a + (b - a) * i / n; return [x + r * Math.cos(t), z + r * Math.sin(t)]; });
   const lado = (izq, x) => izq ? x : 94 - x; // espeja la mitad
@@ -59,7 +59,7 @@
     cx.save(); cx.translate(q[0], q[1]); cx.rotate(giro || 0); cx.strokeStyle = "rgba(60,20,0,.75)"; cx.lineWidth = Math.max(.7, r * .11); cx.beginPath(); cx.arc(0, 0, r, 0, 7); cx.moveTo(-r, 0); cx.lineTo(r, 0); cx.moveTo(0, -r); cx.lineTo(0, r); cx.stroke(); cx.restore();
   }
   function jugador(j, x, z, a, mia) {
-    if (a <= 0) return; const s = pr(x, 0, z), t = Math.max(30, s[2] * 5.4) * (.6 + .4 * a), c = A().colCami(j.eq), y = s[1] - t * 1.12, num = A().num(j.n);
+    if (a <= 0) return; const s = pr(x, 0, z), t = Math.max(29, s[2] * 5.4) * (.6 + .4 * a), c = A().colCami(j.eq), y = s[1] - t * 1.12, num = A().num(j.n);
     cx.save(); cx.globalAlpha = lim(0, 1, a * 1.4);
     if (mia) { cx.strokeStyle = "#ffc93c"; cx.lineWidth = Math.max(2, t * .07); cx.shadowColor = "#ffc93c"; cx.shadowBlur = t * .4; cx.beginPath(); cx.ellipse(s[0], s[1], t * .52, t * .19, 0, 0, 7); cx.stroke(); cx.shadowBlur = 0; }
     cx.fillStyle = "rgba(0,0,0,.32)"; cx.beginPath(); cx.ellipse(s[0], s[1], t * .36, t * .12, 0, 0, 7); cx.fill();
@@ -80,15 +80,16 @@
   function avance(p, id) { const o = tot(p.n, id), K = SUM[p.pk] || [sin1(p.pk)], s = K.every(k => o[k] != null) ? { v: K.reduce((a, k) => a + o[k], 0) } : L().liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: [E.g] }); if (!s || s.v == null) return ""; const n = Math.floor(p.l) + 1, m = L().mName(p).toLowerCase(); return p.u ? (s.v > p.l ? "❌ se pasó: " + s.v + " " + m : m + ": lleva " + s.v + ", tope " + Math.floor(p.l)) : s.v >= n ? "✅ " + n + "+ " + m + " cumplida" : m + ": " + s.v + " de " + n; }
 
   /* ---------- "Tus jugadas": qué necesitás de cada uno, siempre a la vista ---------- */
-  const pide = p => { const m = L().mName(Object.assign({}, p, { pk: sin1(p.pk) })).toLowerCase().replace(" convertidos", ""), n = Math.floor(p.l); return (p.u ? "menos de " + String(p.l).replace(".", ",") : (n + 1) + "+") + " " + (n + 1 == 1 && !p.u ? { triples: "triple", asistencias: "asistencia", rebotes: "rebote", robos: "robo", tapones: "tapón" }[m] || m : m) + (es1(p) ? " en el 1º cuarto" : ""); };
+  const pide = p => { const m = L().mName(Object.assign({}, p, { pk: sin1(p.pk) })).toLowerCase().replace(" convertidos", "").replace("asistencias", "asist.").replace("pts + reb + ast", "p+r+a").replace("puntos", "pts"), n = Math.floor(p.l); return (p.u ? "menos de " + String(p.l).replace(".", ",") : (n + 1) + "+") + " " + (n + 1 == 1 && !p.u ? { triples: "triple", rebotes: "rebote", robos: "robo", tapones: "tapón" }[m] || m : m) + (es1(p) ? " 1ºC" : ""); };
   function tuyas() {
     const G = E.g, juega = n => (G.tablas || []).find(t => t.rows.some(r => L().sameName(r[0], n))), vis = {}, k = p => p.n + "|" + p.pk + "|" + p.l + "|" + (p.u || 0);
     const una = (V, lista) => V.forEach(p => { const t = juega(p.n); if (!t || vis[k(p)]) return; vis[k(p)] = 1; const f = es1(p) ? L().q1Find(p, [G]) : L().liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: [G] }), v = f && f.v != null ? +f.v : 0, n = Math.floor(p.l) + 1; lista.push({ p, eq: t.eq, v, n, ok: !p.u && v >= n, mal: p.u ? v > p.l : v < n && (/final/i.test((G.m || {}).est || "") || (es1(p) && G.per > 1)) }); });
     const F = [], H = []; una(E.mias, F); una(mias(1), H); H.forEach(x => { x.ok = 1; x.mal = 0; });
     const ya = F.filter(x => x.ok).concat(H), falta = F.filter(x => !x.ok).sort((a, b) => (a.mal ? 1 : 0) - (b.mal ? 1 : 0) || (es1(b.p) ? 1 : 0) - (es1(a.p) ? 1 : 0) || (a.n - a.v) - (b.n - b.v));
     if (!ya.length && !falta.length) return "";
-    return '<div class="cnpt">★ Tus jugadas</div>' + falta.map(x => { const q = x.n - x.v, st = x.mal ? "❌ No llegó" : x.p.u ? "Va bien" : (q == 1 ? "Falta 1" : "Faltan " + q), pc = Math.min(100, x.v / (x.p.u ? Math.max(.5, x.p.l) : x.n) * 100);
-      return '<div class="cnpf' + (x.mal ? " mal" : "") + '">' + A().cami(x.p.n, x.eq, "s") + '<span class="in"><b>' + esc(ap(x.p.n)) + '</b><span>' + esc(pide(x.p)) + '</span><i><u style="width:' + pc + '%"></u></i></span><span class="cnpv"><b>' + x.v + (x.p.u ? "" : "<small> de " + x.n + "</small>") + '</b><span>' + st + '</span></span></div>'; }).join("") + (ya.length ? '<div class="cnpy">' + ya.map(x => '<span>✅ ' + esc(ap(x.p.n)) + " " + esc(pide(x.p)) + '</span>').join("") + '</div>' : "");
+    const ficha = x => { const st = x.ok ? "✅" : x.mal ? "❌" : x.v + (x.p.u ? "" : "<small>/" + x.n + "</small>"), pc = x.ok ? 100 : Math.min(100, x.v / (x.p.u ? Math.max(.5, x.p.l) : x.n) * 100);
+      return '<div class="cnpf' + (x.ok ? " ok" : x.mal ? " mal" : "") + '">' + A().cami(x.p.n, x.eq, "s") + '<span class="in"><b>' + esc(ap(x.p.n)) + '</b><span>' + esc(pide(x.p)) + '</span></span><b class="cnpv">' + st + '</b><i><u style="width:' + pc + '%"></u></i></div>'; };
+    return '<div class="cnpt">★ Tus jugadas</div><div class="cnpg">' + falta.concat(ya).map(ficha).join("") + '</div>';
   }
 
   /* ---------- Texto de cada jugada ---------- */
@@ -118,8 +119,8 @@
   }
   function flota(tx, col, x, y, t, a) { cx.save(); cx.globalAlpha = lim(0, 1, a); cx.font = `900 ${t}px Archivo,system-ui,sans-serif`; cx.textAlign = "center"; cx.lineJoin = "round"; cx.lineWidth = t / 7; cx.strokeStyle = "rgba(6,9,20,.8)"; const m = cx.measureText(tx).width / 2 + 8; x = lim(m, W - m, x); cx.strokeText(tx, x, y); cx.fillStyle = col; cx.fillText(tx, x, y); cx.restore(); }
   // Cartelito del que asistió, robó o tapó: no se sabe dónde estaba parado, así que va aparte de la cancha
-  function chapa(S, id, a) {
-    if (!S || a <= 0) return; const e = ease(a), w = Math.min(W * .47, 190), h = W * .125, x = W - w - 9 + (1 - e) * 26, y = 8, c = A().colCami(S[1]), t = h * .8;
+  function chapa(S, id, a, izq) {
+    if (!S || a <= 0) return; const e = ease(a), w = Math.min(W * .47, 190), h = W * .115, x = izq ? W - w - 8 + (1 - e) * 26 : 8 - (1 - e) * 26, y = H - h - 8, c = A().colCami(S[1]), t = h * .8;
     cx.save(); cx.globalAlpha = lim(0, 1, e); cx.fillStyle = "rgba(8,12,24,.86)"; cx.strokeStyle = S[4]; cx.lineWidth = 2; cx.beginPath(); cx.roundRect(x, y, w, h, h * .32); cx.fill(); cx.stroke();
     cx.save(); cx.translate(x + 7, y + (h - t) / 2); cx.scale(t / 40, t / 40); cx.fillStyle = c[0]; cx.fill(CAM); cx.strokeStyle = "rgba(255,255,255,.6)"; cx.lineWidth = 1; cx.stroke(CAM); cx.fillStyle = c[1]; cx.font = "800 17px Archivo,system-ui,sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(A().num(S[0]), 20, 24.5); cx.restore();
     const tx = x + t + 14, mx = w - t - 22; cx.textAlign = "left"; cx.textBaseline = "alphabetic"; cx.fillStyle = S[4]; cx.font = `850 ${h * .33}px Archivo,system-ui,sans-serif`; cx.fillText(S[3], tx, y + h * .44, mx); cx.fillStyle = "#fff"; cx.font = `650 ${h * .28}px Archivo,system-ui,sans-serif`; cx.fillText(ap(S[0]) + ", lleva " + tot(S[0], id)[S[2]], tx, y + h * .79, mx); cx.restore();
@@ -141,7 +142,7 @@
       else if (f <= 0) bola = [x + .9, 7.2, z - .2, 0];
       else if (f < 1) { bola = [...tray(f), f * 9]; cx.save(); for (let i = 1; i < 16; i++) { const q = f - i * .035; if (q < 0) break; const p = pr(...tray(q)); cx.globalAlpha = .5 * (1 - i / 16); cx.fillStyle = v.ok ? "#ffd27a" : "#ffe9d2"; cx.beginPath(); cx.arc(p[0], p[1], p[2] * .5 * (1 - i / 20), 0, 7); cx.fill(); } cx.restore(); }
       else if (v.ok) { const c = (el - a0 - vu) / 1000; red = J ? Math.max(0, Math.sin(Math.min(1, c / .45) * 3.14)) : 0; const y = Math.max(.8, 10.2 - 26 * c * c - 3 * c); bola = J ? [ax, y, az, 9] : null;
-        if (J && c < 1.3) { const p = pr(ax + (ax < 47 ? 7 : -7), 9 + c * 2, az); flota("+" + v.pts, "#38f08c", p[0], Math.max(p[1], W * .125 + 14 + W / 11), W / 9, 2.6 - c * 2.2); } }
+        if (J && c < 1.3) { const p = pr(ax + (ax < 47 ? 7 : -7), 9 + c * 2, az); flota("+" + v.pts, "#38f08c", p[0], Math.max(p[1], W / 9 + 2), W / 9.5, 2.6 - c * 2.2); } }
       else if (J) { const c = (el - a0 - vu) / 1000, m = lado(v.eq === E.g.a, 1) < 47 ? 1 : -1; bola = [ax + m * 6 * c, Math.max(.8, 10.2 + 9 * c - 16 * c * c), az + sale * 6 * c, 9 + c * 8]; }
     } else if (v && v.k == "reb") { const eqAro = v.of ? v.eq : v.eq === E.g.a ? E.g.b : E.g.a, [ax] = aro(eqAro), m = ax < 47 ? 1 : -1, x = ax + m * 4.5, z = 22; const a = J ? ease(el / 280) : 1; jg = [v, x, z, a]; bola = [x + .6, J && el < 420 ? 10.2 - 2.4 * ease(el / 420) : 7.6, z - .6, 0]; }
     else if (v && v.n) { const [x, z] = v.x == null ? [lado(v.eq === E.g.a, 32), 21] : enCancha(v); jg = [v, x, z, J ? ease(el / 280) : 1]; }
@@ -151,7 +152,7 @@
     if (bola) pelota(...bola);
     if (v && jg) { const S = suma(v), D = v.k == "tiro" ? 420 + 620 + Math.hypot(jg[1] - aro(v.eq)[0], jg[2] - 25) * 17 : 0;
       if (J && !["tiro", "libre"].includes(v.k) && S[0]) { const q = pr(jg[1], 0, jg[2]), c = el / 1000; flota(S[0][3], S[0][4], q[0], q[1] - Math.max(30, q[2] * 5.4) * 1.35 - c * 9, W / 15, Math.min(c * 6, 4.4 - c * 2.4)); }
-      chapa(S[1], v.id, J ? (el - (v.tap ? D * .45 : D)) / 260 : 1); }
+      chapa(S[1], v.id, J ? (el - (v.tap ? D * .45 : D)) / 260 : 1, izqda); }
     if (J && el > DUR[J.k]) { E.ult = J; E.act = null; if (J.k == "tiro") { E.puntos.push(J); if (E.puntos.length > 6) E.puntos.shift(); } sigue(t); if (!E.act) E.quieto = t + 900; }
   }
   function sigue(t) { const j = E.cola.shift(); if (!j) return; j.t0 = t; j.vel = E.cola.length > 7 ? 2.2 : E.cola.length > 3 ? 1.45 : 1; E.act = j; j.eq = j.eq || E.g.a; rotulo(j); }
@@ -186,7 +187,7 @@
       cinco(); if (E.modo != "tiros" && E.act) E.act.t0 = performance.now(); E.modo == "tiros" ? mapa() : rotulo(E.act || E.ult); anda(); });
     new ResizeObserver(mide).observe(caja.querySelector(".cnv")); document.addEventListener("visibilitychange", () => { if (!document.hidden) anda(); });
   }
-  function mide() { const r = cv.parentElement.getBoundingClientRect(); if (!r.width || Math.abs(r.width - W) < 1) return; W = r.width; H = Math.round(W * .66); DPR = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.height = H + "px"; anda(); }
+  function mide() { const r = cv.parentElement.getBoundingClientRect(); if (!r.width || Math.abs(r.width - W) < 1) return; W = r.width; H = Math.round(W * .51); DPR = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.height = H + "px"; anda(); }
 
   /* ---------- Entrada: la llama la pestaña Vivo cada vez que se dibuja ---------- */
   function poner(hueco, g) {
