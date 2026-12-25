@@ -203,3 +203,8 @@ test("🧹 aviso de paliza desde ESPN: sabe quién está sentado y no avisa si v
   assert.equal(x.J.length, 2); const [ti, cu] = L.palizaTxt(x, { a: "MIA", b: "BOS", pa: 61, pb: 102 }); assert.match(ti, /Heat 61 - Celtics 102/); assert.match(cu, /Antetokounmpo: menos 21,5 pts, 7,5 reb\nAdebayo: menos 17,5 pts/);
   S.plays.push(pl(4, "7:30", "Giannis Antetokounmpo enters the game for Myron Gardner", "1", "3")); const y = L.titulares(S); assert.equal(L.paliza(y.t, 41, y.J, lin), null, "volvió Giannis: queda uno solo");
 });
+
+test("🧪 menos del descanso: 3 figuras del que pierde por 15+", () => {
+  const J = [["Giannis Antetokounmpo", 10], ["Bam Adebayo", 10], ["Davion Mitchell", 3], ["Pelle Larsson", 4]].map(([n, pts]) => ({ n, eq: "MIA", v: { pts } })), lin = { "Giannis Antetokounmpo": [["pts", 21.5, 1.8], ["reb", 7.5, 0]], "Bam Adebayo": [["pts", 17.5, 0]], "Davion Mitchell": [["pts", 8.5, 0]], "Pelle Larsson": [["pts", 7.5, 0]] };
+  assert.deepEqual(L.descanso(19, J, lin).J.map(j => j.l), [21.5, 17.5, 8.5]); assert.equal(L.descanso(14, J, lin), null); assert.equal(L.descanso(19, J, {}).lineas, 0);
+});

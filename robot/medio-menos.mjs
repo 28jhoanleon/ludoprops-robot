@@ -17,9 +17,10 @@ for (const [f, P] of Object.entries(M)) {
   }
 }
 if (nue) await escribir(id, { "medio-menos.json": A });
-const G = Object.values(A.g), mide = (t, F, gana) => { let n = 0, ok = 0, leg = 0, si = 0, np = 0; const cu = [];
+const G = Object.values(A.g), mide = (t, F, gana) => { let n = 0, ok = 0, leg = 0, si = 0, np = 0, n3 = 0, p3 = 0, l3 = 0; const cu = [];
   for (const g of G.filter(F)) { const eq = gana ? Object.keys(g.L).find(e => e !== g.pierde) : g.pierde, X = (g.L[eq] || []).slice().sort((a, b) => ((b.p.find(p => p[0] === "pts") || [0, 0])[1]) - ((a.p.find(p => p[0] === "pts") || [0, 0])[1])).slice(0, 3), p = X.flatMap(x => x.p); if (X.length < 3 || p.length < 6) continue;
+    const P = X.map(x => x.p.find(y => y[0] === "pts")).filter(Boolean); if (P.length === 3) { n3++; const w = P.filter(y => y[3] < y[1]).length; l3 += w; if (w === 3) p3++; }
     n++; np += p.length; const v = p.filter(x => x[3] < x[1]).length; leg += p.length; si += v; if (v === p.length) ok++; p.forEach(x => x[4] && cu.push(x[4])); }
-  console.log(`» ${t}: ${n} partidos · todas cumplidas ${ok} · cada pata ${leg ? Math.round(si / leg * 100) : 0}% · ${n ? (np / n).toFixed(1) : 0} patas · cuota media ${cu.length ? (cu.reduce((a, b) => a + b, 0) / cu.length).toFixed(2) : "-"}`); };
+  console.log(`» ${t}: ${n} partidos · todas cumplidas ${ok} · cada pata ${leg ? Math.round(si / leg * 100) : 0}% · ${n ? (np / n).toFixed(1) : 0} patas · solo puntos: los 3 en ${p3}/${n3}, cada uno ${n3 ? Math.round(l3 / n3 / 3 * 100) : 0}% · cuota media ${cu.length ? (cu.reduce((a, b) => a + b, 0) / cu.length).toFixed(2) : "-"}`); };
 console.log(`» Menos del entretiempo: ${G.length} partidos juntados (${nue} nuevos, ${sinL} sin líneas), desde ${G.map(g => g.f).sort()[0] || "-"}`);
 for (const [a, b] of [[0, 9], [10, 14], [15, 99]]) { mide(`Diferencia ${a}-${b}, el que pierde`, g => g.d >= a && g.d <= b); mide(`Diferencia ${a}-${b}, el que gana`, g => g.d >= a && g.d <= b, 1); }
