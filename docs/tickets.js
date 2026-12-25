@@ -340,6 +340,7 @@
   const BANCO = {};
   function enBanco(n, s, row) {
     if (!s || s.min == null || /final/i.test(s.gm.cabeza || "")) return "";
+    if (s.gm.vis) return ""; // con la jugada a jugada de ESPN avisa 🚑, que compara con el descanso normal de cada uno; este aviso fijo de 8 min salta con cualquier suplente
     const gm = window.LP.minJ(A().marcador(s.gm)), k = n, o = BANCO[k];
     if (!o || s.min > o.min + .3) { BANCO[k] = { min: s.min, gm }; return ""; }
     const sin = gm - o.gm, esperado = window.LP.num(row && row.mn) || 28;
