@@ -71,11 +71,25 @@
   function marca(j, a, chica) { const [x, z] = enCancha(j), q = pr(x, 0, z), r = Math.max(chica ? 3.2 : 4.2, q[2] * (chica ? .62 : .8)); cx.save(); cx.globalAlpha = a; cx.lineWidth = Math.max(1.6, r * .42); cx.translate(q[0], q[1]); cx.scale(1, .62); if (j.ok) { cx.fillStyle = "#1fd06b"; cx.strokeStyle = "#fff"; cx.beginPath(); cx.arc(0, 0, r, 0, 7); cx.fill(); cx.lineWidth = 1.2; cx.stroke(); } else { cx.strokeStyle = "#ff3f50"; cx.beginPath(); cx.moveTo(-r, -r); cx.lineTo(r, r); cx.moveTo(r, -r); cx.lineTo(-r, r); cx.stroke(); } cx.restore(); }
 
   /* ---------- Tus patas ---------- */
-  function mias() { try { const V = [], S = A().st(); for (const t of JSON.parse(localStorage.getItem("tickets") || "[]")) { if (t.cash != null || (t.patas || []).some(p => p.res == "p" && !p.anul)) continue; for (const p of t.patas) if (!p.anul && !p.res && !/^(otro|eq_|1q_)/.test(p.pk)) V.push(p); } return V; } catch (e) { return []; } }
+  // Solo tickets sin cerrar ni perdidos, y patas de hoy. hechas = las que ya se cumplieron
+  function mias(hechas) { try { const V = [], hoy = ((A().st().REM || {}).fecha) || ""; for (const t of JSON.parse(localStorage.getItem("tickets") || "[]")) { if (t.cash != null || (t.patas || []).some(p => p.res == "p" && !p.anul)) continue; for (const p of t.patas || []) { if (p.anul || /^(otro|eq_)/.test(p.pk) || (hoy && (p.f || t.fecha) && (p.f || t.fecha) != hoy)) continue; if (hechas ? p.res == "g" : !p.res) V.push(p); } } return V; } catch (e) { return []; } }
+  const sin1 = pk => String(pk).replace("1q_", ""), es1 = p => /^1q_/.test(p.pk);
   const PKJ = { tiro: ["pts", "pra", "pa", "pr"], reb: ["reb", "pra", "pr", "ra"], ast: ["ast", "pra", "pa", "ra"], rob: ["stl"], tap: ["blk"], per: ["tov"], fal: ["pf"] };
-  function pataDe(n, tipo, j) { const P = E.mias.filter(p => L().sameName(p.n, n)); if (!P.length) return null; const pk = (PKJ[tipo] || []).concat(tipo == "tiro" ? [j.pts == 3 ? "fg3m" : "fg2m"] : []); return P.find(p => pk.includes(p.pk)) || null; }
+  function pataDe(n, tipo, j) { const P = E.mias.filter(p => L().sameName(p.n, n)); if (!P.length) return null; const pk = (PKJ[tipo] || []).concat(tipo == "tiro" ? [j.pts == 3 ? "fg3m" : "fg2m"] : []); return P.find(p => es1(p) ? j.per == 1 && pk.includes(sin1(p.pk)) : pk.includes(p.pk)) || null; }
   const SUM = { pra: ["pts", "reb", "ast"], pr: ["pts", "reb"], pa: ["pts", "ast"], ra: ["reb", "ast"] };
-  function avance(p, id) { const o = tot(p.n, id), K = SUM[p.pk] || [p.pk], s = K.every(k => o[k] != null) ? { v: K.reduce((a, k) => a + o[k], 0) } : L().liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: [E.g] }); if (!s || s.v == null) return ""; const n = Math.floor(p.l) + 1, m = L().mName(p).toLowerCase(); return p.u ? (s.v > p.l ? "❌ se pasó: " + s.v + " " + m : m + ": lleva " + s.v + ", tope " + Math.floor(p.l)) : s.v >= n ? "✅ " + n + "+ " + m + " cumplida" : m + ": " + s.v + " de " + n; }
+  function avance(p, id) { const o = tot(p.n, id), K = SUM[p.pk] || [sin1(p.pk)], s = K.every(k => o[k] != null) ? { v: K.reduce((a, k) => a + o[k], 0) } : L().liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: [E.g] }); if (!s || s.v == null) return ""; const n = Math.floor(p.l) + 1, m = L().mName(p).toLowerCase(); return p.u ? (s.v > p.l ? "❌ se pasó: " + s.v + " " + m : m + ": lleva " + s.v + ", tope " + Math.floor(p.l)) : s.v >= n ? "✅ " + n + "+ " + m + " cumplida" : m + ": " + s.v + " de " + n; }
+
+  /* ---------- "Tus jugadas": qué necesitás de cada uno, siempre a la vista ---------- */
+  const pide = p => { const m = L().mName(Object.assign({}, p, { pk: sin1(p.pk) })).toLowerCase().replace(" convertidos", ""), n = Math.floor(p.l); return (p.u ? "menos de " + String(p.l).replace(".", ",") : (n + 1) + "+") + " " + (n + 1 == 1 && !p.u ? { triples: "triple", asistencias: "asistencia", rebotes: "rebote", robos: "robo", tapones: "tapón" }[m] || m : m) + (es1(p) ? " en el 1º cuarto" : ""); };
+  function tuyas() {
+    const G = E.g, juega = n => (G.tablas || []).find(t => t.rows.some(r => L().sameName(r[0], n))), vis = {}, k = p => p.n + "|" + p.pk + "|" + p.l + "|" + (p.u || 0);
+    const una = (V, lista) => V.forEach(p => { const t = juega(p.n); if (!t || vis[k(p)]) return; vis[k(p)] = 1; const f = es1(p) ? L().q1Find(p, [G]) : L().liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: [G] }), v = f && f.v != null ? +f.v : 0, n = Math.floor(p.l) + 1; lista.push({ p, eq: t.eq, v, n, ok: !p.u && v >= n, mal: p.u ? v > p.l : v < n && (/final/i.test((G.m || {}).est || "") || (es1(p) && G.per > 1)) }); });
+    const F = [], H = []; una(E.mias, F); una(mias(1), H); H.forEach(x => { x.ok = 1; x.mal = 0; });
+    const ya = F.filter(x => x.ok).concat(H), falta = F.filter(x => !x.ok).sort((a, b) => (a.mal ? 1 : 0) - (b.mal ? 1 : 0) || (es1(b.p) ? 1 : 0) - (es1(a.p) ? 1 : 0) || (a.n - a.v) - (b.n - b.v));
+    if (!ya.length && !falta.length) return "";
+    return '<div class="cnpt">★ Tus jugadas</div>' + falta.map(x => { const q = x.n - x.v, st = x.mal ? "❌ No llegó" : x.p.u ? "Va bien" : (q == 1 ? "Falta 1" : "Faltan " + q), pc = Math.min(100, x.v / (x.p.u ? Math.max(.5, x.p.l) : x.n) * 100);
+      return '<div class="cnpf' + (x.mal ? " mal" : "") + '">' + A().cami(x.p.n, x.eq, "s") + '<span class="in"><b>' + esc(ap(x.p.n)) + '</b><span>' + esc(pide(x.p)) + '</span><i><u style="width:' + pc + '%"></u></i></span><span class="cnpv"><b>' + x.v + (x.p.u ? "" : "<small> de " + x.n + "</small>") + '</b><span>' + st + '</span></span></div>'; }).join("") + (ya.length ? '<div class="cnpy">' + ya.map(x => '<span>✅ ' + esc(ap(x.p.n)) + " " + esc(pide(x.p)) + '</span>').join("") + '</div>' : "");
+  }
 
   /* ---------- Texto de cada jugada ---------- */
   const mts = d => (d * .3048).toFixed(d * .3048 < 9.95 ? 1 : 0).replace(".", ",") + " m";
@@ -145,7 +159,7 @@
   const anda = () => { E.reloj = 0; E.quieto = performance.now() + 900; if (!raf) raf = requestAnimationFrame(bucle); };
 
   /* ---------- Rótulo, los cinco y botones ---------- */
-  function franja(o, sube) { return '<div class="cnt">' + Object.keys(VAN).map(k => '<span' + (k === sube ? ' class="up"' : '') + '><b>' + o[k] + '</b>' + VAN[k] + '</span>').join("") + '</div>'; }
+  function franja(o, sube) { return '<div class="cnx">' + Object.keys(VAN).map(k => '<span' + (k === sube ? ' class="up"' : '') + '><b>' + o[k] + '</b>' + VAN[k] + '</span>').join("") + '</div>'; }
   function rotulo(j) {
     const r = caja.querySelector(".cnr"); if (!j) { r.innerHTML = '<span class="sub">Esperando la próxima jugada…</span>'; caja.querySelector(".cnf").innerHTML = ""; return; }
     const T = texto(j), m = j.mia, cl = j.k == "tiro" || j.k == "libre" ? (j.ok ? "si" : "no") : "";
@@ -165,7 +179,7 @@
     const s = caja.querySelector(".cne"); s.hidden = E.modo != "tiros"; s.innerHTML = [E.g.a, E.g.b].map(e => '<button data-eqt="' + e + '" class="' + (e === E.eqT ? "on" : "") + '">' + esc(L().corto(e)) + '</button>').join("");
   }
   function crear() {
-    caja = document.createElement("div"); caja.className = "cn"; caja.innerHTML = '<div class="cnv"><canvas aria-label="La cancha, con cada jugada"></canvas><div class="cnb"><button data-cm="vivo">Jugadas</button><button data-cm="tiros">Tiros</button></div><div class="cne" hidden></div></div><div class="cnr"></div><div class="cnf"></div><div class="cn5"></div>';
+    caja = document.createElement("div"); caja.className = "cn"; caja.innerHTML = '<div class="cnv"><canvas aria-label="La cancha, con cada jugada"></canvas><div class="cnb"><button data-cm="vivo">Jugadas</button><button data-cm="tiros">Tiros</button></div><div class="cne" hidden></div></div><div class="cnp"></div><div class="cnr"></div><div class="cnf"></div><div class="cn5"></div>';
     cv = caja.querySelector("canvas"); cx = cv.getContext("2d");
     caja.addEventListener("click", e => { const m = e.target.closest("[data-cm]"), q = e.target.closest("[data-eqt]"), j = e.target.closest("[data-cj]");
       if (m) { E.modo = m.dataset.cm; E.jug = ""; E.eqT = E.eqT || E.g.b; } else if (q) { E.eqT = q.dataset.eqt; E.jug = ""; } else if (j) { const n = (E.g.pl.find(x => x.n && L().sameName(x.n, j.dataset.cj)) || {}).n || j.dataset.cj, ya = E.modo == "tiros" && E.jug === n; E.modo = ya ? "vivo" : "tiros"; E.jug = ya ? "" : n; E.eqT = j.dataset.ce; } else return;
@@ -184,7 +198,7 @@
     const cola = (nuevo ? sin.slice(fin ? -1 : -4) : sin.slice(-12)).map(j => { const o = Object.assign({}, j); o.mia = pataDe(j.n, j.k == "libre" ? "tiro" : j.k, j) || (j.n2 && pataDe(j.n2, j.k == "tiro" ? "ast" : "rob", j)) || (j.tap && pataDe(j.tap, "tap", j)) || null; return o; });
     if (nuevo) E.puntos = P.filter(j => j.k == "tiro").slice(-10, -4);
     E.cola.push(...cola); if (E.cola.length > 8) E.cola = E.cola.filter((j, i, Q) => i >= Q.length - 6 || (j.mia && i >= Q.length - 20)); if (!E.act && E.cola.length) sigue(MANUAL || performance.now()); else if (!E.act && E.modo == "vivo") rotulo(E.ult);
-    cinco(); if (E.modo == "tiros") mapa(); anda();
+    caja.querySelector(".cnp").innerHTML = tuyas(); cinco(); if (E.modo == "tiros") mapa(); anda();
   }
   window.CANCHA = { poner, film: t => { MANUAL = t || 1; cuadro(t); }, est: E };
 })();
