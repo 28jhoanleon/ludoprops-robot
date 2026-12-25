@@ -6,6 +6,7 @@ on:
       dias: { description: "Días para atrás", default: "40" }
       fecha: { description: "Un solo partido: AAAAMMDD", default: "" }
       equipo: { description: "Un solo partido: equipo (MIA)", default: "" }
+      hora: { description: "Un solo partido: momento exacto (2026-12-25T20:56:00Z)", default: "" }
 permissions:
   contents: read
 jobs:
@@ -27,4 +28,4 @@ jobs:
         env: { DIAS: "${{ inputs.dias }}" }
       - if: inputs.fecha != ''
         run: node robot/medir-partido.mjs
-        env: { FECHA: "${{ inputs.fecha }}", EQUIPO: "${{ inputs.equipo }}" }
+        env: { FECHA: "${{ inputs.fecha }}", EQUIPO: "${{ inputs.equipo }}", HORA: "${{ inputs.hora }}" }
