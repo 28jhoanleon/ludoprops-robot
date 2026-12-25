@@ -12,12 +12,12 @@ try {
   await page.goto(URL_LP, { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForSelector("#tablero tbody tr", { state: "attached", timeout: 90000 }); await page.waitForTimeout(2500);
   const a = await mira(); L("INICIO", a.hash); a.botones.forEach(x => L("  b", x)); a.armar.forEach(x => L("  a", x));
-  // Últimos partidos de la lista: son los que todavía no empezaron
-  const gs = await page.evaluate(() => [...new Set([...document.querySelectorAll('a[href*="g="],[data-g]')].map(e => e.dataset.g || (e.getAttribute("href").match(/[#&]g=(\d+)/) || [])[1]).filter(Boolean))]); L("partidos", gs.join(" "));
-  const gid = process.env.GID && gs.includes(process.env.GID) ? process.env.GID : gs[2] || gs[gs.length - 1];
-  await page.evaluate(x => { location.hash = "g=" + x; }, gid); await page.waitForTimeout(8000);
-  const bt = await page.$("#armado-boton"); L("botón armar", !!bt); if (bt) { await bt.click(); await page.waitForTimeout(6000); }
-  const c = await page.evaluate(() => { let e = document.getElementById("armado-lista"); for (let i = 0; e && i < 3 && e.parentElement; i++) e = e.parentElement; return e ? { t: e.innerText.slice(0, 3500), h: e.outerHTML.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/\s+/g, " ").slice(0, 6000) } : null; });
-  if (c) { c.t.split("\n").filter(Boolean).forEach(x => L("  t", x)); for (let k = 0; k < c.h.length; k += 1500) L("  h", c.h.slice(k, k + 1500)); }
-  const b = await mira(); b.botones.forEach(x => L("  b", x));
+  // Sumo dos jugadores de partidos que no empezaron (como lo haría una persona) y miro qué ofrece la combinada
+  const n = await page.evaluate(async () => { let k = 0; const ya = new Set(); for (const f of [...document.querySelectorAll("#tablero tbody tr")]) { const b = f.querySelector(".boton-comb"), m = (f.innerText.match(/PHI|LAL|OKC|MIN|DEN|GSW/) || [])[0]; if (!b || !m || ya.has(m) || !/betano/i.test(f.innerText)) continue; ya.add(m); b.click(); await new Promise(r => setTimeout(r, 900)); if (++k > 1) break; } return k; }); L("sumados", n);
+  const antes = new Set(a.botones); await page.waitForTimeout(2500);
+  const muestra = async tit => { const b = await mira(); L(tit); b.botones.filter(x => !antes.has(x)).forEach(x => { antes.add(x); L("  b", x); });
+    const c = await page.evaluate(() => [...document.querySelectorAll("[id*=comb],[class*=comb]")].filter(e => e.offsetParent !== null || getComputedStyle(e).position === "fixed").filter(e => !/boton-comb/.test(e.className) && (e.innerText || "").trim()).slice(0, 6).map(e => ({ q: e.id + "." + e.className, t: e.innerText.slice(0, 1500) }))); c.forEach(x => { L("  caja", x.q); x.t.split("\n").filter(Boolean).forEach(y => L("    ", y)); }); };
+  await muestra("TRAS SUMAR");
+  const ab = await page.evaluate(() => { const b = [...document.querySelectorAll("button,a")].filter(e => (e.offsetParent !== null || getComputedStyle(e).position === "fixed") && !/boton-comb/.test(e.className) && /combinada/i.test(e.innerText || e.getAttribute("aria-label") || "")); if (b[0]) { b[0].click(); return b.map(x => x.innerText.trim().slice(0, 60)); } return []; }); L("abro", ab.join(" | ")); await page.waitForTimeout(5000);
+  await muestra("COMBINADA ABIERTA");
 } catch (e) { L("error", e.message.slice(0, 200)); } finally { await browser.close(); }
