@@ -3,7 +3,7 @@ run-name: "Avisos de jugadores que no vuelven"
 on:
   workflow_dispatch:
     inputs:
-      prueba: { description: "1 = manda un aviso de prueba", default: "" }
+      prueba: { description: "1 = manda un aviso de prueba, 2 = muestra los enlaces de Betano", default: "" }
 permissions:
   contents: read
 jobs:
@@ -17,8 +17,13 @@ jobs:
         with: { node-version: 20, cache: npm }
       - run: npm ci --no-audit --no-fund
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
-      - run: node robot/ambulancia.mjs
+      - if: inputs.prueba == '2'
+        run: node robot/enlaces.mjs
+        env: { ODDSAPI_KEY: "${{ secrets.ODDSAPI_KEY }}" }
+      - if: inputs.prueba != '2'
+        run: node robot/ambulancia.mjs
         env:
+          ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
           PRUEBA: ${{ inputs.prueba }}
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
