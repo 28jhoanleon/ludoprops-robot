@@ -121,7 +121,9 @@ export async function avisar(titulo, cuerpo, tag, url, canal) {
   if (!sub || !pub || !priv) { console.log("(sin avisos configurados)", titulo, "|", cuerpo); return false; }
   webpush.setVapidDetails("https://28jhoanleon.github.io/ludoprops-robot/", pub, priv.trim());
   try {
-    await webpush.sendNotification(JSON.parse(sub), JSON.stringify({ titulo, cuerpo, tag: tag || titulo, url: url || undefined }), { TTL: 3600 });
+    await webpush.sendNotification(JSON.parse(sub), JSON.stringify({ titulo, cuerpo, tag: tag || titulo, url: url || undefined,
+      // Enlace a otra página (Betano): formato declarativo de Apple (iOS 18.4+), el toque abre el enlace sin pasar por la app
+      ...(/^https:/.test(url || "") ? { web_push: 8030, notification: { title: titulo, body: cuerpo, tag: tag || titulo, navigate: url } } : {}) }), { TTL: 3600 });
     console.log("Aviso enviado:", titulo);
     return true;
   } catch (e) { console.log("No se pudo avisar:", e.statusCode || e.message, String(e.body || "").slice(0, 200)); return false; }

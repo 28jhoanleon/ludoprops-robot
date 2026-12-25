@@ -2,7 +2,8 @@
 // Es el único aviso de NBA que pidió Jhoan. Dura 25 minutos y el tick vuelve a pedirlo, así queda siempre una corrida mirando.
 import { LP, gistId, leer, leerTk, escribir, avisar } from "./lib.mjs";
 import "./ambulancia-lib.js";
-if (process.env.PRUEBA === "1") { console.log("Prueba:", await avisar("🚑 Prueba: así te llega", "Cuando un jugador no vuelva o esté en duda, te aviso acá.", "amb-prueba")); process.exit(0); }
+const BETANO = "https://www.betano.bet.ar/live/"; // los partidos en vivo: no hay una fuente con el enlace de cada partido
+if (process.env.PRUEBA === "1") { console.log("Prueba:", await avisar("🚑 Prueba: tocame", "Tiene que abrir Betano en los partidos en vivo.", "amb-prueba", BETANO)); process.exit(0); }
 if (!process.env.PUSH_SUB) { console.log("Sin suscripción de avisos."); process.exit(0); }
 const id = await gistId(), data = await leer(id, "data.json"); if (!data) process.exit(0);
 const G = (data.g || []).map(g => ({ a: g[0], b: g[1], st: +LP.startOf(data.fecha, g[2]) })).filter(g => g.st);
@@ -23,7 +24,7 @@ while (Date.now() < fin && enJuego().length) {
     const N = ((await r.json()).feed || []).map(x => { const v = LP.novedad(x.post.record.text); return v && { ...v, ts: +new Date(x.post.record.createdAt) }; }).filter(Boolean);
     const J = enJuego(), eqDe = q => { const x = eqs.find(e => LP.sameName(e[0], q)); return x && J.some(g => g.a === x[1] || g.b === x[1]) ? x[1] : null; };
     const antes = JSON.stringify(E.d), A = globalThis.AMB.avisos(N, E.d, { desde: Math.max(Math.min(...J.map(g => g.st)), Date.now() - 15 * 60e3), eqDe, med, tks });
-    for (const a of A) if (await avisar(a.titulo, a.cuerpo, "amb-" + a.id)) n++;
+    for (const a of A) if (await avisar(a.titulo, a.cuerpo, "amb-" + a.id, BETANO)) n++;
     if (JSON.stringify(E.d) !== antes) await escribir(id, { "ambulancia.json": E });
   } catch (e) { mal++; }
   await espera(20e3);
