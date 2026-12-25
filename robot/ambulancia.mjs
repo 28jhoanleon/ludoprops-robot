@@ -1,5 +1,5 @@
 // 🚑 Mientras hay partidos de NBA, mira cada 20 segundos las noticias de RotoWire (Bluesky, público) y avisa al celular apenas alguien no vuelve o está en duda.
-// Es el único aviso de NBA que pidió Jhoan. Dura 25 minutos y el tick vuelve a pedirlo, así queda siempre una corrida mirando.
+// También avisa cuando hay una 🧹 combinada de paliza. Son los dos únicos avisos de NBA que pidió Jhoan. Dura 25 minutos y el tick vuelve a pedirlo, así queda siempre una corrida mirando.
 import { LP, gistId, leer, leerTk, escribir, avisar } from "./lib.mjs";
 import "./ambulancia-lib.js"; import { enlacesBetano } from "./enlaces.mjs";
 const BETANO = "https://www.betano.bet.ar/live/"; // si no hay enlace del partido
@@ -13,10 +13,25 @@ if (!process.env.PUSH_SUB) { console.log("Sin suscripción de avisos."); process
 const id = await gistId(), data = await leer(id, "data.json"); if (!data) process.exit(0);
 const G = (data.g || []).map(g => ({ a: g[0], b: g[1], st: +LP.startOf(data.fecha, g[2]) })).filter(g => g.st);
 const enJuego = () => G.filter(g => Date.now() >= g.st && Date.now() < g.st + 3.3 * 36e5);
+/* 🧹 Paliza: una vez por partido, apenas los titulares están sentados con el partido definido */
+const ESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba", trae = async u => { const r = await fetch(ESPN + u, { signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error(r.status); return r.json(); };
+async function palizas(E, hasta) {
+  const sb = await trae("/scoreboard?dates=" + data.fecha.replace(/-/g, "")); let lin = null, k = 0;
+  for (const ev of sb.events || []) {
+    const c = (ev.competitions || [])[0] || {}, ty = ((c.status || {}).type) || {}, q = h => (c.competitors || []).find(x => x.homeAway === h) || {}, A = q("away"), B = q("home"), m = { a: LP.triEspn(A.team && A.team.abbreviation), b: LP.triEspn(B.team && B.team.abbreviation), pa: A.score, pb: B.score }, d = Math.abs(+m.pa - +m.pb), g = (data.g || []).find(x => x[0] === m.a && x[1] === m.b);
+    if (!g || d < 20 || (E.pz || {})[g[3]] || (hasta ? ty.state !== "post" : ty.state !== "in" || (c.status || {}).period < 3)) continue;
+    const { t, J } = LP.titulares(await trae("/summary?event=" + ev.id), hasta); if (!lin) lin = ((await leer(id, "live.json", true).catch(() => null)) || {}).lin || {};
+    const x = LP.paliza(t, d, J, lin[g[3]]); if (!x) continue; const [ti, cu] = LP.palizaTxt(x, m);
+    if (await manda((hasta ? "Prueba · " : "") + ti, cu, "pz-" + g[3], LK[x.eq] || BETANO)) { (E.pz = E.pz || {})[g[3]] = Date.now(); k++; }
+    if (hasta) break;
+  }
+  return k;
+}
+if (process.env.PRUEBA === "3") { console.log("Prueba de paliza:", await palizas({}, 38)); process.exit(0); }
 const URLN = "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?limit=40&actor=rotowirenba.bsky.social", fin = Date.now() + 25 * 60e3, espera = ms => new Promise(r => setTimeout(r, ms));
 if (!enJuego().length) { console.log("Sin partidos en juego."); process.exit(0); }
 const med = ((await leer(id, "rot.json").catch(() => null)) || {}).med || {}, E0 = (await leer(id, "ambulancia.json")) || {}, E = E0.fecha === data.fecha ? E0 : { fecha: data.fecha, d: {} };
-let tks = [], tT = 0, eqs = [], n = 0, mal = 0, vueltas = 0;
+let tks = [], tT = 0, eqs = [], n = 0, mal = 0, vueltas = 0, pz = 0;
 async function contexto() { // tickets abiertos y equipos: se releen cada 3 minutos. Nada de los tickets va al registro
   if (Date.now() - tT < 180e3) return; tT = Date.now();
   try { tks = Object.values((await leerTk(id, true)).t).filter(t => t.cash == null && t.fecha >= data.fecha && !(t.patas || []).some(p => p.res === "p" && !p.anul)); } catch { }
@@ -24,6 +39,7 @@ async function contexto() { // tickets abiertos y equipos: se releen cada 3 minu
 }
 while (Date.now() < fin && enJuego().length) {
   await contexto(); await enlaces(); vueltas++;
+  if (vueltas % 2) try { const k = await palizas(E); if (k) { pz += k; await escribir(id, { "ambulancia.json": E }); } } catch (e) { mal++; }
   try {
     const r = await fetch(URLN, { signal: AbortSignal.timeout(10000), headers: { "cache-control": "no-cache" } }); if (!r.ok) throw new Error(r.status);
     const N = ((await r.json()).feed || []).map(x => { const v = LP.novedad(x.post.record.text); return v && { ...v, ts: +new Date(x.post.record.createdAt) }; }).filter(Boolean);
@@ -34,4 +50,4 @@ while (Date.now() < fin && enJuego().length) {
   } catch (e) { mal++; }
   await espera(20e3);
 }
-console.log(`Miré ${vueltas} veces (${mal} con error) · ${n} aviso(s).`);
+console.log(`Miré ${vueltas} veces (${mal} con error) · ${n} aviso(s) · ${pz} de paliza.`);

@@ -193,3 +193,13 @@ test("🧹 combinada de paliza: junta los menos ya cumplidos de los titulares se
   assert.equal(L.paliza(38, 12, J, lin), null, "partido parejo"); assert.equal(L.paliza(25, 41, J, lin), null, "temprano"); assert.equal(L.paliza(38, 41, J.map(a => ({ ...a, fuera: 0 })), lin), null, "están jugando");
   assert.equal(L.paliza(38, 41, J, {}).lineas, 0, "sin líneas avisa igual a quién mirar");
 });
+
+test("🧹 aviso de paliza desde ESPN: sabe quién está sentado y no avisa si vuelve", () => {
+  const at = (id, n, st, s, active) => ({ active, starter: st, athlete: { id, displayName: n }, stats: s }), L2 = ["MIN", "PTS", "REB", "AST"];
+  const pl = (per, clk, text, ...ids) => ({ period: { number: per }, clock: { displayValue: clk }, text, participants: ids.map(id => ({ athlete: { id } })) });
+  const S = { boxscore: { players: [{ team: { id: "1", abbreviation: "MIA" }, statistics: [{ labels: L2, athletes: [at("1", "Giannis Antetokounmpo", true, ["27", "21", "7", "1"], false), at("2", "Bam Adebayo", true, ["22", "10", "7", "2"], false), at("3", "Myron Gardner", false, ["7", "6", "1", "0"], true)] }] }] },
+    plays: [pl(3, "5:00", "Myron Gardner enters the game for Bam Adebayo", "3", "2"), pl(3, "2:00", "Nikola Jovic enters the game for Giannis Antetokounmpo", "9", "1"), pl(4, "10:00", "Myron Gardner makes jumper", "3")] };
+  const lin = { "Giannis Antetokounmpo": [["pts", 21.5, 0], ["reb", 7.5, 0]], "Bam Adebayo": [["pts", 17.5, 0]] }, { t, J } = L.titulares(S), x = L.paliza(t, 41, J, lin);
+  assert.equal(x.J.length, 2); const [ti, cu] = L.palizaTxt(x, { a: "MIA", b: "BOS", pa: 61, pb: 102 }); assert.match(ti, /Heat 61 - Celtics 102/); assert.match(cu, /Antetokounmpo: menos 21,5 pts, 7,5 reb\nAdebayo: menos 17,5 pts/);
+  S.plays.push(pl(4, "9:30", "Giannis Antetokounmpo enters the game for Myron Gardner", "1", "3")); const y = L.titulares(S); assert.equal(L.paliza(y.t, 41, y.J, lin), null, "volvió Giannis: queda uno solo");
+});

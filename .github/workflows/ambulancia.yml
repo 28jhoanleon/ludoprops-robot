@@ -3,7 +3,7 @@ run-name: "Avisos de jugadores que no vuelven"
 on:
   workflow_dispatch:
     inputs:
-      prueba: { description: "1 = manda un aviso de prueba, 2 = muestra los enlaces de Betano", default: "" }
+      prueba: { description: "1 = manda un aviso de prueba, 2 = muestra los enlaces de Betano, 3 = prueba el aviso de paliza con un partido terminado de hoy", default: "" }
 permissions:
   contents: read
 jobs:
