@@ -11,7 +11,7 @@ self.addEventListener("notificationclick", e => {
   const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
   if (new URL(url).origin !== self.location.origin) return e.waitUntil(self.clients.openWindow(url)); // Betano
   e.waitUntil(self.clients.matchAll({ type: "window" }).then(l => {
-    const ya = l.find(c => c.url.split("?")[0] === url.split("?")[0]);
+    const ya = !url.includes("/abrir.html") && l.find(c => c.url.split("?")[0] === url.split("?")[0]);
     if (ya) return ya.focus();
     if (l.length && "navigate" in l[0]) return l[0].navigate(url).then(c => c && c.focus());
     return self.clients.openWindow(url);
