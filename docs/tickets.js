@@ -597,7 +597,8 @@
     // ¿Algún partido del ticket se está jugando ahora? → arriba, en "En vivo"
     const LV = liveDe(A().st()), juegaAhora = t => t.patas.some(p => { if (p.res || p.anul) return false; const g = juegoDe(p.n, p.f || t.fecha); if (!g || !LV) return false;
       const lg = LV.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)); if (!lg) return false; const m = A().marcador(lg); return !/final/i.test(m.est || lg.cabeza || "") && !/previa/i.test(m.est || ""); });
-    const hora = t => { const hs = t.patas.map(p => (juegoDe(p.n, p.f || t.fecha) || {}).hora).filter(Boolean).sort((a, b) => oH(a) < oH(b) ? -1 : 1); return hs[0] || "99"; };
+    // Hora del próximo partido que falta: los que ya se cumplieron no cuentan
+    const hora = t => { const pe = t.patas.filter(p => !p.res && !p.anul), hs = (pe.length ? pe : t.patas).map(p => (juegoDe(p.n, p.f || t.fecha) || {}).hora).filter(Boolean).sort((a, b) => oH(a) < oH(b) ? -1 : 1); return hs[0] || "99"; };
     const oH = h => h && +h.split(":")[0] < 6 ? "3" + h : h || "99"; // 00:00 va después de 23:30
     const porCh = (a, b) => (b.aseg || 0) - (a.aseg || 0) || (ST[b.id].ch - ST[a.id].ch) || (ST[a.id].tot - ST[a.id].g) - (ST[b.id].tot - ST[b.id].g) || (b.id > a.id ? 1 : -1);
     const VIV = act.filter(juegaAhora).sort(porCh), PRX = act.filter(t => !juegaAhora(t)).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0) || (oH(hora(a)) < oH(hora(b)) ? -1 : oH(hora(a)) > oH(hora(b)) ? 1 : 0) || porCh(a, b));
