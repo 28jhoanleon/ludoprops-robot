@@ -153,3 +153,10 @@ test("cerrar en vivo: congela antes del salto, sigue la chance y mide cerrar con
   const Z = L.cierreMide({ d: D }, .8), r = Object.fromEntries(Z.R.map(x => [x.k, x])); assert.equal(Z.n, 1); assert.equal(r.ag.x, 0); assert.ok(r.et.x > 11 && r.c4.x == r.et.x && r.c4.n == 1); assert.equal(L.cierreMide({}), null);
   const F = { 1: { ...D[1], fin: undefined, g: undefined, h: [] } }, f = box("", 11, 8, "36", "Final"); f[0].tablas.pop(); L.cierreAnota(F, f); assert.equal(F[1].anul, 1); assert.equal(L.cierreMide({ d: F }), null);
 });
+test("🚑 avisa una vez por jugador, sube de duda a confirmado y no avisa si no juega hoy", async () => {
+  await import("../robot/ambulancia-lib.js"); const M = globalThis.AMB, d = {}, N = t => ({ ...L.novedad(t[1]), ts: t[0] }), o = { desde: 100, eqDe: n => /Harris/.test(n) ? "SAS" : null, med: { duda: [31, 44], no: [33, 33] }, tks: [{ patas: [{ n: "Tobias Harris", pk: "reb", l: 6.5 }] }, { patas: [{ n: "Tobias Harris", pk: "reb", l: 6.5, u: 1 }] }] };
+  const a = [N([110, "Tobias Harris: Questionable to return Friday (calf)"]), N([115, "Otro Jugador: Won't return Friday"]), N([50, "Tobias Harris: Won't return"])];
+  let r = M.avisos(a, d, o); assert.equal(r.length, 1); assert.match(r[0].titulo, /Tobias Harris \(Spurs\) puede no volver/); assert.match(r[0].cuerpo, /^Pantorrilla\. Vestuario o duda: no vuelve 64 de cada 100\.\n🎟️ Está en 1 ticket tuyo/);
+  assert.equal(M.avisos(a, d, o).length, 0); a.push(N([120, "Tobias Harris: Won't return Friday"])); r = M.avisos(a, d, o); assert.match(r[0].titulo, /NO VUELVE/); assert.equal(M.avisos(a, d, o).length, 0);
+  a.push(N([130, "Tobias Harris: Returns Friday"])); assert.equal(M.avisos(a, d, o).length, 0); a.push(N([140, "Tobias Harris: Heads to locker room"])); assert.equal(M.avisos(a, d, o).length, 1);
+});

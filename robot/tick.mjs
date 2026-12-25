@@ -3,7 +3,8 @@ import { LP, gistId, leer, leerTk, escribir, guardarConfig, avisar as push, nave
 import { leerBox, extraer } from "./extract.mjs";
 import { execSync } from "node:child_process";
 
-// 🔕 Jhoan no quiere notificaciones de NBA: todo se ve en la app. Solo queda el aviso de que vence el token (sin él se frena todo).
+// 🔕 Jhoan no quiere notificaciones de NBA: todo se ve en la app. Quedan el aviso de que vence el token (sin él se frena todo)
+// y, desde el 25/12 porque lo pidió, el 🚑 de quien no vuelve o está en duda (ambulancia.mjs).
 // Para volver a prenderlas: AVISOS_NBA=1 en tick.yml
 const avisar = async (...a) => process.env.AVISOS_NBA === "1" || a[2] === "token" ? push(...a) : false;
 const id = await gistId();
@@ -122,6 +123,11 @@ try {
 
 // 4) En vivo: solo si hay partidos en juego
 const vivos = games.filter(g => g.st && g.id && now >= g.st - 5 * 60000 && now <= +g.st + 3.5 * 3600000);
+// 🚑 Avisos al instante: dejo siempre una corrida mirando las noticias mientras hay partidos (ambulancia.mjs)
+if (process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY && games.some(g => g.st && now >= g.st - 10 * 60000 && now <= +g.st + 3.3 * 3600000)) try {
+  const r = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/actions/workflows/ambulancia.yml/dispatches`, { method: "POST", headers: { Authorization: "Bearer " + process.env.GITHUB_TOKEN, Accept: "application/vnd.github+json" }, body: JSON.stringify({ ref: "main" }) });
+  console.log("🚑 Avisos: " + (r.status == 204 ? "mirando" : "no pude pedirlo (" + r.status + ")"));
+} catch (e) { console.log("🚑 Avisos: " + e.message); }
 if (vivos.length) {
   if (process.env.CI) execSync("npx playwright install --with-deps chromium", { stdio: "inherit" });
   const { browser, page } = await navegador();

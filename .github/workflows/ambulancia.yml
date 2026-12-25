@@ -1,0 +1,25 @@
+name: ambulancia
+run-name: "Avisos de jugadores que no vuelven"
+on:
+  workflow_dispatch:
+    inputs:
+      prueba: { description: "1 = manda un aviso de prueba", default: "" }
+permissions:
+  contents: read
+jobs:
+  mirar:
+    runs-on: ubuntu-latest
+    concurrency: { group: "ambulancia${{ inputs.prueba }}", cancel-in-progress: false }
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --no-audit --no-fund
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/ambulancia.mjs
+        env:
+          PRUEBA: ${{ inputs.prueba }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PUSH_SUB: ${{ secrets.PUSH_SUB }}
