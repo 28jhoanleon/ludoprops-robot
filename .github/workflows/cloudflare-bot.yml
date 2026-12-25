@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["cloudflare/worker.js"]
+    paths: ["cloudflare/worker.js", "cloudflare/turnos.js", "cloudflare/wrangler.toml"]
 jobs:
   publicar:
     runs-on: ubuntu-latest
@@ -25,7 +25,7 @@ jobs:
       - name: Publicar el bot
         id: dep
         run: |
-          npx -y wrangler@3 deploy cloudflare/worker.js --name campers-props --compatibility-date 2024-11-01 2>&1 | tee /tmp/dep.txt
+          npx -y wrangler@3 deploy --config cloudflare/wrangler.toml 2>&1 | tee /tmp/dep.txt
           U=$(grep -oE 'https://campers-props\.[a-z0-9-]+\.workers\.dev' /tmp/dep.txt | head -1)
           [ -z "$U" ] && { echo "No encontré la dirección del bot (¿falta activar workers.dev en Cloudflare?)"; exit 1; }
           echo "url=$U" >> "$GITHUB_OUTPUT"; echo "Bot publicado en $U"

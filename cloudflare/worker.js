@@ -9,7 +9,10 @@
 //   TG_USUARIOS     (opcional) usuarios de Telegram sin @, separados por coma, que pueden dar órdenes aunque no sean admins
 // Una vez cargados, abrir en el navegador:  https://<tu-worker>.workers.dev/setup?key=<WEBHOOK_SECRET>
 
+export { Turnos } from "./turnos.js"; // reparto de jugadas por turnos (/jugada)
+
 const REPO = "28jhoanleon/ludoprops-robot";
+const fila = (env, b) => env.TURNOS.get(env.TURNOS.idFromName("fila")).fetch("https://fila/", { method: "POST", body: JSON.stringify(b) }).then(r => r.json());
 
 const AYUDA = `<b>Campeo de cuotas</b> (remates y remates al arco en bet365)\n\n`
   + `/campear <i>Equipo Equipo</i> o <i>link de Betano</i>\n   Confirmo el partido y aviso acá cuando abran los mercados. Si todavía no está publicado, lo espero.\n`
@@ -56,6 +59,7 @@ export default {
     if (req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) return new Response("no", { status: 403 });
 
     const u = await req.json().catch(() => null);
+    if (env.TURNOS && u && u.callback_query && /^J\|/.test(u.callback_query.data || "")) { ctx.waitUntil(fila(env, { t: "cb", q: u.callback_query }).catch(e => console.log("fila:", e.message))); return new Response("ok"); }
     if (u && u.callback_query) { try { await boton(env, u.callback_query); } catch (e) { console.log("boton:", e.message); } return new Response("ok"); }
     const m = u && u.message;
     const CMD_EST = /^\/(estadisticas|estadísticas|stats|est)(@\w+)?\b/i;
@@ -64,6 +68,13 @@ export default {
       const aFoto = !conFoto && m.text && CMD_EST.test(m.text) && !m.text.replace(CMD_EST, "").trim() && m.reply_to_message && m.reply_to_message.photo ? m.reply_to_message : null;
       const fm = conFoto || aFoto;
       if (fm) { const ps = fm.photo.slice().sort((a, b) => b.width - a.width), foto = ps.find(f => Math.max(f.width, f.height) <= 1300) || ps[ps.length - 1]; /* tamaño medio: alcanza para leer y es más liviano */ ctx.waitUntil(statsTicket(env, m, foto).catch(e => console.log("ticket:", e.message))); return new Response("ok"); }
+    }
+    if (env.TURNOS && m && m.from && m.chat.type === "private") {
+      const link = /^\/start j_(\w+)$/.exec(m.text || "");
+      const b = link ? { t: "anotar", u: m.from, id: link[1] } : /^\/jugada\b/i.test(m.text || "") ? { t: "empezar", u: m.from } : !(m.text || "").startsWith("/") ? { t: "msg", m: { from: m.from, message_id: m.message_id } } : null;
+      if (b) { ctx.waitUntil((async () => {
+        if (b.t === "empezar" && !(await esAdmin(env, env.TG_CHAT, m.from))) return tg(env, "sendMessage", { chat_id: m.chat.id, text: "Las jugadas las cargan los administradores del grupo." });
+        await fila(env, b); })().catch(e => console.log("fila:", e.message))); return new Response("ok"); }
     }
     if (m && m.text && m.text.startsWith("/")) { try { await comando(env, m); } catch (e) { console.log("Error:", e.message); } }
     return new Response("ok"); // siempre 200, para que Telegram no reintente

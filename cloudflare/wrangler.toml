@@ -1,0 +1,13 @@
+name = "campers-props"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+# La fila de "/jugada" (turnos.js)
+[[durable_objects.bindings]]
+name = "TURNOS"
+class_name = "Turnos"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Turnos"]
