@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       dias: { description: "Días para atrás", default: "40" }
+      fecha: { description: "Un solo partido: AAAAMMDD", default: "" }
+      equipo: { description: "Un solo partido: equipo (MIA)", default: "" }
 permissions:
   contents: read
 jobs:
@@ -14,5 +16,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: node robot/medir-vuelve.mjs
+      - if: inputs.fecha == ''
+        run: node robot/medir-vuelve.mjs
         env: { DIAS: "${{ inputs.dias }}" }
+      - if: inputs.fecha != ''
+        run: node robot/medir-partido.mjs
+        env: { FECHA: "${{ inputs.fecha }}", EQUIPO: "${{ inputs.equipo }}" }
