@@ -348,13 +348,22 @@
     return "";
   }
   const SN = p => p.pk == "dd" || p.pk == "td"; // mercados de sí o no
-  function estadoPata(p) {
+  /* ESPN manda: si un resultado guardado no coincide con la planilla en tiempo real (LudoProps dio "Final" antes de hora, o corrigieron una asistencia), se corrige solo */
+  function repasa(p, fecha) {
+    if (!p.res || p.man || p.anul || p.pk == "otro" || /^1q_/.test(p.pk) || (p.f || fecha) != hoy()) return;
+    const L = liveDe(A().st()), G = L ? (L.games || []).filter(g => g.rt) : []; if (!G.length) return;
+    let v, gm; if (/^eq_/.test(p.pk)) { const f = window.LP.eqFind(p, G); if (f) { v = f.v; gm = f.gm; } } else { const s = window.LP.liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: G }); if (s) { v = s.v; gm = s.gm; } }
+    if (v == null || !gm) return; const r = window.LP.resPata(p, v, /final/i.test(gm.cabeza || "")); if (r == p.res) return;
+    delete p.res; delete p.fin; if (r) { p.res = r; p.fin = v; } p.rv = Date.now(); guardar();
+  }
+  function estadoPata(p, fecha) {
+    if (p.res && fecha) repasa(p, fecha);
     const st = A().st(), n = SN(p) ? 1 : Math.floor(p.l) + 1;
     if (p.anul) return { e: "⊘", t: "Anulada", n, anul: 1 };
     if (p.res) return { e: p.res == "g" ? "✅" : "❌", t: p.res == "g" ? "Cumplida" : "No llegó", v: p.fin, n, fin: 1 };
     if (p.pk == "otro") return { e: "✍️", t: p.txt || "", n, man: 1 }; // no la puedo seguir: queda pendiente hasta que la marques
     if (/^eq_/.test(p.pk)) { const L0 = liveDe(st), f = L0 && window.LP.eqFind(p, L0.games); if (!f) return { e: "⏳", t: "", n };
-      const ok = p.u ? f.v < p.l : f.v > p.l; if (f.fin || (!p.u && ok) || (p.u && f.v > p.l)) { p.res = ok ? "g" : "p"; p.fin = f.v; guardar(); return { e: ok ? "✅" : "❌", t: ok ? "Cumplida" : "No llegó", v: f.v, n, fin: 1 }; }
+      const ok = p.u ? f.v < p.l : f.v > p.l; if ((f.fin && f.gm.rt) || (!p.u && ok) || (p.u && f.v > p.l)) { p.res = ok ? "g" : "p"; p.fin = f.v; guardar(); return { e: ok ? "✅" : "❌", t: ok ? "Cumplida" : "No llegó", v: f.v, n, fin: 1 }; }
       return { e: "🟡", t: "todo el equipo", v: f.v, n }; }
     if (/^1q_/.test(p.pk)) { // 1º cuarto: jugada a jugada de ESPN en tiempo real
       const L0 = liveDe(st), f = L0 && window.LP.q1Find(p, L0.games);
@@ -369,7 +378,7 @@
     const q = { n: p.n, pk: p.pk, l: p.l, mn: row && row.mn };
     const s = live && window.LP.liveFind(q, live);
     if (!s) { const g0 = row && live && (live.games || []).find(g => (g.a == row.eq || g.b == row.eq) && window.LP.empezo(g) && !/final/i.test(g.cabeza || "")); return { e: "⏳", t: "", n, ...(g0 && (g0.tablas || []).length ? { enc: 0 } : {}) }; } // ya arrancó y todavía no entró
-    const le = window.LP.liveEstado(q, s), fin = /final/i.test(s.gm.cabeza || "");
+    const le = window.LP.liveEstado(q, s), fin = !!s.gm.rt && /final/i.test(s.gm.cabeza || ""); // el resultado definitivo solo con ESPN
     if (p.u) { // ⬇️ under: se pierde apenas lo supera, se gana al final
       if (s.v > p.l) { p.res = "p"; p.fin = s.v; guardar(); return { e: "❌", t: "Lo superó", v: s.v, n, fin: 1 }; }
       if (fin) { p.res = "g"; p.fin = s.v; guardar(); return { e: "✅", t: "Cumplida", v: s.v, n, fin: 1 }; }
@@ -387,7 +396,7 @@
     return window.LP.ticketPr(s.E, t.patas, t.cuota);
   }
   function estadoTicket(t) {
-    const E = t.patas.map(estadoPata), tot = E.filter(e => !e.anul).length, g = E.filter(e => e.e == "✅").length, p = E.filter(e => e.e == "❌").length;
+    const E = t.patas.map(p => estadoPata(p, t.fecha)), tot = E.filter(e => !e.anul).length, g = E.filter(e => e.e == "✅").length, p = E.filter(e => e.e == "❌").length;
     const base = p ? "❌ Perdido" : tot && g == tot ? "✅ Ganado" : g ? "⏳ " + g + "/" + tot + " cumplidas" : "⏳ En juego";
     const fin = t.cash != null ? "cash" : p ? "perdido" : tot && g == tot ? "ganado" : "";
     return { E, g, p, tot, base, fin, txt: t.cash != null ? "💵 Cash out $" + Math.round(t.cash).toLocaleString("es-AR") : base };
@@ -691,7 +700,7 @@
     const out = [];
     TK.forEach(t => { t.patas.forEach(p => { const g = juegoDe(p.n, p.f || t.fecha); if (g && mismoJuego(g, lg)) out.push([t, p]); }); });
     if (!out.length) return "";
-    return out.map(([t, p]) => { const E = estadoPata(p); return '<div class="tkj"><span class="sub">' + esc(t.casa || "Ticket") + (t.cuota ? " @" + coma(t.cuota) : "") + '</span>' + pataHtml(p, E, t.fecha) + '</div>'; }).join("");
+    return out.map(([t, p]) => { const E = estadoPata(p, t.fecha); return '<div class="tkj"><span class="sub">' + esc(t.casa || "Ticket") + (t.cuota ? " @" + coma(t.cuota) : "") + '</span>' + pataHtml(p, E, t.fecha) + '</div>'; }).join("");
   }
   function selHtml() {
     const sel = Object.values(SELI); if (!sel.length) return "";

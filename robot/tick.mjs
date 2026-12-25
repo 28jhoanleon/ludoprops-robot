@@ -149,7 +149,7 @@ if (vivos.length) {
         if (box.tablas.length) break;
         console.log("Reintento box", g.id);
       }
-      out.push({ id: g.id, a: g.a, b: g.b, ...box });
+      out.push(LP.sanaFinal({ id: g.id, a: g.a, b: g.b, ...box }));
     }
     /* ⏸ Análisis del entretiempo de LudoProps: solo aparece esos 15 minutos. Lo guardo para medirlo después contra el resultado final */
     try {

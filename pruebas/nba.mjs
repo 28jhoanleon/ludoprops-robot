@@ -163,3 +163,13 @@ test("🚑 avisa una vez por jugador, sube de duda a confirmado y no avisa si no
 test("🔗 el enlace de Betano de otro país pasa al de Argentina", async () => { const { aArgentina } = await import("../robot/enlaces.mjs");
   assert.equal(aArgentina("https://www.betano.de/live/new-york-knicks-san-antonio-spurs/90599515/"), "https://www.betano.bet.ar/live/new-york-knicks-san-antonio-spurs/90599515/");
   assert.equal(aArgentina("https://www.betano.de/match-odds/a-b/123/"), "https://www.betano.bet.ar/cuotas-de-partido/a-b/123/"); assert.equal(aArgentina("https://otra.com/live/a/1/"), ""); });
+
+test("Un Final antes de hora (LudoProps) no cierra tickets y la corrección de ESPN les gana a las copias viejas", () => {
+  const g = { a: "MIA", b: "BOS", m: { a: "MIA", pa: "7", b: "BOS", pb: "9", est: "Final", det: "" }, cabeza: "MIA 7 Final BOS 9", tablas: [{ rows: [[]] }] };
+  assert.ok(!/final/i.test(L.sanaFinal(g).cabeza + L.sanaFinal(g).m.est)); assert.equal(L.sanaFinal({ ...g, rt: 1 }).m.est, "Final");
+  assert.equal(L.sanaFinal({ ...g, m: { ...g.m, pa: "93", pb: "88" } }).m.est, "Final");
+  assert.deepEqual([L.resPata({ l: 5.5 }, 3, false), L.resPata({ l: 5.5 }, 3, true), L.resPata({ l: 5.5 }, 6, false), L.resPata({ l: 1.5, u: 1 }, 1, false), L.resPata({ l: 1.5, u: 1 }, 1, true), L.resPata({ l: 1.5, u: 1 }, 2, false)], ["", "p", "g", "", "g", "p"]);
+  const T = p => ({ id: "a", mod: 1, fecha: "2026-12-25", patas: [{ n: "X", pk: "pts", l: 5.5, ...p }] }), mal = T({ res: "p", fin: 3 }), bien = T({ rv: 9 });
+  for (const u of [L.unirTk(mal, bien), L.unirTk(bien, mal)]) assert.deepEqual(u.patas[0], { n: "X", pk: "pts", l: 5.5, rv: 9 });
+  assert.equal(L.unirTk(mal, T({ rv: 9, res: "g", fin: 8 })).patas[0].res, "g"); assert.equal(L.unirTk(T({}), mal).patas[0].res, "p"); assert.equal(L.nucleoTk(mal), L.nucleoTk(bien));
+});
