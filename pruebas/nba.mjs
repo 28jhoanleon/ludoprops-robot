@@ -160,3 +160,6 @@ test("🚑 avisa una vez por jugador, sube de duda a confirmado y no avisa si no
   assert.equal(M.avisos(a, d, o).length, 0); a.push(N([120, "Tobias Harris: Won't return Friday"])); r = M.avisos(a, d, o); assert.match(r[0].titulo, /NO VUELVE/); assert.equal(M.avisos(a, d, o).length, 0);
   a.push(N([130, "Tobias Harris: Returns Friday"])); assert.equal(M.avisos(a, d, o).length, 0); a.push(N([140, "Tobias Harris: Heads to locker room"])); assert.equal(M.avisos(a, d, o).length, 1);
 });
+test("🔗 el enlace de Betano de otro país pasa al de Argentina", async () => { const { aArgentina } = await import("../robot/enlaces.mjs");
+  assert.equal(aArgentina("https://www.betano.de/live/new-york-knicks-san-antonio-spurs/90599515/"), "https://www.betano.bet.ar/live/new-york-knicks-san-antonio-spurs/90599515/");
+  assert.equal(aArgentina("https://www.betano.de/match-odds/a-b/123/"), "https://www.betano.bet.ar/cuotas-de-partido/a-b/123/"); assert.equal(aArgentina("https://otra.com/live/a/1/"), ""); });

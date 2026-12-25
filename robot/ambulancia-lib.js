@@ -11,7 +11,7 @@
       if (dicho[id] == "no" || dicho[id] == x.k) continue;
       const eq = eqDe(x.n); if (!eq) continue; dicho[id] = x.k;
       const mios = (tks || []).filter(t => (t.patas || []).some(p => !p.res && !p.anul && !p.u && L.sameName(p.n, x.n))).length, z = parte(x.x), pr = Math.round(L.chNV(x.k, med) * 100);
-      out.push({ id, titulo: "🚑 " + x.n + " (" + L.corto(eq) + ") " + (x.k == "no" ? "NO VUELVE" : "puede no volver"),
+      out.push({ id, eq, titulo: "🚑 " + x.n + " (" + L.corto(eq) + ") " + (x.k == "no" ? "NO VUELVE" : "puede no volver"),
         cuerpo: (z ? z[0].toUpperCase() + z.slice(1) + ". " : "") + (x.k == "no" ? "Confirmado." : "Vestuario o duda: no vuelve " + pr + " de cada 100.") + (mios ? "\n🎟️ Está en " + mios + (mios > 1 ? " tickets tuyos" : " ticket tuyo") + ": mirá el cash out ya." : "") + "\nBuscá sus «menos» en Betano" + (x.k == "no" ? "." : " si pagan más de " + (Math.ceil(105 / pr * 20) / 20).toFixed(2).replace(".", ",") + ".") });
     }
     return out;
