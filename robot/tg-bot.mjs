@@ -31,7 +31,7 @@ const activos = async () => {
   return L.sort((a, b) => a.id - b.id);
 };
 const nombreRun = r => String(r.display_title || r.name || "").replace(/^Campeo \d+ · /, "") || "partido";
-const AYUDA = `<b>Campeo de cuotas</b> (remates y remates al arco, Betano y bet365)\n\n`
+const AYUDA = `<b>Campeo de cuotas</b> (remates y remates al arco en bet365)\n\n`
   + `/campear <i>link de Betano</i> o <i>Equipo vs Equipo</i>\n   Aviso acá cuando abran los mercados.\n`
   + `/campeos  Lista lo que estoy campeando.\n/parar <i>número</i>  Corta uno de la lista.\n\n`
   + `Leo los comandos cada ~5 minutos. Solo obedezco a los administradores del grupo.`;
@@ -55,7 +55,7 @@ for (const u of msgs) {
       const texto = esBetano ? link : arg.replace(/\s+(vs?\.?|contra|-|–)\s+/gi, " ");
       const txt = esBetano ? decodeURIComponent(link.replace(/^.*cuotas-de-partido\//, "").replace(/\/\d+\/?.*$/, "")).replace(/-/g, " ") : arg;
       await gh("actions/workflows/futbol-campeo.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main", inputs: { mid: "0", txt, hora: "", link: texto, ronda: "0" } }) });
-      await responder(`🔔 Listo, campeo <b>${h(txt)}</b>.\nBusco el partido y aviso acá cuando Betano o bet365 abran remates o remates al arco.`);
+      await responder(`🔔 Listo, campeo <b>${h(txt)}</b>.\nBusco el partido y aviso acá cuando bet365 abra remates o remates al arco.`);
     } else if (cmd === "/campeos") {
       const L = await activos();
       await responder(L.length ? "<b>Campeando ahora:</b>\n" + L.map((r, i) => `${i + 1}. ${h(nombreRun(r))}`).join("\n") + "\n\nPara cortar uno: <code>/parar número</code>" : "No estoy campeando nada ahora.");

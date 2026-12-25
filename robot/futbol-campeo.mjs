@@ -1,5 +1,5 @@
-// Campeo de cuotas: mira un partido en LudoProps cada pocos minutos y avisa al celu cuando Betano o bet365
-// abren los mercados de jugadores (remates, al arco, faltas…). Lo pide la web con el botón 🔔 de Partidos.
+// Campeo de cuotas: mira un partido y avisa al celu y al grupo cuando bet365
+// abre los mercados de jugadores (remates, al arco, faltas…). Lo pide la web con el botón 🔔 de Partidos.
 // GitHub corta un trabajo a las 6 horas: si el partido todavía no empezó, el robot se vuelve a disparar solo.
 import { avisar as avisarApp, gistId, escribir, borrar, leer } from "./lib.mjs";
 // Cada aviso va a la app (push) y, si están los secretos TG_TOKEN y TG_CHAT, también a un grupo de Telegram
@@ -32,7 +32,7 @@ const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15
 const get = async ruta => { const r = await fetch(URL_FUTBOL + "api/" + ruta, { headers: { "User-Agent": UA, Accept: "application/json", Referer: URL_FUTBOL } }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 const MERC = [["remates", 1.5, "remates"], ["al_arco", 0.5, "remates al arco"]]; // solo lo que le interesa: remates y al arco
-const CASAS = { betano: ["betano", "🟠 Betano"], b365: ["b365", "🟢 bet365"] };
+const CASAS = { b365: ["b365", "🟢 bet365"] }; // Betano salió del campeo (25/12, pedido de Jhoan: llegaba tarde o no llegaba, y el campeo quedaba abierto esperándolo). Su link solo sirve para encontrar el partido
 const inicio = Date.now(), limite = inicio + 5.6 * 3600e3;
 const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const tokLink = norm(String(LINK).replace(/^.*cuotas-de-partido\//, "").replace(/\/\d+\/?.*$/, "")).split(" ").filter(w => w.length >= 4 && !/^(eredivisie|premier|league|liga|serie|bundesliga|ligue|copa|club|rotterdam|enschede)$/.test(w));
@@ -107,7 +107,7 @@ async function estado(soloOA) {
   if (SOLO_OA || soloOA) return oa ? E : null; // soloOA: vuelta rápida de 1 minuto, LudoProps se mira cada 4 // LudoProps no lo tiene: solo bet365
   for (const [s, L] of MERC) {
     const c = await get(`cuotas?id=${MID}&stat=${s}&linea=${L}`).catch(() => null);
-    if (s === "remates" && c && c.soporta === false) return oa ? E : null; // LudoProps no tiene cuotas para este partido (si Odds-API sí, sigo solo con bet365)
+    if (s === "remates" && c && c.soporta === false) return oa || OA_KEY ? E : null; // LudoProps no tiene cuotas para este partido (sigo con bet365 por Odds-API, aunque todavía no lo haya publicado)
     for (const k of Object.keys(CASAS)) { const u = c && c.casas && c.casas[k] && c.casas[k].url; if (u && /^https:\/\//.test(u) && !LINKS[k]) LINKS[k] = u; }
     const cuenta = {}; for (const o of Object.values((c && c.jugadores) || {})) for (const k of Object.keys(CASAS)) if (+o[k] > 1) cuenta[k] = (cuenta[k] || 0) + 1;
     for (const k of Object.keys(cuenta)) E[k][s] = Math.max(E[k][s] || 0, cuenta[k]);
@@ -115,9 +115,9 @@ async function estado(soloOA) {
   }
   return E;
 }
+const faltan = k => MERC.map(([, , n]) => n).filter(n => !(visto[k] && visto[k].has(n))); // si abre uno solo, el campeo sigue por el otro
 const abiertos = m => MERC.filter(([s]) => (m[s] || 0) >= 3).map(([s, , n]) => n);
 
-if (SOLO_OA) delete CASAS.betano;
 // Estado visible para /campeos en el grupo (un archivo por campeo; se borra al terminar)
 let GID = null; try { GID = await gistId(); } catch {}
 async function guardarEstado(E, fin) {
@@ -140,15 +140,14 @@ let ultimaEscritura = Date.now(), vuelta = 0;
 if (RONDA === "0") {
   const ya = Object.keys(CASAS).filter(k => visto[k]).map(k => `${CASAS[k][1]}: ${abiertos(E0[k]).join(", ")}`);
   console.log("Arranco. Ya abiertos:", ya.join(" · ") || "ninguno");
-  if (ya.length) await avisar("🔔 Ya hay mercados en " + TXT, ya.join(" · ") + (ya.length < 2 ? " · sigo esperando a la otra casa" : ""), "campeo-" + MID, LINKS[Object.keys(CASAS).find(k => visto[k])] || url, "futbol");
+  if (ya.length) await avisar("🔔 Ya hay mercados en " + TXT, ya.join(" · ") + (faltan("b365").length ? ` · sigo mirando ${faltan("b365").join(" y ")}` : ""), "campeo-" + MID, LINKS[Object.keys(CASAS).find(k => visto[k])] || url, "futbol");
 }
 while (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < Math.min(fin, limite)) {
   await dormir(60e3); vuelta++;
   const antesOA = ultOA;
-  // bet365 (Odds-API) cada 1 minuto; Betano (LudoProps) cada 4
+  // bet365 por Odds-API cada 1 minuto; también por LudoProps cada 4
   const rapida = OA_KEY && vuelta % 4 !== 0;
   const E = await estado(rapida).catch(() => null); if (!E) continue;
-  if (rapida) for (const k of Object.keys(CASAS)) if (k !== "b365") E[k] = {}; // en la vuelta rápida no sé nada de Betano
   const escribir1 = Date.now() - ultimaEscritura > 12 * 60e3; // cada ~12 min alcanza (o enseguida si alguna casa abrió)
   for (const k of Object.keys(CASAS)) {
     const ab = abiertos(E[k]).filter(n => !(visto[k] && visto[k].has(n))); if (avisado[k] || !ab.length) continue;
@@ -162,7 +161,7 @@ while (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < Math.min(fin, l
     const vel = k === "b365" && antesOA ? { visto: Date.now(), antes: antesOA, upd: isNaN(upd) ? null : upd } : null;
     if (vel) { console.log(`Velocidad bet365: visto ${hhmm(vel.visto)}, revisión anterior sin mercado ${hhmm(vel.antes)}${vel.upd ? ", Odds-API lo actualizó " + hhmm(vel.upd) : ""}`);
       try { const V = (await leer(GID, "velocidad.json")) || { L: [] }; V.L.push({ mid: MID, txt: TXT, casa: k, merc: st0, ...vel }); V.L = V.L.slice(-300); await escribir(GID, { "velocidad.json": V }); } catch (e) { console.log("velocidad:", e.message); } }
-    await avisar(`${CASAS[k][1]} abrió ${ab[0]}`, `${TXT}: ${ab.join(" y ")} (${n} jugadores con cuota). Tocá para ir al partido.`, "campeo-" + MID + "-" + k + "-" + ab.join("-").replace(/\s+/g, ""), LINKS[k] || url, "futbol");
+    await avisar(`${CASAS[k][1]} abrió ${ab[0]}`, `${TXT}: ${ab.join(" y ")} (${n} jugadores con cuota).${faltan(k).length ? ` Sigo mirando ${faltan(k).join(" y ")}.` : ""} Tocá para ir al partido.`, "campeo-" + MID + "-" + k + "-" + ab.join("-").replace(/\s+/g, ""), LINKS[k] || url, "futbol");
   }
   if (escribir1 || ultimaEscritura === 0) { await guardarEstado(E); ultimaEscritura = Date.now(); }
 }

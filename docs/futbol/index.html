@@ -410,7 +410,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .hy-pa{font-weight:700;font-size:14px;margin-bottom:8px}.hy-g{display:grid;gap:7px}.hy-b{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border-radius:15px;border:0;background:rgba(127,127,127,.1);color:inherit;font:inherit;font-size:14.5px;min-height:50px}.hy-b.on{box-shadow:inset 0 0 0 2px var(--g);background:color-mix(in srgb,var(--g) 14%,transparent)}.hy-q{display:flex;flex-direction:column;text-align:right;line-height:1.25;white-space:nowrap}.hy-b i{font-style:normal;font-weight:700;font-size:17px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.18);flex:none}.hy-b.on i{background:var(--g);color:#fff}
 .hy-f{position:sticky;bottom:104px;z-index:5;display:flex;align-items:center;gap:8px;padding:11px 13px;margin-top:12px;border-radius:20px;background:#fff!important;box-shadow:0 8px 26px -8px rgba(0,0,0,.35)!important}[data-t=dark] .hy-f{background:#16243a!important}.hy-f>div{flex:1;display:flex;flex-direction:column;line-height:1.3;font-size:14.5px}
 .hy-ls{padding:3px 15px}.hy-r{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid rgba(127,127,127,.18);background:none;color:inherit;font:inherit;padding:13px 0;text-align:left;font-size:15.5px}.hy-r:first-child{border-top:0}.hy-r>span{display:flex;flex-direction:column}.hy-r i{font-style:normal;font-size:22px;opacity:.5}
-</style><link rel="stylesheet" href="vidrio.css?v=202612250101"></head><body>
+</style><link rel="stylesheet" href="vidrio.css?v=202612250120"></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
 
@@ -439,10 +439,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612250101"></script>
-<script src="vivo.js?v=202612250101"></script>
-<script src="logic.js?v=202612250101"></script>
-<script src="registro.js?v=202612250101"></script>
+<script src="../config.js?v=202612250120"></script>
+<script src="vivo.js?v=202612250120"></script>
+<script src="logic.js?v=202612250120"></script>
+<script src="registro.js?v=202612250120"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -468,7 +468,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612250101";
+const VER = "202612250120";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1378,7 +1378,7 @@ function vArqueros() {
     ${fila("🔁", "Suplente+", esc(g.sup.txt))}</article>`;
   }).join("") + "</div>";
 }
-/* ---------- Campeo de cuotas: el robot mira un partido y avisa cuando Betano / bet365 abren los mercados de jugadores ---------- */
+/* ---------- Campeo de cuotas: el robot mira un partido y avisa cuando bet365 abre los mercados de jugadores ---------- */
 let CAMP = { q: "", act: [], ts: 0 };
 const campTok = t => FB.normT(String(t || "").replace(/https?:\/\/\S*?cuotas-de-partido\//, "").replace(/\/\d+\/?.*$/, "").replace(/[-\/]/g, " ")).split(/\s+/).filter(w => w.length >= 3 && !/^(fc|cf|club|sc|ac|eredivisie|premier|league|liga|serie|bundesliga|ligue|copa|cup|vs|https|www|betano|bet|cuotas|partido)$/.test(w));
 function campCands() {
@@ -1413,7 +1413,7 @@ const campResHtml = () => { const cs = campCands(), link = /betano\.bet\.ar\//.t
 function campeoHtml() {
   campActivos();
   return `<div class="glass" style="padding:12px 14px;margin-bottom:10px"><b>🔔 Avisame cuando abran los mercados</b>
-    <div class="sub" style="margin:2px 0 8px">Pegá el link de Betano o escribí un equipo. El robot mira el partido cada 4 minutos y te avisa al celu cuando Betano o bet365 abren <b>remates</b> o <b>remates al arco</b> (con unos minutos de demora respecto de la casa). Tocando el aviso vas directo al partido en la casa.</div>
+    <div class="sub" style="margin:2px 0 8px">Pegá el link de Betano o escribí un equipo. El robot mira el partido cada minuto y te avisa al celu cuando bet365 abre <b>remates</b> o <b>remates al arco</b> (con unos minutos de demora respecto de la casa). Tocando el aviso vas directo al partido en la casa.</div>
     <input id="campQ" value="${esc(CAMP.q)}" placeholder="Link de Betano o equipo" autocomplete="off" style="width:100%">
     <div id="campRes">${campResHtml()}</div><div id="campAct">${campActHtml()}</div></div>`;
 }
@@ -2604,5 +2604,5 @@ cargar();
 (function retomar(k) { if (!ls("fb2_lec", null)) return; if (A) { esperarLectura(); return } if (k < 60) setTimeout(() => retomar(k + 1), 1000) })(0);
 }
 </script>
-<script src="vidrio.js?v=202612250101"></script>
+<script src="vidrio.js?v=202612250120"></script>
 </body></html>

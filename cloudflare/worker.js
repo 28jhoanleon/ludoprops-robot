@@ -11,7 +11,7 @@
 
 const REPO = "28jhoanleon/ludoprops-robot";
 
-const AYUDA = `<b>Campeo de cuotas</b> (remates y remates al arco, Betano y bet365)\n\n`
+const AYUDA = `<b>Campeo de cuotas</b> (remates y remates al arco en bet365)\n\n`
   + `/campear <i>Equipo Equipo</i> o <i>link de Betano</i>\n   Confirmo el partido y aviso acá cuando abran los mercados. Si todavía no está publicado, lo espero.\n`
   + `/estadisticas <i>Jugador</i>  Tarjeta con sus últimos partidos; con los botones cambiás de mercado y de línea.\n`
   + `   También: mandá la foto de un ticket con /estadisticas en el texto (o respondé a la foto con /estadisticas) y te paso una tarjeta por cada pata.\n`
@@ -354,7 +354,7 @@ async function comando(env, m) {
       if (!b.lista.length) { await esperar(); return responder(`⏳ Todavía no encuentro <b>${h(textoLink)}</b> en los próximos 30 días.\nLo sigo buscando cada hora durante una semana y, cuando aparezca, lo campeo y aviso acá.\nSi lo escribiste mal, cortalo con /campeos y /parar.`); }
       const p = b.lista[0], otros = b.lista.slice(1, 4);
       await lanzar({ mid: p.mid, txt: p.txt, hora: p.hora, link: esBetano ? link : "" });
-      return responder(`🔔 Campeo <b>${h(p.txt)}</b>\n📅 ${h(cuando(p.hora))}${p.liga ? " · " + h(p.liga) : ""}\nAviso acá cuando ${String(p.mid).startsWith("oa") ? "bet365 abra" : "Betano o bet365 abran"} remates o remates al arco.`
+      return responder(`🔔 Campeo <b>${h(p.txt)}</b>\n📅 ${h(cuando(p.hora))}${p.liga ? " · " + h(p.liga) : ""}\nAviso acá cuando bet365 abra remates o remates al arco.`
         + (otros.length ? `\n\nOjo, también encontré: ${otros.map(o => `${h(o.txt)} (${h(cuando(o.hora))})`).join(", ")}. Si era otro, /parar y escribilo más específico.` : ""));
     }
     if (cmd === "/campeos") {
@@ -362,7 +362,7 @@ async function comando(env, m) {
       if (!L.length) return responder("No estoy campeando nada ahora.");
       // Estado de cada uno: lo guarda el robot del campeo en el gist (qué vio de cada casa y cuándo)
       const hace = ts => { const m = Math.round((Date.now() - ts) / 60e3); return m < 1 ? "recién" : m < 60 ? `hace ${m} min` : `hace ${Math.round(m / 60)} h`; };
-      // Una línea por partido: nombre corto, cuándo juegan y cómo está cada casa (🟢 bet365 · 🟠 Betano)
+      // Una línea por partido: nombre corto, cuándo juegan y qué mercados abrió bet365
       const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
       const fecha = iso => { const d = new Date(Date.parse(iso) - 3 * 3600e3); return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
       const filas = await Promise.all(L.map(async (r, i) => {
@@ -370,12 +370,12 @@ async function comando(env, m) {
         const st = mid && mid !== "0" ? await fetch(GIST + `campeo-${mid.replace(/[^\w]/g, "")}.json?t=${Date.now()}`).then(x => x.ok ? x.json() : null).catch(() => null) : null;
         const nom = h(cortoP(nombreRun(r).replace(/^⏳ | \(buscándolo\)$/g, "")));
         if (!st || !st.casas) return `${i + 1}. ${mid === "0" ? "🔎" : "⏳"} <b>${nom}</b> · <i>${mid === "0" ? "buscándolo" : "arrancando"}</i>`;
-        const ic = k => { const c = st.casas[k]; return c && (c.ab || Object.values(c.m || {}).some(v => v >= 3)) ? "✅" : "⏳"; };
+        const b3 = st.casas.b365 || {}, ic = k => ((b3.m || {})[k] >= 3 ? "✅" : "⏳");
         const viejo = st.ts && Date.now() - st.ts > 40 * 60e3 ? " ⚠️" : ""; // hace rato que no revisa
-        return `${i + 1}. <b>${nom}</b> · ${st.hora ? fecha(st.hora) : ""}\n      🟢${ic("b365")} 🟠${ic("betano")}${viejo}`;
+        return `${i + 1}. <b>${nom}</b> · ${st.hora ? fecha(st.hora) : ""}\n      ${ic("remates")} remates · ${ic("al_arco")} al arco${viejo}`;
       }));
-      const abiertos = filas.filter(f => /🟢✅|🟠✅/.test(f)).length;
-      return tg(env, "sendMessage", { chat_id: m.chat.id, text: `<b>Campeando ${L.length}</b>${abiertos ? ` · ${abiertos} ya abrieron` : ""}\n\n` + filas.join("\n") + "\n\n<i>🟢 bet365 · 🟠 Betano · ✅ abrió · ⏳ todavía no\nPara cortar uno, tocá su botón.</i>", parse_mode: "HTML", disable_web_page_preview: true, reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}), reply_markup: botonesParar(L) });
+      const abiertos = filas.filter(f => /✅/.test(f)).length;
+      return tg(env, "sendMessage", { chat_id: m.chat.id, text: `<b>Campeando ${L.length}</b>${abiertos ? ` · ${abiertos} ya abrieron` : ""}\n\n` + filas.join("\n") + "\n\n<i>En bet365: ✅ abrió · ⏳ todavía no\nPara cortar uno, tocá su botón.</i>", parse_mode: "HTML", disable_web_page_preview: true, reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}), reply_markup: botonesParar(L) });
     }
     if (cmd === "/parar") {
       const L = await activos(env); if (!L.length) return responder("No estoy campeando nada ahora.");
