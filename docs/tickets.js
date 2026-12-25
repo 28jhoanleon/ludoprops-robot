@@ -362,12 +362,12 @@
       if (f.fin || (!p.u && ok) || (p.u && f.v > p.l)) { p.res = ok ? "g" : "p"; p.fin = f.v; guardar(); return { e: ok ? "✅" : "❌", t: ok ? "Cumplida" : "No llegó", v: f.v, n, fin: 1 }; }
       const row1 = (st.data || []).find(x => x.n == p.n), s1 = window.LP.liveFind({ n: p.n, pk: "pts", l: 0, mn: row1 && row1.mn }, L0); // si está en cancha, igual que en las otras patas
       const mt = String((A().marcador(f.gm) || {}).det || "").match(/(\d+):(\d+)/), ju = mt ? Math.max(0, 12 - mt[1] - mt[2] / 60) : 0, ri = ju ? f.v / ju * 12 : 0; // color por ritmo, recién con medio cuarto jugado
-      return { c: ju < 5 ? "⏳" : p.u ? (ri > p.l + 1 ? "🔴" : ri > p.l - .5 ? "🟡" : "🟢") : ri >= n * 1.15 ? "🟢" : ri >= n * .6 ? "🟡" : "🔴", e: "🟡", t: "1º cuarto en juego · lleva " + f.v + (s1 && s1.min ? " · " + Math.round(s1.min) + " min" : ""), v: f.v, n, rest: mt ? +mt[1] + mt[2] / 60 : null, enc: s1 ? s1.enc : null };
+      return { c: ju < 5 ? "⏳" : p.u ? (ri > p.l + 1 ? "🔴" : ri > p.l - .5 ? "🟡" : "🟢") : ri >= n * 1.15 ? "🟢" : ri >= n * .6 ? "🟡" : "🔴", e: "🟡", t: "1º cuarto en juego · lleva " + f.v + (s1 && s1.min ? " · " + Math.round(s1.min) + " min" : ""), v: f.v, n, rest: mt ? +mt[1] + mt[2] / 60 : null, enc: s1 ? s1.enc : 0 }; // sin fila en la planilla = todavía no entró: está en el banco
     }
     const live = liveDe(st), row = (st.data || []).find(x => x.n == p.n);
     const q = { n: p.n, pk: p.pk, l: p.l, mn: row && row.mn };
     const s = live && window.LP.liveFind(q, live);
-    if (!s) return { e: "⏳", t: "", n };
+    if (!s) { const g0 = row && live && (live.games || []).find(g => (g.a == row.eq || g.b == row.eq) && window.LP.empezo(g) && !/final/i.test(g.cabeza || "")); return { e: "⏳", t: "", n, ...(g0 && (g0.tablas || []).length ? { enc: 0 } : {}) }; } // ya arrancó y todavía no entró
     const le = window.LP.liveEstado(q, s), fin = /final/i.test(s.gm.cabeza || "");
     if (p.u) { // ⬇️ under: se pierde apenas lo supera, se gana al final
       if (s.v > p.l) { p.res = "p"; p.fin = s.v; guardar(); return { e: "❌", t: "Lo superó", v: s.v, n, fin: 1 }; }
