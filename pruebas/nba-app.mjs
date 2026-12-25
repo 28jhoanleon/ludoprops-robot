@@ -73,6 +73,8 @@ const D = await dispositivo(); await D.route(/127\.0\.0\.1:8791\/\?t=/, r => r.f
     NUBE.t = { q: { id: "q", mod: 9, fecha: hoy, casa: "bet365", cuota: 9, monto: 1000, patas: [{ n: "Luka Doncic", pk: "1q_pts", l: 9.5 }, { n: "Austin Reaves", pk: "1q_ast", l: 1.5 }, { n: "Bruce Brown", pk: "1q_reb", l: .5 }] } };
     const Q = await dispositivo(); await ir(Q, "tk"); await esperar(Q, () => document.querySelectorAll("#tickets .tkt.vivo").length == 1, "el ticket del 1º cuarto aparece"); await Q.evaluate(() => document.querySelector("#tickets .tkt").open = true);
     assert.deepEqual(await Q.evaluate(() => [...document.querySelectorAll("#tickets .pt")].map(p => { const i = p.querySelector(".ec"); return i && i.title; })), ["En cancha", "En el banco", "En el banco"]);
+    const col = await Q.evaluate(() => [...document.querySelectorAll("#tickets .ec")].map(i => getComputedStyle(i).backgroundColor)); assert.ok(col[0] != col[1] && /rgba\(0, 0, 0, 0\)/.test(col[1]), "el del banco no puede verse verde: " + col);
+    if (process.env.FOTOS) await Q.screenshot({ path: process.env.FOTOS + "/banco.png" });
     NUBE.t = T0; delete g.q1["Bruce Brown"]; delete g.tablas[0].enc; }
   const V = await dispositivo(); await ir(V, "tk"); await esperar(V, () => document.querySelectorAll("#tickets .tkt.vivo").length == 1, "el ticket en vivo aparece"); const cer = await V.innerText("#tickets .tkt");
   assert.ok(/\$10\.000 a \$97\.500/.test(cer), cer); await V.evaluate(() => document.querySelector("#tickets .tkt").open = true); await V.waitForTimeout(200); const ab = await V.innerText("#tickets .tkt");
