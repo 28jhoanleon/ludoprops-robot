@@ -181,5 +181,6 @@ test("Cancha: cada jugada de ESPN sale con quién, dónde y si entró", () => {
     J("14", "Layup", "Derrick White blocks Bam Adebayo's 3-foot layup", ["5", "7"], { shootingPlay: true, scoringPlay: false, coordinate: { x: -214748340, y: -214748365 } }),
     J("2", "Defensive Rebound", "Celtics defensive team rebound", []), J("2", "Defensive Rebound", "Jayson Tatum defensive rebound", ["6"]), J("14", "Free Throw - 1 of 2", "Bam Adebayo misses free throw 1 of 2", ["5"], { shootingPlay: true })];
   const R = L.jugadasDe(S); assert.deepEqual(R.map(j => [j.k, j.n, j.eq, j.ok]), [["tiro", "Jayson Tatum", "BOS", 1], ["tiro", "Bam Adebayo", "MIA", 0], ["reb", "Jayson Tatum", "BOS", undefined], ["libre", "Bam Adebayo", "MIA", 0]]);
+  assert.deepEqual([L.totalesDe(R, "Jayson Tatum", 99), L.totalesDe(R, "Derrick White", 99)], [{ pts: 3, reb: 1, ast: 0, fg3m: 1, stl: 0, blk: 0, tov: 0, pf: 0 }, { pts: 0, reb: 0, ast: 1, fg3m: 0, stl: 0, blk: 1, tov: 0, pf: 0 }]);
   assert.deepEqual([R[0].t3, R[0].n2, R[0].y, R[1].tap, R[1].y], [1, "Derrick White", 26, "Derrick White", 3]);
 });

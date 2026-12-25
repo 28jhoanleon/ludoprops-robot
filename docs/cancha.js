@@ -74,20 +74,42 @@
   function mias() { try { const V = [], S = A().st(); for (const t of JSON.parse(localStorage.getItem("tickets") || "[]")) { if (t.cash != null || (t.patas || []).some(p => p.res == "p" && !p.anul)) continue; for (const p of t.patas) if (!p.anul && !p.res && !/^(otro|eq_|1q_)/.test(p.pk)) V.push(p); } return V; } catch (e) { return []; } }
   const PKJ = { tiro: ["pts", "pra", "pa", "pr"], reb: ["reb", "pra", "pr", "ra"], ast: ["ast", "pra", "pa", "ra"], rob: ["stl"], tap: ["blk"], per: ["tov"], fal: ["pf"] };
   function pataDe(n, tipo, j) { const P = E.mias.filter(p => L().sameName(p.n, n)); if (!P.length) return null; const pk = (PKJ[tipo] || []).concat(tipo == "tiro" ? [j.pts == 3 ? "fg3m" : "fg2m"] : []); return P.find(p => pk.includes(p.pk)) || null; }
-  function avance(p) { const s = L().liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: [E.g] }); if (!s || s.v == null) return ""; const n = Math.floor(p.l) + 1, m = L().mName(p).toLowerCase(); return p.u ? (s.v > p.l ? "❌ se pasó: " + s.v + " " + m : m + ": lleva " + s.v + ", tope " + Math.floor(p.l)) : s.v >= n ? "✅ " + n + "+ " + m + " cumplida" : m + ": " + s.v + " de " + n; }
+  const SUM = { pra: ["pts", "reb", "ast"], pr: ["pts", "reb"], pa: ["pts", "ast"], ra: ["reb", "ast"] };
+  function avance(p, id) { const o = tot(p.n, id), K = SUM[p.pk] || [p.pk], s = K.every(k => o[k] != null) ? { v: K.reduce((a, k) => a + o[k], 0) } : L().liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: [E.g] }); if (!s || s.v == null) return ""; const n = Math.floor(p.l) + 1, m = L().mName(p).toLowerCase(); return p.u ? (s.v > p.l ? "❌ se pasó: " + s.v + " " + m : m + ": lleva " + s.v + ", tope " + Math.floor(p.l)) : s.v >= n ? "✅ " + n + "+ " + m + " cumplida" : m + ": " + s.v + " de " + n; }
 
   /* ---------- Texto de cada jugada ---------- */
   const mts = d => (d * .3048).toFixed(d * .3048 < 9.95 ? 1 : 0).replace(".", ",") + " m";
   function texto(j) {
     const n = ap(j.n), d = j.d >= 3 ? " desde " + mts(j.d) : "";
-    if (j.k == "tiro") { const q = (j.t3 ? "triple" : j.vol ? "volcada" : j.ban ? "bandeja" : "doble") + d; return j.ok ? ["+" + j.pts, n, q[0].toUpperCase() + q.slice(1) + (j.n2 ? ", pase de " + ap(j.n2) : "")] : ["✕", n, (j.tap ? "Tapón de " + ap(j.tap) + " a un " : "Erró un ") + q]; }
+    if (j.k == "tiro") { const q = (j.t3 ? "triple" : j.vol ? "volcada" : j.ban ? "bandeja" : "doble") + d; return j.ok ? ["+" + j.pts, n, q[0].toUpperCase() + q.slice(1) + (j.n2 ? ", pase de " + ap(j.n2) : "")] : ["✕", n, (j.tap ? "Tapón de " + ap(j.tap) + " a un" : "Erró un") + (j.t3 || !(j.vol || j.ban) ? " " : "a ") + q]; }
     if (j.k == "libre") return [j.ok ? "+1" : "✕", n, j.ok ? "Tiro libre adentro" : "Erró el tiro libre"];
     if (j.k == "reb") return ["R", n, "Rebote " + (j.of ? "ofensivo" : "defensivo")];
     if (j.k == "per") return ["P", n, "Pérdida" + (j.n2 ? ", la robó " + ap(j.n2) : "")];
     if (j.k == "fal") return ["F", n, "Falta"];
     return ["·", n || "", j.tx || ""];
   }
-  const DUR = { tiro: 2700, libre: 1700, reb: 1300, per: 1300, fal: 1100 };
+  const DUR = { tiro: 2900, libre: 1900, reb: 1700, per: 2000, fal: 1700 };
+
+  const VAN = { pts: "pts", reb: "reb", ast: "ast", fg3m: "tri", stl: "rob", blk: "tap", tov: "pér", pf: "fal" };
+  const tot = (n, id) => L().totalesDe(E.g.pl, nomPl(n), id);
+  const nomPl = n => { for (const j of E.g.pl) for (const x of [j.n, j.n2, j.tap]) if (x && L().sameName(x, n)) return x; return n; };
+  // Lo que suma cada jugada: [quién, equipo, mercado, texto, color]. El segundo es el compañero que asistió, robó o tapó
+  const rival = e => e === E.g.a ? E.g.b : E.g.a;
+  function suma(j) {
+    if (j.k == "tiro") return [j.ok ? [j.n, j.eq, "pts", "+" + j.pts, "#38f08c"] : null, j.ok && j.n2 ? [j.n2, j.eq, "ast", "+1 asistencia", "#6cb8ff"] : j.tap ? [j.tap, rival(j.eq), "blk", "+1 tapón", "#c79bff"] : null];
+    if (j.k == "libre") return [j.ok ? [j.n, j.eq, "pts", "+1", "#38f08c"] : null, null];
+    if (j.k == "reb") return [[j.n, j.eq, "reb", "+1 rebote", "#ffbe55"], null];
+    if (j.k == "per") return [[j.n, j.eq, "tov", "+1 pérdida", "#ff6b78"], j.n2 ? [j.n2, rival(j.eq), "stl", "+1 robo", "#c79bff"] : null];
+    return [[j.n, j.eq, "pf", "+1 falta", "#ffe14d"], null];
+  }
+  function flota(tx, col, x, y, t, a) { cx.save(); cx.globalAlpha = lim(0, 1, a); cx.font = `900 ${t}px Archivo,system-ui,sans-serif`; cx.textAlign = "center"; cx.lineJoin = "round"; cx.lineWidth = t / 7; cx.strokeStyle = "rgba(6,9,20,.8)"; const m = cx.measureText(tx).width / 2 + 8; x = lim(m, W - m, x); cx.strokeText(tx, x, y); cx.fillStyle = col; cx.fillText(tx, x, y); cx.restore(); }
+  // Cartelito del que asistió, robó o tapó: no se sabe dónde estaba parado, así que va aparte de la cancha
+  function chapa(S, id, a) {
+    if (!S || a <= 0) return; const e = ease(a), w = Math.min(W * .47, 190), h = W * .125, x = W - w - 9 + (1 - e) * 26, y = 8, c = A().colCami(S[1]), t = h * .8;
+    cx.save(); cx.globalAlpha = lim(0, 1, e); cx.fillStyle = "rgba(8,12,24,.86)"; cx.strokeStyle = S[4]; cx.lineWidth = 2; cx.beginPath(); cx.roundRect(x, y, w, h, h * .32); cx.fill(); cx.stroke();
+    cx.save(); cx.translate(x + 7, y + (h - t) / 2); cx.scale(t / 40, t / 40); cx.fillStyle = c[0]; cx.fill(CAM); cx.strokeStyle = "rgba(255,255,255,.6)"; cx.lineWidth = 1; cx.stroke(CAM); cx.fillStyle = c[1]; cx.font = "800 17px Archivo,system-ui,sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(A().num(S[0]), 20, 24.5); cx.restore();
+    const tx = x + t + 14, mx = w - t - 22; cx.textAlign = "left"; cx.textBaseline = "alphabetic"; cx.fillStyle = S[4]; cx.font = `850 ${h * .33}px Archivo,system-ui,sans-serif`; cx.fillText(S[3], tx, y + h * .44, mx); cx.fillStyle = "#fff"; cx.font = `650 ${h * .28}px Archivo,system-ui,sans-serif`; cx.fillText(ap(S[0]) + ", lleva " + tot(S[0], id)[S[2]], tx, y + h * .79, mx); cx.restore();
+  }
 
   /* ---------- Un cuadro ---------- */
   function cuadro(t) {
@@ -101,17 +123,21 @@
       const [x, z] = v.k == "libre" ? [lado(v.eq === E.g.a, 19), 25] : enCancha(v), [ax, az] = aro(v.eq), D = Math.hypot(x - ax, z - az), a0 = v.k == "libre" ? 200 : 420, vu = 620 + D * 17, f = J ? (el - a0) / vu : 9, sale = Math.sin(v.id * 7.3) * 1.3;
       jg = [v, x, z, J ? ease(el / 300) : 1];
       const tray = q => [x + (ax - x) * q, 7.5 + (10.2 - 7.5) * q + 4 * (3.4 + D * .24) * q * (1 - q), z + (az - z) * q];
-      if (f <= 0) bola = [x + .9, 7.2, z - .2, 0];
+      if (v.tap && f > .28) { const c = (el - a0 - vu * .28) / 1000, p = tray(.28), m = ax < 47 ? 1 : -1; bola = J ? [p[0] + m * 13 * c, Math.max(.8, p[1] + 5 * c - 17 * c * c), p[2] - 7 * c, c * 12] : null; }
+      else if (f <= 0) bola = [x + .9, 7.2, z - .2, 0];
       else if (f < 1) { bola = [...tray(f), f * 9]; cx.save(); for (let i = 1; i < 16; i++) { const q = f - i * .035; if (q < 0) break; const p = pr(...tray(q)); cx.globalAlpha = .5 * (1 - i / 16); cx.fillStyle = v.ok ? "#ffd27a" : "#ffe9d2"; cx.beginPath(); cx.arc(p[0], p[1], p[2] * .5 * (1 - i / 20), 0, 7); cx.fill(); } cx.restore(); }
       else if (v.ok) { const c = (el - a0 - vu) / 1000; red = J ? Math.max(0, Math.sin(Math.min(1, c / .45) * 3.14)) : 0; const y = Math.max(.8, 10.2 - 26 * c * c - 3 * c); bola = J ? [ax, y, az, 9] : null;
-        if (J && c < 1.1) { const p = pr(ax + (ax < 47 ? 5 : -5), 9.5 + c * 3, az); cx.save(); cx.globalAlpha = lim(0, 1, 2.4 - c * 2.4); cx.font = `900 ${W / 9}px Archivo,system-ui,sans-serif`; cx.textAlign = "center"; cx.lineWidth = W / 90; cx.strokeStyle = "rgba(0,0,0,.55)"; cx.strokeText("+" + v.pts, p[0], p[1]); cx.fillStyle = "#38f08c"; cx.fillText("+" + v.pts, p[0], p[1]); cx.restore(); } }
+        if (J && c < 1.3) { const p = pr(ax + (ax < 47 ? 5 : -5), 9.5 + c * 3, az); flota("+" + v.pts, "#38f08c", p[0], p[1], W / 9, 2.6 - c * 2.2); } }
       else if (J) { const c = (el - a0 - vu) / 1000, m = lado(v.eq === E.g.a, 1) < 47 ? 1 : -1; bola = [ax + m * 6 * c, Math.max(.8, 10.2 + 9 * c - 16 * c * c), az + sale * 6 * c, 9 + c * 8]; }
     } else if (v && v.k == "reb") { const eqAro = v.of ? v.eq : v.eq === E.g.a ? E.g.b : E.g.a, [ax] = aro(eqAro), m = ax < 47 ? 1 : -1, x = ax + m * 4.5, z = 22; const a = J ? ease(el / 280) : 1; jg = [v, x, z, a]; bola = [x + .6, J && el < 420 ? 10.2 - 2.4 * ease(el / 420) : 7.6, z - .6, 0]; }
-    else if (v && v.n) { const iz = v.eq === E.g.a, x = lado(iz, 30), z = 21; jg = [v, x, z, J ? ease(el / 280) : 1]; }
+    else if (v && v.n) { const [x, z] = v.x == null ? [lado(v.eq === E.g.a, 32), 21] : enCancha(v); jg = [v, x, z, J ? ease(el / 280) : 1]; }
     const cerca = jg && jg[2] < 25; if (!cerca && jg) jugador(...jg, !!v.mia);
     tablero(1, N, v && v.eq === E.g.a ? red : 0); tablero(0, N, v && v.eq === E.g.b ? red : 0);
     if (cerca) jugador(...jg, !!v.mia);
     if (bola) pelota(...bola);
+    if (v && jg) { const S = suma(v), D = v.k == "tiro" ? 420 + 620 + Math.hypot(jg[1] - aro(v.eq)[0], jg[2] - 25) * 17 : 0;
+      if (J && !["tiro", "libre"].includes(v.k) && S[0]) { const q = pr(jg[1], 0, jg[2]), c = el / 1000; flota(S[0][3], S[0][4], q[0], q[1] - Math.max(30, q[2] * 5.4) * 1.35 - c * 9, W / 15, Math.min(c * 6, 4.4 - c * 2.4)); }
+      chapa(S[1], v.id, J ? (el - (v.tap ? D * .45 : D)) / 260 : 1); }
     if (J && el > DUR[J.k]) { E.ult = J; E.act = null; if (J.k == "tiro") { E.puntos.push(J); if (E.puntos.length > 6) E.puntos.shift(); } sigue(t); if (!E.act) E.quieto = t + 900; }
   }
   function sigue(t) { const j = E.cola.shift(); if (!j) return; j.t0 = t; j.vel = E.cola.length > 7 ? 2.2 : E.cola.length > 3 ? 1.45 : 1; E.act = j; j.eq = j.eq || E.g.a; rotulo(j); }
@@ -119,15 +145,18 @@
   const anda = () => { E.reloj = 0; E.quieto = performance.now() + 900; if (!raf) raf = requestAnimationFrame(bucle); };
 
   /* ---------- Rótulo, los cinco y botones ---------- */
+  function franja(o, sube) { return '<div class="cnt">' + Object.keys(VAN).map(k => '<span' + (k === sube ? ' class="up"' : '') + '><b>' + o[k] + '</b>' + VAN[k] + '</span>').join("") + '</div>'; }
   function rotulo(j) {
-    const r = caja.querySelector(".cnr"); if (!j) { r.innerHTML = '<span class="sub">Esperando la próxima jugada…</span>'; return; }
+    const r = caja.querySelector(".cnr"); if (!j) { r.innerHTML = '<span class="sub">Esperando la próxima jugada…</span>'; caja.querySelector(".cnf").innerHTML = ""; return; }
     const T = texto(j), m = j.mia, cl = j.k == "tiro" || j.k == "libre" ? (j.ok ? "si" : "no") : "";
-    r.innerHTML = '<b class="cnk ' + cl + '">' + T[0] + '</b><span class="in"><b>' + esc(T[1]) + '</b><span class="sub">' + esc(T[2]) + '</span>' + (m ? '<span class="cnm">★ ' + esc(ap(m.n)) + ', ' + esc(avance(m) || "tu pata") + '</span>' : '') + '</span><span class="cnh">' + (j.per > 4 ? "PR" : j.per + "º C") + '<br>' + esc(j.clk) + '</span>';
+    r.innerHTML = '<b class="cnk ' + cl + '">' + T[0] + '</b><span class="in"><b>' + esc(T[1]) + '</b><span class="sub">' + esc(T[2]) + '</span>' + (m ? '<span class="cnm">★ ' + esc(ap(m.n)) + ', ' + esc(avance(m, j.id) || "tu pata") + '</span>' : '') + '</span><span class="cnh">' + (j.per > 4 ? "PR" : j.per + "º C") + '<br>' + esc(j.clk) + '</span>';
+    const S = suma(j)[0]; caja.querySelector(".cnf").innerHTML = franja(tot(j.n, j.id), S && S[2]);
     r.classList.toggle("mia", !!m); r.style.animation = "none"; r.offsetWidth; r.style.animation = "";
   }
   function mapa() {
     const r = caja.querySelector(".cnr"), T = E.g.pl.filter(j => j.k == "tiro" && j.eq === E.eqT && (!E.jug || j.n === E.jug)), a = T.filter(j => j.ok).length, t3 = T.filter(j => j.t3), a3 = t3.filter(j => j.ok).length;
     r.classList.remove("mia"); r.innerHTML = '<b class="cnk">' + a + '/' + T.length + '</b><span class="in"><b>' + esc(E.jug ? E.jug : L().corto(E.eqT)) + '</b><span class="sub">' + (T.length ? 'Tiros de campo, ' + a3 + ' de ' + t3.length + ' en triples' : 'Todavía no tiró') + '</span></span><span class="cnh"><i class="ok"></i>adentro<br><i class="ko"></i>afuera</span>';
+    caja.querySelector(".cnf").innerHTML = E.jug ? franja(tot(E.jug, 1e9)) : "";
   }
   function cinco() {
     const q = eq => { const t = (E.g.tablas || []).find(x => x.eq === eq); if (!t || !t.enc) return ""; return t.rows.filter((_, i) => t.enc[i] === 1).slice(0, 5).map(r => { const n = r[0], m = E.mias.some(p => L().sameName(p.n, n)); return '<button class="cnj' + (m ? " mia" : "") + (E.jug && L().sameName(E.jug, n) ? " on" : "") + '" data-cj="' + esc(n) + '" data-ce="' + eq + '" aria-label="Tiros de ' + esc(n) + '">' + A().cami(n, eq, "s") + '<span' + (ap(n).length > 9 ? ' class="l"' : '') + '>' + esc(ap(n)) + '</span></button>'; }).join(""); };
@@ -136,7 +165,7 @@
     const s = caja.querySelector(".cne"); s.hidden = E.modo != "tiros"; s.innerHTML = [E.g.a, E.g.b].map(e => '<button data-eqt="' + e + '" class="' + (e === E.eqT ? "on" : "") + '">' + esc(L().corto(e)) + '</button>').join("");
   }
   function crear() {
-    caja = document.createElement("div"); caja.className = "cn"; caja.innerHTML = '<div class="cnv"><canvas aria-label="La cancha, con cada jugada"></canvas><div class="cnb"><button data-cm="vivo">Jugadas</button><button data-cm="tiros">Tiros</button></div><div class="cne" hidden></div></div><div class="cnr"></div><div class="cn5"></div>';
+    caja = document.createElement("div"); caja.className = "cn"; caja.innerHTML = '<div class="cnv"><canvas aria-label="La cancha, con cada jugada"></canvas><div class="cnb"><button data-cm="vivo">Jugadas</button><button data-cm="tiros">Tiros</button></div><div class="cne" hidden></div></div><div class="cnr"></div><div class="cnf"></div><div class="cn5"></div>';
     cv = caja.querySelector("canvas"); cx = cv.getContext("2d");
     caja.addEventListener("click", e => { const m = e.target.closest("[data-cm]"), q = e.target.closest("[data-eqt]"), j = e.target.closest("[data-cj]");
       if (m) { E.modo = m.dataset.cm; E.jug = ""; E.eqT = E.eqT || E.g.b; } else if (q) { E.eqT = q.dataset.eqt; E.jug = ""; } else if (j) { const n = (E.g.pl.find(x => x.n && L().sameName(x.n, j.dataset.cj)) || {}).n || j.dataset.cj, ya = E.modo == "tiros" && E.jug === n; E.modo = ya ? "vivo" : "tiros"; E.jug = ya ? "" : n; E.eqT = j.dataset.ce; } else return;
