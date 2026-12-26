@@ -86,10 +86,16 @@ if (h >= 6 && process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) try {
 
 // 5) Titulares: LudoProps pasa de "titular probable" a "titular confirmado" ~30 min antes. Releo la tabla (liviana) cada 15 min en esa ventana
 {
-  const pronto = games.filter(g => g.st && (g.st - now) / 60000 <= 45 && (g.st - now) / 60000 >= -5);
+  const pronto = games.filter(g => g.st && (g.st - now) / 60000 <= 60 && (g.st - now) / 60000 >= -5);
+  // Primero la NBA: su archivo oficial de quintetos sale apenas los confirman, y es liviano. LudoProps queda de respaldo
+  if (pronto.length) try {
+    const r = await fetch(`https://stats.nba.com/js/data/leaders/00_daily_lineups_${data.fecha.replace(/-/g, "")}.json`, { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error(r.status);
+    const T = LP.quintetos(await r.json()), Q = {}; pronto.flatMap(g => [g.a, g.b]).forEach(e => { if (T[e]) Q[e] = T[e]; });
+    if (Object.keys(Q).length && LP.ponQuintetos(data.r, Q)) { const fresco = (await leer(id, "data.json")) || data; if (fresco.fecha === data.fecha) { const n = LP.ponQuintetos(fresco.r, Q); if (n) { fresco.tit = { ts: Date.now(), eq: Object.keys(Q), nba: 1 }; await escribir(id, { "data.json": fresco }); } console.log(`Quintetos oficiales (${Object.keys(Q).join(", ")}): ${n} líneas actualizadas`); } }
+  } catch (e) { console.log("Quintetos oficiales: " + e.message); }
   const eqs = new Set(pronto.filter(g => data.r.some(p => (p.eq === g.a || p.eq === g.b) && /probable/i.test(p.mn || ""))).flatMap(g => [g.a, g.b]));
   if (pronto.length) console.log(`Titulares: ${pronto.length} partido(s) en ventana (${pronto.map(g => g.a + "-" + g.b).join(", ")}) · con "probable": ${[...eqs].join(",") || "ninguno"} · última relectura hace ${Math.round((Date.now() - (+state.titTs || 0)) / 60000)} min`);
-  if (eqs.size && Date.now() - (+state.titTs || 0) > 14 * 60000) {
+  if (eqs.size && pronto.some(g => (g.st - now) / 60000 <= 25) && Date.now() - (+state.titTs || 0) > 14 * 60000) {
     state.titTs = Date.now(); cambio = true;
     if (process.env.CI) execSync("npx playwright install --with-deps chromium", { stdio: "inherit" });
     const { browser, page } = await navegador();

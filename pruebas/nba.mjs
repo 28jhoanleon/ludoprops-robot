@@ -208,3 +208,11 @@ test("🧪 menos del descanso: 3 figuras del que pierde por 15+", () => {
   const J = [["Giannis Antetokounmpo", 10], ["Bam Adebayo", 10], ["Davion Mitchell", 3], ["Pelle Larsson", 4]].map(([n, pts]) => ({ n, eq: "MIA", v: { pts } })), lin = { "Giannis Antetokounmpo": [["pts", 21.5, 1.8], ["reb", 7.5, 0]], "Bam Adebayo": [["pts", 17.5, 0]], "Davion Mitchell": [["pts", 8.5, 0]], "Pelle Larsson": [["pts", 7.5, 0]] };
   assert.deepEqual(L.descanso(19, J, lin).J.map(j => j.l), [21.5, 17.5, 8.5]); assert.equal(L.descanso(14, J, lin), null); assert.equal(L.descanso(19, J, {}).lineas, 0);
 });
+
+test("quintetos oficiales de la NBA: confirma titulares y baja al que va al banco", () => {
+  const P = (n, position, lineupStatus = "Confirmed") => ({ playerName: n, position, lineupStatus });
+  const D = { games: [{ awayTeam: { teamAbbreviation: "DEN", players: [P("Jamal Murray", "PG", "Expected"), P("Nikola Jokić", "C", "Expected")] }, homeTeam: { teamAbbreviation: "GSW", players: [P("Stephen Curry", "PG"), P("Brandin Podziemski", "SG"), P("Gui Santos", "SF"), P("Yaxel Lendeborg", "PF"), P("Draymond Green", "C"), P("Charles Bassey", "")] } }] };
+  const Q = L.quintetos(D); assert.deepEqual(Object.keys(Q), ["GSW"], "solo los confirmados");
+  const R = [{ n: "Stephen Curry", eq: "GSW", mn: "32 min, titular probable" }, { n: "Charles Bassey", eq: "GSW", mn: "titular probable, 24 min" }, { n: "Nikola Jokic", eq: "DEN", mn: "34 min, titular probable" }];
+  assert.equal(L.ponQuintetos(R, Q), 2); assert.deepEqual(R.map(p => p.mn), ["32 min, titular confirmado", "24 min, suplente", "34 min, titular probable"]); assert.equal(L.ponQuintetos(R, Q), 0, "no repite");
+});
