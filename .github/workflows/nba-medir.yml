@@ -46,8 +46,8 @@ jobs:
         run: node robot/medir-sugiere.mjs
         env: { DIAS: "${{ inputs.dias }}" }
       - if: inputs.equipo == 'cuartos'
-        run: node robot/cuartos.mjs
-        env: { ODDSAPI_KEY: "${{ secrets.ODDSAPI_KEY }}" }
+        run: npm ci --no-audit --no-fund && node robot/cuartos.mjs
+        env: { ODDSAPI_KEY: "${{ secrets.ODDSAPI_KEY }}", GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
       - if: inputs.equipo == 'quintetos'
         run: node robot/prueba-quintetos.mjs
       - if: inputs.equipo == 'medio'
