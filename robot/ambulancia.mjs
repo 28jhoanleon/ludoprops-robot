@@ -1,5 +1,5 @@
 // 🚑 Mientras hay partidos de NBA, mira cada 20 segundos las noticias de RotoWire (Bluesky, público) y avisa al celular apenas alguien no vuelve o está en duda.
-// También avisa cuando hay una 🧹 combinada de paliza. Y los 🧪 menos del descanso. Son los tres únicos avisos de NBA que pidió Jhoan. Dura 25 minutos y el tick vuelve a pedirlo, así queda siempre una corrida mirando.
+// También avisa cuando hay una 🧹 combinada de paliza. (apagado) Y los 🧪 menos del descanso. Quedan dos avisos de NBA: 🚑 y 🧪. Dura 25 minutos y el tick vuelve a pedirlo, así queda siempre una corrida mirando.
 import { LP, gistId, leer, leerTk, escribir, avisar } from "./lib.mjs";
 import "./ambulancia-lib.js"; import { enlacesBetano } from "./enlaces.mjs";
 const BETANO = "https://www.betano.bet.ar/live/"; // si no hay enlace del partido
@@ -24,6 +24,7 @@ async function palizas(E, hasta, probar) {
       const eq = +m.pa < +m.pb ? m.a : m.b, L = ((await leer(id, "live.json", true).catch(() => null)) || {}).lin || {}, x = LP.descanso(probar ? 15 : d, LP.titulares(await trae("/summary?event=" + ev.id)).J.filter(j => j.eq === eq), L[g[3]]);
       if (!x || x.J.length < 2 || (!x.lineas && !probar && Date.now() - w.t < 5 * 60e3)) { k += .001; continue; } const [ti, cu] = LP.descansoTxt(x, m, eq);
       if (await manda((probar ? "Prueba · " : "") + ti, cu, "ds-" + g[3], LK[eq] || BETANO)) { w.ok = 1; k++; if (probar) { console.log("Enlace del partido:", LK[eq] ? "sí" : "no"); return k; } } continue; }
+    if (!hasta) continue; // 🧹 apagado el 25/12: cuando avisa, Betano ya sacó a los sentados. Queda la tarjeta en Vivo
     if (probar || !g || d < 20 || (E.pz || {})[g[3]] || (hasta ? ty.state !== "post" : ty.state !== "in" || (c.status || {}).period < 3)) continue;
     const { t, J } = LP.titulares(await trae("/summary?event=" + ev.id), hasta); if (!lin) lin = ((await leer(id, "live.json", true).catch(() => null)) || {}).lin || {};
     const x = LP.paliza(t, d, J, lin[g[3]]); if (!x) continue; const [ti, cu] = LP.palizaTxt(x, m);
