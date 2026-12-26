@@ -11,9 +11,10 @@ self.addEventListener("notificationclick", e => {
   const ext = e.notification.data && e.notification.data.url;
   if (ext && /^https:\/\//.test(ext)) { e.waitUntil(self.clients.openWindow(ext)); return; } // aviso de campeo: directo al partido en la casa
   const url = new URL("./", self.registration.scope).href;
+  const sube = /^sube-(.+)$/.exec(e.notification.tag || ""); // "Subió la cuota": directo a ese ticket
   e.waitUntil(self.clients.matchAll({ type: "window" }).then(l => {
     const ya = l.find(c => c.url.startsWith(url));
-    if (ya) return ya.focus();
-    return self.clients.openWindow(url);
+    if (ya) { if (sube) ya.postMessage({ sube: sube[1] }); return ya.focus(); }
+    return self.clients.openWindow(sube ? url + "?sube=" + encodeURIComponent(sube[1]) : url);
   }));
 });
