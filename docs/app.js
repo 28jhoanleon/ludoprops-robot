@@ -366,7 +366,7 @@ function parche(a,b){const N=[...b.childNodes],O=[...a.childNodes];N.forEach((n,
 if(n.nodeType==3&&o.nodeType==3){if(o.data!==n.data)o.data=n.data;return}
 if(n.nodeType==1&&o.nodeType==1&&n.classList.contains("cnh0")&&o.classList.contains("cn"))return;
 if(n.nodeType!=1||o.nodeType!=1||n.nodeName!=o.nodeName||(n.classList[0]||"")!=(o.classList[0]||""))return a.replaceChild(n,o);
-for(const x of [...n.attributes])if(o.getAttribute(x.name)!==x.value)o.setAttribute(x.name,x.value);for(const x of [...o.attributes])if(!n.hasAttribute(x.name)&&!(x.name=="open"&&o.classList.contains("inf")))o.removeAttribute(x.name);parche(o,n)});O.slice(N.length).forEach(o=>o.remove())}
+for(const x of [...n.attributes])if(o.getAttribute(x.name)!==x.value)o.setAttribute(x.name,x.value);for(const x of [...o.attributes])if(!n.hasAttribute(x.name)&&!(x.name=="open"&&/^(inf|cta)$/.test(o.classList[0])))o.removeAttribute(x.name);parche(o,n)});O.slice(N.length).forEach(o=>o.remove())}
 function liveCard(){const e=$("live");if(!liveActivo()){e._h="";e.innerHTML='<div class="glass card"><b>⏱ Sin partidos en vivo</b><div class="sub">Cuando empiece uno, acá vas a ver el marcador, las alertas y cómo van tus jugadas.</div></div>';return}
 const G=LIVE.games,fin=g=>/final/i.test((marcador(g).est||"")+" "+(g.cabeza||""));
 let g=G.find(x=>x.id==LSEL)||G.find(x=>!fin(x))||G[0];

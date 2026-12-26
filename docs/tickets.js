@@ -644,7 +644,8 @@
       h += F.map((f, k) => { const L = dias[f], C = cuenta(L), d = new Date(f + "T12:00:00"), ab = OPN["__d" + f] == null ? !k : OPN["__d" + f], ord = t => ST[t.id].fin == "cash" || ST[t.id].fin == "ganado" ? 0 : 1;
           return '<details class="hday" data-tid="__d' + f + '"' + (ab ? " open" : "") + '><summary><span><b>' + DN[d.getDay()] + ' ' + f.slice(8) + '/' + f.slice(5, 7) + '</b> <span class="sub">· ' + L.length + (L.length == 1 ? ' ticket' : ' tickets') + '</span></span>' + resTxt(C.res) + '</summary>' +
             L.slice().sort((a, b) => ord(a) - ord(b) || (b.id > a.id ? 1 : -1)).map(tkHtml).join("") + '</details>'; }).join(""); }
-    e.innerHTML = h + '</div>'; bindSync();
+    // Mirando la lista, cambio solo lo que cambió: rehacerla cada 20 segundos achicaba la página un instante y el iPhone saltaba para arriba
+    const edita = !!(BORR || CASHED); if (!edita && !e._ed && e.firstChild) A().pinta(e, h + '</div>'); else { e._h = null; e.innerHTML = h + '</div>'; } e._ed = edita; bindSync();
     e.querySelectorAll("[data-pest]").forEach(b => b.onclick = () => { PEST = b.dataset.pest; lsw("tkPest", PEST); const y = b.getBoundingClientRect().top; ticketsCard(); const n = document.querySelector('[data-pest="' + PEST + '"]'); if (n) window.scrollBy(0, n.getBoundingClientRect().top - y); });
     const msg = t => { const m = $("tkMsg"); if (m) m.textContent = t; };
     $("tkFile").onchange = async ev => { const f = [...ev.target.files]; if (!f.length) return;
@@ -664,7 +665,7 @@
         BORR.id = BORR.id || Date.now().toString(36); const otros = jugRepetidos(BORR); TK = TK.filter(x => x.id != BORR.id); TK.push(BORR); guardar(); setTimeout(() => liquidar(true).catch(() => {}), 300); siguiente("✅ Ticket guardado." + (otros.length ? " Ojo: " + otros.join(", ") + (otros.length > 1 ? " ya están" : " ya está") + " en otro ticket tuyo." : "")); };
       document.querySelectorAll("[data-tkdel]").forEach(b => b.onclick = () => { leerEditor(); BORR.patas.splice(+b.dataset.tkdel, 1); ticketsCard(); });
     }
-    document.querySelectorAll("details.tkt,details.hist,details.hday").forEach(d => d.addEventListener("toggle", () => { OPN[d.dataset.tid] = d.open; if (d.classList.contains("hist")) { const x = d.querySelector(":scope>summary .sub"); if (x) x.textContent = d.open ? "ocultar" : "ver"; } const b = $("tkAll"); if (b) b.textContent = act.some(t => OPN[t.id]) ? "Contraer todo" : "Expandir todo"; }));
+    document.querySelectorAll("details.tkt,details.hist,details.hday").forEach(d => d.ontoggle = () => { OPN[d.dataset.tid] = d.open; if (d.classList.contains("hist")) { const x = d.querySelector(":scope>summary .sub"); if (x) x.textContent = d.open ? "ocultar" : "ver"; } const b = $("tkAll"); if (b) b.textContent = act.some(t => OPN[t.id]) ? "Contraer todo" : "Expandir todo"; });
     if ($("tkAll")) $("tkAll").onclick = () => { const abrir = !act.some(t => OPN[t.id]); act.forEach(t => OPN[t.id] = abrir); ticketsCard(); };
     document.querySelectorAll("[data-cash]").forEach(b => b.onclick = () => { CASHED = b.dataset.cash; ticketsCard(); setTimeout(() => $("cashIn") && $("cashIn").focus(), 50); });
     document.querySelectorAll("[data-cashx]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.cashx); if (t) { delete t.cash; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); } });
