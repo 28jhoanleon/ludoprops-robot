@@ -1,21 +1,9 @@
-import { MERC } from "./oa-main.mjs";
 const K = encodeURIComponent((process.env.ODDSAPI_KEY || "").trim()), B = "https://api.odds-api.io/v3";
 const g = async r => { const x = await fetch(`${B}${r}${r.includes("?") ? "&" : "?"}apiKey=${K}`); if (!x.ok) console.log("ZZ", r.split("?")[0], x.status, (await x.clone().text()).slice(0, 200)); return x.json() };
-const S = await g("/bookmakers/selected"); console.log("ZZ elegidas", JSON.stringify(S)); if (!(S.bookmakers || []).includes("Bet365 AR")) process.exit(0);
-const now = Date.now(), iso = m => new Date(m).toISOString().slice(0, 19) + "Z", rango = `&from=${iso(now)}&to=${iso(now + 14 * 864e5)}&limit=5000`;
-const A = await g(`/events?sport=football&bookmaker=Bet365%20AR&status=pending${rango}`), I = await g(`/events?sport=football&bookmaker=Bet365&status=pending${rango}`);
-console.log("ZZ eventos AR", A.length, "INT", I.length, "solo AR", A.filter(a => !I.some(i => i.id === a.id)).length, "solo INT", I.filter(a => !A.some(i => i.id === a.id)).length);
-const todos = [...new Map([...A, ...I].map(e => [e.id, e])).values()].filter(e => /England - (Premier League$|Champ)|Spain - LaLiga|Italy - Serie [AB]$|Germany - (2\. )?Bundesliga|France - Ligue|Scotland - Prem|Portugal - Liga|Belgium - First|Netherlands - Ere|Australia - A-League$|Saudi Arabia - Saudi P|Argentin|Champions League|Europa/.test(e.league.name));
-const T = {}, C = {}, noms = {}; let edA = [], edI = [];
-for (let i = 0; i < todos.length; i += 10) for (const o of await g(`/odds/multi?eventIds=${todos.slice(i, i + 10).map(e => e.id).join(",")}&bookmakers=${encodeURIComponent("Bet365,Bet365 AR")}`)) {
-  const n = todos.find(e => e.id === o.id).league.name, X = (o.bookmakers || {})["Bet365 AR"] || [], Y = (o.bookmakers || {}).Bet365 || [], t = T[n] = T[n] || { p: 0, ar: 0, int: 0, mAR: {}, mINT: {} }; t.p++;
-  X.forEach(m => noms[m.name] = 1); if (X.some(m => MERC[m.name])) t.ar++; if (Y.some(m => MERC[m.name])) t.int++;
-  for (const [M, k] of [[X, "mAR"], [Y, "mINT"]]) for (const m of M) if (MERC[m.name]) t[k][MERC[m.name]] = (t[k][MERC[m.name]] || 0) + 1;
-  const mapa = M => { const r = new Map(); for (const m of M) if (MERC[m.name]) for (const x of m.odds || []) if (+x.over > 1) r.set(MERC[m.name] + "|" + x.label + "|" + x.hdp, +x.over); return r };
-  const a = mapa(X), b = mapa(Y); for (const m of X) if (MERC[m.name]) edA.push((now - Date.parse(m.updatedAt)) / 6e4); for (const m of Y) if (MERC[m.name]) edI.push((now - Date.parse(m.updatedAt)) / 6e4);
-  for (const [k, v] of a) { const s = k.split("|")[0], c = C[s] = C[s] || { ambas: 0, ig: 0, sube: 0, baja: 0, soloAR: 0, soloINT: 0, r: [] }; if (!b.has(k)) { c.soloAR++; continue } c.ambas++; const z = v / b.get(k); c.r.push(z); if (Math.abs(z - 1) < .005) c.ig++; else if (z > 1) c.sube++; else c.baja++ }
-  for (const k of b.keys()) if (!a.has(k)) { const s = k.split("|")[0]; (C[s] = C[s] || { ambas: 0, ig: 0, sube: 0, baja: 0, soloAR: 0, soloINT: 0, r: [] }).soloINT++ } }
-for (const [k, v] of Object.entries(T)) console.log("ZZ", k, JSON.stringify(v));
-const med = a => a.sort((x, y) => x - y)[a.length >> 1];
-for (const [s, c] of Object.entries(C)) console.log("ZZ cmp", s, JSON.stringify({ ...c, r: c.r.length ? [Math.min(...c.r), med(c.r), Math.max(...c.r)].map(x => +x.toFixed(3)) : 0 }));
-console.log("ZZ edad min mediana AR", med(edA), "INT", med(edI)); console.log("ZZ nombres AR", Object.keys(noms).join(" | ").slice(0, 1500));
+const m = s => String(typeof s === "string" ? s : JSON.stringify(s)).replace(/\d/g, "9").slice(0, 700), now = Date.now(), iso = t => new Date(t).toISOString().slice(0, 19) + "Z";
+const ev = (await g(`/events?sport=football&bookmaker=Bet365%20AR&status=pending&from=${iso(now)}&to=${iso(now + 5 * 864e5)}&limit=5000`)).filter(e => /England - (Premier League$|Champ)|Serie B$/.test(e.league.name)).slice(0, 40);
+let h = 0; for (let i = 0; i < ev.length && h < 3; i += 10) for (const o of await g(`/odds/multi?eventIds=${ev.slice(i, i + 10).map(e => e.id).join(",")}&bookmakers=${encodeURIComponent("Bet365,Bet365 AR,Betano")}`)) {
+  const X = (o.bookmakers || {})["Bet365 AR"] || [], P = X.find(q => q.name === "Player Shots"); if (!P || h++ > 2) continue;
+  console.log("ZZ claves evento", Object.keys(o).join(","), "| urls", m(o.urls || o.url || null));
+  for (const b of ["Bet365", "Bet365 AR", "Betano"]) for (const n of ["ML", "Player Shots", "Player Fouls"]) { const q = ((o.bookmakers || {})[b] || []).find(z => z.name === n); if (q) console.log("ZZ", b, n, Object.keys(q).join(","), "| cuota:", Object.keys((q.odds || [])[0] || {}).join(","), "|", m((q.odds || [])[0])) } }
+const doc = await fetch("https://docs.odds-api.io/llms-full.txt").then(r => r.ok ? r.text() : "").catch(() => ""); console.log("ZZ doc", doc.length); for (const x of doc.matchAll(/.{0,160}(betslip|bet slip|directLink|deep.?link|includeLinks|\bsid\b).{0,200}/gi)) console.log("ZZ doc>", x[0].replace(/\s+/g, " ").slice(0, 360));
