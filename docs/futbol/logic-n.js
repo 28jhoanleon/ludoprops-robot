@@ -159,7 +159,8 @@
   function aplicarXI(D, XIS) {
     if (!D || !D.partidos) return;
     for (const p of D.partidos) {
-      for (const j of p.j || []) { if (j.tit0 == null) j.tit0 = j.tit; j.tit = j.tit0; j.xiCambio = null; }
+      for (const j of p.j || []) { if (j.tit0 == null) j.tit0 = j.tit; j.ded = 0; j.tit = j.tit0; j.xiCambio = null; }
+      if (p.xi === "deducido") p.xi = null;
       if (p.xi0 == null) p.xi0 = p.xi === "standard" ? "confirmed" : (p.xi || null); // "standard" = XI oficial en LudoProps
       p.xi = p.xi0; p.xiTs = null; p.xiSrc = null;
       const X = XIS && XIS[p.id];
@@ -173,6 +174,15 @@
       }
     }
   }
+  // Partidos a varios días: LudoProps todavía no manda el XI probable, pero bet365 ya tiene cuotas. Tomo como titulares a los habituales
+  // (arrancaron casi siempre en los últimos 6, pesan más los recientes): con 2 temporadas, 84 de cada 100 vuelven a arrancar.
+  const PESO_TI = [1, 0.85, 0.7, 0.6, 0.5, 0.4];
+  function deducirXI(D) {
+    for (const p of D.partidos || []) { if (p.xi === "deducido") p.xi = p.xi0 || null; if (p.xi === "confirmed" || p.xi === "predicted" || !(p.j || []).length || p.j.some(j => j.tit && !j.ded)) continue;
+      if (p.xi0 === undefined) p.xi0 = p.xi || null; let n = 0;
+      for (const ie of [0, 1]) p.j.filter(j => j.eq === ie && !j.baja).map(j => ({ j, w: PESO_TI.reduce((a, x, i) => a + (j._ti[i] ? x : 0), 0) })).filter(x => x.w >= 3.2).sort((a, b) => b.w - a.w).slice(0, 11).forEach(({ j }) => { if (j.tit0 == null) j.tit0 = 0; j.tit = 1; j.ded = 1; n++ });
+      if (n) p.xi = "deducido"; }
+  }
   // Estado del jugador en la alineación, para mostrar en cada tarjeta
   function xiEstado(p, j) {
     if (p.xi === "confirmed") {
@@ -180,6 +190,7 @@
       if (j.xiCambio === "entra") return { k: "entra", txt: "⬆ Pasó a titular (XI confirmado)" };
       return { k: "ok", txt: "✅ Titular confirmado" };
     }
+    if (p.xi === "deducido") return j.tit ? { k: "ded", txt: "⚪ Todavía no hay formación: suele ser titular" } : { k: "banco", txt: "Todavía no hay formación: no suele arrancar" };
     if (p.xi === "predicted") return j.tit ? { k: "prob", txt: "🟡 Titular en el XI probable" } : { k: "banco", txt: "Suplente en el XI probable" };
     return j.tit ? { k: "ult", txt: "⚪ Sin XI probable: titular en su último partido" } : { k: "banco", txt: "No fue titular en su último partido" };
   }
@@ -288,7 +299,7 @@
   /* ---------- Análisis del día ---------- */
   function analizar(D, mis, cal) {
     if (!D || D.v !== 2) return null;
-    prep(D);
+    prep(D); deducirXI(D);
     const C = contexto(D); C.cal = cal || {};
     const todos = [], picks = [], arq = [], lecturas = {};
     for (const p of D.partidos || []) {
