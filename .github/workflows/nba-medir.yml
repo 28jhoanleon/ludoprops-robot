@@ -23,6 +23,8 @@ jobs:
       - if: startsWith(inputs.equipo, '1q:')
         run: EQUIPOS="${Q#1q:}" node robot/medir-1q.mjs
         env: { Q: "${{ inputs.equipo }}", DIAS: "${{ inputs.dias }}" }
+      - if: inputs.equipo == 'quintetos'
+        run: node robot/prueba-quintetos.mjs
       - if: inputs.equipo == 'medio'
         run: node robot/medir-medio.mjs
         env: { DIAS: "${{ inputs.dias }}" }
