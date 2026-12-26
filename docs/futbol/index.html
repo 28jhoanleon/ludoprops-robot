@@ -390,7 +390,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 @media(max-width:375px){.seg4 button{font-size:11px}.resumen b{font-size:13.5px}}
 .res-l .q{flex:none;white-space:nowrap}
 .real{border-left:4px solid var(--g);font-size:13.5px}.real.mal{border-left-color:#e5484d}
-.sube-v{margin:0 -8px;padding:10px 8px!important;border-radius:14px;box-shadow:inset 0 0 0 2px var(--g)}.exq{padding:10px 0;border-top:1px solid rgba(127,127,127,.2)}.exl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}.exl>div{display:grid;gap:1px;font-size:13px;align-content:start}.exl .sub{font-size:11.5px;line-height:1.25}
+.sube-p{display:flex;gap:8px;align-items:flex-start;margin:5px 0}.sube-p .casa-t{flex:none}.sube-v{margin:0 -8px;padding:10px 8px!important;border-radius:14px;box-shadow:inset 0 0 0 2px var(--g)}.exq{padding:10px 0;border-top:1px solid rgba(127,127,127,.2)}.exl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}.exl>div{display:grid;gap:1px;font-size:13px;align-content:start}.exl .sub{font-size:11.5px;line-height:1.25}
 .seg5{overflow-x:auto;scrollbar-width:none}.seg5 button{flex:1 0 auto;padding-left:7px;padding-right:7px}
 .real-c{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;margin-top:8px;padding:7px 10px;border-radius:12px;background:rgba(127,127,127,.1);font-size:12.5px;line-height:1.35}
 .salud{border-left:4px solid #f5a623}
@@ -410,7 +410,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .hy-pa{font-weight:700;font-size:14px;margin-bottom:8px}.hy-g{display:grid;gap:7px}.hy-b{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border-radius:15px;border:0;background:rgba(127,127,127,.1);color:inherit;font:inherit;font-size:14.5px;min-height:50px}.hy-b.on{box-shadow:inset 0 0 0 2px var(--g);background:color-mix(in srgb,var(--g) 14%,transparent)}.hy-q{display:flex;flex-direction:column;text-align:right;line-height:1.25;white-space:nowrap}.hy-b i{font-style:normal;font-weight:700;font-size:17px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.18);flex:none}.hy-b.on i{background:var(--g);color:#fff}
 .hy-f{position:sticky;bottom:104px;z-index:5;display:flex;align-items:center;gap:8px;padding:11px 13px;margin-top:12px;border-radius:20px;background:#fff!important;box-shadow:0 8px 26px -8px rgba(0,0,0,.35)!important}[data-t=dark] .hy-f{background:#16243a!important}.hy-f>div{flex:1;display:flex;flex-direction:column;line-height:1.3;font-size:14.5px}
 .hy-ls{padding:3px 15px}.hy-r{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid rgba(127,127,127,.18);background:none;color:inherit;font:inherit;padding:13px 0;text-align:left;font-size:15.5px}.hy-r:first-child{border-top:0}.hy-r>span{display:flex;flex-direction:column}.hy-r i{font-style:normal;font-size:22px;opacity:.5}
-</style><link rel="stylesheet" href="vidrio.css?v=202612260628"></head><body>
+</style><link rel="stylesheet" href="vidrio.css?v=202612260643"></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
 
@@ -439,10 +439,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612260628"></script>
-<script src="vivo.js?v=202612260628"></script>
-<script src="logic.js?v=202612260628"></script>
-<script src="registro.js?v=202612260628"></script>
+<script src="../config.js?v=202612260643"></script>
+<script src="vivo.js?v=202612260643"></script>
+<script src="logic.js?v=202612260643"></script>
+<script src="registro.js?v=202612260643"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -468,7 +468,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612260628";
+const VER = "202612260643";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -2239,7 +2239,9 @@ function calHtml() {
 // Seguimiento de cuota de los tickets cargados que no empezaron: el robot compara cada pata en bet365 con la primera vez que la vio (seg-cuotas.json, cifrado)
 let SEGC = {};
 async function cargarSegC() { try { const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/seg-cuotas.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; let x = await r.json(); if (x.cif) { const k = await llaveReg(); if (!k) return; x = await FBR.abrir(k, x) } if (JSON.stringify(x.t) !== JSON.stringify(SEGC)) { SEGC = x.t || {}; if (vista === "registro") rerender() } } catch (e) { } }
-const segC = r => { const x = SEGC[r.id]; if (!x || x.sin || !x.r || !r.cuota || r.estado !== "pendiente" || !r.patas.every(p => p.hora && Date.parse(p.hora) > Date.now())) return null; const c = r.cuota * x.r; return { r: x.r, c: c > 20 ? Math.round(c) : r1(c) } };
+// Cada ticket vale solo si se midió con su propia casa (los de Betano, con cuotas de Betano)
+const segX = r => { const x = SEGC[r.id]; return x && (r.casa === "Betano" ? x.f === "be" : r.casa === "bet365") ? x : null };
+const segC = r => { const x = segX(r); if (!x || x.sin || !x.r || !r.cuota || r.estado !== "pendiente" || !r.patas.every(p => p.hora && Date.parse(p.hora) > Date.now())) return null; const c = r.cuota * x.r; return { r: x.r, c: c > 20 ? Math.round(c) : r1(c) } };
 const segTxt = r => { const x = segC(r); return !x || (x.r > 0.9 && x.r < 1.1) ? "" : ` · <b class="${x.r > 1 ? "pos" : "neg"}">${x.r > 1 ? "📈" : "📉"} ahora ~@${fmtC(x.c)}</b>` };
 // Los que ya te avisé quedan hasta que empiece el partido, aunque la cuota después baje o bet365 la saque
 let SUBE_VER = new URLSearchParams(location.search).get("sube");
@@ -2247,13 +2249,15 @@ function verSube(id) { SUBE_VER = id; vista = "registro"; lsw("fb2_vista", vista
 function irSube() { if (!SUBE_VER || vista !== "registro") return; const c = document.getElementById("sube-" + SUBE_VER); if (c) window.scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + scrollY - 130) }) }
 if (SUBE_VER) { vista = "registro"; REG_TAB = "abiertas"; history.replaceState(null, "", "./"); [1500, 4000].forEach(ms => setTimeout(irSube, ms)) }
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.sube) verSube(String(e.data.sube)) });
-const segAv = r => { const x = SEGC[r.id]; return x && x.av && r.cuota && r.estado === "pendiente" && r.patas.every(p => p.hora && Date.parse(p.hora) > Date.now()) ? x : null };
+const segAv = r => { const x = segX(r); return x && x.av && r.cuota && r.estado === "pendiente" && r.patas.every(p => p.hora && Date.parse(p.hora) > Date.now()) ? x : null };
+const segPart = r => { const M = [...new Map(r.patas.map(p => [(p.eqn || []).join("|"), p])).values()].sort((a, b) => Date.parse(a.hora) - Date.parse(b.hora)); return M.map(p => `${esc((p.eqn || []).join(" vs "))} · <b>${new Date(p.hora).toLocaleString("es-AR", { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</b>`).join("<br>") };
 function subieronHtml() {
   const l = REG.map(r => ({ r, x: segC(r), a: segAv(r) })).filter(o => o.a || (o.x && o.x.r >= 1.3)).sort((p, q) => (q.r.id === SUBE_VER) - (p.r.id === SUBE_VER) || ((q.a && q.a.avTs) || 0) - ((p.a && p.a.avTs) || 0) || (q.x ? q.x.r : 0) - (p.x ? p.x.r : 0)).slice(0, 6); if (!l.length) return "";
-  const ah = ({ r, x, a }) => { const M = a && r.cuota * a.av, max = a && (!x || x.r < a.av * 0.97) ? `llegó a <b>~@${fmtC(M > 20 ? Math.round(M) : r1(M))}</b> · ` : ""; return max + (x ? `ahora <b class="${x.r >= 1.1 ? "pos" : x.r < 0.9 ? "neg" : ""}">~@${fmtC(x.c)}</b> (${x.r >= 1 ? "+" : "−"}${Math.abs(Math.round((x.r - 1) * 100))}%)` : "ahora bet365 no muestra todas las cuotas") };
+  const ah = ({ r, x, a }) => { const M = a && r.cuota * a.av, max = a && (!x || x.r < a.av * 0.97) ? `llegó a <b>~@${fmtC(M > 20 ? Math.round(M) : r1(M))}</b> · ` : ""; return max + (x ? `ahora <b class="${x.r >= 1.1 ? "pos" : x.r < 0.9 ? "neg" : ""}">~@${fmtC(x.c)}</b> (${x.r >= 1 ? "+" : "−"}${Math.abs(Math.round((x.r - 1) * 100))}%)` : `ahora no veo todas las cuotas en ${esc(r.casa)}`) };
   return `<article class="glass card"><div class="quien">📈 Subieron: para volver a armar</div>${l.map(o => { const r = o.r; return `<div class="exq ${r.id === SUBE_VER ? "sube-v" : ""}" id="sube-${esc(r.id)}"><div><b>${r.patas.map(p => esc(p.jug.split(" ").slice(-1)[0]) + " " + (p.L + 0.5) + "+").join(", ")}</b></div>
+    <div class="sub sube-p">${casaTag(r.casa)}<span>${segPart(r)}</span></div>
     <div class="sub">La armaste a <b>@${fmtC(r.cuota)}</b> · ${ah(o)}</div>
-    <div class="acc"><button class="lnk" data-act="segCopiar" data-r="${r.id}">📋 Copiar patas</button>${botB3(r)}</div></div>` }).join("")}<div class="sub" style="margin-top:6px">Cuota estimada con las sueltas de bet365. Una suba grande a veces es porque el jugador puede no ser titular.</div></article>` }
+    <div class="acc"><button class="lnk" data-act="segCopiar" data-r="${r.id}">📋 Copiar patas</button>${botB3(r)}</div></div>` }).join("")}<div class="sub" style="margin-top:6px">Cuota estimada con las sueltas de la casa donde lo armaste: mirá la real antes de jugar. Una suba grande a veces es porque el jugador puede no ser titular.</div></article>` }
 function vRegistro() {
   const sigue = r => r.estado === "cashout" && !r.sinCO && r.patas.some(p => p.res == null && !p.nulo);
   const enTab = r => REG_TAB === "resueltas" ? r.estado !== "pendiente" : (r.estado === "pendiente" || sigue(r));
@@ -2616,5 +2620,5 @@ cargar();
 (function retomar(k) { if (!ls("fb2_lec", null)) return; if (A) { esperarLectura(); return } if (k < 60) setTimeout(() => retomar(k + 1), 1000) })(0);
 }
 </script>
-<script src="vidrio.js?v=202612260628"></script>
+<script src="vidrio.js?v=202612260643"></script>
 </body></html>
