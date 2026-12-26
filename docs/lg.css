@@ -262,3 +262,4 @@ body.con-sum[data-tab=jug],body.con-sum[data-tab=cmb]{padding-bottom:calc(360px 
 .cnpf.den .cami::after{content:"";position:absolute;left:-1px;top:-1px;width:8px;height:8px;border-radius:50%;background:#2be07a;box-shadow:0 0 0 2px var(--bg1,#0b1020),0 0 7px #2be07a;z-index:2}[data-modo=dia] .cnpf.den .cami::after{background:#12b355;box-shadow:0 0 0 2px #fff}
 .cnpf.ban .cami{opacity:.38;filter:saturate(.4)}.cnpf.ban .in,.cnpf.ban .cnpv{opacity:.74}
 .lvc:has(.cn) .jumbo .rel .pausa{display:none}
+.cam .camt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}.cam .camt b{font-size:19px;font-weight:750;letter-spacing:-.02em}.cam .camt .sub{font-size:12px}.cam .cbl .c{white-space:nowrap}.tq{font-style:normal;display:inline-block;margin-left:7px;color:var(--mu);font-size:15px}.tq.si{color:var(--ok)}.tq.no{opacity:.5}.cam .camr{margin-top:8px;font-size:12px}

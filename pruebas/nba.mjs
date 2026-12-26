@@ -216,3 +216,9 @@ test("quintetos oficiales de la NBA: confirma titulares y baja al que va al banc
   const R = [{ n: "Stephen Curry", eq: "GSW", mn: "32 min, titular probable" }, { n: "Charles Bassey", eq: "GSW", mn: "titular probable, 24 min" }, { n: "Nikola Jokic", eq: "DEN", mn: "34 min, titular probable" }];
   assert.equal(L.ponQuintetos(R, Q), 2); assert.deepEqual(R.map(p => p.mn), ["32 min, titular confirmado", "24 min, suplente", "34 min, titular probable"]); assert.equal(L.ponQuintetos(R, Q), 0, "no repite");
 });
+
+test("cambió su juego: el grandote que empieza a tirar de tres y el que juega muchos más minutos", () => {
+  const H = {}, dia = i => "2026-12-" + String(i).padStart(2, "0"), S = (n, t3, min) => ({ boxscore: { players: [{ team: { abbreviation: "GS" }, statistics: [{ labels: ["MIN", "PTS", "3PT"], athletes: [{ athlete: { id: n, displayName: n }, stats: [String(min), "5", t3] }] }] }] } });
+  for (let i = 1; i <= 12; i++) { L.sumaCaja(H, S("Pivot Nuevo", i > 9 ? ["0-0", "2-2", "1-2"][i - 10] : "0-0", 28), dia(i)); L.sumaCaja(H, S("Pivot Igual", "0-0", 28), dia(i)); L.sumaCaja(H, S("Tirador", "3-8", 30), dia(i)); L.sumaCaja(H, S("Mas Minutos", "2-5", i > 9 ? 31 : 15), dia(i)); }
+  const R = L.cambios(H, "2026-12-13"); assert.deepEqual(R.map(x => [x.n, x.k, x.eq]), [["Pivot Nuevo", "t3", "GSW"], ["Mas Minutos", "min", "GSW"]]); assert.deepEqual(R[0].u.slice(-3).map(v => v[0] + "/" + v[1]), ["0/0", "2/2", "1/2"]); assert.equal(L.cambios(H, "2026-12-30").length, 0, "si hace mucho que no juega, no va");
+});
