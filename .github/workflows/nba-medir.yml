@@ -20,6 +20,9 @@ jobs:
       - if: inputs.equipo == 'real'
         run: npm ci --no-audit --no-fund && node robot/medio-menos.mjs
         env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - if: startsWith(inputs.equipo, '1q:')
+        run: EQUIPOS="${Q#1q:}" node robot/medir-1q.mjs
+        env: { Q: "${{ inputs.equipo }}", DIAS: "${{ inputs.dias }}" }
       - if: inputs.equipo == 'medio'
         run: node robot/medir-medio.mjs
         env: { DIAS: "${{ inputs.dias }}" }
