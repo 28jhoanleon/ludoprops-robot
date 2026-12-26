@@ -259,3 +259,6 @@ body.con-sum[data-tab=jug],body.con-sum[data-tab=cmb]{padding-bottom:calc(360px 
 .nvd{margin-bottom:10px}.nvd>summary{list-style:none;text-align:center;font:700 13px/1 var(--txt);color:var(--mu);padding:9px}.nvd>summary::-webkit-details-marker{display:none}
 .cn .cami svg,.cnj.mia .cami{filter:none}.cnj .cami{isolation:isolate}.cnj.mia .cami::before{content:"";z-index:-1;position:absolute;inset:-3px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,201,60,.55),transparent)}.cnj .cami.s{margin-bottom:3px}.cnj span:last-child{position:relative;z-index:1}
 .cnv{contain:layout paint}.cnv canvas{transform:translateZ(0)}
+.cnpf.den .cami::after{content:"";position:absolute;left:-1px;top:-1px;width:8px;height:8px;border-radius:50%;background:#2be07a;box-shadow:0 0 0 2px var(--bg1,#0b1020),0 0 7px #2be07a;z-index:2}[data-modo=dia] .cnpf.den .cami::after{background:#12b355;box-shadow:0 0 0 2px #fff}
+.cnpf.ban .cami{opacity:.38;filter:saturate(.4)}.cnpf.ban .in,.cnpf.ban .cnpv{opacity:.74}
+.lvc:has(.cn) .jumbo .rel .pausa{display:none}

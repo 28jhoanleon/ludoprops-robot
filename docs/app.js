@@ -31,7 +31,8 @@ function eqDe(n){const p=data.find(x=>x.n==n);if(p)return p.eq;const j=(JUG&&JUG
 function rolDe(n){if(LIVE&&LIVE.games)for(const g of LIVE.games)for(const t of g.tablas||[]){if(!t.ini)continue;const i=t.rows.findIndex(r=>window.LP.sameName(r[0],n));if(i>=0)return t.ini[i]?"T":"S"}
 const m=ROL[n]||"";return/titular confirmado/i.test(m)?"T":/titular/i.test(m)?"P":m&&!/min$/.test(m)?"S":""}
 const _num={};
-function numDe(n){if(!JUG||!JUG.num)return"";if(_num[n]==null){const k=JUG.num[n]!=null?n:Object.keys(JUG.num).find(k=>window.LP.sameName(k,n));_num[n]=k==null?"":String(JUG.num[k])}return _num[n]}
+const NESPN={}; // números que trae ESPN en el partido, para los que falten en las plantillas
+function numDe(n){if(!JUG||!JUG.num)return NESPN[n]||"";if(!_num[n]){const k=JUG.num[n]!=null?n:Object.keys(JUG.num).find(k=>window.LP.sameName(k,n));_num[n]=k==null?NESPN[n]||"":String(JUG.num[k])}return _num[n]}
 let ROT=null,ROTt=0,CAMI=null;try{CAMI=JSON.parse(localStorage.getItem("cami")||"null")}catch(e){}let CAMIt=0;const jorHoy=()=>new Date(Date.now()-9*36e5).toISOString().slice(0,10);
 function cami(n,eq,c,fecha){eq=eq||eqDe(n);const x=numDe(n),R=rolDe(n),pill=R?'<em class="'+R+'" title="'+({T:"Titular confirmado",P:"Titular probable, sin confirmar",S:"Suplente"})[R]+'">'+(c=="s"?(R=="S"?"S":"T"):R=="S"?"Suplente":"Titular")+'</em>':"";
 if(x===""&&!COL[eq])return'<span class="cami '+(c||"")+'">'+logo(eq,c)+pill+'</span>';
@@ -295,7 +296,7 @@ const away=(comp.competitors||[]).find(c=>c.homeAway=="away")||{},home=(comp.com
 const a=tri(away.team&&away.team.abbreviation),b=tri(home.team&&home.team.abbreviation),per=st.period||0,clk=st.displayClock||"";
 const est=ty.state=="post"?"Final":ty.name=="STATUS_HALFTIME"?"Entretiempo":ty.state=="in"?"En vivo":"Previa";
 const det=est=="Final"?"Final":est=="Entretiempo"?"Entretiempo":per?(per>4?"Prórroga "+(per-4):per+"º cuarto")+(clk?" · "+clk:""):"";
-const tablas=((S.boxscore&&S.boxscore.players)||[]).map(t=>{const x=(t.statistics||[])[0]||{},A=(x.athletes||[]).filter(p=>!p.didNotPlay&&p.stats&&p.stats.length);
+const tablas=((S.boxscore&&S.boxscore.players)||[]).map(t=>{const x=(t.statistics||[])[0]||{},A=(x.athletes||[]).filter(p=>!p.didNotPlay&&p.stats&&p.stats.length);A.forEach(p=>{if(p.athlete.jersey)NESPN[p.athlete.displayName]=String(p.athlete.jersey)});
 return{eq:tri(t.team&&t.team.abbreviation),h:["Jugador"].concat(x.labels||[]),rows:A.map(p=>[p.athlete.displayName].concat(p.stats)),enc:A.map(p=>p.active?1:0),...(A.some(p=>p.starter)?{ini:A.map(p=>p.starter?1:0)}:{})}}).filter(t=>t.rows.length);
 /* ⏸ Pausa: último evento de la jugada a jugada (tiempo muerto, fin de cuarto) o entretiempo */
 const PL=S.plays||[],ul=PL[PL.length-1]||{},ut=((ul.type||{}).text||"")+" "+(ul.text||"");let pausa="";

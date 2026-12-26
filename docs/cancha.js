@@ -89,6 +89,8 @@
 
   /* ---------- "Tus jugadas": qué necesitás de cada uno, siempre a la vista ---------- */
   const pide = p => { const m = L().mName(Object.assign({}, p, { pk: sin1(p.pk) })).toLowerCase().replace(" convertidos", "").replace("asistencias", "asist.").replace("pts + reb + ast", "p+r+a").replace("puntos", "pts"), n = Math.floor(p.l); return (p.u ? "menos de " + String(p.l).replace(".", ",") : (n + 1) + "+") + " " + (n + 1 == 1 && !p.u ? { triples: "triple", rebotes: "rebote", robos: "robo", tapones: "tapón" }[m] || m : m) + (es1(p) ? " 1ºC" : ""); };
+  // ¿Está jugando ahora? 1 en cancha, 0 en el banco, null si no se sabe
+  const dentro = n => { for (const t of E.g.tablas || []) { if (!t.enc || !t.enc.some(x => x === 1)) continue; const i = t.rows.findIndex(r => L().sameName(r[0], n)); if (i >= 0) return t.enc[i] === 1 ? 1 : 0; } return null; };
   function tuyas() {
     const G = E.g, juega = n => (G.tablas || []).find(t => t.rows.some(r => L().sameName(r[0], n))), vis = {}, k = p => p.n + "|" + p.pk + "|" + p.l + "|" + (p.u || 0);
     const una = (V, lista) => V.forEach(p => { const t = juega(p.n); if (!t || vis[k(p)]) return; vis[k(p)] = 1; const f = es1(p) ? L().q1Find(p, [G]) : L().liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: [G] }), v = f && f.v != null ? +f.v : 0, n = Math.floor(p.l) + 1; lista.push({ p, eq: t.eq, v, n, ok: !p.u && v >= n, mal: p.u ? v > p.l : v < n && (/final/i.test((G.m || {}).est || "") || (es1(p) && G.per > 1)) }); });
@@ -96,7 +98,8 @@
     const ya = F.filter(x => x.ok).concat(H), falta = F.filter(x => !x.ok).sort((a, b) => (a.mal ? 1 : 0) - (b.mal ? 1 : 0) || (es1(b.p) ? 1 : 0) - (es1(a.p) ? 1 : 0) || (a.n - a.v) - (b.n - b.v));
     if (!ya.length && !falta.length) return "";
     const ficha = x => { const st = x.ok ? "✅" : x.mal ? "❌" : x.v + (x.p.u ? "" : "<small>/" + x.n + "</small>"), pc = x.ok ? 100 : Math.min(100, x.v / (x.p.u ? Math.max(.5, x.p.l) : x.n) * 100);
-      return '<div class="cnpf' + (x.ok ? " ok" : x.mal ? " mal" : "") + '">' + A().cami(x.p.n, x.eq, "s") + '<span class="in"><b>' + esc(ap(x.p.n)) + '</b><span>' + esc(pide(x.p)) + '</span></span><b class="cnpv">' + st + '</b><i><u style="width:' + pc + '%"></u></i></div>'; };
+      const d = x.ok || x.mal ? null : dentro(x.p.n);
+      return '<div class="cnpf' + (x.ok ? " ok" : x.mal ? " mal" : d == null ? "" : d ? " den" : " ban") + '"' + (d == null ? "" : ' title="' + (d ? "En cancha" : "En el banco") + '"') + '>' + A().cami(x.p.n, x.eq, "s") + '<span class="in"><b>' + esc(ap(x.p.n)) + '</b><span>' + esc(pide(x.p)) + '</span></span><b class="cnpv">' + st + '</b><i><u style="width:' + pc + '%"></u></i></div>'; };
     return '<div class="cnpt">★ Tus jugadas</div><div class="cnpg">' + falta.concat(ya).map(ficha).join("") + '</div>';
   }
 
@@ -141,7 +144,9 @@
     fondo(N);
     if (tiros) { const T = E.g.pl.filter(j => j.k == "tiro" && j.eq === E.eqT && (!E.jug || j.n === E.jug)); T.forEach(j => marca(j, .95)); tablero(1, N); tablero(0, N); return; }
     E.puntos.forEach((j, i) => marca(j, .22 + .1 * i, 1));
-    const v = J || E.ult; let red = 0, bola = null, jg = null;
+    // Tiempo muerto o descanso: el último sale caminando hacia el banco y la cancha queda vacía
+    const par = !J && !E.cola.length && !!E.g.pausa; if (par && !E.sal) { E.sal = t; E.quieto = Math.max(E.quieto || 0, t + 1700); } if (!par) E.sal = 0; const ida = par ? (t - E.sal) / 900 : 0;
+    const v = ida >= 1 ? null : J || E.ult; let red = 0, bola = null, jg = null;
     if (v && (v.k == "tiro" || v.k == "libre")) {
       const [x, z] = v.k == "libre" ? [lado(v.eq === E.g.a, 19), 25] : enCancha(v), [ax, az] = aro(v.eq), D = Math.hypot(x - ax, z - az), a0 = v.k == "libre" ? 200 : 420, vu = 620 + D * 17, f = J ? (el - a0) / vu : 9, sale = Math.sin(v.id * 7.3) * 1.3;
       jg = [v, x, z, J ? ease(el / 300) : 1];
@@ -154,11 +159,13 @@
       else if (J) { const c = (el - a0 - vu) / 1000, m = lado(v.eq === E.g.a, 1) < 47 ? 1 : -1; bola = [ax + m * 6 * c, Math.max(.8, 10.2 + 9 * c - 16 * c * c), az + sale * 6 * c, 9 + c * 8]; }
     } else if (v && v.k == "reb") { const eqAro = v.of ? v.eq : v.eq === E.g.a ? E.g.b : E.g.a, [ax] = aro(eqAro), m = ax < 47 ? 1 : -1, x = ax + m * 4.5, z = 22; const a = J ? ease(el / 280) : 1; jg = [v, x, z, a]; bola = [x + .6, J && el < 420 ? 10.2 - 2.4 * ease(el / 420) : 7.6, z - .6, 0]; }
     else if (v && v.n) { const [x, z] = v.x == null ? [lado(v.eq === E.g.a, 32), 21] : enCancha(v); jg = [v, x, z, J ? ease(el / 280) : 1]; }
+    if (jg && ida > 0) { const p = ida * ida; jg[2] += (54 - jg[2]) * p; jg[3] = 1 - p; bola = null; }
+    if (par) { const q = pr(E.foco, 0, 25), a = lim(0, 1, (t - E.sal - 500) / 500); cx.save(); cx.globalAlpha = a * .92; cx.font = `850 ${W / 19}px Archivo,system-ui,sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; const tx = E.g.pausa.replace("⏸ ", ""), w = cx.measureText(tx).width + W / 13; cx.fillStyle = "rgba(8,12,24,.72)"; cx.beginPath(); cx.roundRect(q[0] - w / 2, q[1] - W / 23, w, W / 11.5, W / 23); cx.fill(); cx.fillStyle = "#ffc93c"; cx.fillText(tx, q[0], q[1] + 1); cx.restore(); }
     const cerca = jg && jg[2] < 25; if (!cerca && jg) jugador(...jg, !!v.mia);
     tablero(1, N, v && v.eq === E.g.a ? red : 0); tablero(0, N, v && v.eq === E.g.b ? red : 0);
     if (cerca) jugador(...jg, !!v.mia);
     if (bola) pelota(...bola);
-    if (v && jg) { const S = suma(v), D = v.k == "tiro" ? 420 + 620 + Math.hypot(jg[1] - aro(v.eq)[0], jg[2] - 25) * 17 : 0;
+    if (v && jg && !par) { const S = suma(v), D = v.k == "tiro" ? 420 + 620 + Math.hypot(jg[1] - aro(v.eq)[0], jg[2] - 25) * 17 : 0;
       if (J && !["tiro", "libre"].includes(v.k) && S[0]) { const q = pr(jg[1], 0, jg[2]), c = el / 1000; flota(S[0][3], S[0][4], q[0], q[1] - Math.max(30, q[2] * 5.4) * 1.35 - c * 9, W / 15, Math.min(c * 6, 4.4 - c * 2.4)); }
       chapa(S[1], v.id, J ? (el - (v.tap ? D * .45 : D)) / 260 : 1, izqda); }
     if (J && el > DUR[J.k]) { E.ult = J; E.act = null; if (J.k == "tiro") { E.puntos.push(J); if (E.puntos.length > 6) E.puntos.shift(); } sigue(t); if (!E.act) E.quieto = t + 900; }
