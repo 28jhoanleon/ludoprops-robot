@@ -45,6 +45,9 @@ jobs:
       - if: inputs.equipo == 'sugiere'
         run: node robot/medir-sugiere.mjs
         env: { DIAS: "${{ inputs.dias }}" }
+      - if: inputs.equipo == 'cuartos'
+        run: node robot/cuartos.mjs
+        env: { ODDSAPI_KEY: "${{ secrets.ODDSAPI_KEY }}" }
       - if: inputs.equipo == 'quintetos'
         run: node robot/prueba-quintetos.mjs
       - if: inputs.equipo == 'medio'
