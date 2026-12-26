@@ -121,7 +121,7 @@ function titulares(S,hasta){const V=vistos(S),T=hasta||1e9,ah=Math.min(V.ahora,T
 return{t:ah,J:V.J.filter(a=>a.st).map(a=>{const E=a.E.filter(e=>e.t<=T),u=E[E.length-1],x=X[a.id];if(!u||!x)return null;const af=ah-u.t;return{n:a.n,eq:a.eq,af:Math.round(af),fuera:u.out||(!x.ac&&af>=4)?1:0,v:{pts:x.g("PTS"),reb:x.g("REB"),ast:x.g("AST")}}}).filter(Boolean)}}
 /* Texto del aviso: [título, cuerpo] */
 function palizaTxt(x,m){const co=v=>String(v).replace(".",","),N={pts:"pts",reb:"reb",ast:"ast"};return["🧹 Paliza: "+corto(m.a)+" "+m.pa+" - "+corto(m.b)+" "+m.pb,
-x.J.map(j=>j.n.split(" ").slice(1).join(" ")+": "+(x.lineas?"menos "+j.p.map(p=>co(p.l)+" "+N[p.pk]).join(", "):"lleva "+j.v.pts+" pts, "+j.v.reb+" reb, "+j.v.ast+" ast")).join("\n")+"\nTitulares de "+corto(x.eq)+" sentados. 8 de cada 10 veces no vuelve ninguno."]}
+x.J.map(j=>j.n.split(" ").slice(1).join(" ")+": "+(x.lineas?"menos "+j.p.map(p=>co(p.l)+" "+N[p.pk]).join(", "):"lleva "+j.v.pts+" pts, "+j.v.reb+" reb, "+j.v.ast+" ast")).join("\n")+"\nTitulares de "+corto(x.eq)+" sentados. Son líneas del descanso: Betano puede haberlos sacado."]}
 /* Partido terminado: descanso más largo de cada uno y si las señales acertaron. H = historial {id:{h:[[descanso,min,titular]]}} */
 function rotDe(V){return V.J.map(a=>{let g=0,l=a.E[0].t;a.E.forEach(x=>{g=Math.max(g,x.t-l);l=Math.max(l,x.t)});return{id:a.id,n:a.n,eq:a.eq,g:+g.toFixed(1),m:a.m,st:a.st}})}
 const rotP=h=>{h=h.slice(-10);return[Math.max(...h.map(x=>x[0])),Math.round(h.reduce((a,x)=>a+x[1],0)/h.length),h.length]};

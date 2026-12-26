@@ -42,6 +42,14 @@
     // luz sobre el parquet
     const q = pr(E.foco, 0, 22), l = cx.createRadialGradient(q[0], q[1], 0, q[0], q[1], W * .62); l.addColorStop(0, N ? "rgba(140,175,255,.17)" : "rgba(255,255,255,.26)"); l.addColorStop(1, "rgba(0,0,0,0)"); cx.fillStyle = l; cx.fillRect(0, 0, W, H);
   }
+  // El piso son cientos de tablas: con la cámara quieta se copia de una imagen guardada
+  const PG = { c: null, k: "" };
+  function fondo(N) {
+    if (Math.abs(E.foco - (E.fx == null ? 1e9 : E.fx)) < .04) E.foco = E.fx; const k = [E.foco.toFixed(3), N, W, DPR, E.g.a, E.g.b].join(), igual = k === PG.ant; PG.ant = k; cx.setTransform(1, 0, 0, 1, 0, 0);
+    if (PG.k === k) return cx.drawImage(PG.c, 0, 0), cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    cx.setTransform(DPR, 0, 0, DPR, 0, 0); piso(N);
+    if (igual) { PG.c = PG.c || document.createElement("canvas"); if (PG.c.width !== cv.width || PG.c.height !== cv.height) { PG.c.width = cv.width; PG.c.height = cv.height; } PG.c.getContext("2d").drawImage(cv, 0, 0); PG.k = k; }
+  }
   function tablero(iz, N, red) {
     const X = x => lado(iz, x), b = X(4), linea = (P, c, w) => { cx.beginPath(); P.forEach((p, i) => { const q = pr(...p); i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]); }); cx.strokeStyle = c; cx.lineWidth = w; cx.stroke(); }, k = pr(b, 10, 25)[2];
     linea([[X(-5), 0, 25], [X(-5), 9, 25], [b, 11, 25]], N ? "#3a4568" : "#5b5f73", k * .7);
@@ -129,8 +137,8 @@
   /* ---------- Un cuadro ---------- */
   function cuadro(t) {
     if (!E.g || !W) return; const N = document.documentElement.dataset.modo == "noche", J = E.act, el = J ? (t - J.t0) * J.vel : 0, tiros = E.modo == "tiros";
-    const w0 = J || E.ult, izqda = tiros ? E.eqT === E.g.a : w0 && (w0.k == "reb" && !w0.of ? w0.eq !== E.g.a : w0.eq === E.g.a), fx = tiros || w0 ? (izqda ? 22.5 : 71.5) : 47; const dt = Math.min(60, t - (E.reloj || t)); E.reloj = t; E.foco += (fx - E.foco) * (1 - Math.pow(.0022, dt / 1000));
-    cx.setTransform(DPR, 0, 0, DPR, 0, 0); piso(N);
+    const w0 = J || E.ult, izqda = tiros ? E.eqT === E.g.a : w0 && (w0.k == "reb" && !w0.of ? w0.eq !== E.g.a : w0.eq === E.g.a), fx = tiros || w0 ? (izqda ? 22.5 : 71.5) : 47; const dt = Math.min(60, t - (E.reloj || t)); E.reloj = t; E.fx = fx; E.foco += (fx - E.foco) * (1 - Math.pow(.0022, dt / 1000));
+    fondo(N);
     if (tiros) { const T = E.g.pl.filter(j => j.k == "tiro" && j.eq === E.eqT && (!E.jug || j.n === E.jug)); T.forEach(j => marca(j, .95)); tablero(1, N); tablero(0, N); return; }
     E.puntos.forEach((j, i) => marca(j, .22 + .1 * i, 1));
     const v = J || E.ult; let red = 0, bola = null, jg = null;
@@ -156,26 +164,26 @@
     if (J && el > DUR[J.k]) { E.ult = J; E.act = null; if (J.k == "tiro") { E.puntos.push(J); if (E.puntos.length > 6) E.puntos.shift(); } sigue(t); if (!E.act) E.quieto = t + 900; }
   }
   function sigue(t) { const j = E.cola.shift(); if (!j) return; j.t0 = t; j.vel = E.cola.length > 7 ? 2.2 : E.cola.length > 3 ? 1.45 : 1; E.act = j; j.eq = j.eq || E.g.a; rotulo(j); }
-  function bucle(t) { raf = 0; if (MANUAL) return; const ve = cv && cv.isConnected && cv.offsetParent && !document.hidden; if (!ve) return; cuadro(t); if ((E.modo != "tiros" && (E.act || E.cola.length)) || t < (E.quieto || 0)) raf = requestAnimationFrame(bucle); }
+  function bucle(t) { raf = 0; if (MANUAL) return; const ve = cv && cv.isConnected && cv.offsetParent && !document.hidden; if (!ve) return; if (t - (E.pinto || 0) >= 30) { E.pinto = t; cuadro(t); } if ((E.modo != "tiros" && (E.act || E.cola.length)) || t < (E.quieto || 0)) raf = requestAnimationFrame(bucle); }
   const anda = () => { E.reloj = 0; E.quieto = performance.now() + 900; if (!raf) raf = requestAnimationFrame(bucle); };
 
   /* ---------- Rótulo, los cinco y botones ---------- */
   function franja(o, sube) { return '<div class="cnx">' + Object.keys(VAN).map(k => '<span' + (k === sube ? ' class="up"' : '') + '><b>' + o[k] + '</b>' + VAN[k] + '</span>').join("") + '</div>'; }
   function rotulo(j) {
-    const r = caja.querySelector(".cnr"); if (!j) { r.innerHTML = '<span class="sub">Esperando la próxima jugada…</span>'; caja.querySelector(".cnf").innerHTML = ""; return; }
+    const r = caja.querySelector(".cnr"); if (!j) { r.innerHTML = '<span class="sub">Esperando la próxima jugada…</span>'; A().pinta(caja.querySelector(".cnf"), ""); return; }
     const T = texto(j), m = j.mia, cl = j.k == "tiro" || j.k == "libre" ? (j.ok ? "si" : "no") : "";
     r.innerHTML = '<b class="cnk ' + cl + '">' + T[0] + '</b><span class="in"><b>' + esc(T[1]) + '</b><span class="sub">' + esc(T[2]) + '</span>' + (m ? '<span class="cnm">★ ' + esc(ap(m.n)) + ', ' + esc(avance(m, j.id) || "tu pata") + '</span>' : '') + '</span><span class="cnh">' + (j.per > 4 ? "PR" : j.per + "º C") + '<br>' + esc(j.clk) + '</span>';
-    const S = suma(j)[0]; caja.querySelector(".cnf").innerHTML = franja(tot(j.n, j.id), S && S[2]);
+    const S = suma(j)[0]; A().pinta(caja.querySelector(".cnf"), franja(tot(j.n, j.id), S && S[2]));
     r.classList.toggle("mia", !!m); r.style.animation = "none"; r.offsetWidth; r.style.animation = "";
   }
   function mapa() {
     const r = caja.querySelector(".cnr"), T = E.g.pl.filter(j => j.k == "tiro" && j.eq === E.eqT && (!E.jug || j.n === E.jug)), a = T.filter(j => j.ok).length, t3 = T.filter(j => j.t3), a3 = t3.filter(j => j.ok).length;
     r.classList.remove("mia"); r.innerHTML = '<b class="cnk">' + a + '/' + T.length + '</b><span class="in"><b>' + esc(E.jug ? E.jug : L().corto(E.eqT)) + '</b><span class="sub">' + (T.length ? 'Tiros de campo, ' + a3 + ' de ' + t3.length + ' en triples' : 'Todavía no tiró') + '</span></span><span class="cnh"><i class="ok"></i>adentro<br><i class="ko"></i>afuera</span>';
-    caja.querySelector(".cnf").innerHTML = E.jug ? franja(tot(E.jug, 1e9)) : "";
+    A().pinta(caja.querySelector(".cnf"), E.jug ? franja(tot(E.jug, 1e9)) : "");
   }
   function cinco() {
     const q = eq => { const t = (E.g.tablas || []).find(x => x.eq === eq); if (!t || !t.enc) return ""; return t.rows.filter((_, i) => t.enc[i] === 1).slice(0, 5).map(r => { const n = r[0], m = E.mias.some(p => L().sameName(p.n, n)); return '<button class="cnj' + (m ? " mia" : "") + (E.jug && L().sameName(E.jug, n) ? " on" : "") + '" data-cj="' + esc(n) + '" data-ce="' + eq + '" aria-label="Tiros de ' + esc(n) + '">' + A().cami(n, eq, "s") + '<span' + (ap(n).length > 9 ? ' class="l"' : '') + '>' + esc(ap(n)) + '</span></button>'; }).join(""); };
-    caja.querySelector(".cn5").innerHTML = '<div>' + q(E.g.a) + '</div><div>' + q(E.g.b) + '</div>';
+    A().pinta(caja.querySelector(".cn5"), '<div>' + q(E.g.a) + '</div><div>' + q(E.g.b) + '</div>');
     caja.querySelectorAll("[data-cm]").forEach(b => b.classList.toggle("on", b.dataset.cm == E.modo));
     const s = caja.querySelector(".cne"); s.hidden = E.modo != "tiros"; s.innerHTML = [E.g.a, E.g.b].map(e => '<button data-eqt="' + e + '" class="' + (e === E.eqT ? "on" : "") + '">' + esc(L().corto(e)) + '</button>').join("");
   }
@@ -187,19 +195,19 @@
       cinco(); if (E.modo != "tiros" && E.act) E.act.t0 = performance.now(); E.modo == "tiros" ? mapa() : rotulo(E.act || E.ult); anda(); });
     new ResizeObserver(mide).observe(caja.querySelector(".cnv")); document.addEventListener("visibilitychange", () => { if (!document.hidden) anda(); });
   }
-  function mide() { const r = cv.parentElement.getBoundingClientRect(); if (!r.width || Math.abs(r.width - W) < 1) return; W = r.width; H = Math.round(W * .51); DPR = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.height = H + "px"; anda(); }
+  function mide() { const r = cv.parentElement.getBoundingClientRect(); if (!r.width || Math.abs(r.width - W) < 1) return; W = r.width; H = Math.round(W * .51); DPR = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.height = H + "px"; anda(); }
 
   /* ---------- Entrada: la llama la pestaña Vivo cada vez que se dibuja ---------- */
   function poner(hueco, g) {
     if (!hueco) return; if (!g || !g.pl || !g.pl.length || !CanvasRenderingContext2D.prototype.roundRect) { hueco.remove(); return; }
     if (!caja) crear(); const nuevo = !E.g || E.g.id !== g.id; E.g = g; E.mias = mias();
     if (nuevo) { Object.assign(E, { cola: [], act: null, ult: null, vis: {}, jug: "", modo: "vivo", eqT: g.b, puntos: [] }); }
-    hueco.replaceWith(caja); mide();
+    if (hueco !== caja) hueco.replaceWith(caja); mide();
     const fin = /final/i.test((g.m || {}).est || g.cabeza || ""), P = g.pl.filter(j => DUR[j.k]), sin = P.filter(j => !E.vis[j.id]); P.forEach(j => { E.vis[j.id] = 1; });
     const cola = (nuevo ? sin.slice(fin ? -1 : -4) : sin.slice(-12)).map(j => { const o = Object.assign({}, j); o.mia = pataDe(j.n, j.k == "libre" ? "tiro" : j.k, j) || (j.n2 && pataDe(j.n2, j.k == "tiro" ? "ast" : "rob", j)) || (j.tap && pataDe(j.tap, "tap", j)) || null; return o; });
     if (nuevo) E.puntos = P.filter(j => j.k == "tiro").slice(-10, -4);
     E.cola.push(...cola); if (E.cola.length > 8) E.cola = E.cola.filter((j, i, Q) => i >= Q.length - 6 || (j.mia && i >= Q.length - 20)); if (!E.act && E.cola.length) sigue(MANUAL || performance.now()); else if (!E.act && E.modo == "vivo") rotulo(E.ult);
-    caja.querySelector(".cnp").innerHTML = tuyas(); cinco(); if (E.modo == "tiros") mapa(); anda();
+    A().pinta(caja.querySelector(".cnp"), tuyas()); cinco(); if (E.modo == "tiros") mapa(); anda();
   }
   window.CANCHA = { poner, film: t => { MANUAL = t || 1; cuadro(t); }, est: E };
 })();
