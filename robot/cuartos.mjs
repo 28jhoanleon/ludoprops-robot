@@ -8,6 +8,10 @@ console.log("» partidos: " + ev.map(e => e.away + " @ " + e.home + " " + e.date
 const C = [], nombres = {};
 for (const e of ev) for (const casa of ["Bet365", "Betano"]) try { const o = await get(`/odds?eventId=${e.id}&bookmakers=${casa}`); for (const [bk, M] of Object.entries(o.bookmakers || {})) for (const m of M) { (nombres[bk] = nombres[bk] || new Set()).add(m.name); if (/player|1st|1q|quarter|q1/i.test(m.name) || (m.odds || []).some(x => x.label)) for (const x of m.odds || []) C.push({ bk, m: m.name, e, x }); } } catch (x) { console.log("» " + casa + " " + e.home + ": " + x.message); }
 for (const k in nombres) console.log("» mercados " + k + ": " + [...nombres[k]].join(", ").slice(0, 1500));
+// "Player Props": el mercado viene entre paréntesis en la etiqueta del jugador
+for (const c of C) { const z = String(c.x.label || "").match(/^(.*?)\s*\((.+)\)\s*$/); if (z && !/^\d$/.test(z[2])) { c.x = { ...c.x, label: z[1] }; c.m = z[2]; } }
+{ const T = {}; for (const c of C) if (c.x.label) { const k = c.bk + ": " + c.m; T[k] = (T[k] || 0) + 1; } console.log("» tipos " + JSON.stringify(T).slice(0, 1600)); }
+console.log("» equipos " + C.filter(c => !c.x.label && /1Q/.test(c.m)).map(c => c.e.home.split(" ").pop() + " " + c.bk + " " + c.m + " " + JSON.stringify(c.x)).join(" ; ").slice(0, 3500));
 const Q = C.filter(c => /1st|1q|q1|first quarter/i.test(c.m) && c.x.label); console.log("» líneas de jugador de 1º cuarto: " + Q.length + " · ejemplo " + JSON.stringify((Q[0] || C[0] || {}).x) + " " + ((Q[0] || C[0] || {}).m || ""));
 const pk = m => /assist/i.test(m) ? 4 : /rebound/i.test(m) ? 3 : /three|3.?p/i.test(m) ? 5 : /point/i.test(m) ? 2 : 0;
 const H = {}, D = [...Array(40)].map((_, i) => new Date(Date.now() - 9 * 36e5 - (40 - i) * 864e5).toISOString().slice(0, 10)), noms = ev.flatMap(e => [e.home, e.away]);
