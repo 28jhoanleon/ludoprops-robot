@@ -556,6 +556,36 @@
     return { lista, combos };
   }
 
+  /* ---------- Arqueros de Armados (26/12) ----------
+     Los tickets de arqueros que cobró Jhoan: el del equipo más débil, casi siempre visitante, contra uno que lo bombardea, a líneas que pagan
+     entre 2 y 5. Atajadas esperadas con: lo que patea al arco el rival (en general y en esa sede), lo que le patean a su equipo, lo que ataja él,
+     quién es favorito y si es visitante; después se mezcla con la cuota. Ajustado con 10.985 arqueros (ago 25–dic 26) y probado cruzando
+     temporadas con cuotas de cierre de bet365: 199 dobles, $115 ±39 de cada $100, salen 14 de cada 100 (antes 3 de cada 100). */
+  const AQ = { b: [-0.1501, 0.3362, 0.1621, 0.1615, 0.2263, 0.1561, -0.022, 0.0835], k: 15.654, w: [-0.066, 0.6187, 0.3655], min: 0.3, v: 1, cmin: 1.7 };
+  const COPA_EU = p => /champions|europa|conference/i.test(p.liga || "") && !/afc|caf|concacaf|asia|women|femen/i.test(p.liga || "");
+  // Cuánto mejor es el rival, en puntos tipo Elo: de las cuotas 1X2 si están; si no, de la diferencia de gol (dentro de la misma liga)
+  function favRival(p, ie) {
+    const l = p.eq.findIndex(e => e.local), loc = l < 0 ? 0 : l;
+    if (p.ml && p.ml.every(c => c > 1)) { const [a, b, c] = p.ml.map(x => 1 / x), t = a + b + c, el = (a + b / 2) / t, r = ie === loc ? 1 - el : el; return Math.max(-450, Math.min(450, 400 * Math.log10(r / (1 - r)))) }
+    if (COPA_EU(p)) return null; // equipos de ligas distintas: sin 1X2 no se puede comparar
+    const g = e => { const x = e.res && e.res.goles, n = Math.min(10, e.pj || 0); return x && x[0] != null && x[1] != null ? (x[0] - x[1]) * n / (n + 3) : null }, a = g(p.eq[1 - ie]), b = g(p.eq[ie]);
+    return a == null || b == null ? null : Math.max(-450, Math.min(450, 115.9 * (a - b) + (ie === loc ? -62.9 : 62.9)));
+  }
+  function arqEspera(p, j) {
+    const riv = p.eq[1 - j.eq], mio = p.eq[j.eq], at0 = j._s && j._s.atajadas, x = e => (e.res && e.res.al_arco) || [], n = e => Math.min(10, e.pj || 0); if (x(riv)[0] == null || x(mio)[1] == null || n(riv) < 4 || !at0) return null;
+    const at = at0.filter((v, i) => v != null && (!j._ti || j._ti[i] !== false)).slice(0, 15), de = favRival(p, j.eq), vis = mio.local ? 0 : 1; if (at.length < 4 || de == null) return null;
+    const s = riv.sede && riv.sede.al_arco && riv.sede.al_arco[0], ns = s == null ? 0 : Math.min(8, riv.nSede || 0), rv = (x(riv)[0] * n(riv) + 17.2) / (n(riv) + 4), rs = ((s || 0) * ns + 17.2 * (vis ? 1.1 : 0.9)) / (ns + 4), ag = (x(mio)[1] * n(mio) + 17.2) / (n(mio) + 4), q = de / 200, B = AQ.b;
+    return Math.exp(B[0] + B[1] * Math.log(rv) + B[2] * Math.log(rs) + B[3] * Math.log(ag) + B[4] * Math.log((at.reduce((a, b) => a + b, 0) + 12) / (at.length + 4)) + B[5] * q + B[6] * Math.max(0, q) ** 2 + B[7] * vis);
+  }
+  // Chance de llegar a n atajadas (binomial negativa) mezclada con la que da la cuota
+  function arqProb(l, n, c) { const p = AQ.k / (AQ.k + l); let t = p ** AQ.k, s = 0; for (let i = 0; i < n; i++) { s += t; t *= (AQ.k + i) / (i + 1) * (1 - p) } const f = q => Math.log(q / (1 - q)), z = Math.min(0.99, Math.max(0.002, 1 - s)); return 1 / (1 + Math.exp(-(AQ.w[0] + AQ.w[1] * f(z) + AQ.w[2] * f(1 / c)))) }
+  function arqArmados(todos) {
+    const M = new Map();
+    for (const e of todos) { if (e.s !== "atajadas" || !e.j.tit || e.j.baja) continue; const n = e.L + 0.5, c = e.b365; if (n < 3 || n > 7 || !c || c < AQ.cmin) continue; const l = arqEspera(e.p, e.j); if (l == null) continue;
+      const pr = arqProb(l, n, c), v = pr * c, k = e.p.id + "|" + e.j.id; if (pr < AQ.min || v < AQ.v) continue; if (!M.has(k) || M.get(k).v < v) M.set(k, { e, c, pr, v }) }
+    return [...M.values()].sort((a, b) => COPA_EU(b.e.p) - COPA_EU(a.e.p) || b.v - a.v);
+  }
+
   /* ---------- Tus formatos (22/12) ----------
      Las formas que se repiten en tus tickets cobrados, con lo que pasó al jugarlas TODAS del 8 al 21/12 con cuotas de bet365
      (200 partidos). Se muestran para que elijas, no como recomendación: cada una dice si la cuota paga o no. */
@@ -619,16 +649,12 @@
   const SS_BT = { 47: 1, 87: 1, 222: 1, 48: 1, 64: 0, 40: 0 };
   const conSS = (p, casa) => { const b = casa === "Betano", u = (globalThis.FB_SS || {})[(b ? "b" : "") + p.ligaId]; return u != null ? u : (b ? SS_BT : SS_BASE)[p.ligaId] };
   // Primero los de bet365; después los que solo tienen suplente en Betano (con al menos un partido de esas ligas), con la cuota de Betano
-  // Viene subiendo: sus últimos 5 de titular rinden más que los 15 anteriores
-  function subiendo(e) { const S = (e.j._v && e.j._v[e.s]) || (e.j._s && e.j._s[e.s]); if (!S) return false; const t = S.filter((v, i) => v != null && e.j._ti && e.j._ti[i]).slice(0, 20), m = a => a.reduce((x, y) => x + y, 0) / a.length; return t.length >= 8 && m(t.slice(0, 5)) - m(t.slice(5)) > (e.s === "remates" ? 0.4 : 0.25) }
-  // Parecido a los que cobró: 3 a 5 de 10 y subiendo
-  const parecido = t => t.k === "atajadas" ? -1 : t.patas.reduce((a, e) => { const h = e.W[10].h * 10 / Math.max(1, e.W[10].n); return a + (h <= 5 ? 1 : 0.7) + (subiendo(e) ? 0.6 : 0) }, 0) / t.patas.length;
-  function armarArmados(D, todos) { return [...armarCasa(D, todos, "bet365"), ...armarCasa(D, todos, "Betano").filter(t => t.ps.some(p => conSS(p) !== 1))].sort((a, b) => parecido(b) - parecido(a)) }
+  function armarArmados(D, todos) { return [...armarCasa(D, todos, "bet365"), ...armarCasa(D, todos, "Betano").filter(t => t.ps.some(p => conSS(p) !== 1))] }
   function armarCasa(D, todos0, casa) {
     const bt = casa === "Betano", cu = e => bt ? e.betano : e.b365;
     const todos = todos0.filter(e => e.s === "atajadas" ? !bt : conSS(e.p, casa) === 1);
     const M = new Map(), H = e => Date.parse(e.p.hora);
-    for (const e of todos) { if (e.s !== "remates" || e.L !== 2.5 && e.L !== 3.5 || !e.j.tit || e.j.baja) continue; const c = cu(e); if (!c || c < 2 || c > 9) continue; if (e.W[10].h * 10 / Math.max(1, e.W[10].n) < 3) continue;
+    for (const e of todos) { if (e.s !== "remates" || e.L !== 2.5 && e.L !== 3.5 || !e.j.tit || e.j.baja) continue; const c = cu(e); if (!c || c < 2 || c > 9) continue; if (bt && e.W[10].h < 2) continue; /* cuotas de Betano sin historial para probarlas: pido que lo haya hecho 2 de 10 al menos */
       const pr = chanceRem(e, e.b365 || c); if (!pr || pr * c < 0.92) continue; const k = e.p.id + "|" + e.j.id, x = { e, c, pr, v: pr * c }; if (!M.has(k) || M.get(k).v < x.v) M.set(k, x) }
     const L = [...M.values()].sort((a, b) => b.v - a.v), out = [];
     for (const [n, vm, lo] of [[3, 0.95, 20], [2, 0.92, 6]]) { const us = new Set(), C = L.filter(x => x.v >= vm);
@@ -640,12 +666,11 @@
     // Al arco 2+ (24/12): jugadores cuyo ritmo de titular (últ. 20) le gana a la cuota, de partidos distintos que arrancan juntos.
     // Con este mismo armado (24/12, 766 dobles): $100 ±19 de cada $100 cerrando al triplicar (87 la temporada pasada, 108 esta). Pedir 3/10 o más no cambia de forma clara.
     const PA = { DEL: 0.9, MED: 0.4, DEF: 0.18 }, AR = [];
-    for (const e of todos) { if (e.s !== "al_arco" || e.L !== 1.5 || !e.j.tit || e.j.baja || !PA[e.j.pos]) continue; const c = cu(e); if (!c || c < 1.8 || c > 12) continue; if (e.W[10].h * 10 / Math.max(1, e.W[10].n) < 3) continue;
+    for (const e of todos) { if (e.s !== "al_arco" || e.L !== 1.5 || !e.j.tit || e.j.baja || !PA[e.j.pos]) continue; const c = cu(e); if (!c || c < 1.8 || c > 12) continue; if (bt && e.W[10].h < 2) continue;
       const S = (e.j._v && e.j._v.al_arco) || (e.j._s && e.j._s.al_arco); if (!S) continue; const t = S.filter((v, i) => v != null && e.j._ti && e.j._ti[i]).slice(0, 20); if (t.length < 4) continue;
       const pr = poisMas((t.reduce((a, b) => a + b, 0) + PA[e.j.pos] * 4) / (t.length + 4), 1.5); if (pr * c >= 1) AR.push({ e, c, pr, v: pr * c }) }
-    // Arqueros exigidos (4+ a 6+) con cuota que alcanza: pocos casos y resultados cruzados entre temporadas → van marcados
-    const PO = bt ? [] : armarExigidos(D, todos).lista.map(x => { const q = x.lin.filter(q => q.e && q.c && q.n >= 4 && q.n <= 6 && q.c >= q.min).sort((a, b) => b.c * b.pr - a.c * a.pr)[0]; return q ? { e: q.e, c: q.c, pr: q.pr, v: q.c * q.pr } : null }).filter(Boolean);
-    for (const [k, X, lo] of [["al_arco", AR, 12], ["atajadas", PO, 6]]) { X.sort((a, b) => b.v - a.v);
+    const PO = bt ? [] : arqArmados(todos);
+    for (const [k, X, lo] of [["al_arco", AR, 12], ["atajadas", PO, 6]]) { if (k === "al_arco") X.sort((a, b) => b.v - a.v); // los arqueros ya vienen ordenados: primero copas europeas
       for (const n of [3, 2]) { const us = new Set(); for (const x of X) { if (us.has(x)) continue; const g = [x];
         for (const y of X) if (g.length < n && !us.has(y) && !g.some(z => z.e.p.id === y.e.p.id) && Math.abs(H(y.e) - H(x.e)) <= 20 * 60000) g.push(y);
         const cuota = g.reduce((a, z) => a * z.c, 1); if (g.length < n || cuota < lo || cuota > 400) continue; g.forEach(z => us.add(z));
@@ -1109,6 +1134,6 @@
     return out;
   }
 
-  const FB = { conSS, subiendo, ritmoCal, chanceRem, valorVivo, chanceCasa, ritmoDe, chanceVivo, esperadoArq, probAtaj, candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+  const FB = { conSS, ritmoCal, chanceRem, valorVivo, chanceCasa, ritmoDe, chanceVivo, esperadoArq, probAtaj, arqEspera, arqProb, candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();
