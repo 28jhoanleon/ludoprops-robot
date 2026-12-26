@@ -51,3 +51,9 @@ test("cuánto daba cerrar: cumplido vale más que faltando, y cero si el jugador
   const bien = cobroDe([x(1, [5, 20, 40], { res: true }), x(2, [10, 50])], 16), mal = cobroDe([x(1, []), x(2, [10])], 16), salio = cobroDe([x(1, [5, 20, 40], { res: true }), x(2, [10, 50], { sale: 55 })], 16);
   assert.ok(bien.v > 1 && bien.v < 16 && mal.v < bien.v && bien.tope >= bien.v); assert.equal(salio.v, 0); assert.equal(minutoA(78), 60);
 });
+// Arqueros de Armados (26/12): favorito, visitante y líneas alcanzables
+const pArq = (ml, local, liga = "Premier League") => { const eq = l => ({ n: "x", local: l, pj: 10, nSede: 8, res: { al_arco: [5, 5], goles: [1.5, 1.5] }, sede: { al_arco: [5, 5] } }); return { id: 1, liga, hora: "2026-12-30T20:00:00Z", ml, eq: [eq(1), eq(0)], _l: local } };
+const jArq = eq => ({ id: 9, n: "Arq", pos: "POR", eq, tit: 1, _s: { atajadas: [3, 4, 3, 4, 3, 4, 3, 4] } });
+test("arqueros: visitante contra un favorito ataja más que local contra uno inferior", () => { const a = FB.arqEspera(pArq([1.3, 5.5, 9]), jArq(1)), b = FB.arqEspera(pArq([1.3, 5.5, 9]), jArq(0)); assert.ok(a > b * 1.3, a + " " + b); });
+test("arqueros: en copa europea sin 1X2 no arriesga", () => { assert.equal(FB.arqEspera(pArq(null, 0, "Champions League"), jArq(1)), null); assert.ok(FB.arqEspera(pArq(null), jArq(1)) > 0); });
+test("arqueros: la chance baja con la línea y sube con la espera", () => { assert.ok(FB.arqProb(4, 4, 2) > FB.arqProb(4, 5, 3) && FB.arqProb(5, 5, 3) > FB.arqProb(3, 5, 3)); });

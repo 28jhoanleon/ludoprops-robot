@@ -45,7 +45,7 @@ export async function completarB365(data, log = console.log, { limpiar = false, 
         || ev.find(x => Math.abs(Date.parse(x.date) - h) <= 3 * 3600e3 && mismoEquipo(x.home, vis.n) && mismoEquipo(x.away, loc.n));
       if (e) pares.push({ p, e, invertido: !mismoEquipo(e.home, loc.n) });
     }
-    let partidosConCuota = 0, cuotas = 0;
+    let partidosConCuota = 0, cuotas = 0, con12 = 0;
     for (let i = 0; i < pares.length; i += 10) {
       const lote = pares.slice(i, i + 10);
       const R = await get(`/odds/multi?eventIds=${lote.map(x => x.e.id).join(",")}&bookmakers=Bet365`);
@@ -65,6 +65,8 @@ export async function completarB365(data, log = console.log, { limpiar = false, 
           return (cache[lab] = pts >= 2 || (pts === 1 && best) ? best : null);
         };
         let algo = false;
+        const x12 = M.find(m => m.name === "ML"), o12 = x12 && (x12.odds || [])[0]; // 1X2: quién es favorito (para los arqueros)
+        if (o12 && +o12.home > 1 && +o12.draw > 1 && +o12.away > 1) { const a = [+o12.home, +o12.draw, +o12.away]; p.ml = invertido ? a.reverse() : a; con12++; }
         for (const m of M) {
           const s = MERC[m.name]; if (!s) continue;
           for (const x of m.odds || []) {
@@ -80,7 +82,7 @@ export async function completarB365(data, log = console.log, { limpiar = false, 
     }
     data.oa = { ts: Date.now(), partidos: partidosConCuota };
     for (const { p } of pares) if (p.oa) p.oaTs = data.oa.ts;
-    log(`Odds-API: ${pares.length}/${data.partidos.length} partidos encontrados, ${partidosConCuota} con props de bet365, ${cuotas} cuotas (${pedidos} pedidos).`);
+    log(`Odds-API: ${pares.length}/${data.partidos.length} partidos encontrados, ${partidosConCuota} con props de bet365, ${con12} con 1X2, ${cuotas} cuotas (${pedidos} pedidos).`);
     return { partidos: partidosConCuota, cuotas };
   } catch (e) { log("Odds-API:", e.message); }
 }
