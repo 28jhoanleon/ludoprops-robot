@@ -43,6 +43,14 @@ jobs:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
+      - name: Cuotas de bet365 de los próximos días (Odds-API)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node robot/futbol-cuotas-fut.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
       - name: Arqueros exigidos con las cuotas nuevas
         if: always() && steps.cuotas.outputs.nuevas == 'true'
         continue-on-error: true

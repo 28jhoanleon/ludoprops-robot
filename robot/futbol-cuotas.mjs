@@ -8,7 +8,7 @@ const id = await gistId(); let D = await leer(id, "futbol.json"), base = "";
 if ((!D || D.fecha < hoy) && hm >= 6) { const F = await leer(id, "futuro-" + hoy + ".json"); if (F && F.v === 2 && F.partidos.length) { delete F.futuro; D = F; base = "adelantada"; } }
 if (!D || D.v !== 2) { console.log("Cuotas: sin lectura base."); process.exit(0); }
 const queda = D.partidos.map(p => Date.parse(p.hora) - ahora).filter(t => t > 0), prox = queda.length ? Math.min(...queda) : Infinity;
-const edad = ahora - Math.max(D.ts || 0, (D.oa && D.oa.ts) || 0), cada = prox < 2 * 3600e3 ? 18 * min : prox < 8 * 3600e3 ? 38 * min : 170 * min;
+const edad = ahora - Math.max(D.ts || 0, (D.oa && D.oa.ts) || 0), cada = prox < 2 * 3600e3 ? 8 * min : prox < 8 * 3600e3 ? 18 * min : 55 * min;
 if (!base && (prox === Infinity || edad < cada) && !process.env.YA) { console.log(`Cuotas: al día (hace ${Math.round(edad / min)} min).`); process.exit(0); }
 const orig = D.ts, r = await completarB365(D, console.log, { limpiar: true, betanoVieja: ahora - orig > 5 * 3600e3 });
 if (!r) { console.log("Cuotas: Odds-API no respondió, no toco nada."); process.exit(0); }
