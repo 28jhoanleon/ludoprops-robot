@@ -114,7 +114,20 @@
       const ps = (k.participants || []).map(z => z.athlete && z.athlete.id);
       if (ps.length >= 2) cambios.push({ entra: ps[0], sale: ps[1], min: k.clock && k.clock.displayValue });
     }
+    if (st.type && st.type.state === "in") delRelato(jug, s.commentary || []);
     return { est: st.type && st.type.state, fin: st.type && st.type.completed, reloj: entre(st) ? "Entretiempo" : st.displayClock || (st.type && st.type.shortDetail) || "", et: entre(st) ? 1 : 0, det: st.type && st.type.shortDetail, gl: h.score, gv: a.score, jug, cambios, ts: Date.now(), sf: sf ? await sf : null };
+  }
+
+  // El relato de ESPN trae algunas jugadas (sobre todo faltas) antes de sumarlas en la planilla: mientras se juega vale el mayor de los dos
+  const RELATO = [[/^Attempt saved\. (.+?) \(/, ["totalShots", "shotsOnTarget"]], [/^Goal! .*?\d\. (.+?) \(/, ["totalShots", "shotsOnTarget"]], [/^Attempt (?:missed|blocked)\. (.+?) \(/, ["totalShots"]],
+    [/^(.+?) \([^)]*\) hits the (?:bar|left post|right post|post|woodwork)/, ["totalShots"]], [/^Foul by (.+?) \(/, ["foulsCommitted"]], [/^(.+?) \([^)]*\) wins a free kick/, ["foulsSuffered"]], [/^(.+?) \([^)]*\) is shown the yellow card/, ["yellowCards"]], [/^(.+?) \([^)]*\) is shown the red card/, ["redCards"]]];
+  const ATAJA = /^Attempt saved\. .+? \([^)]*\) .* is saved.*? by (.+?) \(/;
+  function delRelato(jug, C) {
+    const n = {}, visto = new Set();
+    for (const c of C) { const t = String(c.text || ""), k = (c.play && c.play.id) || ((c.time && c.time.displayValue) + t); if (visto.has(k)) continue; visto.add(k);
+      const g = t.match(ATAJA); if (g) { const q = norm(g[1]); n[q] = n[q] || {}; n[q].saves = (n[q].saves || 0) + 1 }
+      for (const [re, ks] of RELATO) { const m = t.match(re); if (!m) continue; const q = norm(m[1]); n[q] = n[q] || {}; for (const z of ks) n[q][z] = (n[q][z] || 0) + 1; break } }
+    for (const j of jug) { const x = n[j.t.join(" ")]; if (x) for (const z in x) if (x[z] > (+j.v[z] || 0)) j.v[z] = x[z] }
   }
 
   function buscarJug(x, nombre) {
