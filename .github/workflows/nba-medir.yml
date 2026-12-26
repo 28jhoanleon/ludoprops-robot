@@ -24,7 +24,8 @@ jobs:
         run: EQUIPOS="${Q#1q:}" node robot/medir-1q.mjs
         env: { Q: "${{ inputs.equipo }}", DIAS: "${{ inputs.dias }}" }
       - if: startsWith(inputs.equipo, 'patas:')
-        run: IFS=: read -r _ ANTES EQUIPOS PATAS <<< "$Q"; export ANTES EQUIPOS PATAS; node robot/medir-patas.mjs
+        run: |
+          IFS=: read -r _ ANTES EQUIPOS PATAS <<< "$Q"; export ANTES EQUIPOS PATAS; node robot/medir-patas.mjs
         env: { Q: "${{ inputs.equipo }}" }
       - if: inputs.equipo == 'quintetos'
         run: node robot/prueba-quintetos.mjs
