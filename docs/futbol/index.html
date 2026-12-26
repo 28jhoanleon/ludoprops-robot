@@ -272,7 +272,7 @@ table.aud{width:100%}table.aud td,table.aud th{padding:6px 4px;font-size:12.5px}
 .bt-1{display:flex;align-items:baseline;gap:7px;min-width:0;white-space:nowrap;overflow:hidden}
 .bt-m{font-size:15.5px;font-variant-numeric:tabular-nums;flex:none}.bt-tipo{color:var(--acc2);font-weight:700;font-size:14.5px;flex:none}
 .bt-pa{color:var(--mu);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.bt-2{grid-column:1/-1;font-size:13px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-2{grid-column:1/-1;font-size:13px;color:var(--tx);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.bt-me{color:var(--mu);font-weight:500}
 .ent-m{font-style:normal;font-size:8px;color:var(--g);vertical-align:2px;margin-right:2px}.bt-2 .rs-ok{color:var(--g)}.bt-2 .rs-mal{color:#e5484d;text-decoration:line-through;text-decoration-thickness:1px}.bt-2 .rs-nula{color:var(--mu);text-decoration:line-through}
 .ya-reg{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;margin:8px 0 2px;padding:7px 11px;border-radius:12px;background:color-mix(in srgb,var(--g) 13%,transparent);font-size:13px}.ya-reg b{color:var(--g)}.ya-reg.parcial{background:rgba(245,166,35,.13)}.ya-reg.parcial b{color:#b7791f}
 .g-d{margin:6px 0 2px}.g-d summary{cursor:pointer;font-size:12.5px;color:var(--mu);list-style:none;display:inline-flex;gap:4px;padding:3px 10px;border-radius:999px;background:rgba(127,127,127,.1)}.g-d summary::-webkit-details-marker{display:none}.g-d[open] summary{color:var(--tx)}
@@ -410,7 +410,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .hy-pa{font-weight:700;font-size:14px;margin-bottom:8px}.hy-g{display:grid;gap:7px}.hy-b{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border-radius:15px;border:0;background:rgba(127,127,127,.1);color:inherit;font:inherit;font-size:14.5px;min-height:50px}.hy-b.on{box-shadow:inset 0 0 0 2px var(--g);background:color-mix(in srgb,var(--g) 14%,transparent)}.hy-q{display:flex;flex-direction:column;text-align:right;line-height:1.25;white-space:nowrap}.hy-b i{font-style:normal;font-weight:700;font-size:17px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.18);flex:none}.hy-b.on i{background:var(--g);color:#fff}
 .hy-f{position:sticky;bottom:104px;z-index:5;display:flex;align-items:center;gap:8px;padding:11px 13px;margin-top:12px;border-radius:20px;background:#fff!important;box-shadow:0 8px 26px -8px rgba(0,0,0,.35)!important}[data-t=dark] .hy-f{background:#16243a!important}.hy-f>div{flex:1;display:flex;flex-direction:column;line-height:1.3;font-size:14.5px}
 .hy-ls{padding:3px 15px}.hy-r{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid rgba(127,127,127,.18);background:none;color:inherit;font:inherit;padding:13px 0;text-align:left;font-size:15.5px}.hy-r:first-child{border-top:0}.hy-r>span{display:flex;flex-direction:column}.hy-r i{font-style:normal;font-size:22px;opacity:.5}
-</style><link rel="stylesheet" href="vidrio.css?v=202612261505"></head><body>
+</style><link rel="stylesheet" href="vidrio.css?v=202612261709"></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
 
@@ -439,10 +439,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612261505"></script>
-<script src="vivo.js?v=202612261505"></script>
-<script src="logic.js?v=202612261505"></script>
-<script src="registro.js?v=202612261505"></script>
+<script src="../config.js?v=202612261709"></script>
+<script src="vivo.js?v=202612261709"></script>
+<script src="logic.js?v=202612261709"></script>
+<script src="registro.js?v=202612261709"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -468,7 +468,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612261505";
+const VER = "202612261709";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -789,12 +789,12 @@ function origenHtml() {
 /* ---------- En vivo (ESPN) ---------- */
 let VIV = {}, vivoCorriendo = 0;
 const infoP = pt => {
-  const p = pt.mid && [D, ...Object.values(FUT || {})].reduce((a, Dx) => a || (Dx && Dx.partidos || []).find(q => q.id === pt.mid), null); // hoy o próximos días
+  const p = pt.mid && [D, D_HOY, ...Object.values(FUT || {})].reduce((a, Dx) => a || (Dx && Dx.partidos || []).find(q => q.id === pt.mid), null); // hoy o próximos días
   if (p) { // el vínculo de calendario (ESPN) solo vale si es de estos mismos equipos: una pata mal enlazada a otro partido traía su marcador y dejaba todo "a mano"
     const c = pt.cal && CAL && CAL.p && CAL.p.find(q => q.id === pt.cal), calOk = c && p.eq.every(q => c.e.some(e => eqParecido(q.n, e[1]) || eqParecido(q.n, e[2])));
     return { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n), ids: p.eq.map(q => q.id), espn: calOk ? pt.cal : undefined, slug: calOk ? pt.calS : undefined } }
   if (!pt.hora) return null;
-  const c = pt.cal && CAL && CAL.p && CAL.p.find(q => q.id === pt.cal);
+  const n = pt.eqn || [], c = CAL && CAL.p && (pt.cal ? CAL.p.find(q => q.id === pt.cal) : n.length === 2 && CAL.p.find(q => Math.abs(Date.parse(q.h) - Date.parse(pt.hora)) < 3 * 3600e3 && [0, 1].every(k => eqParecido(n[k], q.e[k][1]) || eqParecido(n[k], q.e[k][2])))); // sin vínculo: por equipos y hora, para los escudos
   return { mid: pt.mid || (pt.cal ? "c" + pt.cal : undefined), liga: pt.liga, hora: pt.hora, eq: pt.eqn || [], ids: c ? c.e.map(e => "e:" + e[0]) : undefined, espn: pt.cal, slug: pt.calS };
 };
 const empezo = i => i && new Date(i.hora).getTime() <= Date.now() && Date.now() <= new Date(i.hora).getTime() + 150 * 60000 && !(RES[i.mid] && RES[i.mid].e);
@@ -2048,8 +2048,8 @@ function editar(r) {
 function patasDet(r) {
   const empezo = r.patas.some(pt => { const i = infoP(pt); return i && new Date(i.hora) <= Date.now() });
   if (!empezo) return `<ul class="pl">${r.patas.map(p => { const ub = ubicar(p), x = ub ? FB.xiEstado(ub.p, ub.j) : null;
-    return `<li><span class="pl-n">${escudoId(p.eqId, "m")}<b>${esc(p.jug)}</b> <span class="mk sub">${ico(p.s)}${esc(p.sel)}</span></span><span class="sub">${p.p40 != null ? pct(p.p40) : ""}${x ? " · " + esc(x.txt) : ""}</span></li>` }).join("")}</ul>`;
-  return `<ul class="pl">${r.patas.map((p, i) => `<li><span class="pl-n"><span class="pl-r">${resPata(p) || "⏳"}</span><b>${esc(p.jug)}</b> <span class="mk sub">${ico(p.s)}${esc(p.sel)}</span></span>
+    return `<li><span class="pl-n">${escudoId(p.eqId, "m")}<b>${esc(p.jug)}</b> <span class="mk sub">${ico(p.s)}${esc(selTxt(p))}</span></span><span class="sub">${p.p40 != null ? pct(p.p40) : ""}${x ? " · " + esc(x.txt) : ""}</span></li>` }).join("")}</ul>`;
+  return `<ul class="pl">${r.patas.map((p, i) => `<li><span class="pl-n"><span class="pl-r">${resPata(p) || "⏳"}</span><b>${esc(p.jug)}</b> <span class="mk sub">${ico(p.s)}${esc(selTxt(p))}</span></span>
     <span class="pl-a"><span class="sub">${p.val != null ? "hizo " + p.val : p.nulo ? "no jugó" : ""}</span><button class="mini-b ${p.res === 1 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${i}" data-v="1" aria-label="Salió">✓</button><button class="mini-b ${p.res === 0 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${i}" data-v="0" aria-label="No salió">✕</button></span></li>`).join("")}</ul>
    <div class="sub" style="margin-top:6px">Se marcan solas al terminar (con Suplente+). Si tu casa liquidó distinto, tocá ✓ o ✕.</div>`;
 }
@@ -2119,6 +2119,9 @@ function histPata(pt) {
   })();
   return null;
 }
+// La pata siempre dice de qué es: "3+ faltas cometidas", aunque se haya guardado solo "3+"
+const selTxt = pt => /^\d+\+?$/.test(String(pt.sel || "").trim()) || !pt.sel ? FB.sel(pt.s, pt.L) : pt.sel;
+const MERC_T = { remates: "remates", al_arco: "al arco", recibidas: "faltas recibidas", faltas: "faltas", entradas: "barridas", atajadas: "atajadas" };
 function filaPata(r, pt, k) {
   const st = estPata(pt), ub = ubicar(pt), H = st.k === "pend" && pt.p40 == null && r.estado === "pendiente" ? histPata(pt) : null;
   const eq = pt.eq || (ub ? eqDe({ p: ub.p, j: ub.j }).n : "") || (H && H.eq) || "";
@@ -2128,7 +2131,7 @@ function filaPata(r, pt, k) {
   const acc = paso || (corr && ABIERTO.has("e" + r.id)) ? `<span class="lg-a">${paso}${ABIERTO.has("e" + r.id) ? corr : ""}</span>` : "";
   return `<li class="lg ${st.k}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b">
     <div class="lg-t"><span class="lg-n">${st.rep ? `<i class="ent" aria-label="Entró">▲</i><b class="ent">${esc(st.rep)}</b>` : `<b>${esc(pt.jug)}</b>`}${eq ? ` <span class="lg-eq">${esc(eq)}</span>` : ""}</span><span class="supb${pt.ss ? " sin" : st.rep ? " on" : ""}"${pt.ss ? ' title="Sin Suplente+"' : ""}>S+</span><span class="lg-c">${st.c != null && st.k === "vivo" ? (st.c > 0 && st.c < 0.01 ? "&lt;1%" : pct(st.c)) : ""}</span></div>
-    ${st.rep ? `<div class="lg-sal"><i aria-label="Salió">▼</i><s>${esc(pt.jug)}</s> <span>· hizo ${st.propio}</span></div>` : ""}<div class="lg-r"><span class="lg-m">${esc(pt.sel)}</span>${barra365(st) || `<span class="lg-s">${esc(nota)}</span>`}${acc || (st.val != null ? `<span class="b3-r ${st.k === "ok" || st.rit === "adelantado" ? "ok" : st.k === "mal" || st.rit === "atrasado" ? "mal" : ""}">${st.k === "ok" ? "cumplió" : st.k === "mal" ? "no llegó" : st.rit || ""}</span>` : "")}</div>${nota && st.val != null ? `<div class="lg-s">${esc(nota)}</div>` : ""}</div></li>`;
+    ${st.rep ? `<div class="lg-sal"><i aria-label="Salió">▼</i><s>${esc(pt.jug)}</s> <span>· hizo ${st.propio}</span></div>` : ""}<div class="lg-r"><span class="lg-m">${esc(selTxt(pt))}</span>${barra365(st) || `<span class="lg-s">${esc(nota)}</span>`}${acc || (st.val != null ? `<span class="b3-r ${st.k === "ok" || st.rit === "adelantado" ? "ok" : st.k === "mal" || st.rit === "atrasado" ? "mal" : ""}">${st.k === "ok" ? "cumplió" : st.k === "mal" ? "no llegó" : st.rit || ""}</span>` : "")}</div>${nota && st.val != null ? `<div class="lg-s">${esc(nota)}</div>` : ""}</div></li>`;
 }
 function partidosDe(r) {
   const ms = []; r.patas.forEach(pt => { const i = infoP(pt); if (i && !ms.some(m => m.mid === i.mid)) ms.push(i) });
@@ -2200,7 +2203,8 @@ function filaApuesta(r) {
   const ab = ABIERTO.has("r" + r.id), ed = ABIERTO.has("e" + r.id), res = r.estado !== "pendiente";
   const sts = r.patas.map(estPata), ok = sts.filter(s => s.k === "ok").length, vivo = sts.some(s => s.k === "vivo");
   const fuera = sts.filter(s => s.k === "banco" || s.k === "nula").length, cs = sts.map((s, k) => s.k === "banco" || s.k === "nula" ? 1 : s.k === "ok" ? 1 : s.c != null ? s.c : s.k === "vivo" ? null : r.patas[k].p40 ?? null), vv = vivo && cs.every(c => c != null) ? FB.valorVivo(cs.map((c, k) => ({ s: r.patas[k].s, c, mid: (infoP(r.patas[k]) || {}).mid }))) : null, chance = vv ? vv.p : null; r._casa = vv ? vv.casa : null; r._min = vivo ? Math.max(0, ...r.patas.map(p => { const i = infoP(p), x = i && VIV[i.mid]; return x && x.est === "in" ? minutoDe(x) : 0 })) : null;
-  const pts_ = r.patas.map((p, k) => `<span class="rs-${sts[k].k}">${sts[k].rep ? `<i class="ent-m">▲</i>` : ""}${esc((sts[k].rep || p.jug).split(" ").slice(-1)[0])} ${esc(p.sel.split(" ")[0])}</span>`).join(", ");
+  const unM = r.patas.every(p => p.s === r.patas[0].s) ? r.patas[0].s : ""; // un solo mercado: se dice una vez al final
+  const pts_ = r.patas.map((p, k) => `<span class="rs-${sts[k].k}">${sts[k].rep ? `<i class="ent-m">▲</i>` : ""}${esc((sts[k].rep || p.jug).split(" ").slice(-1)[0])} ${esc(selTxt(p).split(" ")[0])}${!unM && MERC_T[p.s] ? " " + MERC_T[p.s] : ""}</span>`).join(", ") + (unM && MERC_T[unM] ? ` <span class="bt-me">· ${MERC_T[unM]}</span>` : "");
   const partidos = [...new Set(r.patas.map(p => { const i = infoP(p); return i ? i.eq.map(eqCorto).join(" v ") : "" }))].filter(Boolean).join(", ");
   return `<li class="bt glass ${r.estado} ${ab ? "abierta" : ""}${vivo ? " enjuego" : ""}${vivo && sts.some(s => s.k === "mal") ? " caida" : ""}"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="${ab}">
      <span class="bt-1"><b class="bt-m">${r.stake ? plata(r.stake) : "—"}</b><span class="bt-tipo">${esc(r.tipo)}</span><span class="bt-pa">${esc(partidos)}</span></span>${pillEst(r)}
@@ -2353,8 +2357,8 @@ function dibujar() {
 }
 // Busca en los datos de hoy la pata registrada (por id; las viejas, por nombre)
 function ubicar(pt) {
-  if (!D || !D.partidos || !pt.pid) return null;
-  for (const p of D.partidos) {
+  if (!pt.pid) return null;
+  for (const p of [D, D_HOY !== D && D_HOY].flatMap(x => x && x.partidos || [])) { // mirando otro día, los partidos de hoy siguen estando
     if (pt.mid && p.id !== pt.mid) continue;
     const j = (p.j || []).find(j => pt.pid ? j.id === pt.pid : j.n === pt.jug);
     if (j) return { p, j };
@@ -2625,5 +2629,5 @@ cargar();
 (function retomar(k) { if (!ls("fb2_lec", null)) return; if (A) { esperarLectura(); return } if (k < 60) setTimeout(() => retomar(k + 1), 1000) })(0);
 }
 </script>
-<script src="vidrio.js?v=202612261505"></script>
+<script src="vidrio.js?v=202612261709"></script>
 </body></html>
