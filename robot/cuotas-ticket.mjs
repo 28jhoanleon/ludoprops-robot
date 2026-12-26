@@ -25,7 +25,9 @@ const cuotaBe = p => { const q = (BE.get(String(p.mid)) || {})[`${p.s}|${p.L}`],
 const f = v => String(Math.round(v * 10) / 10).replace(".", ","), av = []; let con = 0;
 for (const t of T) {
   const cs = t.patas.map(p => p.nulo ? 1 : fte(t) === "be" ? cuotaBe(p) : cuotaDe(p));
-  if (S.t[t.id] && (S.t[t.id].f || "b3") !== fte(t)) delete S.t[t.id]; // venía medido con la otra casa if (cs.some(c => !c)) { if (S.t[t.id]) S.t[t.id].sin = 1; continue; } con++;
+  if (S.t[t.id] && (S.t[t.id].f || "b3") !== fte(t)) delete S.t[t.id]; /* venía medido con la otra casa */
+  if (S.t[t.id] && !(S.t[t.id].b > 0 && S.t[t.id].c0.every(c => c > 0))) delete S.t[t.id]; /* quedó guardado con una cuota faltante */
+  if (cs.some(c => !c)) { if (S.t[t.id]) S.t[t.id].sin = 1; continue; } con++;
   const prod = cs.reduce((a, b) => a * b, 1), x = S.t[t.id] || (S.t[t.id] = { b: prod, c0: cs, q: t.cuota, ts: ahora, f: fte(t) }); delete x.sin;
   if (x.q !== t.cuota) { x.q = t.cuota; x.b = prod; x.c0 = cs; }
   x.r = Math.round(prod / x.b * 1000) / 1000; x.c = cs; x.u = ahora; const est = t.cuota * x.r;
