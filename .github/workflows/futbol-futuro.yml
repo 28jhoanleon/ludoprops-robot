@@ -1,5 +1,5 @@
 name: futbol-futuro
-# Próximos días: lee los partidos de mañana y los 2 días siguientes (las cuotas de jugador de bet365
+# Próximos días: lee los partidos de mañana y los 4 días siguientes (las cuotas de jugador de bet365
 # suelen salir con días de anticipación y ahí están las más jugosas).
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dias: [1, 2, 3]
+        dias: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

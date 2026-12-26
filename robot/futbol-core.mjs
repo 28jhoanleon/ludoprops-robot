@@ -64,6 +64,7 @@ export async function recolectar(get, opciones = {}) {
         meta = d.partido || {};
         for (const e of d.equipos || []) eqs.push(resumenEquipo(e, e.id === (meta.local && meta.local.id)));
       }
+      const sinXI = !(d.equipos || []).some(e => (e.jugadores || []).some(j => j.titular)); // a varios días todavía no hay XI probable: igual guardo a los arqueros habituales
       (d.equipos || []).forEach((e, ie) => {
         for (const j of e.jugadores || []) {
           const esArq = j.posicion === "POR";
@@ -71,7 +72,7 @@ export async function recolectar(get, opciones = {}) {
           const celdas = j.celdas || [];
           const arranco = celdas.slice(0, 10).filter(c => c && c.tit).length;
           // Titulares del XI (probable o confirmado) y los que alternan (3+ titularidades en los últimos 10; antes 5: así entran jugadores como Gomis o Doak, marcados como no titulares)
-          if (!historial && !j.titular && (esArq || arranco < 3)) continue;
+          if (!historial && !j.titular && ((esArq && !sinXI) || arranco < 3)) continue;
           if (!historial && j.baja && !j.titular) continue;
           if (historial && !celdas.some(c => c && c.min)) continue; // sin ningún partido jugado: nada que mostrar
           const k = String(j.id);
