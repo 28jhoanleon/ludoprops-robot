@@ -30,6 +30,9 @@ jobs:
       - if: inputs.equipo == 'bombazo'
         run: npm ci --no-audit --no-fund && node robot/medir-bombazo.mjs
         env: { DIAS: "${{ inputs.dias }}", GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - if: inputs.equipo == 'alza'
+        run: node robot/medir-alza.mjs
+        env: { DIAS: "${{ inputs.dias }}" }
       - if: inputs.equipo == 'quintetos'
         run: node robot/prueba-quintetos.mjs
       - if: inputs.equipo == 'medio'
