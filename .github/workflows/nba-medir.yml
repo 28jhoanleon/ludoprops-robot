@@ -27,6 +27,9 @@ jobs:
         run: |
           IFS=: read -r _ ANTES EQUIPOS PATAS <<< "$Q"; export ANTES EQUIPOS PATAS; node robot/medir-patas.mjs
         env: { Q: "${{ inputs.equipo }}" }
+      - if: inputs.equipo == 'bombazo'
+        run: npm ci --no-audit --no-fund && node robot/medir-bombazo.mjs
+        env: { DIAS: "${{ inputs.dias }}", GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
       - if: inputs.equipo == 'quintetos'
         run: node robot/prueba-quintetos.mjs
       - if: inputs.equipo == 'medio'
