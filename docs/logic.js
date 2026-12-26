@@ -128,8 +128,8 @@ const c=o.v.slice(-3),d=o.v.slice(0,-3);if(d.length>=6){const an=med(d,"min"),ah
 return out.sort((x,y)=>x.k==y.k?(y.ah-y.an)-(x.ah-x.an):x.k=="t3"?-1:1)}
 /* Parte de lesionados de ESPN: {nombre: "out" | "duda"} */
 function parteEspn(I){const R=[];((I||{}).injuries||[]).forEach(t=>(t.injuries||[]).forEach(x=>{const n=(x.athlete||{}).displayName;if(n)R.push([n,/day|quest|doubt|prob/i.test(x.status||"")?"duda":"out"])}));return n=>(R.find(r=>sameName(r[0],n))||[])[1]||""}
-/* La jugada armada: 2 patas, primero los que empezaron a tirar y después los que juegan más con el compañero todavía afuera */
-function cambioJugada(X){const ok=X.filter(x=>x.sg&&!x.es&&!(x.fa||[]).some(a=>a.e!="out")),v=[...ok.filter(x=>x.k=="t3"),...ok.filter(x=>x.k=="min"&&x.fa&&x.fa.length&&x.sg.k=="pts"),...ok.filter(x=>x.k=="min"&&x.fa&&x.fa.length&&x.sg.k!="pts")];return v.slice(0,2)}
+/* La jugada armada: 2 patas, primero los que casi nunca tiraban (hasta 0,7 por partido; a los otros la casa ya les paga poco) y después los que juegan más con el compañero todavía afuera */
+function cambioJugada(X){const ok=X.filter(x=>x.sg&&!x.es&&!(x.k=="t3"&&x.an>.7)&&!(x.fa||[]).some(a=>a.e!="out")),v=[...ok.filter(x=>x.k=="t3"),...ok.filter(x=>x.k=="min"&&x.fa&&x.fa.length&&x.sg.k=="pts"),...ok.filter(x=>x.k=="min"&&x.fa&&x.fa.length&&x.sg.k!="pts")];return v.slice(0,2)}
 /* Quintetos oficiales de la NBA (00_daily_lineups): {equipo:[los cinco]} solo de los equipos ya confirmados */
 function quintetos(D){const R={};((D||{}).games||[]).forEach(g=>["awayTeam","homeTeam"].forEach(k=>{const t=g[k]||{},P=(t.players||[]).filter(p=>p.position&&/^confirmed$/i.test(p.lineupStatus||""));if(P.length==5)R[ESPT[t.teamAbbreviation]||t.teamAbbreviation]=P.map(p=>p.playerName)}));return R}
 /* Marca titular o suplente en la tabla según esos quintetos, sin perder los minutos. Devuelve cuántas líneas cambió */
