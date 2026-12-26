@@ -217,8 +217,12 @@ test("quintetos oficiales de la NBA: confirma titulares y baja al que va al banc
   assert.equal(L.ponQuintetos(R, Q), 2); assert.deepEqual(R.map(p => p.mn), ["32 min, titular confirmado", "24 min, suplente", "34 min, titular probable"]); assert.equal(L.ponQuintetos(R, Q), 0, "no repite");
 });
 
-test("cambió su juego: el grandote que empieza a tirar de tres y el que juega muchos más minutos", () => {
-  const H = {}, dia = i => "2026-12-" + String(i).padStart(2, "0"), S = (n, t3, min) => ({ boxscore: { players: [{ team: { abbreviation: "GS" }, statistics: [{ labels: ["MIN", "PTS", "3PT"], athletes: [{ athlete: { id: n, displayName: n }, stats: [String(min), "5", t3] }] }] }] } });
-  for (let i = 1; i <= 12; i++) { L.sumaCaja(H, S("Pivot Nuevo", i > 9 ? ["0-0", "2-2", "1-2"][i - 10] : "0-0", 28), dia(i)); L.sumaCaja(H, S("Pivot Igual", "0-0", 28), dia(i)); L.sumaCaja(H, S("Tirador", "3-8", 30), dia(i)); L.sumaCaja(H, S("Mas Minutos", "2-5", i > 9 ? 31 : 15), dia(i)); }
-  const R = L.cambios(H, "2026-12-13"); assert.deepEqual(R.map(x => [x.n, x.k, x.eq]), [["Pivot Nuevo", "t3", "GSW"], ["Mas Minutos", "min", "GSW"]]); assert.deepEqual(R[0].u.slice(-3).map(v => v[0] + "/" + v[1]), ["0/0", "2/2", "1/2"]); assert.equal(L.cambios(H, "2026-12-30").length, 0, "si hace mucho que no juega, no va");
+test("cambió su juego: qué cambió, por quién y qué jugar", () => {
+  const H = {}, T = {}, dia = i => "2026-12-" + String(i).padStart(2, "0"), at = ([n, t3, min, pts]) => ({ athlete: { id: n, displayName: n }, stats: [String(min), String(pts), t3, "3", "1"] });
+  for (let i = 1; i <= 12; i++) { const X = [["Pivot Nuevo", i > 9 ? ["0-0", "2-2", "1-2"][i - 10] : "0-0", 28, 8], ["Pivot Igual", "0-0", 28, 8], ["Mas Minutos", "2-5", i > 9 ? 31 : 15, i > 9 ? 16 : 6]]; if (i < 10) X.push(["El Lesionado", "3-8", 33, 20]);
+    L.sumaCaja(H, { boxscore: { players: [{ team: { abbreviation: "GS" }, statistics: [{ labels: ["MIN", "PTS", "3PT", "REB", "AST"], athletes: X.map(at) }] }] } }, dia(i), T); }
+  const R = L.cambios(H, "2026-12-13", T); assert.deepEqual(R.map(x => [x.n, x.k, x.eq]), [["Pivot Nuevo", "t3", "GSW"], ["Mas Minutos", "min", "GSW"]]);
+  assert.deepEqual(R[0].u.slice(-3).map(v => v[0] + "/" + v[1]), ["0/0", "2/2", "1/2"]); assert.deepEqual(R[0].sg, { k: "fg3a", N: 1 }); assert.deepEqual(R[1].sg, { k: "pts", N: 13 }); assert.deepEqual(R[1].fa, [{ n: "El Lesionado", m: 33 }]);
+  const P = L.parteEspn({ injuries: [{ injuries: [{ status: "Out", athlete: { displayName: "El Lesionado" } }, { status: "Day-To-Day", athlete: { displayName: "Otro" } }] }] }); assert.deepEqual([P("El Lesionado"), P("Otro"), P("Nadie")], ["out", "duda", ""]);
+  const con = e => R.map(x => ({ ...x, es: "", fa: x.fa.map(a => ({ ...a, e })) })); assert.equal(L.cambioJugada(con("out")).length, 2); assert.equal(L.cambioJugada(con("")).length, 0, "si volvió el lesionado, no se sugiere"); assert.equal(L.cambios(H, "2026-12-30", T).length, 0, "si hace mucho que no juega, no va");
 });
