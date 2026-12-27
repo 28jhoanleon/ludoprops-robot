@@ -65,6 +65,9 @@ jobs:
         env: { Q: "${{ inputs.equipo }}" }
       - if: inputs.equipo == 'quintetos'
         run: node robot/prueba-quintetos.mjs
+      - if: inputs.equipo == 'limitado'
+        run: node robot/medir-limitado.mjs
+        env: { DIAS: "${{ inputs.dias }}" }
       - if: inputs.equipo == 'medio'
         run: node robot/medir-medio.mjs
         env: { DIAS: "${{ inputs.dias }}" }
