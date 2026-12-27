@@ -42,7 +42,9 @@
   let y0 = scrollY, ac = 0; addEventListener("scroll", () => { const d = scrollY - y0; y0 = scrollY; ac = Math.sign(d) == Math.sign(ac) ? ac + d : d; if (scrollY < 40 || ac < -24) document.body.classList.remove("baja"); else if (ac > 40) document.body.classList.add("baja"); }, { passive: true });
   // Números que cambian en vivo: el viejo sale por arriba y el nuevo entra
   const NUM = {}; function numeros() { document.querySelectorAll("[data-nk]").forEach(e => { const k = e.dataset.nk, v = e.textContent; if (NUM[k] != null && NUM[k] != v && !calma && e.offsetParent) e.animate([{ transform: "translateY(55%) scale(.7)", opacity: 0, color: "var(--acc)" }, { transform: "translateY(-8%) scale(1.16)", opacity: 1, color: "var(--acc)", offset: .55 }, { transform: "none" }], { duration: 760, easing: "cubic-bezier(.2,.9,.3,1)" }); NUM[k] = v; });
-    document.querySelectorAll("[data-bk]").forEach(e => { const k = e.dataset.bk, v = e.style.width; if (NUM[k] != null && NUM[k] != v && !calma) e.animate([{ width: NUM[k] }, { width: v }], { duration: 900, easing: "cubic-bezier(.2,.9,.25,1)" }); NUM[k] = v; }); }
+    document.querySelectorAll("[data-bk]").forEach(e => { const k = e.dataset.bk, v = e.style.width; if (NUM[k] != null && NUM[k] != v && !calma) { e.animate([{ width: NUM[k] }, { width: v }], { duration: 900, easing: "cubic-bezier(.2,.9,.25,1)" });
+      // La gota se estira al avanzar
+      try { e.animate([{ transform: "none" }, { transform: "scale(2,.78)", offset: .28 }, { transform: "scale(.86,1.12)", offset: .68 }, { transform: "none" }], { duration: 1050, easing: "ease-out", pseudoElement: "::after" }); } catch (x) {} } NUM[k] = v; }); }
   new MutationObserver(numeros).observe(document.querySelector(".wrap"), { childList: true, characterData: true, subtree: true });
   // Abrir un ticket: las patas caen una atrás de otra
   let toc = 0; document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".tkt>summary")) toc = Date.now(); }, true); // solo si lo abriste vos: cada actualización en vivo vuelve a dibujar la lista
