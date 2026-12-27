@@ -673,7 +673,29 @@
   const SS_BT = { 47: 1, 87: 1, 222: 1, 48: 1, 64: 0, 40: 0 };
   const conSS = (p, casa) => { const b = casa === "Betano", u = (globalThis.FB_SS || {})[(b ? "b" : "") + p.ligaId]; return u != null ? u : (b ? SS_BT : SS_BASE)[p.ligaId] };
   // Primero los de bet365; después los que solo tienen suplente en Betano (con al menos un partido de esas ligas), con la cuota de Betano
-  function armarArmados(D, todos) { return [...armarCasa(D, todos, "bet365"), ...armarCasa(D, todos, "Betano").filter(t => t.ps.some(p => conSS(p) !== 1))] }
+  function armarArmados(D, todos) { return [...armarBase(D, todos), ...armarMixtos(D, todos)] }
+  /* Mixtos (27/12, idea de Jhoan: cobró Rashford 2+ con Ndoye, Gibbs-White y Delap 1+ @11,75): uno a 2+ al arco y tres a 1+,
+     del mismo partido y con jugadores de los dos equipos. Probado en 218 partidos (9–26/12) con las cuotas de cada día y titulares
+     reales: esa forma queda cerca de empatar (sale 7 de cada 100 a ~@15); 2 a 2+ devolvió $45 de cada $100 y 3 a 2+ nada (0 de 38).
+     Mejora cuando los dos equipos reciben 4,5+ al arco por partido (20 partidos): por eso van primero. Muestra chica: se mide sola. */
+  const MX = { h2: 0.3, h1: 0.5, c2: 2, c1: 1.4, f: 0.93, abre: 4.5, tope: 4 };
+  function armarMixtos(D, todos) {
+    const out = [], X = new Map();
+    for (const e of todos) { if (e.s !== "al_arco" || e.L !== 0.5 && e.L !== 1.5 || !e.j.tit || e.j.baja) continue;
+      const S = (e.j._s && e.j._s.al_arco) || [], t = S.filter((v, i) => v != null && e.j._ti && e.j._ti[i]); if (t.length < 8) continue;
+      const u = t.slice(0, 10), h = u.filter(v => v > e.L).length / u.length; if (h < (e.L === 1.5 ? MX.h2 : MX.h1)) continue;
+      if (!X.has(e.p.id)) X.set(e.p.id, []); X.get(e.p.id).push({ e, h, k: Math.round(h * u.length), m: u.length }) }
+    for (const l of X.values()) { const p = l[0].e.p; let best = null;
+      const rec = p.eq.map(q => q.res && q.res.al_arco && q.res.al_arco[1]), abre = rec.every(v => v >= MX.abre);
+      for (const casa of ["bet365", "Betano"]) { if (conSS(p, casa) !== 1) continue; const cu = e => casa === "Betano" ? e.betano : e.b365, val = x => x.h * cu(x.e), ord = (L, min) => l.filter(x => x.e.L === L && cu(x.e) >= min).sort((a, b) => val(b) - val(a));
+        const A = ord(1.5, MX.c2).slice(0, 5), B = ord(0.5, MX.c1).slice(0, 9);
+        for (const a of A) { const b = B.filter(x => x.e.j.id !== a.e.j.id); for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) for (let k = j + 1; k < b.length; k++) {
+          const g = [a, b[i], b[j], b[k]]; if (new Set(g.map(x => +x.e.j.eq)).size < 2) continue;
+          const v = g.reduce((m, x) => m * val(x), MX.f); if (!best || v > best.v) best = { k: "mixto", n: 4, casa, abre, v, cuota: g.reduce((m, x) => m * cu(x.e), MX.f), ps: g.map(() => p), patas: g.map(x => x.e), hs: g.map(x => [x.k, x.m]), cs: g.map(x => cu(x.e)) } } } }
+      if (best) out.push(best) }
+    return out.sort((a, b) => b.abre - a.abre || b.v - a.v).slice(0, MX.tope);
+  }
+  function armarBase(D, todos) { return [...armarCasa(D, todos, "bet365"), ...armarCasa(D, todos, "Betano").filter(t => t.ps.some(p => conSS(p) !== 1))] }
   function armarCasa(D, todos0, casa) {
     const bt = casa === "Betano", cu = e => bt ? e.betano : e.b365;
     const todos = todos0.filter(e => e.s === "atajadas" ? !bt : conSS(e.p, casa) === 1);
