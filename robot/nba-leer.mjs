@@ -56,7 +56,8 @@ Puede ser un solo ticket partido en varias capturas (las capturas pueden superpo
  "patas":[{"jugador":"Nombre completo","equipo":"LAL","mercado":"pts","linea":34.5,"under":false,"anulada":false,"res":null,"valor":null}]}]}
 Reglas:
 - Mercados de equipo ("Team Threes Made", triples del equipo, puntos del equipo): mercado eq_pts, eq_reb, eq_ast o eq_fg3m, y jugador = nombre completo del equipo en inglés (p. ej. "Golden State Warriors").
-- Cualquier mercado que no esté en estas listas (ganador del partido, hándicap, total de puntos, máximo anotador, H2H…): mercado "otro", jugador = el jugador o equipo, y "texto" = la selección tal como figura. NUNCA lo fuerces a otro mercado ni lo omitas.
+- Hándicap de un equipo para todo el partido ("OKC Thunder +13.5"): mercado eq_hcp, jugador = nombre completo del equipo en inglés, linea = el hándicap CON EL SIGNO CAMBIADO (+13.5 → -13.5; -4.5 → 4.5), under false.
+- Cualquier mercado que no esté en estas listas (ganador del partido, total de puntos, máximo anotador, H2H…): mercado "otro", jugador = el jugador o equipo, y "texto" = la selección tal como figura. NUNCA lo fuerces a otro mercado ni lo omitas.
 - En Stake, "X Leg Same Game Multi" o "X Leg Multi" es UN ticket (un Multi puede juntar varios Same Game Multi de distintos partidos: todas sus patas van en ese ticket). "Pending" en una pata de un partido terminado = todavía sin liquidar (res null).
 - mercado (uno de): pts, reb, ast, pra (pts+reb+ast), pa (pts+ast), pr (pts+reb), ra (reb+ast), fg3m (triples convertidos / "triples"), fg3a (triples intentados), ftm, fta, fgm, fga, stl (robos), blk (tapas/tapones), tov (pérdidas), pf (faltas), dd (doble-doble, linea 0.5), td (triple-doble, linea 0.5), sb (robos+tapones), pb (puntos+tapones), prb (puntos+rebotes+tapones), fg2m (dobles anotados), fg2a (dobles intentados).
 - Si la pata es del "1º cuarto"/"1er cuarto"/"1st quarter": 1q_pts, 1q_reb o 1q_ast.

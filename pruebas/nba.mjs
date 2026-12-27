@@ -34,6 +34,8 @@ test("tickets: un resultado automático no cuenta como edición; uno marcado a m
 test("patas de equipo: suma a todo el equipo correcto", () => {
   const h = ["Jugador", "MIN", "3PT", "PTS", "REB", "AST"], g = { a: "GSW", b: "TOR", cabeza: "Final", tablas: [{ eq: "GSW", h, rows: [["S C", "30", "5-9", "20", "4", "6"], ["B P", "28", "3-7", "14", "3", "5"]] }, { eq: "TOR", h, rows: [["I Q", "33", "1-6", "10", "2", "9"]] }] };
   const f = L.eqFind({ n: "Golden State Warriors", pk: "eq_fg3m", l: 13.5 }, [g]); assert.equal(f.v, 8); assert.ok(f.fin); assert.equal(L.eqFind({ n: "Raptors", pk: "eq_pts" }, [g]).v, 10); assert.equal(L.eqFind({ n: "Lakers", pk: "eq_pts" }, [g]), null);
+  assert.equal(L.eqFind({ n: "Toronto Raptors", pk: "eq_hcp" }, [g]).v, -24); assert.equal(L.eqFind({ n: "GSW", pk: "eq_hcp" }, [g]).v, 24);
+  const H = { pk: "eq_hcp", l: -13.5 }; assert.equal(L.resPata(H, 5, false), ""); assert.equal(L.resPata(H, -13, true), "g"); assert.equal(L.resPata(H, -14, true), "p");
 });
 test("nombres: no confunde hermanos ni homónimos", () => { assert.ok(!L.sameName("Amen Thompson", "Ausar Thompson")); assert.ok(!L.sameName("Miles Bridges", "Mikal Bridges")); assert.ok(L.sameName("Nikola Jokic", "Nikola Jokić")); });
 test("doble, triple y de 5: distintas mientras alcance, con cuota de Betano y sus reglas", () => {

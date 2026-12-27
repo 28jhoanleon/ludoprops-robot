@@ -21,7 +21,7 @@
     ["fga", "Tiros de campo intentados"], ["stl", "Robos"], ["blk", "Tapas"], ["tov", "Pérdidas"], ["pf", "Faltas"], ["dd", "Doble-doble"], ["td", "Triple-doble"],
     ["1q_pts", "1º cuarto: puntos"], ["1q_reb", "1º cuarto: rebotes"], ["1q_ast", "1º cuarto: asistencias"], ["fg2m", "Dobles convertidos"], ["fg2a", "Dobles intentados"],
     ["sb", "Robos + Tapas"], ["pb", "Pts + Tapas"], ["prb", "Pts + Reb + Tapas"],
-    ["eq_pts", "Equipo: puntos"], ["eq_reb", "Equipo: rebotes"], ["eq_ast", "Equipo: asistencias"], ["eq_fg3m", "Equipo: triples"], ["otro", "Otro (lo marcás vos)"]];
+    ["eq_pts", "Equipo: puntos"], ["eq_reb", "Equipo: rebotes"], ["eq_ast", "Equipo: asistencias"], ["eq_fg3m", "Equipo: triples"], ["eq_hcp", "Equipo: hándicap"], ["otro", "Otro (lo marcás vos)"]];
   const MN = Object.fromEntries(MERC);
 
   /* ---------- Lectura del texto del ticket ---------- */
@@ -363,6 +363,7 @@
     if (p.res) return { e: p.res == "g" ? "✅" : "❌", t: p.res == "g" ? "Cumplida" : "No llegó", v: p.fin, n, fin: 1 };
     if (p.pk == "otro") return { e: "✍️", t: p.txt || "", n, man: 1 }; // no la puedo seguir: queda pendiente hasta que la marques
     if (/^eq_/.test(p.pk)) { const L0 = liveDe(st), f = L0 && window.LP.eqFind(p, L0.games); if (!f) return { e: "⏳", t: "", n };
+      if (p.pk == "eq_hcp" && !(f.fin && f.gm.rt)) return { e: f.v > p.l ? "🟢" : "🔴", t: "", v: f.v, n }; // puede darse vuelta: se define al final
       const ok = p.u ? f.v < p.l : f.v > p.l; if ((f.fin && f.gm.rt) || (!p.u && ok) || (p.u && f.v > p.l)) { p.res = ok ? "g" : "p"; p.fin = f.v; guardar(); return { e: ok ? "✅" : "❌", t: ok ? "Cumplida" : "No llegó", v: f.v, n, fin: 1 }; }
       return { e: "🟡", t: "todo el equipo", v: f.v, n }; }
     if (/^1q_/.test(p.pk)) { // 1º cuarto: jugada a jugada de ESPN en tiempo real
@@ -500,7 +501,7 @@
       b.patas.map((p, i) => '<div style="display:grid;grid-template-columns:1.6fr 1.4fr .7fr auto;gap:6px;margin-top:8px;align-items:center">' +
         '<input data-tk="n" data-i="' + i + '" list="tkNombres" value="' + esc(p.n) + '" placeholder="Jugador">' +
         '<select data-tk="pk" data-i="' + i + '" style="font:15px inherit;padding:9px;border-radius:12px;background:var(--glass2);color:var(--tx);border:1px solid var(--edge)">' + MERC.map(m => '<option value="' + m[0] + '"' + (m[0] == p.pk ? " selected" : "") + '>' + m[1] + '</option>').join("") + '</select>' +
-        '<input data-tk="l" data-i="' + i + '" inputmode="numeric" value="' + (SN(p) ? "Sí" : p.u ? Math.floor(p.l) : Math.floor(p.l) + 1) + '" title="' + (p.u ? 'Under: 4 = 4 o menos' : 'Cuánto necesita (5 = 5+)') + '">' +
+        '<input data-tk="l" data-i="' + i + '" inputmode="numeric" value="' + (SN(p) ? "Sí" : p.pk == "eq_hcp" ? hcTxt(p.l) : p.u ? Math.floor(p.l) : Math.floor(p.l) + 1) + '" title="' + (p.u ? 'Under: 4 = 4 o menos' : 'Cuánto necesita (5 = 5+)') + '">' +
         '<button class="btn s" data-tkdel="' + i + '" style="margin:0">' + (p.dudosa ? "⚠✕" : "✕") + '</button>' +
         '<label class="sub" style="grid-column:1/-1;display:flex;gap:6px;align-items:center;margin-top:-2px"><input type="checkbox" data-tkan="' + i + '"' + (p.anul ? " checked" : "") + ' style="width:auto"> Pata anulada (no cuenta)</label><label class="sub" style="grid-column:1/-1;display:flex;gap:6px;align-items:center;margin-top:-6px"><input type="checkbox" data-tku="' + i + '"' + (p.u ? " checked" : "") + ' style="width:auto"> ⬇️ Under / menos de (el número pasa a ser "o menos")</label></div>').join("") +
       '<div class="sub" style="margin-top:4px">El número es lo que necesita: 5 = "5+" = "más de 4,5".</div>' +
@@ -509,7 +510,7 @@
   function leerEditor() {
     const b = BORR; b.casa = $("tkCasa").value.trim(); b.cuota = parseFloat(String($("tkCuota").value).replace(",", ".")) || null; if (b.cuota && b.cuota > 1e6) b.cuota = null; b.monto = plata($("tkMonto").value); if ($("tkBono").checked) b.bono = 1; else delete b.bono; if ($("tkAseg").checked) b.aseg = 1; else delete b.aseg; if ($("tkAj") && $("tkAj").value) b.aj = 1; else delete b.aj; if ($("tkFecha") && /^\d{4}-\d\d-\d\d$/.test($("tkFecha").value)) b.fecha = $("tkFecha").value;
     document.querySelectorAll("[data-tk]").forEach(el => { const p = b.patas[+el.dataset.i], k = el.dataset.tk; if (!p) return;
-      if (k == "n") p.n = el.value.trim(); else if (k == "pk") p.pk = el.value; else { const v = parseInt(el.value), u = !!(document.querySelector('[data-tku="' + el.dataset.i + '"]') || {}).checked; p.l = isNaN(v) ? 0.5 : u ? v + 0.5 : v - 0.5; } });
+      if (k == "n") p.n = el.value.trim(); else if (k == "pk") p.pk = el.value; else if (p.pk == "eq_hcp") { const v = parseFloat(el.value.replace(",", ".")); if (!isNaN(v)) p.l = -v; } else { const v = parseInt(el.value), u = !!(document.querySelector('[data-tku="' + el.dataset.i + '"]') || {}).checked; p.l = isNaN(v) ? 0.5 : u ? v + 0.5 : v - 0.5; } });
     document.querySelectorAll("[data-tku]").forEach(el => { const p = b.patas[+el.dataset.tku]; if (p) { if (el.checked) p.u = 1; else delete p.u; } });
     document.querySelectorAll("[data-tkan]").forEach(el => { const p = b.patas[+el.dataset.tkan]; if (p) { if (el.checked) p.anul = 1; else delete p.anul; } });
   }
@@ -543,18 +544,19 @@
   const novDe = n => { const x = (A().st().data || []).find(q => window.LP.sameName(q.n, n)), t = x && (x.les || (/suplente hoy/.test(x.mn || "") ? "va al banco" : "")); return t ? ' <span style="font-weight:600;font-size:11.5px;white-space:nowrap;color:' + (/no juega/.test(t) ? "var(--ko)" : "var(--am)") + '">🚑 ' + esc(t.slice(0, 26)) + '</span>' : ""; };
   const est0 = E => E.e == "✅" || E.e == "❌";
   const nvTxt = (p, E) => { if (p.u || est0(E) || E.fin || !A().ausente) return ""; const x = A().ausente(p.n); return x ? (x.k == "no" ? "🚑 No vuelve" : "🚑 Puede no volver (" + Math.round(x.pr * 100) + "%)") : ""; };
+  const hcTxt = l => (l < 0 ? "+" : "-") + coma(Math.abs(l)); // l guarda el hándicap con el signo cambiado
   function pataHtml(p, E, fecha) {
     if (E.anul) return '<div class="pt an"><div class="ptn"><b>' + esc(p.n) + ' - ' + (SN(p) ? MN[p.pk] : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase())) + '</b><span class="pe anl">' + (p.dnp ? "No jugó" : "Anulada") + '</span></div></div>';
     if (p.pk == "otro") { const r = p.res; return '<div class="pt ' + (r == "g" ? "ok" : r == "p" ? "ko" : "") + '"><div class="ptn"><b>' + esc(p.n) + (p.txt ? ' - ' + esc(p.txt) : '') + '</b><span class="pe">' + (r ? (r == "g" ? '<span style="color:var(--ok)">✓ Cumplida</span>' : '<span style="color:var(--ko)">✕ No llegó</span>') : '') + '</span></div><div class="sub">Esta pata no la puedo seguir sola: marcala vos. <button class="btn s" data-man="g" data-k="' + esc(U.pataK(p)) + '">✓ Salió</button><button class="btn s" data-man="p" data-k="' + esc(U.pataK(p)) + '">✕ No salió</button></div></div>'; }
     const dot = E.e == "✅" ? "ok" : E.e == "❌" ? "ko" : E.v != null ? "on" : "";
-    const mk = esc((MN[p.pk] || p.pk).toLowerCase().replace(/^1º cuarto: (.*)$/, "$1 1ºC")), tit = SN(p) ? MN[p.pk] + (E.tri ? " · " + E.tri[0] + " pts, " + E.tri[1] + " reb, " + E.tri[2] + " ast" : "") : p.u ? "menos de " + coma(p.l) + " " + mk : E.n + "+ " + mk;
+    const HC = p.pk == "eq_hcp", mk = esc((MN[p.pk] || p.pk).toLowerCase().replace(/^1º cuarto: (.*)$/, "$1 1ºC")), tit = SN(p) ? MN[p.pk] + (E.tri ? " · " + E.tri[0] + " pts, " + E.tri[1] + " reb, " + E.tri[2] + " ast" : "") : HC ? "hándicap " + hcTxt(p.l) + (E.v == null ? "" : E.v > 0 ? " · gana por " + E.v : E.v < 0 ? " · pierde por " + -E.v : " · empatado") : p.u ? "menos de " + coma(p.l) + " " + mk : E.n + "+ " + mk;
     const shirt = /^eq_/.test(p.pk) ? "" : A().cami(p.n, "", "s", fecha);
     if (E.v == null && !est0(E)) return '<div class="pt fut"><div class="ptn">' + shirt + '<span class="in"><b>' + esc(p.n) + novDe(p.n) + '</b><span class="sub">' + tit + (shirt && A().eqDe(p.n) ? ' · ' + esc(U.corto(A().eqDe(p.n))) : '') + '</span></span></div></div>'; // todavía no empezó: un renglón, sin barra
     // Solo lo esencial: cuánto lleva sobre cuánto necesita, y el color recién cuando ya jugó un rato
     const c = E.c || E.e, col = { "✅": "var(--ok)", "🟢": "var(--ok)", "🟡": "var(--am)", "🔴": "var(--ko)", "❌": "var(--ko)" }[c] || "", tope = p.u ? Math.floor(p.l) : E.n, av = String(E.t || "").split(" · ").filter(x => /⚠/.test(x)).join(" · ") || nvTxt(p, E);
-    const val = SN(p) ? (E.e == "✅" ? "Sí" : E.e == "❌" ? "No" : "—") : E.v == null ? "—" : E.v, pc = Math.min(100, (E.v || 0) / (tope || 1) * 100);
+    const val = SN(p) ? (E.e == "✅" ? "Sí" : E.e == "❌" ? "No" : "—") : E.v == null ? "—" : HC && E.v > 0 ? "+" + E.v : E.v, pc = HC ? Math.max(0, Math.min(100, 50 + (E.v - p.l) * 2.5)) : Math.min(100, (E.v || 0) / (tope || 1) * 100);
     return '<div class="pt ' + dot + '"><div class="ptn">' + shirt + '<span class="in"><b>' + esc(p.n) + (E.fin ? '' : E.enc == 1 ? ' <i class="ec" title="En cancha"></i>' : E.enc === 0 ? ' <i class="ec no" title="En el banco"></i>' : '') + '</b><span class="sub">' + tit + (av ? ' · <span style="color:var(--am)">' + esc(av) + '</span>' : '') + '</span>' +
-      (E.v == null || SN(p) ? "" : '<span class="br"><i data-bk="b' + esc(p.n + p.pk + p.l) + '" style="color:' + (col || "var(--mu)") + ';width:' + pc + '%;background:' + (col || "var(--tx)") + '"></i></span>') + '</span><span class="nv"' + (col ? ' style="color:' + col + '"' : '') + '>' + (E.e == "✅" ? '<i>✓</i>' : E.e == "❌" ? '<i>✕</i>' : "") + '<span data-nk="v' + esc(p.n + p.pk + p.l) + '" style="display:inline-block">' + val + '</span>' + (SN(p) ? "" : '<small>/' + tope + '</small>') + '</span></div></div>';
+      (E.v == null || SN(p) ? "" : '<span class="br"><i data-bk="b' + esc(p.n + p.pk + p.l) + '" style="color:' + (col || "var(--mu)") + ';width:' + pc + '%;background:' + (col || "var(--tx)") + '"></i></span>') + '</span><span class="nv"' + (col ? ' style="color:' + col + '"' : '') + '>' + (E.e == "✅" ? '<i>✓</i>' : E.e == "❌" ? '<i>✕</i>' : "") + '<span data-nk="v' + esc(p.n + p.pk + p.l) + '" style="display:inline-block">' + val + '</span>' + (SN(p) || HC ? "" : '<small>/' + tope + '</small>') + '</span></div></div>';
   }
   const abierto = t => t.cash == null && !t.patas.every(p => p.res || p.anul) && !t.patas.some(p => p.res == "p" && !p.anul);
   function jugRepetidos(nuevo) { const N = new Set(nuevo.patas.map(p => p.n)), r = new Set();

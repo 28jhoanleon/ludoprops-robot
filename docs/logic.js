@@ -368,7 +368,8 @@ function q1Find(p,games){for(const g of games||[]){if(!g.q1)continue;const k=Obj
 const fin=(g.per||0)>1||/final|entretiempo/i.test(g.cabeza||"");return{v,fin,gm:g}}return null}
 /* 🏀 Patas de equipo ("triples del equipo 14+"): n = nombre del equipo, pk = eq_pts | eq_reb | eq_ast | eq_fg3m */
 function triDe(n){const x=norm(n);if(!x)return null;const U=String(n).trim().toUpperCase();if(TEAM[U])return U;return Object.keys(TEAM).find(t=>{const l=norm(TEAM[t]),c=norm(corto(t));return x==l||x==c||x.split(" ").includes(c)||(l.indexOf(x)==0&&x.length>4)})||null}
-function eqFind(p,games){const t=triDe(p.n),k=String(p.pk).slice(3);if(!t)return null;for(const g of games||[]){if(g.a!=t&&g.b!=t)continue;const tb=(g.tablas||[]).find(x=>x.eq==t);if(!tb)return null;const ci=colIdx(tb.h||[]);let v=0;for(const r of tb.rows||[]){const s=liveStat(r,ci,k);if(!s)return null;v+=s.v||0}return{v,fin:/final/i.test(g.cabeza||""),gm:g}}return null}
+/* Hándicap (eq_hcp): v = por cuánto gana (o pierde, en negativo) el equipo; l = el hándicap con el signo cambiado (+13,5 → -13.5). Se define recién al final */
+function eqFind(p,games){const t=triDe(p.n),k=String(p.pk).slice(3);if(!t)return null;for(const g of games||[]){if(g.a!=t&&g.b!=t)continue;if(k=="hcp"){const A=eqFind({n:t,pk:"eq_pts"},[g]),B=eqFind({n:g.a==t?g.b:g.a,pk:"eq_pts"},[g]);return A&&B?{v:A.v-B.v,fin:A.fin,gm:g}:null}const tb=(g.tablas||[]).find(x=>x.eq==t);if(!tb)return null;const ci=colIdx(tb.h||[]);let v=0;for(const r of tb.rows||[]){const s=liveStat(r,ci,k);if(!s)return null;v+=s.v||0}return{v,fin:/final/i.test(g.cabeza||""),gm:g}}return null}
 /* 🎟️ Mezcla dos copias del mismo ticket. Lo que editaste (fecha, cuota, monto, patas) sale de la versión más nueva; los resultados se
    suman pata por pata, pero solo si las dos copias hablan del mismo día: así un dispositivo con la fecha vieja no pisa a los demás. */
 const pataK=p=>[p.n,p.pk,p.l,p.u?1:0].join("|");
@@ -388,7 +389,7 @@ const empezo=g=>{const m=(g&&g.m)||{};return!!(g&&((g.tablas&&g.tablas.length)||
 function sanaFinal(g){if(!g||g.rt||!/final/i.test((g.cabeza||"")+((g.m||{}).est||"")))return g;const m=g.m||{};if(m.pa===""||m.pa==null||(+m.pa||0)+(+m.pb||0)>=150)return g;
 const c=x=>String(x||"").replace(/final/ig,"En vivo");return Object.assign({},g,{cabeza:c(g.cabeza),m:Object.assign({},m,{est:c(m.est),det:c(m.det)})})}
 /* Resultado de una pata según ESPN: "g", "p" o "" si todavía no se sabe */
-const resPata=(p,v,fin)=>p.u?(v>p.l?"p":fin?"g":""):(v>p.l?"g":fin?"p":"");
+const resPata=(p,v,fin)=>p.pk=="eq_hcp"?(fin?(v>p.l?"g":"p"):""):p.u?(v>p.l?"p":fin?"g":""):(v>p.l?"g":fin?"p":"");
 /* ⏸ Entretiempo: filas de la tabla "En vivo" de LudoProps (jugador, apuesta, …, %, %, cuota) */
 function medioPk(t){t=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
 const P=/\b(pts|puntos)\b/.test(t),R=/\b(reb|rebotes)\b/.test(t),A=/\b(ast|asist|asistencias)\b/.test(t);
