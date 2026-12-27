@@ -102,7 +102,10 @@
     const ficha = x => { const st = x.ok ? "✅" : x.mal ? "❌" : x.v + (x.p.u ? "" : "<small>/" + x.n + "</small>"), pc = x.ok ? 100 : Math.min(100, x.v / (x.p.u ? Math.max(.5, x.p.l) : x.n) * 100);
       const d = x.ok || x.mal ? null : dentro(x.p.n);
       return '<div class="cnpf' + (x.ok ? " ok" : x.mal ? " mal" : d == null ? "" : d ? " den" : " ban") + '"' + (d == null ? "" : ' title="' + (d ? "En cancha" : "En el banco") + '"') + '>' + A().cami(x.p.n, x.eq, "s") + '<span class="in"><b>' + esc(ap(x.p.n)) + '</b><span>' + esc(pide(x.p)) + '</span></span><b class="cnpv">' + st + '</b><span class="cnsb"><i><u style="width:' + pc + '%"></u></i>' + x.cs.slice().sort().map(c => '<s class="cnc ' + c + '" title="' + SELLO[c][1] + '">' + SELLO[c][0] + '</s>').join("") + '</span></div>'; };
-    return '<div class="cnpt">★ Tus jugadas</div><div class="cnpg">' + falta.concat(ya).map(ficha).join("") + '</div>';
+    // Las cerradas ya no se miran: van chiquitas, en una línea, abajo de las que faltan
+    const sellos = x => x.cs.slice().sort().map(c => '<s class="cnc ' + c + '" title="' + SELLO[c][1] + '">' + SELLO[c][0] + '</s>').join(""), chica = x => '<span class="cnhe' + (x.mal ? " mal" : "") + '">' + (x.mal ? "❌" : "✅") + ' <b>' + esc(ap(x.p.n)) + '</b> <em>' + esc(pide(x.p)) + '</em>' + sellos(x) + '</span>';
+    const abiertas = falta.filter(x => !x.mal), cerradas = ya.concat(falta.filter(x => x.mal));
+    return '<div class="cnpt">★ Tus jugadas</div>' + (abiertas.length ? '<div class="cnpg">' + abiertas.map(ficha).join("") + '</div>' : '') + (cerradas.length ? '<div class="cnhs">' + cerradas.map(chica).join("") + '</div>' : '');
   }
 
   /* ---------- Texto de cada jugada ---------- */
