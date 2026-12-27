@@ -69,6 +69,8 @@ jobs:
       - if: startsWith(inputs.equipo, 'menos:')
         run: Q="${Q#menos:}" node robot/medir-menos-equipo.mjs
         env: { Q: "${{ inputs.equipo }}" }
+      - if: inputs.equipo == 'aciertos'
+        run: node robot/medir-aciertos.mjs
       - if: inputs.equipo == 'canales'
         run: node robot/medir-canales.mjs
       - if: inputs.equipo == 'fuentes'
