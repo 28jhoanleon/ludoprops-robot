@@ -80,7 +80,7 @@
 
   /* ---------- Tus patas ---------- */
   // Solo tickets sin cerrar ni perdidos, y patas de hoy. hechas = las que ya se cumplieron
-  function mias(hechas) { try { const V = [], hoy = ((A().st().REM || {}).fecha) || ""; for (const t of JSON.parse(localStorage.getItem("tickets") || "[]")) { if (t.cash != null || (t.patas || []).some(p => p.res == "p" && !p.anul)) continue; for (const p of t.patas || []) { if (p.anul || /^(otro|eq_)/.test(p.pk) || (hoy && (p.f || t.fecha) && (p.f || t.fecha) != hoy)) continue; if (hechas ? p.res == "g" : !p.res) V.push(p); } } return V; } catch (e) { return []; } }
+  function mias(hechas) { try { const V = [], hoy = ((A().st().REM || {}).fecha) || ""; for (const t of JSON.parse(localStorage.getItem("tickets") || "[]")) { if (t.cash != null || (t.patas || []).some(p => p.res == "p" && !p.anul)) continue; for (const p of t.patas || []) { if (p.anul || /^(otro|eq_)/.test(p.pk) || (hoy && (p.f || t.fecha) && (p.f || t.fecha) != hoy)) continue; if (hechas ? p.res == "g" : !p.res) V.push(Object.assign({}, p, { cs: t.casa })); } } return V; } catch (e) { return []; } }
   const sin1 = pk => String(pk).replace("1q_", ""), es1 = p => /^1q_/.test(p.pk);
   const PKJ = { tiro: ["pts", "pra", "pa", "pr"], reb: ["reb", "pra", "pr", "ra"], ast: ["ast", "pra", "pa", "ra"], rob: ["stl"], tap: ["blk"], per: ["tov"], fal: ["pf"] };
   function pataDe(n, tipo, j) { const P = E.mias.filter(p => L().sameName(p.n, n)); if (!P.length) return null; const pk = (PKJ[tipo] || []).concat(tipo == "tiro" ? [j.pts == 3 ? "fg3m" : "fg2m"] : []); return P.find(p => es1(p) ? j.per == 1 && pk.includes(sin1(p.pk)) : pk.includes(p.pk)) || null; }
@@ -91,15 +91,17 @@
   const pide = p => { const m = L().mName(Object.assign({}, p, { pk: sin1(p.pk) })).toLowerCase().replace(" convertidos", "").replace("asistencias", "asist.").replace("pts + reb + ast", "p+r+a").replace("puntos", "pts"), n = Math.floor(p.l); return (p.u ? "menos de " + String(p.l).replace(".", ",") : (n + 1) + "+") + " " + (n + 1 == 1 && !p.u ? { triples: "triple", rebotes: "rebote", robos: "robo", tapones: "tapón" }[m] || m : m) + (es1(p) ? " 1ºC" : ""); };
   // ¿Está jugando ahora? 1 en cancha, 0 en el banco, null si no se sabe
   const dentro = n => { for (const t of E.g.tablas || []) { if (!t.enc || !t.enc.some(x => x === 1)) continue; const i = t.rows.findIndex(r => L().sameName(r[0], n)); if (i >= 0) return t.enc[i] === 1 ? 1 : 0; } return null; };
+  // En qué casa está puesta: un sello chico al lado de la jugada (si está en varias, van todos)
+  const SELLO = { b365: ["365", "bet365"], bano: ["B", "Betano"], bsson: ["Bs", "Betsson"], stk: ["S", "Stake"] }, sello = c => /365/.test(c || "") ? "b365" : /betano/i.test(c || "") ? "bano" : /betsson/i.test(c || "") ? "bsson" : /stake/i.test(c || "") ? "stk" : "";
   function tuyas() {
     const G = E.g, juega = n => (G.tablas || []).find(t => t.rows.some(r => L().sameName(r[0], n))), vis = {}, k = p => p.n + "|" + p.pk + "|" + p.l + "|" + (p.u || 0);
-    const una = (V, lista) => V.forEach(p => { const t = juega(p.n); if (!t || vis[k(p)]) return; vis[k(p)] = 1; const f = es1(p) ? L().q1Find(p, [G]) : L().liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: [G] }), v = f && f.v != null ? +f.v : 0, n = Math.floor(p.l) + 1; lista.push({ p, eq: t.eq, v, n, ok: !p.u && v >= n, mal: p.u ? v > p.l : v < n && (/final/i.test((G.m || {}).est || "") || (es1(p) && G.per > 1)) }); });
+    const una = (V, lista) => V.forEach(p => { const t = juega(p.n); if (!t) return; const c = sello(p.cs), ya = vis[k(p)]; if (ya) { if (c && !ya.includes(c)) ya.push(c); return; } const cs = vis[k(p)] = c ? [c] : []; const f = es1(p) ? L().q1Find(p, [G]) : L().liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: [G] }), v = f && f.v != null ? +f.v : 0, n = Math.floor(p.l) + 1; lista.push({ p, cs, eq: t.eq, v, n, ok: !p.u && v >= n, mal: p.u ? v > p.l : v < n && (/final/i.test((G.m || {}).est || "") || (es1(p) && G.per > 1)) }); });
     const F = [], H = []; una(E.mias, F); una(mias(1), H); H.forEach(x => { x.ok = 1; x.mal = 0; });
     const ya = F.filter(x => x.ok).concat(H), falta = F.filter(x => !x.ok).sort((a, b) => (a.mal ? 1 : 0) - (b.mal ? 1 : 0) || (es1(b.p) ? 1 : 0) - (es1(a.p) ? 1 : 0) || (a.n - a.v) - (b.n - b.v));
     if (!ya.length && !falta.length) return "";
     const ficha = x => { const st = x.ok ? "✅" : x.mal ? "❌" : x.v + (x.p.u ? "" : "<small>/" + x.n + "</small>"), pc = x.ok ? 100 : Math.min(100, x.v / (x.p.u ? Math.max(.5, x.p.l) : x.n) * 100);
       const d = x.ok || x.mal ? null : dentro(x.p.n);
-      return '<div class="cnpf' + (x.ok ? " ok" : x.mal ? " mal" : d == null ? "" : d ? " den" : " ban") + '"' + (d == null ? "" : ' title="' + (d ? "En cancha" : "En el banco") + '"') + '>' + A().cami(x.p.n, x.eq, "s") + '<span class="in"><b>' + esc(ap(x.p.n)) + '</b><span>' + esc(pide(x.p)) + '</span></span><b class="cnpv">' + st + '</b><i><u style="width:' + pc + '%"></u></i></div>'; };
+      return '<div class="cnpf' + (x.ok ? " ok" : x.mal ? " mal" : d == null ? "" : d ? " den" : " ban") + '"' + (d == null ? "" : ' title="' + (d ? "En cancha" : "En el banco") + '"') + '>' + A().cami(x.p.n, x.eq, "s") + '<span class="in"><b>' + esc(ap(x.p.n)) + '</b><span>' + esc(pide(x.p)) + '</span></span><b class="cnpv">' + st + '</b><span class="cnsb"><i><u style="width:' + pc + '%"></u></i>' + x.cs.slice().sort().map(c => '<s class="cnc ' + c + '" title="' + SELLO[c][1] + '">' + SELLO[c][0] + '</s>').join("") + '</span></div>'; };
     return '<div class="cnpt">★ Tus jugadas</div><div class="cnpg">' + falta.concat(ya).map(ficha).join("") + '</div>';
   }
 
