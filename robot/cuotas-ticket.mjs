@@ -29,7 +29,7 @@ for (const t of T) {
   if (S.t[t.id] && !(S.t[t.id].b > 0 && S.t[t.id].c0.every(c => c > 0))) delete S.t[t.id]; /* quedó guardado con una cuota faltante */
   if (cs.some(c => !c)) { if (S.t[t.id]) S.t[t.id].sin = 1; continue; } con++;
   const prod = cs.reduce((a, b) => a * b, 1), x = S.t[t.id] || (S.t[t.id] = { b: prod, c0: cs, q: t.cuota, ts: ahora, f: fte(t) }); delete x.sin;
-  if (x.q !== t.cuota) { x.q = t.cuota; x.b = prod; x.c0 = cs; }
+  if (x.q !== t.cuota) { x.q = t.cuota; x.b = prod; x.c0 = cs; delete x.av; delete x.avTs; } /* la rehiciste: arranca de nuevo */
   x.r = Math.round(prod / x.b * 1000) / 1000; x.c = cs; x.u = ahora; const est = t.cuota * x.r;
   if (x.r >= 1.3 && x.r >= (x.av || 0) * 1.25) av.push({ t, x, est, k: cs.map((c, i) => [c / x.c0[i], i]).sort((a, b) => b[0] - a[0])[0][1] });
 }
