@@ -12,3 +12,4 @@ jobs:
       - run: node robot/oddsapi-prueba.mjs
         env:
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
