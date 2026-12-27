@@ -63,6 +63,8 @@ jobs:
       - if: startsWith(inputs.equipo, 'vivo1q:')
         run: EQUIPOS="${Q#vivo1q:}" node robot/vivo-1q.mjs
         env: { Q: "${{ inputs.equipo }}" }
+      - if: inputs.equipo == 'fuentes'
+        run: node robot/medir-fuentes.mjs
       - if: inputs.equipo == 'quintetos'
         run: node robot/prueba-quintetos.mjs
       - if: inputs.equipo == 'anoche'
