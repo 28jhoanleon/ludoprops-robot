@@ -10,9 +10,7 @@ const lsw=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}; // 
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const rk=p=>[p.n,pkOf(p),p.l].join("|");
 const CASA="todas";let REM=ls("remoto",null),LIVE=ls("vivo",null),MAN=ls("pp",[]),MINE=ls("mias",{}),sel=ls("sel",{}),op={},flt="",mf="",gr="g",vf={ok:1,dud:1,up:1,no:0},soloTop=0,rare=0,lim=60,sumOpen=false,AI=null,busy=0,CS={},data=[],AN=[],TT={},GS=[];
-/* ---- Tema ---- */
-function tema(t){lsw("tema",t);if(t=="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;const b=$("tema");if(b){b.dataset.t=t;b.innerHTML={auto:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17a8.500 8.500 0 0 0 0-17Z" fill="currentColor"/></svg>',light:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg>',dark:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z"/></svg>'}[t];b.title="Tema: "+({auto:"automático",light:"día",dark:"noche"}[t]||"automático")}}
-tema(ls("tema","auto"));$("tema").onclick=()=>tema({auto:"light",light:"dark",dark:"auto"}[ls("tema","auto")]||"auto");
+/* El tema día / noche vive en eclipse.js */
 /* ---- Datos ---- */
 function ficha(p,F){const f=F&&F[p.id];if(!f)return null;const o={decl:f.decl,les:f.les,ritmo:f.ritmo,desc:f.desc,minp:f.minp};if(f.pk==p.pk){o.reco=f.reco;o.lect=f.lect;o.cuotas=f.cuotas}return o}
 const key=p=>(p.fecha||"")+"|"+[p.eq||"?",p.rv||"?"].sort().join(" vs ");

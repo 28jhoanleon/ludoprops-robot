@@ -9,7 +9,7 @@
     "prueba:logica": "node --test pruebas/logica.mjs pruebas/turnos.mjs",
     "prueba:app": "node pruebas/app.mjs",
     "prueba:nba": "node --test pruebas/nba.mjs",
-    "prueba:nba-app": "node pruebas/nba-app.mjs"
+    "prueba:nba-app": "node pruebas/nba-app.mjs && node pruebas/tema.mjs"
   },
   "dependencies": {
     "playwright": "1.49.1",
