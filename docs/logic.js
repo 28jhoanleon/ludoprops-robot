@@ -147,8 +147,10 @@ return O.sort((a,b)=>b[0]-a[0])[0]||null}
 /* Los «menos»: 3 rebotes, 1 asistencia y 1 pérdida de aire; el resto clavado en lo que lleva */
 const LIMP=[["reb",3.5],["ast",1.5],["fg2m",.5],["fg3m",.5],["stl",.5],["blk",.5],["tov",1.5]];
 /* V = vistos(S), pl = jugadasDe(S), rot = {id:[descanso,minutos,partidos]}, dif(eq) = diferencia de ese equipo, vale(eq,n) = Betano lo ofrece. Hasta 2 por partido */
+/* Solo los que salen al menos la mitad de las veces. Al descanso, con el partido parejo, el "jugó poco" sale 1 de cada 4 y casi siempre lo vuelven a poner (27/12: Smart y Kenrich Williams) */
+const LIMOK=.5;
 function limitados(V,pl,rot,dif,vale){if(!V)return[];return V.J.map(a=>{const R=(rot||{})[a.id];if(!R||R[2]<5||R[1]<20||a.m<6)return null;const u=a.E[a.E.length-1],v=totalesDe(pl,a.n,1e12),d=dif(a.eq),f=u.out?1:0,pr=a.m/(R[1]*V.ahora/48),c=limChance(V.ahora,d,f,pr,v.pf);
-if(!c||(vale&&!vale(a.eq,a.n)))return null;return{id:a.id,n:a.n,eq:a.eq,d,f,af:Math.round(V.ahora-u.t),m:a.m,nor:R[1],p:c[0],piso:c[1],corto:c[2]?1:0,v,L:LIMP.map(([pk,x])=>({pk,l:v[pk]+x,v:v[pk]}))}}).filter(Boolean).sort((x,y)=>y.p-x.p||y.nor-x.nor).slice(0,2)}
+if(!c||c[0]<LIMOK||(vale&&!vale(a.eq,a.n)))return null;return{id:a.id,n:a.n,eq:a.eq,d,f,af:Math.round(V.ahora-u.t),m:a.m,nor:R[1],p:c[0],piso:c[1],corto:c[2]?1:0,v,L:LIMP.map(([pk,x])=>({pk,l:v[pk]+x,v:v[pk]}))}}).filter(Boolean).sort((x,y)=>y.p-x.p||y.nor-x.nor).slice(0,2)}
 const LIMT={reb:"rebotes",ast:"asistencias",fg2m:"dobles",fg3m:"triples",stl:"robos",blk:"tapas",tov:"pérdidas"},limMin=x=>Math.ceil(1.15/x.piso*2)/2;
 const limMotivo=x=>(x.corto?"jugó "+x.m+" min, lo normal es "+x.nor:(x.d>0?"su equipo gana":"su equipo pierde")+" por "+Math.abs(x.d))+(x.f?", sentado":", en cancha");
 function limTxt(x){const co=v=>String(v).replace(".",",");return["🧊 Under de "+x.n+" ("+corto(x.eq)+")",limMotivo(x)[0].toUpperCase()+limMotivo(x).slice(1)+".\nMenos: "+x.L.map(p=>co(p.l)+" "+LIMT[p.pk]).join(", ")+".\nSalió "+Math.round(x.p*100)+" de cada 100. Jugala si paga más de "+co(limMin(x).toFixed(2))+"."]}

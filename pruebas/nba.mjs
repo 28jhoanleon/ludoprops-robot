@@ -241,6 +241,7 @@ test("🧊 under de uno solo: el ticket de Boozer al final del 3º", () => {
   const V = { ahora: 36, J: [{ id: "7", n: "Cameron Boozer", eq: "MEM", st: 1, m: 15, E: [{ t: 0 }, { t: 34, out: 1 }] }] }, rot = { 7: [12, 30, 10] }, [x] = L.limitados(V, pl, rot, () => 21, () => true);
   assert.deepEqual(x.L.map(p => p.pk + p.l), ["reb7.5", "ast2.5", "fg2m2.5", "fg3m1.5", "stl0.5", "blk0.5", "tov2.5"]); assert.equal(x.p, .54); assert.match(L.limTxt(x)[1], /Menos: 7,5 rebotes, 2,5 asistencias/);
   assert.equal(L.limitados(V, pl, rot, () => 21, () => false).length, 0, "Betano no lo ofrece"); assert.equal(L.limitados({ ...V, J: [{ ...V.J[0], m: 24 }] }, pl, rot, () => 5, () => true).length, 0, "partido parejo y jugó lo suyo");
+  assert.equal(L.limitados({ ahora: 24, J: [{ ...V.J[0], m: 7, E: [{ t: 0 }, { t: 15, out: 1 }] }] }, pl, rot, () => 4, () => true).length, 0, "al descanso y parejo no se recomienda");
 });
 test("📣 noticias del canal de Telegram y cómo se juntan con RotoWire", () => {
   const L = globalThis.LP, v = t => { const x = L.novedadTG(t); return x && x.n + "/" + x.k; };
