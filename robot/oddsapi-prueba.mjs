@@ -44,16 +44,16 @@ async function esFormacion(url, caption) {
 const R = "https://gist.githubusercontent.com/28jhoanleon/6fec33d0d75a97cfdf4649cd2ea7a11c/raw/", lee = async f => (await fetch(R + f + "?t=" + Date.now())).json();
 const cl = await lee("ig-clubes.json"), DD = []; for (const d of ["2026-12-27", "2026-12-29", "2026-12-30"]) DD.push(...(await lee(`futuro-${d}.json`)).partidos);
 const me = await graph("me/accounts?fields=instagram_business_account"), IG = me.data.find(p => p.instagram_business_account).instagram_business_account.id;
-const Q = ["Newcastle United", "Manchester City", "Liverpool", "Hull City", "Brighton", "Tottenham Hotspur", "Aston Villa", "Leeds United", "Fulham"];
+const Q = ["Newcastle United", "Manchester City", "Liverpool", "Hull City", "Brighton", "Tottenham Hotspur", "Aston Villa", "Leeds United", "Fulham", "Bournemouth", "Brentford", "Sunderland", "Everton", "Crystal Palace", "Nottingham Forest"];
 const n0 = s => s.toLowerCase().replace(/[^a-z ]/g, "");
 let ok = 0, tot = 0; const t0 = Date.now();
 await Promise.all(Q.map(async q => { try {
   const kk = Object.keys(cl).find(k => cl[k] && n0(k).includes(n0(q).split(" ")[0])); const p = DD.find(p => p.eq.some(e => n0(e.n).includes(n0(q).split(" ")[0]) && /Premier League/.test(p.liga))); if (!kk || !p) return console.log("ZZ", q, "sin", !!kk, !!p);
   const ie = p.eq.findIndex(e => n0(e.n).includes(n0(q).split(" ")[0])), pl = p.j.filter(j => j.eq === ie);
-  const m = (await graph(`${IG}?fields=${encodeURIComponent(`business_discovery.username(${cl[kk]}){media.limit(50){media_type,timestamp,caption,media_url,children{media_type,media_url}}}`)}`)).business_discovery.media.data;
-  const v = m.filter(x => { const t = Date.parse(x.timestamp.replace(/\+0000$/, "Z")); return t > Date.parse("2026-12-26T10:00Z") && t < Date.parse("2026-12-26T20:30Z") && x.media_type !== "VIDEO" && /\bXI\b|team|line.?up|start/i.test(x.caption || "") }).reverse();
-  for (const x of v.slice(0, 4)) for (const u of (x.media_type === "CAROUSEL_ALBUM" ? (x.children?.data || []).filter(c => c.media_type === "IMAGE").slice(0, 3).map(c => c.media_url) : [x.media_url])) { const f = await esFormacion(u, x.caption); if (!f?.xi) continue; tot++;
+  const m = (await graph(`${IG}?fields=${encodeURIComponent(`business_discovery.username(${cl[kk]}){media.limit(100){media_type,timestamp,caption,media_url,children{media_type,media_url}}}`)}`)).business_discovery.media.data;
+  const v = m.filter(x => { const t = Date.parse(x.timestamp.replace(/\+0000$/, "Z")); return t > Date.parse("2026-12-26T10:00Z") && t < Date.parse("2026-12-26T20:30Z") && x.media_type !== "VIDEO" && (/\bXI\b|team|line.?up|start|ll\b|boys|sheet|\bvs?\b|here|side/i.test(x.caption || "")) }).reverse();
+  for (const x of v.slice(0, 9)) for (const u of (x.media_type === "CAROUSEL_ALBUM" ? (x.children?.data || []).filter(c => c.media_type === "IMAGE").slice(0, 3).map(c => c.media_url) : [x.media_url])) { const f = await esFormacion(u, x.caption); if (!f?.xi) continue; tot++;
     const t1 = Date.now(), r = jsonDe(await claude([{ type: "image", source: { type: "base64", media_type: tipo(f.b), data: f.b.toString("base64") } }, { type: "text", text: pideXI(pl) }], 1200, ["claude-sonnet-5-5", "claude-opus-5-5"])), w = validarXI(r, pl);
     if (!w.mal) ok++; console.log("ZZ", q, "plantel", pl.length, ((Date.now() - t1) / 1000).toFixed(1) + "s", w.mal ? "NO: " + w.mal : "SI " + w.tit.length + " fuera:" + w.fuera, "| leídos:", (r?.xi || []).map(a => a.leido + "→" + ((pl.find(j => j.id === a.id) || {}).n || a.id)).join("; ")); return }
-  console.log("ZZ", q, "sin foto", v.length) } catch (e) { console.log("ZZ", q, "ERR", e.message.slice(0, 150)) } }));
+  console.log("ZZ", q, "sin foto", v.length, m.length, m[m.length - 1].timestamp) } catch (e) { console.log("ZZ", q, "ERR", e.message.slice(0, 150)) } }));
 console.log("ZZ total", ok, "/", tot, (Date.now() - t0) / 1000, "uso Meta", USO);

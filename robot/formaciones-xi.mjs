@@ -1,6 +1,9 @@
 // De la foto de la formación (Instagram oficial del club) a los titulares de la app.
 // Claude empareja cada nombre leído con el plantel de LudoProps y acá se comprueba: ante cualquier duda no se usa (la app sigue con ESPN / LudoProps).
-import { norm } from "./futbol-espn.mjs";
+import { norm as norm0 } from "./futbol-espn.mjs";
+// Letras que no se separan en letra + tilde: Groß → gross, Kadıoğlu → kadioglu, Højlund → hojlund
+const RARAS = { "ß": "ss", "ı": "i", "ø": "o", "Ø": "o", "ł": "l", "Ł": "l", "đ": "d", "Đ": "d", "ð": "d", "æ": "ae", "Æ": "ae", "œ": "oe", "þ": "th" };
+const norm = s => norm0(String(s || "").replace(/[ßıøØłŁđĐðæÆœþ]/g, c => RARAS[c]));
 const tok = s => norm(s).split(" ").filter(w => w.length > 2);
 export const pideXI = plantel => `Esta imagen es el anuncio oficial de la formación titular de un club. Leé los 11 TITULARES (no los suplentes, que suelen estar aparte y más chicos, ni el técnico).
 Emparejá cada uno con este plantel (id: nombre · posición). Si un titular no está en el plantel poné id null. Si dudás entre dos jugadores, poné id null y "duda": true.
