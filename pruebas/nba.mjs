@@ -248,3 +248,10 @@ test("📣 noticias del canal de Telegram y cómo se juntan con RotoWire", () =>
   const tg = [{ n: "Ryan Dunn", k: "duda", ts: 1e6 }, { n: "Ryan Dunn", k: "si", ts: 1.1e6 }], U = L.unirNov(tg, [{ n: "Ryan Dunn", k: "duda", ts: 1.2e6 }, { n: "Naz Reid", k: "no", ts: 1.05e6 }]);
   assert.deepEqual(U.map(x => x.n + x.k), ["Ryan Dunnduda", "Naz Reidno", "Ryan Dunnsi"], "el aviso tardío no tapa que volvió");
 });
+test("📣 Basketball Monster: lee los avisos de partido y saca los demás", () => {
+  const L = globalThis.LP, v = t => { const x = L.novedadBM(t); return x && x.n + "/" + x.k; };
+  for (const [t, r] of [["! John Collins PF DET - Will not return - Saturday at CHI (Left Ankle) - 1st 00:00", "John Collins/no"], ["Ryan Dunn SF PHO - In the Locker Room - Saturday at DAL - 1st 5:35", "Ryan Dunn/duda"], ["Ryan Dunn SF PHO - Has Returned - Saturday at DAL", "Ryan Dunn/si"], ["Kevin Porter Jr. SG ORL - Questionable to return - Saturday vs TOR (right hip soreness) - 2nd 7:47", "Kevin Porter Jr./duda"], ["Kingston Flemings PG ATL - Ejected - Wednesday vs DET - 3rd 2:35", "Kingston Flemings/no"],
+    ["! Bones Hyland PG MIN - Out - Sunday at GSW (right ankle sprain)", null], ["! Jonathan Kuminga PF MIN - Questionable - Sunday at GSW (x)", null], ["Memphis Grizzlies - Starting - Memphis Grizzlies: Cam Spencer", null]]) assert.equal(v(t), r, t);
+  assert.match(L.novedadBM("! John Collins PF DET - Will not return - Saturday at CHI (Left Ankle) - 1st 00:00").x, /Ankle/);
+  assert.equal(L.unirNov([{ n: "A B", k: "no", ts: 5e5 }], [{ n: "A B", k: "no", ts: 3e5 }], [{ n: "A B", k: "no", ts: 9e5 }])[0].ts, 3e5, "queda la primera"); 
+});
