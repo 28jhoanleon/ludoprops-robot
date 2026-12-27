@@ -25,7 +25,7 @@ async function get(ruta) {
 const id = await gistId();
 const D = await leer(id, "futbol.json");
 if (!D || D.v !== 2) { console.log("Todavía no hay futbol.json v2: nada que revisar."); process.exit(0); }
-const XI = (await leer(id, "xi.json")) || {};
+const XI = (await leer(id, "xi.json")) || {}, IG = (await leer(id, "xi-ig.json").catch(() => null)) || {};
 
 // Borro lo de partidos de hace más de 2 días
 for (const k of Object.keys(XI)) if (ahora - (XI[k].ts || 0) > 2 * 86400000) delete XI[k];
@@ -68,6 +68,8 @@ for (const p of enVentana) {
       }
     } catch (e) { console.log("  ESPN no respondió:", e.message); }
   }
+  // Ni LudoProps ni ESPN: si ya leí la foto oficial de los dos clubes, vale como confirmado
+  if (xi !== "confirmed") { const c = FB.unirXI({}, { [p.id]: IG[p.id] })[p.id]; if (c && c.xi === "confirmed") { xi = "confirmed"; src = "club"; tit = c.tit; nom = c.nom; extra = c.extra; console.log("  XI confirmado por las fotos de los clubes"); } }
   const previo = prev ? new Set(prev.tit) : null;
   if (prev && prev.xi === xi && tit.length === prev.tit.length && tit.every(x => previo.has(x))) continue;
   XI[p.id] = { xi, ts: Date.now(), tit, nom, src, extra };

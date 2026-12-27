@@ -3,6 +3,7 @@
 // y Claude decide cuál imagen es la formación titular.
 // PRUEBA=1: no manda nada a Telegram; imprime la lista y las imágenes encontradas (en base64) para revisarlas.
 import { gistId, leer, escribir } from "./lib.mjs";
+import { pideXI, validarXI } from "./formaciones-xi.mjs";
 const G = "https://graph.facebook.com/v21.0";
 const TOK = (process.env.META_TOKEN || "").trim(), AK = (process.env.ANTHROPIC_API_KEY || "").trim();
 const PRUEBA = process.env.PRUEBA === "1";
@@ -140,6 +141,22 @@ const LIGAS = { "uefa.champions": "Champions League", "uefa.europa": "Europa Lea
 // Texto que suele acompañar la formación: si aparece, reviso todas las fotos del carrusel
 const PISTA = /\bXI\b|start|elf\b|formazione|formaci[oó]n|alineaci|onze|basis|line.?up|titular|\bll\b/i;
 const hora = ms => new Date(ms - 3 * 3600e3).toISOString().slice(11, 16);
+// Los titulares de la foto pasan a la app (xi-ig.json). Nunca frena ni tira abajo el envío al grupo.
+const DIAS = {};
+async function titularesALaApp(x, n, b) {
+  try {
+    const dia = new Date(x.h - 3 * 3600e3).toISOString().slice(0, 10);
+    if (!DIAS[dia]) { const F = await leer(id, "futbol.json"); DIAS[dia] = [F, F && F.fecha === dia ? null : await leer(id, `futuro-${dia}.json`)].flatMap(d => (d && d.partidos) || []); }
+    const p = DIAS[dia].find(p => Math.abs(Date.parse(p.hora) - x.h) < 3 * 3600e3 && x.eq.every(q => p.eq.some(e => parecido(q, e.n)))); if (!p) return console.log("  app: no tengo ese partido");
+    const cand = [0, 1].filter(k => parecido(n, p.eq[k].n)); if (cand.length !== 1) return console.log("  app: no sé qué equipo es");
+    const ie = cand[0], pl = p.j.filter(j => j.eq === ie);
+    const v = validarXI(jsonDe(await claude([{ type: "image", source: { type: "base64", media_type: tipo(b), data: b.toString("base64") } }, { type: "text", text: pideXI(pl) }], 1200, ["claude-sonnet-5-5", "claude-opus-5-5"])), pl);
+    if (v.mal) return console.log("  app: no la uso (" + v.mal + ")");
+    const T = (await leer(id, "xi-ig.json")) || {}; for (const [k, g] of Object.entries(T)) if (Date.now() - (g.h || 0) > 2 * 864e5) delete T[k];
+    const g = T[p.id] = T[p.id] || { h: x.h, l: {} }; g.l[ie] = { ts: Date.now(), tit: v.tit, fuera: v.fuera, nom: Object.fromEntries(pl.filter(j => v.tit.includes(j.id)).map(j => [j.id, [j.n, j.pos, ie]])) };
+    await escribir(id, { "xi-ig.json": T }); console.log(`  app: ${v.tit.length} titulares de ${n}${v.fuera.length ? " (fuera del plantel: " + v.fuera.join(", ") + ")" : ""}`);
+  } catch (e) { console.log("  app:", e.message); }
+}
 let cambios = false, vuelta = 0;
 // La formación suele salir entre 80 y 45 min antes: en ese rato sigo mirando sin parar hasta que la corrida siguiente toma la posta.
 // Entre vuelta y vuelta espero lo justo para no pasar el cupo de Meta (200 consultas por hora).
@@ -183,6 +200,7 @@ for (const x of turno) {
     if (await mandar(hallada.v.b, texto)) {
       EST.env[clave] = Date.now(); cambios = true; console.log("  enviada a FORMACIONES");
       for (let k = 0; k < 4; k++) { try { await escribir(id, { "formaciones-estado.json": EST }); break; } catch (e) { console.log("estado:", e.message.slice(0, 60)); await dormir(2500); } }
+      await titularesALaApp(x, n, hallada.v.b);
     }
   }
 }

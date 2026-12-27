@@ -410,7 +410,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .hy-pa{font-weight:700;font-size:14px;margin-bottom:8px}.hy-g{display:grid;gap:7px}.hy-b{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border-radius:15px;border:0;background:rgba(127,127,127,.1);color:inherit;font:inherit;font-size:14.5px;min-height:50px}.hy-b.on{box-shadow:inset 0 0 0 2px var(--g);background:color-mix(in srgb,var(--g) 14%,transparent)}.hy-q{display:flex;flex-direction:column;text-align:right;line-height:1.25;white-space:nowrap}.hy-b i{font-style:normal;font-weight:700;font-size:17px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.18);flex:none}.hy-b.on i{background:var(--g);color:#fff}
 .hy-f{position:sticky;bottom:104px;z-index:5;display:flex;align-items:center;gap:8px;padding:11px 13px;margin-top:12px;border-radius:20px;background:#fff!important;box-shadow:0 8px 26px -8px rgba(0,0,0,.35)!important}[data-t=dark] .hy-f{background:#16243a!important}.hy-f>div{flex:1;display:flex;flex-direction:column;line-height:1.3;font-size:14.5px}
 .hy-ls{padding:3px 15px}.hy-r{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid rgba(127,127,127,.18);background:none;color:inherit;font:inherit;padding:13px 0;text-align:left;font-size:15.5px}.hy-r:first-child{border-top:0}.hy-r>span{display:flex;flex-direction:column}.hy-r i{font-style:normal;font-size:22px;opacity:.5}
-</style><link rel="stylesheet" href="vidrio.css?v=202612261732"></head><body>
+</style><link rel="stylesheet" href="vidrio.css?v=202612270400"></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
 
@@ -439,10 +439,10 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612261732"></script>
-<script src="vivo.js?v=202612261732"></script>
-<script src="logic.js?v=202612261732"></script>
-<script src="registro.js?v=202612261732"></script>
+<script src="../config.js?v=202612270400"></script>
+<script src="vivo.js?v=202612270400"></script>
+<script src="logic.js?v=202612270400"></script>
+<script src="registro.js?v=202612270400"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -468,7 +468,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612261732";
+const VER = "202612270400";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -880,21 +880,22 @@ setInterval(() => {
 async function cargarXI(redibujar) {
   if (!CFG.gist) return false;
   try {
-    const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/xi.json?t=" + Date.now(), { cache: "no-store" });
+    const G = "https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/";
+    const [r, ig] = await Promise.all([fetch(G + "xi.json?t=" + Date.now(), { cache: "no-store" }), fetch(G + "xi-ig.json?t=" + Date.now(), { cache: "no-store" }).then(q => q.ok ? q.json() : {}).catch(() => ({}))]); // xi-ig: la foto oficial del club, suele salir antes
     if (!r.ok) return false;
-    const x = await r.json();
+    const x = FB.unirXI(await r.json(), ig);
     const cambio = JSON.stringify(x) !== JSON.stringify(XIS);
     XIS = x || {}; lsw("fb_xi", XIS);
     if (cambio && redibujar) rerender();
     return cambio;
   } catch (e) { return false }
 }
-// Mientras haya partidos por empezar (o recién empezados) y la app esté a la vista, revisa cada 3 minutos
+// Mientras haya partidos por empezar (o recién empezados) y la app esté a la vista, revisa cada minuto
 setInterval(() => {
   if (document.visibilityState !== "visible" || !D || !D.partidos) return;
   const ahora = Date.now();
   if (D.partidos.some(p => { const t = new Date(p.hora).getTime(); return t - ahora < 100 * 60000 && ahora - t < 15 * 60000 })) cargarXI(true);
-}, 180000);
+}, 60000);
 function proxRobot() { const n = new Date(); for (const [h, m] of [[8, 40], [11, 40], [13, 40], [15, 40], [17, 40], [20, 40]]) { const d = new Date(n); d.setHours(h, m, 0, 0); if (d > n) return ("0" + h).slice(-2) + ":" + m } return "mañana 08:40" }
 
 /* ---------- Helpers ---------- */
@@ -1472,7 +1473,7 @@ function vPrevia() {
   const X = prevDatos(PREV.mid), volver = `<button class="lnk" data-act="prevVolver" style="margin:0 0 8px">← Todos los partidos</button>` + grupo;
   if (!X) return volver + `<div class="glass vacio">Ese partido todavía no está cargado en la app (trae hoy y los próximos días). Cuando el robot lo lea, aparece acá.</div>`;
   const { Ax, p } = X, mias = misPatasEn(p.id), mios = new Set(mias.map(m => String(m.pt.pid)).filter(x => x !== "undefined"));
-  const L = campLinks(String(p.id), partidoTxt(p)), xi = p.xi === "confirmed" ? '<span class="xi xi-ok" style="margin:0">✅ XI confirmado</span>' : p.xi === "predicted" ? '<span class="xi xi-prob" style="margin:0">🟡 XI probable</span>' : '<span class="xi xi-ult" style="margin:0">XI sin confirmar</span>';
+  const L = campLinks(String(p.id), partidoTxt(p)), xi = p.xi === "confirmed" ? '<span class="xi xi-ok" style="margin:0">✅ XI confirmado</span>' : p.xiL ? '<span class="xi xi-ok" style="margin:0">✅ Salió ' + esc([0, 1].filter(k => p.xiL[k]).map(k => p.eq[k].n).join(" y ")) + "</span>" : p.xi === "predicted" ? '<span class="xi xi-prob" style="margin:0">🟡 XI probable</span>' : '<span class="xi xi-ult" style="margin:0">XI sin confirmar</span>';
   const camp = CAMP.act.find(a => a.mid === String(p.id));
   const cab = `<div class="glass card"><div class="quien">${vsHtml(p)}</div><div class="donde">${hora(p.hora)} · ${esc(p.liga)}${p.arb ? " · Árbitro " + esc(p.arb.n) : ""}</div><div class="chips-c">${xi}</div>
     <div class="acciones" style="margin-top:8px">${L.betano ? `<a class="btn s" href="${esc(L.betano)}" target="_blank" rel="noopener">Betano ↗</a>` : ""}${L.b365 ? `<a class="btn s" href="${esc(L.b365)}" target="_blank" rel="noopener">bet365 ↗</a>` : ""}${camp ? `<span class="sub">🔔 ${camp.listo ? "ya te avisé" : "mirando remates y al arco"}</span>` : Date.parse(p.hora) > Date.now() ? `<button class="btn s" data-act="campeo" data-mid="${p.id}" data-txt="${esc(partidoTxt(p))}" data-hora="${esc(p.hora)}">🔔 Avisame cuando abran</button>` : ""}</div></div>`;
@@ -1490,7 +1491,7 @@ function vPartidos() {
   const ps = A.equipos.filter(q => okP(q.p));
   if (!ps.length) return campeoHtml() + `<div class="glass vacio">No quedan partidos con datos.</div>`;
   const N = { remates: "Remates", al_arco: "Al arco", corners: "Córners", faltas: "Faltas", tarjetas: "Tarjetas" };
-  const xiTxt = p => p.xi === "confirmed" ? '<span class="xi xi-ok" style="margin:0">✅ XI confirmado' + (p.xiTs ? " " + new Date(p.xiTs).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : "") + (p.xiSrc === "espn" ? " · ESPN" : "") + "</span>" : p.xi === "predicted" ? '<span class="xi xi-prob" style="margin:0">🟡 XI probable</span>' : '<span class="xi xi-ult" style="margin:0">⚪ Sin XI probable</span>';
+  const xiTxt = p => p.xi === "confirmed" ? '<span class="xi xi-ok" style="margin:0">✅ XI confirmado' + (p.xiTs ? " " + new Date(p.xiTs).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : "") + (p.xiSrc === "espn" ? " · ESPN" : p.xiSrc === "club" ? " · foto del club" : "") + "</span>" : p.xiL ? '<span class="xi xi-ok" style="margin:0">✅ Salió ' + esc([0, 1].filter(k => p.xiL[k]).map(k => p.eq[k].n).join(" y ")) + "</span>" : p.xi === "predicted" ? '<span class="xi xi-prob" style="margin:0">🟡 XI probable</span>' : '<span class="xi xi-ult" style="margin:0">⚪ Sin XI probable</span>';
   return campeoHtml() + ayuda("Proyección por equipo, lectura del partido y patas con edge.", "Proyección = promedio de lo que genera cada equipo y lo que concede el rival (últimos 10 mezclados con su condición de local o visitante). Comparala con la línea de bet365.") + '<div class="grid">' + ps.map(q => {
     const p = q.p, top = A.picks.filter(e => e.p.id === p.id).slice(0, 4);
     const bajas = p.eq.flatMap(e => (e.bajas || []).map(b => e.n + ": " + b.n + (b.v ? " (" + b.v + ")" : "")));
@@ -2631,5 +2632,5 @@ cargar();
 (function retomar(k) { if (!ls("fb2_lec", null)) return; if (A) { esperarLectura(); return } if (k < 60) setTimeout(() => retomar(k + 1), 1000) })(0);
 }
 </script>
-<script src="vidrio.js?v=202612261732"></script>
+<script src="vidrio.js?v=202612270400"></script>
 </body></html>

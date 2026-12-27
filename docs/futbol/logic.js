@@ -156,36 +156,49 @@
 
   /* ---------- Alineaciones (xi.json del robot de alineaciones) ---------- */
   // Aplica el XI más nuevo sobre los datos del día. Guarda el titular original en tit0 para marcar cambios.
+  // Suma lo leído de la foto oficial del club (xi-ig.json): con los dos equipos queda confirmado; con uno solo, confirma ese lado
+  function unirXI(XIS, IG) {
+    const R = { ...(XIS || {}) };
+    for (const [id, g] of Object.entries(IG || {})) {
+      const X = R[id], l = (g && g.l) || {}; if (X && (X.xi === "confirmed" || X.xi === "standard")) continue;
+      if (l[0] && l[1]) R[id] = { xi: "confirmed", src: "club", ts: Math.max(l[0].ts, l[1].ts), tit: [...l[0].tit, ...l[1].tit], nom: { ...l[0].nom, ...l[1].nom }, extra: [...(l[0].fuera || []), ...(l[1].fuera || [])] };
+      else if (l[0] || l[1]) R[id] = { ...(X || { xi: null, ts: 0, tit: [] }), lado: l };
+    }
+    return R;
+  }
   function aplicarXI(D, XIS) {
     if (!D || !D.partidos) return;
     for (const p of D.partidos) {
       for (const j of p.j || []) { if (j.tit0 == null) j.tit0 = j.tit; j.ded = 0; j.tit = j.tit0; j.xiCambio = null; }
       if (p.xi === "deducido") p.xi = null;
       if (p.xi0 == null) p.xi0 = p.xi === "standard" ? "confirmed" : (p.xi || null); // "standard" = XI oficial en LudoProps
-      p.xi = p.xi0; p.xiTs = null; p.xiSrc = null;
+      p.xi = p.xi0; p.xiTs = null; p.xiSrc = null; p.xiL = null;
       const X = XIS && XIS[p.id];
       const xx = X && (X.xi === "standard" ? "confirmed" : X.xi);
-      if (!X || !(xx === "confirmed" || X.ts > D.ts)) continue;
+      const unLado = () => { if (!X || !X.lado || p.xi === "confirmed") return; p.xiL = {};
+        for (const ie of [0, 1]) { const l = X.lado[ie]; if (!l) continue; p.xiL[ie] = l.ts; const s = new Set(l.tit); for (const j of p.j || []) if (j.eq === ie) { j.tit = s.has(j.id) ? 1 : 0; j.xiCambio = j.tit0 && !j.tit ? "sale" : !j.tit0 && j.tit ? "entra" : null; } } };
+      if (!X || !(xx === "confirmed" || X.ts > D.ts)) { unLado(); continue; }
       const s = new Set(X.tit);
       p.xi = xx; p.xiTs = X.ts; p.xiSrc = X.src || "ludoprops";
       for (const j of p.j || []) {
         j.tit = s.has(j.id) ? 1 : 0;
         j.xiCambio = j.tit0 && !j.tit ? "sale" : !j.tit0 && j.tit ? "entra" : null;
       }
+      unLado();
     }
   }
   // Partidos a varios días: LudoProps todavía no manda el XI probable, pero bet365 ya tiene cuotas. Tomo como titulares a los habituales
   // (arrancaron casi siempre en los últimos 6, pesan más los recientes): con 2 temporadas, 84 de cada 100 vuelven a arrancar.
   const PESO_TI = [1, 0.85, 0.7, 0.6, 0.5, 0.4];
   function deducirXI(D) {
-    for (const p of D.partidos || []) { if (p.xi === "deducido") p.xi = p.xi0 || null; if (p.xi === "confirmed" || p.xi === "predicted" || !(p.j || []).length || p.j.some(j => j.tit && !j.ded)) continue;
+    for (const p of D.partidos || []) { if (p.xi === "deducido") p.xi = p.xi0 || null; if (p.xi === "confirmed" || p.xi === "predicted" || !(p.j || []).length || p.j.some(j => j.tit && !j.ded && !(p.xiL && p.xiL[j.eq]))) continue;
       if (p.xi0 === undefined) p.xi0 = p.xi || null; let n = 0;
-      for (const ie of [0, 1]) p.j.filter(j => j.eq === ie && !j.baja).map(j => ({ j, w: PESO_TI.reduce((a, x, i) => a + (j._ti[i] ? x : 0), 0) })).filter(x => x.w >= 3.2).sort((a, b) => b.w - a.w).slice(0, 11).forEach(({ j }) => { if (j.tit0 == null) j.tit0 = 0; j.tit = 1; j.ded = 1; n++ });
+      for (const ie of [0, 1]) if (!(p.xiL && p.xiL[ie])) p.j.filter(j => j.eq === ie && !j.baja).map(j => ({ j, w: PESO_TI.reduce((a, x, i) => a + (j._ti[i] ? x : 0), 0) })).filter(x => x.w >= 3.2).sort((a, b) => b.w - a.w).slice(0, 11).forEach(({ j }) => { if (j.tit0 == null) j.tit0 = 0; j.tit = 1; j.ded = 1; n++ });
       if (n) p.xi = "deducido"; }
   }
   // Estado del jugador en la alineación, para mostrar en cada tarjeta
   function xiEstado(p, j) {
-    if (p.xi === "confirmed") {
+    if (p.xi === "confirmed" || (p.xiL && p.xiL[j.eq])) {
       if (!j.tit) return { k: "banco", txt: "❌ Suplente en el XI confirmado" };
       if (j.xiCambio === "entra") return { k: "entra", txt: "⬆ Pasó a titular (XI confirmado)" };
       return { k: "ok", txt: "✅ Titular confirmado" };
@@ -1145,6 +1158,6 @@
     return out;
   }
 
-  const FB = { conSS, ritmoCal, chanceRem, valorVivo, chanceCasa, ritmoDe, chanceVivo, esperadoArq, probAtaj, arqEspera, arqProb, candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+  const FB = { conSS, ritmoCal, chanceRem, valorVivo, chanceCasa, ritmoDe, chanceVivo, esperadoArq, probAtaj, arqEspera, arqProb, candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, unirXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();
