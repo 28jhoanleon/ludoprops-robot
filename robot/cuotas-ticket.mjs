@@ -22,6 +22,9 @@ const BE = new Map(), Tb = T.filter(t => fte(t) === "be");
 if (Tb.length) { const dias = [...new Set(Tb.flatMap(t => t.patas.map(p => new Date(Date.parse(p.hora) - 3 * 3600e3).toISOString().slice(0, 10))))];
   for (const a of ["futbol.json", ...dias.map(d => `futuro-${d}.json`)]) { const D = await leer(id, a).catch(() => null); if (!D || !Array.isArray(D.partidos) || ahora - (D.ts || 0) > 5 * 3600e3) continue; for (const p of D.partidos) if (!BE.has(String(p.id))) BE.set(String(p.id), p.q || {}); } }
 const cuotaBe = p => { const q = (BE.get(String(p.mid)) || {})[`${p.s}|${p.L}`], v = q && q[p.pid]; return v && +v[1] > 1 ? +v[1] : null; };
+// Tope: la casa paga la armada por debajo de las sueltas multiplicadas, y más abajo cuantas más patas hay en un mismo partido.
+// Medido con cuotas reales de bet365: 3 del mismo partido 0,77 (27/12, 141 contra 183); 2+2 de dos partidos 0,90 (126 contra 141).
+const tope = t => { const n = {}; for (const p of t.patas) if (!p.nulo) { const k = p.eqn.join("|"); n[k] = (n[k] || 0) + 1; } return Object.values(n).reduce((a, k) => a * (k === 1 ? 1 : k === 2 ? 0.95 : k === 3 ? 0.8 : 0.7), 1); };
 const f = v => String(Math.round(v * 10) / 10).replace(".", ","), av = []; let con = 0;
 for (const t of T) {
   const cs = t.patas.map(p => p.nulo ? 1 : fte(t) === "be" ? cuotaBe(p) : cuotaDe(p));
@@ -30,7 +33,8 @@ for (const t of T) {
   if (cs.some(c => !c)) { if (S.t[t.id]) S.t[t.id].sin = 1; continue; } con++;
   const prod = cs.reduce((a, b) => a * b, 1), x = S.t[t.id] || (S.t[t.id] = { b: prod, c0: cs, q: t.cuota, ts: ahora, f: fte(t) }); delete x.sin;
   if (x.q !== t.cuota) { x.q = t.cuota; x.b = prod; x.c0 = cs; delete x.av; delete x.avTs; } /* la rehiciste: arranca de nuevo */
-  x.r = Math.round(prod / x.b * 1000) / 1000; x.c = cs; x.u = ahora; const est = t.cuota * x.r;
+  const kt = tope(t); if (!x.k) { x.k = 1; if (x.av) x.av = Math.round(Math.min(x.av, kt * x.b * x.av / t.cuota) * 1000) / 1000; } // el pico guardado antes del tope también se corrige, una sola vez
+  x.r = Math.round(Math.min(prod / x.b, kt * prod / t.cuota) * 1000) / 1000; x.c = cs; x.u = ahora; const est = t.cuota * x.r;
   if (x.r >= 1.3 && x.r >= (x.av || 0) * 1.25) av.push({ t, x, est, k: cs.map((c, i) => [c / x.c0[i], i]).sort((a, b) => b[0] - a[0])[0][1] });
 }
 for (const k of Object.keys(S.t)) if (!R.r[k] || !abierto(R.r[k]) || (R.del || {})[k] || R.r[k].patas.every(p => Date.parse(p.hora) < ahora - 6 * 3600e3)) delete S.t[k];
