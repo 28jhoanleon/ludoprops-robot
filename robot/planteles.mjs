@@ -1,3 +1,4 @@
-// Chequeo: ESPN entrega altura y peso de los planteles que usa la cancha en vivo
-for (const eq of ["det", "chi", "phx", "dal", "gs", "utah", "wsh", "no", "ny", "sa"]) { const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${eq}/roster`, { headers: { origin: "https://28jhoanleon.github.io" } }), R = await r.json().catch(() => ({})), A = R.athletes || [], b = A.filter(a => a.height > 60 && a.weight > 120);
-  console.log(eq, r.status, "permiso web:", r.headers.get("access-control-allow-origin"), `${b.length}/${A.length}`, b.slice(0, 3).map(a => `${a.displayName} ${a.height} ${a.weight}`).join(" · ")); }
+// Chequeo a mano: de los partidos de hoy, qué jugadores tienen línea de Betano (antes del partido y en el entretiempo). Solo nombres y totales
+import { gistId, leer, LP } from "./lib.mjs";
+const id = await gistId(), d = await leer(id, "data.json"), v = (await leer(id, "live.json", true)) || {}, R = LP.expandir(d.r);
+for (const g of d.g) { const A = [...new Set(R.filter(p => [g[0], g[1]].includes(p.eq) && p.cb).map(p => p.n))], M = Object.keys((v.lin || {})[g[3]] || {}); console.log("»", g[0], g[1], g[2], "· antes:", A.length, A.join(", "), "· entretiempo:", M.length, M.join(", ")); }

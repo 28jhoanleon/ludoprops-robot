@@ -55,7 +55,8 @@ jobs:
         run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-audit --no-fund && node robot/seguir.mjs
         env: { Q: "${{ inputs.equipo }}", VAPID_PRIVATE: "${{ secrets.VAPID_PRIVATE }}", PUSH_SUB: "${{ secrets.PUSH_SUB }}", GIST_TOKEN: "${{ secrets.GIST_TOKEN }}" }
       - if: inputs.equipo == 'planteles'
-        run: node robot/planteles.mjs
+        run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-audit --no-fund && node robot/planteles.mjs
+        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}" }
       - if: startsWith(inputs.equipo, 'vivo1q:')
         run: EQUIPOS="${Q#vivo1q:}" node robot/vivo-1q.mjs
         env: { Q: "${{ inputs.equipo }}" }
