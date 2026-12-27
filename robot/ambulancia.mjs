@@ -46,10 +46,18 @@ async function contexto() { // tickets abiertos y equipos: se releen cada 3 minu
 }
 /* ⏱ Raro que no juegue: lleva afuera mucho más de lo normal y nadie lo informó. Se avisa una vez por jugador */
 const linDe = eq => LIN[((data.g || []).find(g => g[0] === eq || g[1] === eq) || [])[3]];
+/* 🧊 Under de uno solo: hasta 2 avisos por partido, uno por minutos cortados y otro por partido roto */
+const vale = eq => (e, q) => LP.ofrecido(data.r, linDe(eq), e, q);
+async function solos(S, C) {
+  const T = Object.fromEntries((C || []).map(c => [LP.triEspn(c.team.abbreviation), +c.score])), eqs2 = Object.keys(T); let k = 0; E.li = E.li || {};
+  for (const x of LP.limitados(LP.vistos(S), LP.jugadasDe(S), rot, eq => T[eq] - T[eqs2.find(e => e !== eq)], vale(eqs2[0]))) { const g = eqs2.slice().sort().join("-") + (x.corto ? "-c" : "-r"); if (E.li[g]) continue; const [ti, cu] = LP.limTxt(x); if (await manda(ti, cu, "li-" + g, LK[x.eq] || BETANO)) { E.li[g] = Date.now(); k++; } }
+  return k;
+}
 async function raros() {
   const sb = await trae("/scoreboard?dates=" + data.fecha.replace(/-/g, "")); let k = 0; E.r = E.r || {};
   for (const ev of sb.events || []) { const c = (ev.competitions || [])[0] || {}; if ((((c.status || {}).type) || {}).state !== "in" || c.status.period < 2) continue;
     const S = await trae("/summary?event=" + ev.id), d = Math.abs((c.competitors || []).reduce((s, x) => s + (x.homeAway === "home" ? +x.score : -x.score), 0));
+    try { k += await solos(S, c.competitors); } catch (e) { mal++; }
     for (const a of globalThis.AMB.raros(S, { rot, med, dicho: E.r, d, r: data.r, tks, lin: linDe(LP.triEspn((((c.competitors || [])[0] || {}).team || {}).abbreviation)) })) if (await manda(a.titulo, a.cuerpo, "raro-" + a.id, LK[a.eq] || BETANO)) { E.r[a.id] = Date.now(); k++; } }
   return k;
 }

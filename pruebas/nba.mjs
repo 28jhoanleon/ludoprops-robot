@@ -181,7 +181,7 @@ test("Cancha: cada jugada de ESPN sale con quién, dónde y si entró", () => {
     J("14", "Layup", "Derrick White blocks Bam Adebayo's 3-foot layup", ["5", "7"], { shootingPlay: true, scoringPlay: false, coordinate: { x: -214748340, y: -214748365 } }),
     J("2", "Defensive Rebound", "Celtics defensive team rebound", []), J("2", "Defensive Rebound", "Jayson Tatum defensive rebound", ["6"]), J("14", "Free Throw - 1 of 2", "Bam Adebayo misses free throw 1 of 2", ["5"], { shootingPlay: true })];
   const R = L.jugadasDe(S); assert.deepEqual(R.map(j => [j.k, j.n, j.eq, j.ok]), [["tiro", "Jayson Tatum", "BOS", 1], ["tiro", "Bam Adebayo", "MIA", 0], ["reb", "Jayson Tatum", "BOS", undefined], ["libre", "Bam Adebayo", "MIA", 0]]);
-  assert.deepEqual([L.totalesDe(R, "Jayson Tatum", 99), L.totalesDe(R, "Derrick White", 99)], [{ pts: 3, reb: 1, ast: 0, fg3m: 1, stl: 0, blk: 0, tov: 0, pf: 0 }, { pts: 0, reb: 0, ast: 1, fg3m: 0, stl: 0, blk: 1, tov: 0, pf: 0 }]);
+  assert.deepEqual([L.totalesDe(R, "Jayson Tatum", 99), L.totalesDe(R, "Derrick White", 99)], [{ pts: 3, reb: 1, ast: 0, fg3m: 1, fg2m: 0, stl: 0, blk: 0, tov: 0, pf: 0 }, { pts: 0, reb: 0, ast: 1, fg3m: 0, fg2m: 0, stl: 0, blk: 1, tov: 0, pf: 0 }]);
   assert.deepEqual([R[0].t3, R[0].n2, R[0].y, R[1].tap, R[1].y], [1, "Derrick White", 26, "Derrick White", 3]);
 });
 
@@ -233,4 +233,10 @@ test("🚑 raro que no juegue: avisa una vez, con lo que lleva y sus líneas, y 
   const o = { rot: { 9: [14, 20, 10] }, med: { h5: [53, 80] }, dicho: {}, d: 5, r: [{ n: "Kevin Porter Jr.", eq: "ORL", pk: "pts", l: 9.5 }, { n: "Kevin Porter Jr.", eq: "ORL", pk: "reb", l: .5 }], tks: [] }, R = globalThis.AMB.raros(S, o);
   assert.equal(R.length, 1); assert.match(R[0].cuerpo, /Afuera hace 22 min, lo normal es hasta 14[\s\S]*Lleva 0 pts, 1 reb, 0 ast\. Antes del partido: 9,5 pts\./); assert.equal(globalThis.AMB.raros(S, { ...o, d: 25 }).length, 0); assert.equal(globalThis.AMB.raros(S, { ...o, dicho: { 9: 1 } }).length, 0);
   const sin = { ...o, r: [{ n: "Jalen Suggs", eq: "ORL", pk: "pts", l: 9.5, cb: 1.8 }] }; assert.equal(globalThis.AMB.raros(S, sin).length, 0, "Betano no lo ofrece"); assert.equal(globalThis.AMB.raros(S, { ...sin, lin: { "Kevin Porter Jr.": [] } }).length, 1, "lo ofreció en el entretiempo"); assert.equal(globalThis.AMB.raros(S, { ...sin, tks: [{ patas: [{ n: "Kevin Porter Jr.", pk: "reb", l: 4.5 }] }] }).length, 1, "está en un ticket");
+});
+test("🧊 under de uno solo: el ticket de Boozer al final del 3º", () => {
+  const L = globalThis.LP, pl = [], add = (k, o) => pl.push({ id: pl.length + 1, n: "Cameron Boozer", k, ...o }); for (let i = 0; i < 4; i++) add("reb"); for (let i = 0; i < 2; i++) add("tiro", { ok: 1, pts: 2 }); add("tiro", { ok: 1, t3: 1, pts: 3 }); add("per"); pl.push({ id: 99, n: "X", n2: "Cameron Boozer", k: "tiro", ok: 1, pts: 2 });
+  const V = { ahora: 36, J: [{ id: "7", n: "Cameron Boozer", eq: "MEM", st: 1, m: 15, E: [{ t: 0 }, { t: 34, out: 1 }] }] }, rot = { 7: [12, 30, 10] }, [x] = L.limitados(V, pl, rot, () => 21, () => true);
+  assert.deepEqual(x.L.map(p => p.pk + p.l), ["reb7.5", "ast2.5", "fg2m2.5", "fg3m1.5", "stl0.5", "blk0.5", "tov2.5"]); assert.equal(x.p, .54); assert.match(L.limTxt(x)[1], /Menos: 7,5 rebotes, 2,5 asistencias/);
+  assert.equal(L.limitados(V, pl, rot, () => 21, () => false).length, 0, "Betano no lo ofrece"); assert.equal(L.limitados({ ...V, J: [{ ...V.J[0], m: 24 }] }, pl, rot, () => 5, () => true).length, 0, "partido parejo y jugó lo suyo");
 });
