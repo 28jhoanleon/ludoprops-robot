@@ -1,0 +1,10 @@
+// Prueba a mano: ¿Odds-API trae líneas de jugador con el partido en juego? Qué casas, cuántas y de hace cuánto. Más los enlaces.
+const KEY = (process.env.ODDSAPI_KEY || "").trim(), O = "https://api.odds-api.io/v3"; let cab = {};
+const get = async r => { const x = await fetch(`${O}${r}${r.includes("?") ? "&" : "?"}apiKey=${encodeURIComponent(KEY)}`, { signal: AbortSignal.timeout(25000) }); for (const [k, v] of x.headers) if (/limit|remain|quota/i.test(k)) cab[k] = v; const t = await x.text(); if (!x.ok) throw new Error(x.status + " " + t.slice(0, 200).replace(KEY, "***")); return JSON.parse(t); };
+let ev = await get("/events?sport=basketball&status=live&limit=500"); ev = ev.filter(e => /nba/i.test(JSON.stringify(e.league || "")) && !/g.?league/i.test(JSON.stringify(e.league || "")));
+console.log("» en vivo: " + ev.map(e => e.away + " @ " + e.home + " " + e.status).join(" | "));
+for (let v = 0; v < 2; v++) { for (const e of ev) for (const c of ["Bet365", "Betano"]) try { const o = await get(`/odds?eventId=${e.id}&bookmakers=${c}`), ks = Object.keys(o.bookmakers || {}); if (!ks.length) console.log("» " + e.home + " " + c + ": nada");
+  for (const bk of ks) { const M = o.bookmakers[bk], T = {}; for (const m of M) { const P = (m.odds || []).filter(x => x.label); T[m.name] = (m.odds || []).length + (P.length ? "j" : "") + " hace " + Math.round((Date.now() - +new Date(m.updatedAt)) / 1000) + "s"; }
+    console.log("» " + v + " " + e.home + " " + bk + " " + JSON.stringify(T).slice(0, 1200) + " url " + JSON.stringify(o.urls || {})); const pp = M.filter(m => /player/i.test(m.name)).flatMap(m => m.odds || []); if (pp.length) console.log("»   jugadores: " + pp.slice(0, 14).map(x => `${x.label} ${x.hdp} ${x.over}/${x.under}`).join(" ; ")); } } catch (x) { console.log("» " + e.home + " " + c + ": " + x.message); } if (!v) await new Promise(r => setTimeout(r, 60000)); }
+console.log("» cupo " + JSON.stringify(cab)); try { console.log("» casas " + JSON.stringify(await get("/bookmakers/selected"))); } catch (e) { console.log("» casas: " + e.message); }
+await import("./enlaces.mjs").then(m => m.enlacesBetano(x => console.log("» enlace " + x)));
