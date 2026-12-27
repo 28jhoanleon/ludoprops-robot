@@ -1,7 +1,7 @@
 // 🚑 Mientras hay partidos de NBA, mira cada 20 segundos las noticias de RotoWire (Bluesky, público) y avisa al celular apenas alguien no vuelve o está en duda.
 // También avisa cuando hay una 🧹 combinada de paliza. (apagado) Y los 🧪 menos del descanso. Quedan dos avisos de NBA: 🚑 y 🧪. Dura 25 minutos y el tick vuelve a pedirlo, así queda siempre una corrida mirando.
 import { LP, gistId, leer, leerTk, escribir, avisar } from "./lib.mjs";
-import "./ambulancia-lib.js"; import { enlacesBetano } from "./enlaces.mjs";
+import "./ambulancia-lib.js"; import { enlacesBetano } from "./enlaces.mjs"; import { leerBluesky, leerTelegram } from "./noticias.mjs";
 const BETANO = "https://www.betano.bet.ar/live/"; // si no hay enlace del partido
 // El aviso abre nuestra página con el botón: un aviso no puede abrir la app de Betano solo, un toque en un enlace sí
 const boton = (t, c, u) => "https://28jhoanleon.github.io/ludoprops-robot/abrir.html?" + new URLSearchParams({ u, t, c });
@@ -61,16 +61,7 @@ async function raros() {
     for (const a of globalThis.AMB.raros(S, { rot, med, dicho: E.r, d, r: data.r, tks, lin: linDe(LP.triEspn((((c.competitors || [])[0] || {}).team || {}).abbreviation)) })) if (await manda(a.titulo, a.cuerpo, "raro-" + a.id, LK[a.eq] || BETANO)) { E.r[a.id] = Date.now(); k++; } }
   return k;
 }
-/* 📣 Canal público de Telegram (página web abierta, sin cuenta). Del texto solo se usa nombre, estado y zona: nada de lo que escriban pasa al aviso. Si falla, sigue RotoWire solo */
-const lim = s => s.replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(+n, 0x10ffff))).replace(/&quot;/g, '"').replace(/&amp;/g, "&");
-let malT = 0, desT = 0;
-async function telegram() {
-  if (Date.now() < desT) return [];
-  try { const r = await fetch("https://t.me/s/nba_injurynews", { headers: { "user-agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); malT = 0;
-    return (await r.text()).split('class="tgme_widget_message_wrap').slice(1).map(b => { const v = LP.novedadTG(lim((b.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/) || [])[1] || "")), ts = +new Date((b.match(/<time datetime="([^"]+)"/) || [])[1]); return v && ts ? { n: v.n, k: v.k, x: v.x.slice(0, 90), ts } : null; }).filter(Boolean);
-  } catch (e) { mal++; if (++malT >= 3) desT = Date.now() + 5 * 60e3; return []; } // si no quiere contestar, se lo deja tranquilo 5 minutos
-}
-async function bluesky(c, lee) { try { const r = await fetch("https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?limit=40&actor=" + c + ".bsky.social", { signal: AbortSignal.timeout(8000), headers: { "cache-control": "no-cache" } }); if (!r.ok) throw new Error(r.status); return ((await r.json()).feed || []).map(x => { const v = !x.reason && lee(x.post.record.text); return v && { ...v, ts: +new Date(x.post.record.createdAt) }; }).filter(Boolean); } catch (e) { mal++; return []; } }
+const suma = () => { mal++; }, bluesky = (c, f) => leerBluesky(c, f, 40, suma), telegram = () => leerTelegram(LP.novedadTG, suma);
 while (Date.now() < fin && enJuego().length) {
   await contexto(); await enlaces(); vueltas++;
   if (vueltas % 2) try { const k = await palizas(E); if (k) { pz += Math.floor(k); await escribir(id, { "ambulancia.json": E }); } } catch (e) { mal++; }
