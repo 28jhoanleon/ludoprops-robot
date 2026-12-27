@@ -55,8 +55,13 @@ html.ecl-ya *,html.ecl-ya *::before,html.ecl-ya *::after{transition:none!importa
     const suelta = e => { if (x0 == null) return; x0 = null; if (mov) { hecho = performance.now(); elige(p > .5 ? 1 : 0); } }; b.addEventListener("pointerup", suelta); b.addEventListener("pointercancel", suelta);
     b.addEventListener("click", e => { e.stopPropagation(); if (performance.now() - hecho < 400) return; elige(modo() === "dark" ? 0 : 1); });
   }
+  // Al salir y volver, el iPhone cambia de modo ida y vuelta para sacar la foto de la app: si eso agarra al eclipse a mitad de camino,
+  // lo corto y dejo el interruptor en el modo que de verdad se ve (antes seguía hasta la luna con la pantalla en claro)
+  const pone1 = a => { cancelAnimationFrame(cuadro); R.classList.remove("ecl-ya"); fija(); viva = false; p = a === "dark" ? 1 : 0; pinta(); b.setAttribute("aria-checked", p ? "true" : "false"); };
+  const revisa = () => { if (!b || document.hidden) return; vence(); fija(); const a = modo(); if (!viva && p !== (a === "dark" ? 1 : 0)) pone1(a); };
+  document.addEventListener("visibilitychange", () => setTimeout(revisa, 60)); addEventListener("pageshow", () => setTimeout(revisa, 60));
   // El celular cambió de modo: se ve el eclipse en vivo
-  M.addEventListener("change", () => { const antes = R.dataset.theme || (M.matches ? "light" : "dark"); vence(); const a = elegido() === "auto" ? sis() : elegido(); if (!b || antes === a) return fija(); R.dataset.theme = antes; va(a === "dark" ? 1 : 0, fija); });
+  M.addEventListener("change", () => { const antes = R.dataset.theme || (M.matches ? "light" : "dark"); vence(); const a = elegido() === "auto" ? sis() : elegido(); if (!b) return fija(); if (antes === a) return pone1(a); R.dataset.theme = antes; va(a === "dark" ? 1 : 0, fija); });
   addEventListener("storage", e => { if (e.key !== "tema") return; const a = elegido() === "auto" ? sis() : elegido(); b ? va(a === "dark" ? 1 : 0, fija) : fija(); });
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", arma) : arma();
 })();

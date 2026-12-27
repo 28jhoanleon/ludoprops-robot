@@ -14,6 +14,9 @@ for (const [app, url] of [["nba", "/"], ["futbol", "/futbol/"]]) {
   await p.reload(); await p.waitForSelector("#tema.ecl .bo"); e = await est(); assert.deepEqual([e.v, e.n], ["dark", "true"], "se acuerda al recargar");
   await p.emulateMedia({ colorScheme: "dark" }); await p.waitForTimeout(200); e = await est(); assert.equal(e.g, "auto", "lo elegido vence cuando cambia el celular"); assert.equal(e.n, "true");
   await p.emulateMedia({ colorScheme: "light" }); e = await fin("false"); assert.deepEqual([e.v, e.g], ["auto", "auto"], "sin tocar, sigue al celular en vivo");
+  // Ida y vuelta rápida del iPhone al salir y volver: el botón no puede quedar en la luna con la pantalla en claro
+  await p.emulateMedia({ colorScheme: "dark" }); await p.waitForTimeout(150); await p.emulateMedia({ colorScheme: "light" }); await p.waitForTimeout(1500);
+  assert.deepEqual(await p.evaluate(() => [document.getElementById("tema").getAttribute("aria-checked"), new DOMMatrix(document.querySelector("#tema .bo").style.transform).e]), ["false", 0], "cambio de modo a medias");
   await p.click("#tema"); await fin("true"); await p.click("#tema"); e = await fin("false"); assert.deepEqual([e.v, e.g], ["auto", "auto"], "volver a lo del celular lo deja en automático");
   const y = caja.y + caja.height / 2; await p.mouse.move(caja.x + 18, y); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(caja.x + 18 + i * 4, y); if (F) await p.screenshot({ path: `${F}/${app}-a${i}.png` }); }; await p.mouse.up(); e = await fin("true"); assert.equal(e.g, "dark", "arrastrar");
   await p.mouse.move(caja.x + 50, y); await p.mouse.down(); await p.mouse.move(caja.x + 44, y); await p.mouse.move(caja.x + 43, y); await p.mouse.up(); e = await fin("true"); assert.equal(e.g, "dark", "si no llega a la mitad, vuelve"); assert.deepEqual(err, []); console.log("✓ " + app); await c.close();
