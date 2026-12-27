@@ -65,6 +65,9 @@ jobs:
         env: { Q: "${{ inputs.equipo }}" }
       - if: inputs.equipo == 'quintetos'
         run: node robot/prueba-quintetos.mjs
+      - if: inputs.equipo == 'anoche'
+        run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-audit --no-fund && node robot/anoche.mjs
+        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}" }
       - if: inputs.equipo == 'limitado'
         run: node robot/medir-limitado.mjs
         env: { DIAS: "${{ inputs.dias }}" }
