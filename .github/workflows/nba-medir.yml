@@ -48,6 +48,8 @@ jobs:
       - if: inputs.equipo == 'cuartos'
         run: npm ci --no-audit --no-fund && node robot/cuartos.mjs
         env: { ODDSAPI_KEY: "${{ secrets.ODDSAPI_KEY }}", GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - if: inputs.equipo == 'planteles'
+        run: node robot/planteles.mjs
       - if: startsWith(inputs.equipo, 'vivo1q:')
         run: EQUIPOS="${Q#vivo1q:}" node robot/vivo-1q.mjs
         env: { Q: "${{ inputs.equipo }}" }

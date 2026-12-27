@@ -1,0 +1,3 @@
+// Chequeo: ESPN entrega altura y peso de los planteles que usa la cancha en vivo
+for (const eq of ["det", "chi", "phx", "dal", "gs", "utah", "wsh", "no", "ny", "sa"]) { const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${eq}/roster`, { headers: { origin: "https://28jhoanleon.github.io" } }), R = await r.json().catch(() => ({})), A = R.athletes || [], b = A.filter(a => a.height > 60 && a.weight > 120);
+  console.log(eq, r.status, "permiso web:", r.headers.get("access-control-allow-origin"), `${b.length}/${A.length}`, b.slice(0, 3).map(a => `${a.displayName} ${a.height} ${a.weight}`).join(" · ")); }
