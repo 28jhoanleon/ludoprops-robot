@@ -240,3 +240,11 @@ test("🧊 under de uno solo: el ticket de Boozer al final del 3º", () => {
   assert.deepEqual(x.L.map(p => p.pk + p.l), ["reb7.5", "ast2.5", "fg2m2.5", "fg3m1.5", "stl0.5", "blk0.5", "tov2.5"]); assert.equal(x.p, .54); assert.match(L.limTxt(x)[1], /Menos: 7,5 rebotes, 2,5 asistencias/);
   assert.equal(L.limitados(V, pl, rot, () => 21, () => false).length, 0, "Betano no lo ofrece"); assert.equal(L.limitados({ ...V, J: [{ ...V.J[0], m: 24 }] }, pl, rot, () => 5, () => true).length, 0, "partido parejo y jugó lo suyo");
 });
+test("📣 noticias del canal de Telegram y cómo se juntan con RotoWire", () => {
+  const L = globalThis.LP, v = t => { const x = L.novedadTG(t); return x && x.n + "/" + x.k; };
+  for (const [t, r] of [["❓ ❗️ Kevin Porter Jr. (hip) questionable to return Saturday.", "Kevin Porter Jr./duda"], ["❗️ John Collins headed to locker room Saturday.", "John Collins/duda"], ["🚫 ❗️ Kevin Porter Jr. (hip) - done for the night Saturday.\n\n#Ad | Others are cashing in", "Kevin Porter Jr./no"], ["❗️ Ryan Dunn (ankle) - left for the locker room Saturday.", "Ryan Dunn/duda"], ["❗️ Victor #Wembanyama (ankle) - back in Friday's game.", "Victor Wembanyama/si"], ["🚫 ❗️ Luka #Doncic (quad contusion) - done for the night Wednesday.", "Luka Doncic/no"], ["❓ Updated ❗️ Darius Garland (ankle) questionable to return Wednesday.", "Darius Garland/duda"],
+    ["❗️ Stephen Curry (injury management) probable for Sunday.", null], ["Clippers starters for Saturday: Wagler, Ingram", null], ["❗️ Donte DiVincenzo (injury management) out for Sunday.", null], ["", null]]) assert.equal(v(t), r, t);
+  assert.match(L.novedadTG("🚫 ❗️ Kevin Porter Jr. (hip) - done for the night Saturday.").x, /^hip/);
+  const tg = [{ n: "Ryan Dunn", k: "duda", ts: 1e6 }, { n: "Ryan Dunn", k: "si", ts: 1.1e6 }], U = L.unirNov(tg, [{ n: "Ryan Dunn", k: "duda", ts: 1.2e6 }, { n: "Naz Reid", k: "no", ts: 1.05e6 }]);
+  assert.deepEqual(U.map(x => x.n + x.k), ["Ryan Dunnduda", "Naz Reidno", "Ryan Dunnsi"], "el aviso tardío no tapa que volvió");
+});

@@ -61,17 +61,28 @@ async function raros() {
     for (const a of globalThis.AMB.raros(S, { rot, med, dicho: E.r, d, r: data.r, tks, lin: linDe(LP.triEspn((((c.competitors || [])[0] || {}).team || {}).abbreviation)) })) if (await manda(a.titulo, a.cuerpo, "raro-" + a.id, LK[a.eq] || BETANO)) { E.r[a.id] = Date.now(); k++; } }
   return k;
 }
+/* 📣 Canal público de Telegram (página web abierta, sin cuenta). Del texto solo se usa nombre, estado y zona: nada de lo que escriban pasa al aviso. Si falla, sigue RotoWire solo */
+const lim = s => s.replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(+n, 0x10ffff))).replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+let malT = 0, desT = 0;
+async function telegram() {
+  if (Date.now() < desT) return [];
+  try { const r = await fetch("https://t.me/s/nba_injurynews", { headers: { "user-agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); malT = 0;
+    return (await r.text()).split('class="tgme_widget_message_wrap').slice(1).map(b => { const v = LP.novedadTG(lim((b.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/) || [])[1] || "")), ts = +new Date((b.match(/<time datetime="([^"]+)"/) || [])[1]); return v && ts ? { n: v.n, k: v.k, x: v.x.slice(0, 90), ts } : null; }).filter(Boolean);
+  } catch (e) { mal++; if (++malT >= 3) desT = Date.now() + 5 * 60e3; return []; } // si no quiere contestar, se lo deja tranquilo 5 minutos
+}
 while (Date.now() < fin && enJuego().length) {
   await contexto(); await enlaces(); vueltas++;
   if (vueltas % 2) try { const k = await palizas(E); if (k) { pz += Math.floor(k); await escribir(id, { "ambulancia.json": E }); } } catch (e) { mal++; }
   if (vueltas % 2 === 0) try { const k = await raros(); if (k) { n += k; await escribir(id, { "ambulancia.json": E }); } } catch (e) { mal++; }
   try {
-    const r = await fetch(URLN, { signal: AbortSignal.timeout(10000), headers: { "cache-control": "no-cache" } }); if (!r.ok) throw new Error(r.status);
-    const N = ((await r.json()).feed || []).map(x => { const v = LP.novedad(x.post.record.text); return v && { ...v, ts: +new Date(x.post.record.createdAt) }; }).filter(Boolean);
+    const [r, tg] = await Promise.all([fetch(URLN, { signal: AbortSignal.timeout(10000), headers: { "cache-control": "no-cache" } }).catch(() => null), telegram()]); if (!r || !r.ok) mal++;
+    const rw = r && r.ok ? ((await r.json()).feed || []).map(x => { const v = LP.novedad(x.post.record.text); return v && { ...v, ts: +new Date(x.post.record.createdAt) }; }).filter(Boolean) : [], nvA = JSON.stringify(E.nv || []);
+    if (tg.length) E.nv = tg.concat((E.nv || []).filter(v => !tg.some(t => t.ts === v.ts && t.n === v.n))).filter(v => Date.now() - v.ts < 4 * 36e5).sort((a, b) => a.ts - b.ts).slice(-60);
+    const N = LP.unirNov(E.nv || [], rw);
     const J = enJuego(), eqDe = q => { const x = eqs.find(e => LP.sameName(e[0], q)); return x && J.some(g => g.a === x[1] || g.b === x[1]) ? x[1] : null; };
     const antes = JSON.stringify(E.d), A = globalThis.AMB.avisos(N, E.d, { desde: Math.max(Math.min(...J.map(g => g.st)), Date.now() - 15 * 60e3), eqDe, med, tks, r: data.r, lin: linDe });
     for (const a of A) if (await manda(a.titulo, a.cuerpo, "amb-" + a.id, LK[a.eq] || BETANO)) n++;
-    if (JSON.stringify(E.d) !== antes || JSON.stringify(E.lk) !== JSON.stringify(LK)) { E.lk = { ...LK }; await escribir(id, { "ambulancia.json": E }); }
+    if (JSON.stringify(E.d) !== antes || JSON.stringify(E.nv || []) !== nvA || JSON.stringify(E.lk) !== JSON.stringify(LK)) { E.lk = { ...LK }; await escribir(id, { "ambulancia.json": E }); }
   } catch (e) { mal++; }
   await espera(20e3);
 }
