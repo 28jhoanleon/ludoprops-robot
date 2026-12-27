@@ -87,15 +87,17 @@ try {
   if (fecha !== hoyArt) console.log("Ojo: LudoProps muestra", res.titulo, "→ guardo la jornada", fecha);
   const cs = LP.casaSet(res.r);
   let r = res.r.filter(p => LP.isCasa(p, cs, "todas"));
+  const nov = (await leer(id, "nov.json").catch(() => null)) || {}, NOV = nov.fecha === fecha ? nov.e || {} : {}; // noticias de hoy (previa.mjs)
   /* ⚠️ Quién vuelve de lesión o viene con minutos recortados (ESPN). Solo se guardan los que tienen aviso */
   const mx = {}; let sx = {};
   try {
-    const todo = await Promise.race([minutos(r), new Promise((_, j) => setTimeout(() => j(new Error("tardó más de 120 s")), 120000))]);
+    const todo = await Promise.race([minutos(r, console.log, Object.keys(NOV).filter(n => NOV[n].k === "out")), new Promise((_, j) => setTimeout(() => j(new Error("tardó más de 120 s")), 120000))]);
     for (const [n, v] of Object.entries(todo)) if (LP.avisoMin({ mx: v })) mx[n] = v;
     sx = todo.__sx || {};
     console.log("⚠️ Minutos/lesión:", Object.entries(mx).map(([n, v]) => n + " " + JSON.stringify(v)).join(" | ") || "nadie");
   } catch (e) { console.log("Minutos ESPN no disponible (" + e.message + "). Sigo sin ese dato."); }
   const data = { ...res, r, fecha, ts: Date.now(), mx, sx };
+  { const c = LP.aplicaNov(data, NOV); if (c.length) console.log("📣 Noticias aplicadas a " + c.length + " jugadores"); }
   let txt = JSON.stringify(data);
   // Si queda muy pesado, saca las líneas con peor acierto (no sirven para apostar igual)
   // Los gists cortan los archivos de más de 1 MB: si pasa de ~880 KB la web no lo puede leer. Recorto de a poco lo que menos sirve.

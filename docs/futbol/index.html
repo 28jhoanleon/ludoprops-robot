@@ -8,7 +8,7 @@
 <title>Props Fútbol</title>
 <script>try{const t=JSON.parse(localStorage.getItem("tema")||'"auto"');if(t!="auto")document.documentElement.dataset.theme=t}catch(e){}
 {const q=new URLSearchParams(location.search).get("partes");for(const p of (q!=null?q:"1,2,3,4,5,6").split(","))if(p)document.documentElement.classList.add("p"+p);const r=document.documentElement;r.dataset.est=new URLSearchParams(location.search).get("est")||"c";r.dataset.t=r.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}</script>
-<script src="../eclipse.js?v=202612271522"></script>
+<script src="../eclipse.js?v=202612271531"></script>
 <style>
 /* ===== Liquid Glass: material, luz y fondo ===== */
 :root{
@@ -411,7 +411,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .hy-pa{font-weight:700;font-size:14px;margin-bottom:8px}.hy-g{display:grid;gap:7px}.hy-b{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border-radius:15px;border:0;background:rgba(127,127,127,.1);color:inherit;font:inherit;font-size:14.5px;min-height:50px}.hy-b.on{box-shadow:inset 0 0 0 2px var(--g);background:color-mix(in srgb,var(--g) 14%,transparent)}.hy-q{display:flex;flex-direction:column;text-align:right;line-height:1.25;white-space:nowrap}.hy-b i{font-style:normal;font-weight:700;font-size:17px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.18);flex:none}.hy-b.on i{background:var(--g);color:#fff}
 .hy-f{position:sticky;bottom:104px;z-index:5;display:flex;align-items:center;gap:8px;padding:11px 13px;margin-top:12px;border-radius:20px;background:#fff!important;box-shadow:0 8px 26px -8px rgba(0,0,0,.35)!important}[data-t=dark] .hy-f{background:#16243a!important}.hy-f>div{flex:1;display:flex;flex-direction:column;line-height:1.3;font-size:14.5px}
 .hy-ls{padding:3px 15px}.hy-r{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid rgba(127,127,127,.18);background:none;color:inherit;font:inherit;padding:13px 0;text-align:left;font-size:15.5px}.hy-r:first-child{border-top:0}.hy-r>span{display:flex;flex-direction:column}.hy-r i{font-style:normal;font-size:22px;opacity:.5}
-</style><link rel="stylesheet" href="vidrio.css?v=202612271522"></head><body>
+</style><link rel="stylesheet" href="vidrio.css?v=202612271531"></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
 
@@ -440,10 +440,11 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612271522"></script>
-<script src="vivo.js?v=202612271522"></script>
-<script src="logic.js?v=202612271522"></script>
-<script src="registro.js?v=202612271522"></script>
+<script src="../config.js?v=202612271531"></script>
+<script src="vivo.js?v=202612271531"></script>
+<script src="logic.js?v=202612271531"></script>
+<script src="registro.js?v=202612271531"></script>
+<script src="../caja.js?v=202612271531"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -469,7 +470,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612271522";
+const VER = "202612271531";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -625,6 +626,7 @@ async function subirReg() {
 }
 async function bajarReg() {
   if (!CFG.gist) return;
+  if (window.CAJA) CAJA.bajar(async n => { const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/" + n + "?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return null; const X = await r.json(); if (!X.cif) return X; const k = await llaveReg(); return k ? FBR.abrir(k, X) : null });
   try {
     const r = await fetch("https://gist.githubusercontent.com/" + (CFG.user || "28jhoanleon") + "/" + CFG.gist + "/raw/reg.json?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) return; // sin leer la nube no puedo saber qué falta subir
@@ -2283,15 +2285,16 @@ function vRegistro() {
   const pc = n => n >= 1e6 ? "$" + (n / 1e6).toLocaleString("es-AR", { maximumFractionDigits: 2 }) + " M" : n >= 1e5 ? "$" + Math.round(n / 1e3) + " k" : plata(n);
   const resumen = `<div class="glass resumen"><div><span class="sub">En juego</span><b>${pc(enJ)}</b></div><div><span class="sub">Potencial</span><b>${pc(pot)}</b></div><div><span class="sub">Resultado</span><b class="${cob - inv >= 0 ? "pos" : "neg"}">${cob - inv >= 0 ? "+" : "−"}${pc(Math.abs(cob - inv))}</b></div>
    <div class="res-b"><button class="ibtn" data-act="impNuevo" aria-label="Cargar ticket desde captura" title="Cargar ticket">📷</button><button class="ibtn" data-act="irCalc" aria-label="Calculadora de cashout" title="Calculadora de cashout">🧮</button></div></div>`;
+  const caja = window.CAJA ? CAJA.propia("fut", REG.map(r => CAJA.deFut(r, cobrado))) : "";
   const seg = `<div class="seg-fila"><div class="seg glass" role="tablist"><button class="${REG_TAB === "abiertas" ? "on" : ""}" data-act="regTab" data-v="abiertas">Abiertas <span class="cnt">${abiertas.length}</span></button><button class="${REG_TAB === "resueltas" ? "on" : ""}" data-act="regTab" data-v="resueltas">Resueltas <span class="cnt">${resueltas.length}</span></button><button class="${REG_TAB === "app" ? "on" : ""}" data-act="regTab" data-v="app">🤖 La app</button></div></div>`;
   const imp = (SALUD.length ? `<div class="glass nota-l salud"><span>⚠️ <b>Hay un robot con problemas</b><br><span class="sub">${SALUD.map(x => esc(x.msg)).join("<br>")}</span></span></div>` : "") + (SYNC_EST === "habilitando" ? `<div class="glass nota-l"><span class="sub">🔒 Habilitando este dispositivo para ver tus apuestas cifradas… (≈ 1 minuto)</span></div>` : "") + (NOTA_IMP ? `<div class="glass nota-l"><span>${NOTA_IMP.startsWith("⚠") ? "" : "✅ "}${esc(NOTA_IMP)}</span></div>` : "") + avisosCard() + (IMP ? vImport() : "") + (!ls("ghTok", "") && (REG.length || SYNC_EST === "sin token") && !ls("fb_tokNo2", 0) ? `<div class="glass nota-l"><span class="sub">🔒 Tus apuestas ahora se guardan cifradas. Para verlas también acá, cargá el token con 🤖 (en Simples).</span><button class="lnk" data-act="tokNo" aria-label="No mostrar más">✕</button></div>` : "");
-  if (REG_TAB === "app") return resumen + seg + imp + vApp();
+  if (REG_TAB === "app") return caja + resumen + seg + imp + vApp();
   if (REG_TAB === "resueltas") {
     const patas = RG.flatMap(r => r.patas.filter(p => p.res === 1 || p.res === 0)), conE = patas.filter(p => p.edge != null && p.edge > 0.03);
     const hE = conE.filter(p => p.res === 1).length, beE = conE.length ? conE.reduce((a, p) => a + (p.cuota ? 1 / p.cuota : 0), 0) / conE.length : null;
     const lista = resueltas.slice().sort((a, b) => b.ts - a.ts).filter(r => REG_FIL === "todas" || r.estado === REG_FIL);
     const fil = `<div class="fil">${[["todas", "Todas"], ["ganada", "Ganadas"], ["perdida", "Perdidas"], ["cashout", "Cash out"], ["anulada", "Anuladas"]].map(([k, n]) => `<button class="${REG_FIL === k ? "on" : ""}" data-act="regFil" data-v="${k}">${n}</button>`).join("")}</div>`;
-    return resumen + seg + imp + filCasa + fil + (lista.length ? `<ul class="bts">${lista.map(filaApuesta).join("")}</ul>` : `<div class="glass vacio">Nada para mostrar acá.</div>`) +
+    return caja + resumen + seg + imp + filCasa + fil + (lista.length ? `<ul class="bts">${lista.map(filaApuesta).join("")}</ul>` : `<div class="glass vacio">Nada para mostrar acá.</div>`) +
       `<div class="glass card pie-reg"><div class="sub">Apostado <b>${plata(inv)}</b> · cobrado <b>${plata(cob)}</b>${inv ? ` · ROI <b class="${cob - inv >= 0 ? "pos" : "neg"}">${pct((cob - inv) / inv)}</b>` : ""}</div>
        ${(() => { const cs = resueltas.filter(r => r.estado === "cashout" && r.sinCO); if (!cs.length) return ""; const d = cs.reduce((a, r) => a + cobrado(r) - (r.sinCO === "ganada" ? r.stake * r.cuota : r.sinCO === "anulada" ? r.stake : 0), 0);
          return `<div class="sub" style="margin-top:4px">Cash outs: ${cs.length} · contra no cerrar <b class="${d >= 0 ? "pos" : "neg"}">${d >= 0 ? "+" : "−"}${plata(Math.abs(d))}</b> (${cs.filter(r => r.sinCO === "perdida").length} te salvaron, ${cs.filter(r => r.sinCO === "ganada").length} te costaron)</div>` })()}
@@ -2316,7 +2319,7 @@ function vRegistro() {
     return van / tot };
   const ord = new Map(abiertas.map(r => [r.id, vivo(r) ? avance(r) * 10 + Math.max(0, chanceT(r)) : null]));
   const lista = abiertas.slice().sort((a, b) => (+vivo(b)) - (+vivo(a)) || (vivo(a) ? ord.get(b.id) - ord.get(a.id) : 0) || prox(a) - prox(b));
-  if (!lista.length) return resumen + seg + imp + filCasa + `<div class="glass vacio">No tenés apuestas abiertas. Registrá una desde Simples o Tickets, o cargá la captura con 📷.</div>`;
+  if (!lista.length) return caja + resumen + seg + imp + filCasa + `<div class="glass vacio">No tenés apuestas abiertas. Registrá una desde Simples o Tickets, o cargá la captura con 📷.</div>`;
   // Secciones: en vivo, terminados esperando liquidar, hoy por empezar, y los próximos días
   const hoyF = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), fdia = ms => new Date(ms - 3 * 3600e3).toISOString().slice(0, 10);
   const termino = r => !vivo(r) && r.patas.every(pt => { const i = infoP(pt); return pt.res != null || pt.nulo || (i && i.hora && Date.parse(i.hora) < Date.now() - 2 * 3600e3) });
@@ -2327,7 +2330,7 @@ function vRegistro() {
   const orden = ["vivo", "fin", "hoy"], grupos = new Map();
   for (const r of lista) { const k = sec(r); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(r); }
   const claves = [...grupos.keys()].sort((a, b) => (orden.includes(a) ? orden.indexOf(a) : a === "perdido" ? 100 : a === "sin" ? 99 : 10) - (orden.includes(b) ? orden.indexOf(b) : b === "perdido" ? 100 : b === "sin" ? 99 : 10) || a.localeCompare(b));
-  return resumen + seg + imp + subieronHtml() + filCasa + claves.map(k => { const kc = k, cerr = SEC_CERR[kc] != null ? !!SEC_CERR[kc] : kc === "perdido"; // "Ya perdidos" arranca contraída
+  return caja + resumen + seg + imp + subieronHtml() + filCasa + claves.map(k => { const kc = k, cerr = SEC_CERR[kc] != null ? !!SEC_CERR[kc] : kc === "perdido"; // "Ya perdidos" arranca contraída
     return `<button class="reg-sec" data-act="secTog" data-v="${kc}" aria-expanded="${!cerr}">${TIT[k] || "📅 " + nomDia(k.slice(4))} <span class="cnt">${grupos.get(k).length}</span><span class="sec-fl">${cerr ? "▸" : "▾"}</span></button>${cerr ? "" : `<ul class="bts">${grupos.get(k).map(filaApuesta).join("")}</ul>`}` }).join("");
 }
 // Los desplegables (Las formas de siempre, ¿Paga de verdad?, Gráfico…) quedan como los dejaste cuando la pantalla se vuelve a dibujar
@@ -2637,5 +2640,5 @@ cargar();
 (function retomar(k) { if (!ls("fb2_lec", null)) return; if (A) { esperarLectura(); return } if (k < 60) setTimeout(() => retomar(k + 1), 1000) })(0);
 }
 </script>
-<script src="vidrio.js?v=202612271522"></script>
+<script src="vidrio.js?v=202612271531"></script>
 </body></html>

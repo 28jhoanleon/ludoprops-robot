@@ -12,6 +12,7 @@
 #tema.ecl:focus-visible{outline:2px solid currentColor;outline-offset:2px}#tema.ecl::after{content:"";position:absolute;inset:-6px -3px}
 #tema.ecl svg{position:absolute!important;display:block;width:24px!important;height:24px!important;stroke:none;fill:none;overflow:visible;pointer-events:none}#tema.ecl .fs{left:8px;top:7.5px;color:#f5f1e8}#tema.ecl .fl{right:8px;top:7.5px;color:#1c1c20}
 #tema.ecl .bo{position:absolute;left:3px;top:3px;width:34px;height:28px;border-radius:99px;will-change:transform;pointer-events:none}#tema.ecl .bo svg{left:5px;top:2px}#tema.ecl .fs,#tema.ecl .fl{width:19px!important;height:19px!important}
+html.ecl-ya *,html.ecl-ya *::before,html.ecl-ya *::after{transition:none!important}
 #apagon{position:fixed;inset:0;z-index:2147483000;pointer-events:none;opacity:0;display:none;will-change:opacity}`;
   const ra = (a, b, w) => [0, 45, 90, 135, 180, 225, 270, 315].map(g => { const c = Math.cos(g * Math.PI / 180), s = Math.sin(g * Math.PI / 180); return `M${(c * a).toFixed(2)} ${(s * a).toFixed(2)}L${(c * b).toFixed(2)} ${(s * b).toFixed(2)}`; }).join("");
   const lim = x => Math.max(0, Math.min(1, x)), sua = x => (x = lim(x), x * x * (3 - 2 * x)), REC = 30;
@@ -26,15 +27,19 @@
     E.l.setAttribute("opacity", sua((p - .47) / .1)); E.m.setAttribute("cx", (3.7 * corre).toFixed(2)); E.m.setAttribute("cy", (-2.7 * corre).toFixed(2)); E.m.setAttribute("r", (5.85 - .35 * corre).toFixed(2));
     E.a.setAttribute("opacity", (med * noche).toFixed(3)); E.h.setAttribute("opacity", (med * sua((p - .4) / .1)).toFixed(3)); E.f.setAttribute("opacity", Math.pow(med, 4).toFixed(3));
     E.fs.style.opacity = sua((p - .62) / .38) * .75; E.fl.style.opacity = (1 - sua(p / .38)) * .7;
-    ap.style.opacity = (med * .8).toFixed(3); ap.style.display = med > .02 && med * .8 > .01 && viva ? "block" : "none";
+    ap.style.opacity = (med * .93).toFixed(3); ap.style.display = med > .02 && viva ? "block" : "none";
   }
   let viva = false; // el apagón solo mientras se mueve
   const pasa = () => { const t = p > .5 ? "dark" : "light"; if (modo() !== t) R.dataset.theme = t; };
-  function luz() { const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; ap.style.background = `radial-gradient(circle at ${x}px ${y}px,transparent 44px,rgba(0,0,0,.72) 150px,#000 70vh)`; }
+  function luz() { const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; ap.style.background = `radial-gradient(circle at ${x}px ${y}px,transparent 40px,rgba(0,0,0,.85) 110px,#000 45vh)`; }
+  /* Dos tramos: responde al toque enseguida y llega rápido al eclipse; ahí, quieto y a oscuras, se cambia el tema (es lo pesado: el celular repinta todo)
+     y recién cuando terminó de pintar sigue. Así la demora no se ve. El reloj avanza como mucho 34 ms por cuadro: si uno tarda, no salta */
+  function tramo(de, a, ms, sigue) { let k = 0, u = 0; const paso = t => { k = Math.min(1, k + (u ? Math.min(34, t - u) : 16) / ms); u = t; p = de + (a - de) * (1 - (1 - k) * (1 - k)); pinta(); k < 1 ? cuadro = requestAnimationFrame(paso) : sigue(); }; cuadro = requestAnimationFrame(paso); }
   function va(a, listo) {
-    cancelAnimationFrame(cuadro); const de = p, dif = a - de, fin = () => { p = a; viva = false; pasa(); pinta(); b.setAttribute("aria-checked", a ? "true" : "false"); listo && listo(); };
-    if (Q.matches || document.hidden || !dif) return fin(); viva = true; luz(); R.dataset.theme = modo(); let t0 = 0; const dura = 260 + 840 * Math.abs(dif);
-    const paso = t => { t0 = t0 || t; const k = lim((t - t0) / dura); p = de + dif * (k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2); if (k >= 1) return fin(); pasa(); pinta(); cuadro = requestAnimationFrame(paso); }; cuadro = requestAnimationFrame(paso);
+    cancelAnimationFrame(cuadro); const de = p, fin = () => { p = a; viva = false; pasa(); pinta(); b.setAttribute("aria-checked", a ? "true" : "false"); listo && listo(); };
+    if (Q.matches || document.hidden || de === a) return fin(); viva = true; luz(); R.dataset.theme = modo();
+    if ((de - .5) * (a - .5) >= 0) return tramo(de, a, 90 + 260 * Math.abs(a - de), fin);
+    tramo(de, .5, 60 + 300 * Math.abs(.5 - de), () => { R.classList.add("ecl-ya"); R.dataset.theme = a ? "dark" : "light"; cuadro = requestAnimationFrame(() => { cuadro = requestAnimationFrame(() => { R.classList.remove("ecl-ya"); tramo(.5, a, 260, fin); }); }); });
   }
   const elige = a => { const t = a ? "dark" : "light"; if (t === sis()) pone("tema", "auto"); else { pone("tema", t); pone("temaSis", sis()); } va(a, fija); };
   function arma() {

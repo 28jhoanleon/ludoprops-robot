@@ -37,7 +37,7 @@ async function gamelog(aid) {
   return out;
 }
 
-export async function minutos(lineas, log = console.log) {
+export async function minutos(lineas, log = console.log, fuera = []) { // fuera: los que las noticias dan afuera hoy, aunque ESPN todavía no lo diga
   const porEq = {};
   lineas.forEach(p => { if (p && p.eq && p.n) (porEq[p.eq] = porEq[p.eq] || new Set()).add(p.n); });
   const eqs = Object.keys(porEq), res = {}, EQ = {}, SX = {};
@@ -68,6 +68,7 @@ export async function minutos(lineas, log = console.log) {
     for (const t of (inj && inj.injuries) || []) for (const x of t.injuries || []) {
       if (!/^out$/i.test(x.status || "")) continue; const nm = x.athlete && x.athlete.displayName; if (!nm) continue;
       const tri = Object.keys(EQ).find(k => EQ[k].ath.some(a => mismo(a.n, nm))); if (tri) (outs[tri] = outs[tri] || []).push(nm); }
+    for (const nm of fuera) { const tri = Object.keys(EQ).find(k => EQ[k].ath.some(a => mismo(a.n, nm))); if (tri && !(outs[tri] || []).some(x => mismo(x, nm))) (outs[tri] = outs[tri] || []).push(nm); }
     for (const [tri, lista] of Object.entries(outs)) {
       const E = EQ[tri], ult15 = E.cal.slice(-15); let mejor = null;
       for (const nm of lista) { const a = E.ath.find(x => mismo(x.n, nm)); if (!a) continue; const gl = await gamelog(a.id); if (!gl) continue;

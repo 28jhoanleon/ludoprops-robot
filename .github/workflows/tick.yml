@@ -36,13 +36,12 @@ jobs:
           PUSH_SUB: ${{ secrets.PUSH_SUB }}
           GITHUB_TOKEN: ${{ github.token }}
 
-      - name: Jugadores de los tickets que no juegan (antes de los partidos)
+      - name: Noticias de hoy (quién no juega) adentro de los datos
         if: always()
         run: node robot/previa.mjs
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
-          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
-          PUSH_SUB: ${{ secrets.PUSH_SUB }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Cuotas por casa y sure bets (cada 30 minutos)
         if: always()

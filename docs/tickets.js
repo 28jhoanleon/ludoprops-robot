@@ -451,6 +451,7 @@
   }
   async function bajar() {
     if (!CFG.gist) return;
+    if (window.CAJA) CAJA.bajar(privado);
     try {
       const X = await privado("tkc.json"); if (!X || !X.t) { pintarSync(); return; } // sin leer la nube no sé qué falta subir
       let cambio = 0;
@@ -538,6 +539,8 @@
     return '<div class="sl"><div class="trk"><i style="width:' + pc + '%;background:' + c + '"></i><span class="tick" style="left:' + lp + '%"><em>' + esc(lineaTxt) + '</em></span>' +
       (has ? '<b class="bub" style="left:' + Math.max(6, Math.min(94, pc)) + '%;' + (est == "✅" ? "background:var(--ok);color:#fff" : est == "❌" ? "background:var(--ko);color:#fff" : "") + '">' + v + '</b>' : "") + '</div></div>';
   }
+  /* Estado de hoy según las noticias, al lado del nombre: no juega, en duda o va al banco */
+  const novDe = n => { const x = (A().st().data || []).find(q => window.LP.sameName(q.n, n)), t = x && (x.les || (/suplente hoy/.test(x.mn || "") ? "va al banco" : "")); return t ? ' <span style="font-weight:600;font-size:11.5px;white-space:nowrap;color:' + (/no juega/.test(t) ? "var(--ko)" : "var(--am)") + '">🚑 ' + esc(t.slice(0, 26)) + '</span>' : ""; };
   const est0 = E => E.e == "✅" || E.e == "❌";
   const nvTxt = (p, E) => { if (p.u || est0(E) || E.fin || !A().ausente) return ""; const x = A().ausente(p.n); return x ? (x.k == "no" ? "🚑 No vuelve" : "🚑 Puede no volver (" + Math.round(x.pr * 100) + "%)") : ""; };
   function pataHtml(p, E, fecha) {
@@ -546,7 +549,7 @@
     const dot = E.e == "✅" ? "ok" : E.e == "❌" ? "ko" : E.v != null ? "on" : "";
     const mk = esc((MN[p.pk] || p.pk).toLowerCase().replace(/^1º cuarto: (.*)$/, "$1 1ºC")), tit = SN(p) ? MN[p.pk] + (E.tri ? " · " + E.tri[0] + " pts, " + E.tri[1] + " reb, " + E.tri[2] + " ast" : "") : p.u ? "menos de " + coma(p.l) + " " + mk : E.n + "+ " + mk;
     const shirt = /^eq_/.test(p.pk) ? "" : A().cami(p.n, "", "s", fecha);
-    if (E.v == null && !est0(E)) return '<div class="pt fut"><div class="ptn">' + shirt + '<span class="in"><b>' + esc(p.n) + '</b><span class="sub">' + tit + (shirt && A().eqDe(p.n) ? ' · ' + esc(U.corto(A().eqDe(p.n))) : '') + '</span></span></div></div>'; // todavía no empezó: un renglón, sin barra
+    if (E.v == null && !est0(E)) return '<div class="pt fut"><div class="ptn">' + shirt + '<span class="in"><b>' + esc(p.n) + novDe(p.n) + '</b><span class="sub">' + tit + (shirt && A().eqDe(p.n) ? ' · ' + esc(U.corto(A().eqDe(p.n))) : '') + '</span></span></div></div>'; // todavía no empezó: un renglón, sin barra
     // Solo lo esencial: cuánto lleva sobre cuánto necesita, y el color recién cuando ya jugó un rato
     const c = E.c || E.e, col = { "✅": "var(--ok)", "🟢": "var(--ok)", "🟡": "var(--am)", "🔴": "var(--ko)", "❌": "var(--ko)" }[c] || "", tope = p.u ? Math.floor(p.l) : E.n, av = String(E.t || "").split(" · ").filter(x => /⚠/.test(x)).join(" · ") || nvTxt(p, E);
     const val = SN(p) ? (E.e == "✅" ? "Sí" : E.e == "❌" ? "No" : "—") : E.v == null ? "—" : E.v, pc = Math.min(100, (E.v || 0) / (tope || 1) * 100);
@@ -587,7 +590,8 @@
         '<details class="cta"><summary class="sub">Ver la cuenta ticket por ticket</summary><div class="cl ch"><span>Ticket</span><span>Apostado</span><span>Cobrado</span><span>Resultado</span></div>' + CJ.fil.join("") + '<div class="sub" style="margin-top:6px">Si un monto no coincide, editá ese ticket. Las apuestas con bono no cuentan como plata apostada.</div></details>'
         : '<span class="sub" style="grid-column:1/-1">Todavía no terminó ningún ticket de esta jornada.</span>') +
       (act.length ? '<span class="sub balo">En juego: ' + $m(apO) + ' en ' + act.length + (act.length == 1 ? ' ticket' : ' tickets') + (potO ? ' · si salen todos cobrás ' + $m(potO) : '') + (jor.length && apO ? '<br>Si se pierde todo lo abierto, el día cierra en ' + resTxt(CJ.res - apO) : '') + '</span>' : '') + '</div>' : "";
-    let h = '<div class="glass card"><div class="estado"><b>🎟️ Mis tickets</b><span class="sub">' + (TK.length ? TK.length + " guardados" : "") + '</span></div>' +
+    const caja = window.CAJA ? CAJA.propia("nba", TK.map(t => CAJA.deNba(t, ST[t.id].fin))) : "";
+    let h = caja + '<div class="glass card"><div class="estado"><b>🎟️ Mis tickets</b><span class="sub">' + (TK.length ? TK.length + " guardados" : "") + '</span></div>' +
       (TK.length ? '' : '<div class="sub">Subí la captura de tu apuesta (Betano, bet365, Stake…) y la sigo en vivo.</div>') +
       syncHtml() + '<div class="subir"><label class="btn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500A2.500 2.500 0 0 1 6.500 6H8l1.500-2h5L16 6h1.500A2.500 2.500 0 0 1 20 8.500v8a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 16.500z"/><circle cx="12" cy="12.300" r="3.500"/></svg>Subir ticket<input type="file" id="tkFile" accept="image/*,video/*" multiple hidden></label><button class="btn s" id="tkManual">A mano</button></div><div class="sub" id="tkMsg">' + esc(LECT) + '</div>' + bal +
       (() => { const L = A().st().LIVE, rt = L && L.rt && Date.now() - L.ts < 90000, hay = L && L.games && L.games.length && Date.now() - L.ts < 6 * 3600000;
