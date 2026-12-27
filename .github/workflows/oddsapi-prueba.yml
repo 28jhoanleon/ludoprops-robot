@@ -12,3 +12,5 @@ jobs:
       - run: node robot/oddsapi-prueba.mjs
         env:
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
