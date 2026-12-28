@@ -8,7 +8,7 @@
 <title>Props Fútbol</title>
 <script>try{const t=JSON.parse(localStorage.getItem("tema")||'"auto"');if(t!="auto")document.documentElement.dataset.theme=t}catch(e){}
 {const q=new URLSearchParams(location.search).get("partes");for(const p of (q!=null?q:"1,2,3,4,5,6").split(","))if(p)document.documentElement.classList.add("p"+p);const r=document.documentElement;r.dataset.est=new URLSearchParams(location.search).get("est")||"c";r.dataset.t=r.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}</script>
-<script src="../eclipse.js?v=202612280503"></script>
+<script src="../eclipse.js?v=202612281129"></script>
 <style>
 /* ===== Liquid Glass: material, luz y fondo ===== */
 :root{
@@ -412,7 +412,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .hy-f{position:sticky;bottom:104px;z-index:5;display:flex;align-items:center;gap:8px;padding:11px 13px;margin-top:12px;border-radius:20px;background:#fff!important;box-shadow:0 8px 26px -8px rgba(0,0,0,.35)!important}[data-t=dark] .hy-f{background:#16243a!important}.hy-f>div{flex:1;display:flex;flex-direction:column;line-height:1.3;font-size:14.5px}
 .hy-ls{padding:3px 15px}.hy-r{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid rgba(127,127,127,.18);background:none;color:inherit;font:inherit;padding:13px 0;text-align:left;font-size:15.5px}.hy-r:first-child{border-top:0}.hy-r>span{display:flex;flex-direction:column}.hy-r i{font-style:normal;font-size:22px;opacity:.5}
 .dia-r{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 0 9px;padding:14px 17px;border-radius:22px;color:inherit;font:inherit;font-size:16px;text-align:left;cursor:pointer}.dia-r>b{font-variant-numeric:tabular-nums;white-space:nowrap}.dia-r+.bts{margin:0 0 12px}
-</style><link rel="stylesheet" href="vidrio.css?v=202612280503"><link rel="stylesheet" href="efectos.css?v=202612280503"></head><body>
+</style><link rel="stylesheet" href="vidrio.css?v=202612281129"><link rel="stylesheet" href="efectos.css?v=202612281129"></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
 
@@ -441,13 +441,13 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612280503"></script>
-<script src="vivo.js?v=202612280503"></script>
-<script src="logic.js?v=202612280503"></script>
-<script src="registro.js?v=202612280503"></script>
-<script src="../caja.js?v=202612280503"></script>
-<script src="../iconos.js?v=202612280503"></script>
-<script src="efectos.js?v=202612280503"></script>
+<script src="../config.js?v=202612281129"></script>
+<script src="vivo.js?v=202612281129"></script>
+<script src="logic.js?v=202612281129"></script>
+<script src="registro.js?v=202612281129"></script>
+<script src="../caja.js?v=202612281129"></script>
+<script src="../iconos.js?v=202612281129"></script>
+<script src="efectos.js?v=202612281129"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -473,7 +473,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612280503";
+const VER = "202612281129";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -2706,5 +2706,5 @@ cargar();
 (function retomar(k) { if (!ls("fb2_lec", null)) return; if (A) { esperarLectura(); return } if (k < 60) setTimeout(() => retomar(k + 1), 1000) })(0);
 }
 </script>
-<script src="vidrio.js?v=202612280503"></script>
+<script src="vidrio.js?v=202612281129"></script>
 </body></html>
