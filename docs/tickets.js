@@ -274,15 +274,29 @@
     } finally { URL.revokeObjectURL(url); v.removeAttribute("src"); try { v.load() } catch (e) { } }
   }
   const esVideo = f => /^video\//.test(f.type) || /\.(mov|mp4|m4v|webm)$/i.test(f.name || "");
-  /* El botón de subir acompaña: círculo que gira mientras lee, ✓ cuando guardó, y vuelve solo */
-  let SUBE = "", SUBT = 0; const subeCl = () => { const b = document.querySelector(".subir label.btn"); if (b) { b.classList.toggle("va", SUBE == "va"); b.classList.toggle("ya", SUBE == "ya"); } };
-  const lecMsg = t => { LECT = t; const m = $("tkMsg"); if (m) m.textContent = t; const e = /^✅/.test(t) ? "ya" : /^(🤖|🎬)/.test(t) && /…/.test(t) ? "va" : ""; if (e != SUBE) { SUBE = e; subeCl(); } clearTimeout(SUBT); if (e == "ya") SUBT = setTimeout(() => { SUBE = ""; subeCl(); }, 2600); };
+  /* Lectura a la vista: tu captura con los pasos y, al terminar, el ticket que quedó guardado */
+  let LB = null, LBT = [], LBI = 0; const FOTO = {};
+  const TILDE = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
+  function lecbHtml() { if (!LB) return ""; const s = Math.round((Date.now() - LB.t0) / 1000), va = LB.e == "mando" || LB.e == "leo";
+    if (!va) { const t = LB.tk && LB.tk[0], ot = LB.tk ? LB.tk.length - 1 : 0, mk = p => p.pk == "otro" ? p.txt || "" : p.pk == "eq_hcp" ? "hándicap " + hcTxt(p.l) : SN(p) ? MN[p.pk] : (p.u ? "menos de " + coma(p.l) : Math.floor(p.l) + 1 + "+") + " " + (MN[p.pk] || p.pk).toLowerCase();
+      return '<div class="lecb fin ' + LB.e + '"><button class="lx" id="lecX" aria-label="Cerrar">✕</button><div class="lh"><span class="lo">' + (LB.e == "err" ? IC.ojo : TILDE) + '</span><span><b>' + (LB.e == "ok" ? "Guardado" : LB.e == "rep" ? "Ese ya lo tenías" : "No se pudo leer") + '</b><small>' + esc(LB.e == "ok" ? (ot > 0 ? "y " + ot + " más" : "Ya está en tus tickets") : LB.e == "rep" ? "No lo cargué dos veces" : LB.txt) + '</small></span></div>' +
+        (t ? '<div class="lt"><div>' + casaTag(t.casa) + '<b class="cu">' + coma(+(+t.cuota).toFixed(2)) + '</b><span class="pg">$' + Math.round(t.monto).toLocaleString("es-AR") + ' a <b>$' + Math.round(premio(t)).toLocaleString("es-AR") + '</b></span></div>' + t.patas.slice(0, 5).map((p, i) => '<p style="--i:' + i + '"><b>' + esc(p.n) + '</b> ' + esc(mk(p)) + '</p>').join("") + (t.patas.length > 5 ? '<p style="--i:5">y ' + (t.patas.length - 5) + ' patas más</p>' : '') + '</div>' : '') + '</div>'; }
+    const leo = LB.e == "leo", paso = (ok, on, tx) => '<li class="' + (ok ? "ok" : on ? "on" : "") + '"><i>' + (ok ? TILDE : "") + '</i>' + tx + '</li>';
+    return '<div class="lecb"><span class="foto' + (LB.img ? "" : " sin") + '">' + (LB.img ? '<img src="' + LB.img + '" alt="Tu captura">' : '<s></s><s></s><s></s><s></s>') + '<em></em></span><div class="lp"><b>Leyendo tu ticket' + (LB.n > 1 ? " (" + LB.n + " capturas)" : "") + '</b><ul>' + paso(leo, !leo, "Mandar la captura") + paso(0, leo, 'Leer jugadores y cuotas<span id="lecS">' + (leo ? " · " + s + " s" : "") + '</span>') + paso(0, 0, "Guardarlo") + '</ul><span class="lb"><i id="lecP" style="width:' + lecPc() + '%"></i></span></div><label class="lo2" for="tkFile">Subir otro</label><small class="ln">Tarda unos 40 segundos. Podés salir, sigue sola.</small></div>'; }
+  const cierraLB = () => { LB = null; LECT = ""; const m = $("tkMsg"); if (m) m.textContent = ""; pintaLB(); };
+  const lecPc = () => !LB ? 0 : LB.e == "mando" ? 8 : Math.round(12 + 82 * (1 - Math.exp(-(Date.now() - LB.t0) / 26000)));
+  function pintaLB() { const c = $("lecbC"); if (!c) return; c.innerHTML = lecbHtml(); c.parentNode.classList.toggle("lee", !!LB && (LB.e == "mando" || LB.e == "leo")); if ($("lecX")) $("lecX").onclick = cierraLB;
+    clearInterval(LBI); if (LB && LB.e == "leo") LBI = setInterval(() => { if (!LB || LB.e != "leo") return clearInterval(LBI); const a = $("lecS"), b = $("lecP"); if (a) a.textContent = " · " + Math.round((Date.now() - LB.t0) / 1000) + " s"; if (b) b.style.width = lecPc() + "%"; }, 1000); }
+  const lecEst = (e, x) => { LB = Object.assign(LB && (LB.e == "mando" || LB.e == "leo") ? LB : { t0: Date.now() }, { e }, x || {}); pintaLB(); if (e == "ok" || e == "rep") { const y = LB; setTimeout(() => { if (LB == y) cierraLB(); }, e == "ok" ? 9000 : 5000); } };
+  const lecMsg = t => { LECT = t; const m = $("tkMsg"); if (m) m.textContent = t; const va = LB && (LB.e == "mando" || LB.e == "leo");
+    if (/^✅/.test(t)) { if (va) lecEst("ok", { tk: LBT }); } else if (/ya lo tenías/.test(t)) { if (va) lecEst("rep"); } else if (/apenas termine/.test(t)) { /* queda en la fila */ } else if (/está leyendo/.test(t)) { if (!va || LB.e != "leo") { const L = ls("tkLec", null) || {}; lecEst("leo", { t0: L.t0 || Date.now(), n: L.n, img: FOTO[L.lote] || (va ? LB.img : "") }); } } else if (/^(🤖|🎬).*…/.test(t)) { if (!va) lecEst("mando"); } else if (/Claude leyó/.test(t)) { LB = null; pintaLB(); } else if (va) lecEst("err", { txt: t.replace(/^\W+/, "") }); };
   async function leerConClaude(files) {
     const tok = ls("ghTok", ""), par = await miPar(), lote = Math.random().toString(36).slice(2, 12);
-    lecMsg("🤖 Preparando las capturas…"); const imgs = [], video = files.some(esVideo);
+    const foto = files.find(f => !esVideo(f)), ocup = !!ls("tkLec", null); FOTO[lote] = foto ? URL.createObjectURL(foto) : ""; if (!ocup) { LB = null; lecEst("mando", { img: FOTO[lote] }); } lecMsg("🤖 Preparando las capturas…"); const imgs = [], video = files.some(esVideo);
     for (const f of files) { if (!esVideo(f)) { imgs.push(...await piezas(f)); continue; }
       const cs = await cuadrosDeVideo(f, x => lecMsg("🎬 Sacando cuadros del video… " + Math.round(x * 100) + "%")); for (const c of cs) imgs.push(...await piezas(c)); }
     if (imgs.length > 40) throw new Error("Son demasiadas capturas juntas (" + imgs.length + ").");
+    if (!foto && imgs[0]) { FOTO[lote] = "data:image/jpeg;base64," + imgs[0]; if (!ocup) lecEst("mando", { img: FOTO[lote] }); }
     const video1 = video ? "1" : "", mandar = async lote => { for (let k = 0; k < imgs.length; k++) {
       if (!ESPER) lecMsg("🤖 Mandando captura " + (k + 1) + " de " + imgs.length + " a Claude…");
       const c = await FBR.cifrarPara(CFG.vapid, FBR.de64(imgs[k])); // la captura viaja cifrada y la lectura vuelve cifrada para este dispositivo
@@ -303,7 +317,7 @@
         lec = await fetch(RAW("lec-" + L.lote + ".json"), { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
         if (lec && lec.d) lec = await FBR.abrirMio((await miPar()).jwk, lec);
         if (lec) break;
-        if (Date.now() - L.t0 > tope(L)) { const m = REENV[L.lote]; if (!m || L.re) break; lecMsg("🤖 No llegó la lectura. La vuelvo a mandar sola…"); const nl = Math.random().toString(36).slice(2, 12).padEnd(8, "0"); await m(nl); L.lote = nl; L.t0 = Date.now(); L.re = 1; lsw("tkLec", L); }
+        if (Date.now() - L.t0 > tope(L)) { const m = REENV[L.lote]; if (!m || L.re) break; lecMsg("🤖 No llegó la lectura. La vuelvo a mandar sola…"); const nl = Math.random().toString(36).slice(2, 12).padEnd(8, "0"); await m(nl); FOTO[nl] = FOTO[L.lote]; L.lote = nl; L.t0 = Date.now(); L.re = 1; lsw("tkLec", L); }
         lecMsg("🤖 Claude está leyendo" + (L.n > 1 ? " las " + L.n + " capturas" : "") + "… (≈ 40 segundos, " + Math.round((Date.now() - L.t0) / 1000) + " s). Podés salir de la app, sigue sola.");
         await new Promise(ok => setTimeout(ok, 2000));
       }
@@ -325,7 +339,7 @@
       // Si cierra todo (jugadores reconocidos y monto × cuota = premio), se guarda solo; lo que no cierra, lo revisás vos
       const bien = r => r.monto > 0 && r.cuota > 1 && r.pot > 0 && Math.abs(r.pot / (r.monto * r.cuota) - 1) < .02 && r.casa != "Otra" && r.patas.every(p => !p.dudosa && p.pk != "otro" && p.n);
       const solos = nuevos.filter(bien), rev = nuevos.filter(r => !bien(r));
-      if (solos.length) { solos.forEach((r, i) => TK.push(Object.assign({}, r, { id: (Date.now() + i).toString(36) }))); guardar(); }
+      if (solos.length) { solos.forEach((r, i) => TK.push(Object.assign({}, r, { id: (Date.now() + i).toString(36) }))); guardar(); LBT = solos; }
       const gu = solos.length ? "✅ Guardé " + solos.map(r => r.casa + " @" + coma(r.cuota) + " · $" + r.monto.toLocaleString("es-AR") + " · " + r.patas.length + (r.patas.length > 1 ? " patas" : " pata")).join(" | ") + "." : "";
       if (!rev.length) { COLA = []; BORR = null; ticketsCard(); A().irTab && A().irTab("tk"); A().tabsUpd && A().tabsUpd(); lecMsg(gu + (rep ? " (" + rep + " ya estaba cargado)" : "")); return; }
       nuevos.splice(0, nuevos.length, ...rev); COLA = nuevos.slice(1); BORR = nuevos[0]; ticketsCard(); A().irTab && A().irTab("tk");
@@ -614,7 +628,7 @@
     if (window.CAJA && $("caja")) { const c = CAJA.propia("nba", TK.map(t => CAJA.deNba(t, ST[t.id].fin))), k = $("caja"); if (TK.length && k._h !== c) { k._h = c; k.innerHTML = c; } }
     let h = '<div class="glass card"><div class="estado"><b>'+IC.tk+' Mis tickets</b><span class="sub">' + (TK.length ? TK.length + " guardados" : "") + '</span></div>' +
       (TK.length ? '' : '<div class="sub">Subí la captura de tu apuesta (Betano, bet365, Stake…) y la sigo en vivo.</div>') +
-      syncHtml() + '<div class="subir"><label class="btn' + (SUBE ? " " + SUBE : "") + '"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500A2.500 2.500 0 0 1 6.500 6H8l1.500-2h5L16 6h1.500A2.500 2.500 0 0 1 20 8.500v8a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 16.500z"/><circle cx="12" cy="12.300" r="3.500"/></svg><span class="tx1">Subir ticket</span><svg class="gir" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg><span class="tx2"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Guardado</span><input type="file" id="tkFile" accept="image/*,video/*" multiple hidden></label><button class="btn s" id="tkManual">A mano</button></div><div class="sub" id="tkMsg">' + esc(LECT) + '</div>' + bal +
+      syncHtml() + '<div class="subz' + (LB && (LB.e == "mando" || LB.e == "leo") ? " lee" : "") + '"><div id="lecbC">' + lecbHtml() + '</div><div class="subir"><label class="btn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500A2.500 2.500 0 0 1 6.500 6H8l1.500-2h5L16 6h1.500A2.500 2.500 0 0 1 20 8.500v8a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 16.500z"/><circle cx="12" cy="12.300" r="3.500"/></svg>Subir ticket<input type="file" id="tkFile" accept="image/*,video/*" multiple hidden></label><button class="btn s" id="tkManual">A mano</button></div><div class="sub" id="tkMsg">' + esc(LECT) + '</div></div>' + bal +
       (() => { const L = A().st().LIVE, rt = L && L.rt && Date.now() - L.ts < 90000, hay = L && L.games && L.games.length && Date.now() - L.ts < 6 * 3600000;
         return '<div class="tkbar">' + (hay ? '<span class="sub">' + (rt ? '<b style="color:var(--ok)">'+IC.rayo+' Tiempo real</b> · ESPN · cada 20 s' : 'Datos en vivo del robot (' + A().hace(L.ts) + ')') + '</span>' : '<span></span>') +
           (act.length ? '<button class="btn s" id="tkAll">' + (act.some(t => OPN[t.id]) ? "Contraer todo" : "Expandir todo") + '</button>' : "") + '</div>'; })();
@@ -680,8 +694,9 @@
     const edita = !!(BORR || CASHED); if (!edita && !e._ed && e.firstChild) A().pinta(e, h + '</div>'); else { e._h = null; e.innerHTML = h + '</div>'; } e._ed = edita; bindSync();
     e.querySelectorAll("[data-pest]").forEach(b => b.onclick = () => { PEST = b.dataset.pest; lsw("tkPest", PEST); const y = b.getBoundingClientRect().top; ticketsCard(); const n = document.querySelector('[data-pest="' + PEST + '"]'); if (n) window.scrollBy(0, n.getBoundingClientRect().top - y); });
     const msg = t => { const m = $("tkMsg"); if (m) m.textContent = t; };
+    if ($("lecX")) $("lecX").onclick = cierraLB;
     $("tkFile").onchange = async ev => { const f = [...ev.target.files]; if (!f.length) return;
-      if (ls("ghTok", "")) { try { await leerConClaude(f); return; } catch (x) { msg("🤖 " + (x.message || x) + " Leo con el lector común…"); } }
+      if (ls("ghTok", "")) { try { await leerConClaude(f); return; } catch (x) { LB = null; pintaLB(); msg("🤖 " + (x.message || x) + " Leo con el lector común…"); } }
       try { const G = await ocrVarios(f, msg); COLA = G.slice(1).map(r => Object.assign({ fecha: hoy() }, r)); BORR = Object.assign({ fecha: hoy() }, G[0]);
         if (!BORR.patas.length) { BORR.patas = [{ n: "", pk: "pts", l: 9.5, dudosa: true }]; msg("No reconocí jugadores: cargalos a mano abajo."); }
         else msg(G.length > 1 ? "Encontré " + G.length + " tickets distintos. Este es el 1 de " + G.length + ": guardalo y te muestro el siguiente." : "Leí " + BORR.patas.length + " patas."); ticketsCard(); }
@@ -798,5 +813,5 @@
   }
   // Qué parte de lo que vale el ticket suele ofrecer la casa, con las ofertas que cargaste (desde 15)
   function factorCasa() { let v = 0, c = 0, n = 0; TK.forEach(t => (t.of || []).forEach(o => { if (o.p > 0 && o.v > 0 && o.ch > .01 && o.ch < 1) { v += o.v / o.p; c += o.ch; n++; } })); return n >= 15 && c ? Math.max(.5, Math.min(1.1, v / c)) : null; }
-  window.TK = { privado, estiloHtml, factorCasa, guardarSilencioso(t) { const firma = x => x.patas.map(p => p.n + "|" + p.pk + "|" + p.l).sort().join(","), f = firma(t); if (TK.some(x => x.fecha == hoy() && firma(x) == f)) return; TK.push(Object.assign({ id: Date.now().toString(36), fecha: hoy(), monto: null }, t)); guardar(); if (!BORR && !CASHED) ticketsCard(); A().tabsUpd && A().tabsUpd(); }, nuevo(t) { BORR = Object.assign({ fecha: hoy(), monto: null }, t); ticketsCard(); setTimeout(() => { const m = $("tkMonto"); if (m) { m.scrollIntoView({ behavior: "smooth", block: "center" }); m.focus(); } }, 100); }, estadoPata, slider, ideasHtml, ticketsEnJuego, selHtml, bindLive, render() { try { if (!BORR && !CASHED) ticketsCard(); } catch (x) { console.error(x); } try { ideasCard(); } catch (x) { console.error(x); } }, leerTicket };
+  window.TK = { muestraLec: lecEst, privado, estiloHtml, factorCasa, guardarSilencioso(t) { const firma = x => x.patas.map(p => p.n + "|" + p.pk + "|" + p.l).sort().join(","), f = firma(t); if (TK.some(x => x.fecha == hoy() && firma(x) == f)) return; TK.push(Object.assign({ id: Date.now().toString(36), fecha: hoy(), monto: null }, t)); guardar(); if (!BORR && !CASHED) ticketsCard(); A().tabsUpd && A().tabsUpd(); }, nuevo(t) { BORR = Object.assign({ fecha: hoy(), monto: null }, t); ticketsCard(); setTimeout(() => { const m = $("tkMonto"); if (m) { m.scrollIntoView({ behavior: "smooth", block: "center" }); m.focus(); } }, 100); }, estadoPata, slider, ideasHtml, ticketsEnJuego, selHtml, bindLive, render() { try { if (!BORR && !CASHED) ticketsCard(); } catch (x) { console.error(x); } try { ideasCard(); } catch (x) { console.error(x); } }, leerTicket };
 })();
