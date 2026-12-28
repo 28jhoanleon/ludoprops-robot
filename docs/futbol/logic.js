@@ -668,9 +668,9 @@
      (Premier, Copa de la Liga, LaLiga, Serie A, Bundesliga, Ligue 1, Champions, Europa, copas de Italia); 0 = visto SIN (Turquía, Arabia; Championship, Escocia y Bélgica confirmadas por Jhoan el 24/12).
      El resto queda sin confirmar y no entra en Armados: sin Suplente+ las mismas dobles bajan de $110 a $91 de cada $100.
      FB_SS = lo que el usuario confirmó mirando bet365 ({ ligaId: 1|0 }). */
-  const SS_BASE = { 47: 1, 133: 1, 87: 1, 55: 1, 54: 1, 53: 1, 42: 1, 73: 1, 141: 1, 222: 1, 71: 0, 536: 0, 48: 0, 64: 0, 40: 0 };
+  const SS_BASE = { 47: 1, 133: 1, 87: 1, 55: 1, 54: 1, 53: 1, 42: 1, 73: 1, 141: 1, 222: 1, 71: 0, 536: 0, 48: 0, 64: 0, 40: 0, 113: 0 };
   // Betano: "Suplente de Oro" (flecha dorada). Visto en capturas: Premier, LaLiga, Supercopa italiana y Championship sí; Escocia y Bélgica no.
-  const SS_BT = { 47: 1, 87: 1, 222: 1, 48: 1, 64: 0, 40: 0 };
+  const SS_BT = { 47: 1, 87: 1, 222: 1, 48: 1, 64: 0, 40: 0, 113: 1 };
   const conSS = (p, casa) => { const b = casa === "Betano", u = (globalThis.FB_SS || {})[(b ? "b" : "") + p.ligaId]; return u != null ? u : (b ? SS_BT : SS_BASE)[p.ligaId] };
   // Primero los de bet365; después los que solo tienen suplente en Betano (con al menos un partido de esas ligas), con la cuota de Betano
   function armarArmados(D, todos) { return [...armarBase(D, todos), ...armarMixtos(D, todos)] }
