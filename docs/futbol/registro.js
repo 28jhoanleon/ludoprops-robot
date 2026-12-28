@@ -48,6 +48,7 @@ function unirTicket(a, b) {
       cacheEq.set(k, ids); return ids };
     for (const r of REG) {
       if (!(r.estado === "pendiente" || (r.estado === "cashout" && !r.sinCO))) continue;
+      if (r.patas.some(p => p.s === "otro")) continue; // goles, córners o resultado: no hay jugador, no se ata a ningún partido
       const desde = (r.ts || Date.now()) - 3 * 3600e3, una = /crear/i.test(r.tipo || "");
       if (soltar) for (const pt of r.patas) { // enlaces viejos imposibles: partido anterior a la apuesta, o donde no juega el equipo de la pata
         if (!pt.cal || pt.mid || pt.res != null || pt.nulo) continue;
