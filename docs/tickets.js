@@ -608,8 +608,8 @@
     b.onpointermove = e => { if (x0 != null && !fin) pon(Math.max(0, Math.min(W, e.clientX - x0))); };
     b.onpointerup = b.onpointercancel = e => { if (x0 == null || fin) return; x0 = null; if (e.type == "pointerup" && x > W * .86 && puede()) ok(); else pon(0, 1); };
     b.onclick = e => { if (e.detail === 0 && !fin) { mide(); if (puede()) ok(); } }; /* teclado y lector de pantalla */ }
-  /* Al abrir un ticket (o la pila) lo de adentro entra de a uno; solo con el toque, no cuando la lista se actualiza */
-  document.addEventListener("click", e => { const m = e.target.closest && e.target.closest("summary"), d = m && m.parentNode; if (!d || d.open || !d.matches("details.tkt,details.pila")) return; [...d.querySelectorAll(d.matches(".pila") ? ":scope>.tkt" : ".pt")].slice(0, 9).forEach((x, i) => x.style.setProperty("--i", i)); d.classList.add("abre"); setTimeout(() => d.classList.remove("abre"), 720); });
+  /* Al abrir la pila los tickets salen de a uno; solo con el toque, no cuando la lista se actualiza */
+  document.addEventListener("click", e => { const m = e.target.closest && e.target.closest("summary"), d = m && m.parentNode; if (!d || d.open || !d.matches("details.pila")) return; [...d.querySelectorAll(":scope>.tkt")].slice(0, 9).forEach((x, i) => x.style.setProperty("--i", i)); d.classList.add("abre"); setTimeout(() => d.classList.remove("abre"), 720); });
   let PREV = null, PATOK = null;
   function ticketsCard() {
     const e = $("tickets"); if (!e) return;
