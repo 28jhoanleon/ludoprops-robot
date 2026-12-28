@@ -614,7 +614,7 @@
     const orden = VIV.concat(PRX), vivoSet = new Set(VIV.map(t => t.id));
     const pausaDe = t => { for (const p of t.patas) { if (p.res || p.anul) continue; const g = juegoDe(p.n, p.f || t.fecha); const lg = g && LV && LV.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)); if (lg && lg.pausa) return lg.pausa; } return ""; };
     // Etiqueta de los tickets que son todos "menos"
-    const underTag = t => t.patas.length && t.patas.every(p => p.u) ? '<span class="utag">Under</span>' : "";
+    const underTag = t => !t.patas.length ? "" : (t.patas.every(p => /^1q_/.test(p.pk)) ? '<span class="utag q1">1º cuarto</span>' : "") + (t.patas.every(p => p.u) ? '<span class="utag">Under</span>' : "");
     // Una luz por pata: se llena con lo que lleva y queda encendida cuando cumple
     const segsDe = (t, s) => s.E.length > 12 ? "" : '<div class="segs">' + s.E.map((e, i) => { const ok = e.e == "✅", ko = e.e == "❌", hc = t.patas[i].pk == "eq_hcp", ux = !ok && !ko && !e.anul && margen(t.patas[i], e); if (ux) return '<i class="un" style="--q:' + ux.pc + '%;--kq:' + ux.col + '"></i>'; return '<i' + (ok ? ' class="ok"' : '') + ' style="--q:' + (ok || ko ? 100 : e.v == null ? 0 : hc ? (e.e == "🟢" ? 70 : 25) : e.n ? Math.max(6, Math.min(100, e.v / e.n * 100)) : 0) + '%;--kq:' + (ok ? "var(--ok)" : ko ? "var(--ko)" : (e.c || (hc && e.e)) == "🔴" ? "var(--ko)" : (e.c || (hc && e.e)) == "🟢" ? "var(--ok)" : "var(--am)") + '"></i>'; }).join("") + '</div>';
     // Cerrado ocupa dos renglones: casa, cuota, cómo va y la chance. Abierto se ve entero

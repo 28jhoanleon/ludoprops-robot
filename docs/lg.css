@@ -291,3 +291,6 @@ body.con-sum[data-tab=jug],body.con-sum[data-tab=cmb]{padding-bottom:calc(360px 
 :root[data-modo=noche]{--un:#5ac8ff}:root[data-modo=dia]{--un:#0a78c2}
 .utag{display:inline-flex;align-items:center;gap:4px;padding:4px 9px 4px 7px;border-radius:99px;font-size:12px;font-weight:750;line-height:1;color:var(--un);background:color-mix(in srgb,var(--un) 17%,transparent);margin-left:6px;vertical-align:middle}.tkc .utag{margin-left:0}.utag::before,.uf{content:"▼";font-size:.72em;font-style:normal;color:var(--un)}
 .segs i.un{background:color-mix(in srgb,var(--un) 14%,transparent)!important}.nv.um{display:grid;justify-items:end;gap:3px;letter-spacing:0}.nv.um small{font:650 11px/1 var(--txt);color:var(--mu)}
+/* Tickets de 1º cuarto: violeta, con un cuarto de torta */
+:root[data-modo=noche]{--q1:#c3a2ff}:root[data-modo=dia]{--q1:#7a3fd0}
+.utag.q1{color:var(--q1);background:color-mix(in srgb,var(--q1) 17%,transparent)}.utag.q1::before{content:"";width:11px;height:11px;border-radius:50%;background:conic-gradient(var(--q1) 25%,color-mix(in srgb,var(--q1) 32%,transparent) 0)}
