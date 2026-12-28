@@ -36,3 +36,5 @@ svg.ico{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:current
 .rf.nace .rf-t p{animation:rf-cae .4s both;animation-delay:calc(var(--i)*90ms + .2s)}@keyframes rf-cae{from{opacity:0;transform:translateY(-8px)}}
 .bt.mira{animation:bt-mira 1.4s ease-out}@keyframes bt-mira{0%,60%{outline:2px solid var(--acc);outline-offset:2px}to{outline:2px solid transparent;outline-offset:6px}}
 @media(prefers-reduced-motion:reduce){.rf,.rf-t p,.rl-p li.on>i,.bt.mira{animation:none!important}}
+/* Al abrir un ticket con el dedo, las patas entran de a una: menos de medio segundo en total */
+@media(prefers-reduced-motion:no-preference){.lgs.entra>.lg{animation:entra-p .24s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i)*200ms/var(--n))}}@keyframes entra-p{from{opacity:0;transform:translateY(-9px)}}

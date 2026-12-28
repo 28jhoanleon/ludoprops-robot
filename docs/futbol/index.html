@@ -8,7 +8,7 @@
 <title>Props Fútbol</title>
 <script>try{const t=JSON.parse(localStorage.getItem("tema")||'"auto"');if(t!="auto")document.documentElement.dataset.theme=t}catch(e){}
 {const q=new URLSearchParams(location.search).get("partes");for(const p of (q!=null?q:"1,2,3,4,5,6").split(","))if(p)document.documentElement.classList.add("p"+p);const r=document.documentElement;r.dataset.est=new URLSearchParams(location.search).get("est")||"c";r.dataset.t=r.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}</script>
-<script src="../eclipse.js?v=202612281203"></script>
+<script src="../eclipse.js?v=202612281259"></script>
 <style>
 /* ===== Liquid Glass: material, luz y fondo ===== */
 :root{
@@ -412,7 +412,7 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .hy-f{position:sticky;bottom:104px;z-index:5;display:flex;align-items:center;gap:8px;padding:11px 13px;margin-top:12px;border-radius:20px;background:#fff!important;box-shadow:0 8px 26px -8px rgba(0,0,0,.35)!important}[data-t=dark] .hy-f{background:#16243a!important}.hy-f>div{flex:1;display:flex;flex-direction:column;line-height:1.3;font-size:14.5px}
 .hy-ls{padding:3px 15px}.hy-r{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid rgba(127,127,127,.18);background:none;color:inherit;font:inherit;padding:13px 0;text-align:left;font-size:15.5px}.hy-r:first-child{border-top:0}.hy-r>span{display:flex;flex-direction:column}.hy-r i{font-style:normal;font-size:22px;opacity:.5}
 .dia-r{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 0 9px;padding:14px 17px;border-radius:22px;color:inherit;font:inherit;font-size:16px;text-align:left;cursor:pointer}.dia-r>b{font-variant-numeric:tabular-nums;white-space:nowrap}.dia-r+.bts{margin:0 0 12px}
-</style><link rel="stylesheet" href="vidrio.css?v=202612281203"><link rel="stylesheet" href="efectos.css?v=202612281203"></head><body>
+</style><link rel="stylesheet" href="vidrio.css?v=202612281259"><link rel="stylesheet" href="efectos.css?v=202612281259"></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
 
@@ -441,13 +441,13 @@ tr.mejor td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
 </div>
 </div>
 
-<script src="../config.js?v=202612281203"></script>
-<script src="vivo.js?v=202612281203"></script>
-<script src="logic.js?v=202612281203"></script>
-<script src="registro.js?v=202612281203"></script>
-<script src="../caja.js?v=202612281203"></script>
-<script src="../iconos.js?v=202612281203"></script>
-<script src="efectos.js?v=202612281203"></script>
+<script src="../config.js?v=202612281259"></script>
+<script src="vivo.js?v=202612281259"></script>
+<script src="logic.js?v=202612281259"></script>
+<script src="registro.js?v=202612281259"></script>
+<script src="../caja.js?v=202612281259"></script>
+<script src="../iconos.js?v=202612281259"></script>
+<script src="efectos.js?v=202612281259"></script>
 <script>
 {
 const CFG = window.LP_CONFIG || {};
@@ -473,7 +473,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612281203";
+const VER = "202612281259";
 let revisando = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -2179,9 +2179,9 @@ function filaPata(r, pt, k) {
   const corr = r.estado !== "pendiente" || pt.s === "otro" || st.k === "ok" || st.k === "mal" ? `<span class="corr"><button class="mini-b ${pt.res === 1 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${k}" data-v="1" aria-label="Marcar que salió">✓</button><button class="mini-b ${pt.res === 0 ? "on" : ""}" data-act="res" data-r="${r.id}" data-i="${k}" data-v="0" aria-label="Marcar que no salió">✕</button></span>` : "";
   const nota = [st.nota, st.k === "nula" && !st.nota ? "anulada (no jugó)" : st.k === "nula" ? "se anula" : "", st.k === "pend" && pt.p40 != null ? "acierta " + pct(pt.p40) : H && H.h ? `acierta ${pct(H.h.hit)} (últ. 10: ${H.h.W[10].h}/${H.h.W[10].n})` : ""].filter(Boolean).join(" · ");
   const acc = paso || (corr && ABIERTO.has("e" + r.id)) ? `<span class="lg-a">${paso}${ABIERTO.has("e" + r.id) ? corr : ""}</span>` : "";
-  if (pt.s === "otro") return `<li class="lg ${st.k}${st.k === "ok" ? " c-g" : st.k === "mal" ? " c-r" : ""}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b"><div class="lg-t"><span class="lg-n"><b>${esc(pt.jug)}</b></span></div><div style="font-size:13px">${esc(pt.sel || "")}${st.k === "ok" ? " · salió" : st.k === "mal" ? " · no salió" : ""}</div>${ABIERTO.has("e" + r.id) ? `<span class="lg-a">${corr}</span>` : ""}</div></li>`;
+  if (pt.s === "otro") return `<li style="--i:${k}" class="lg ${st.k}${st.k === "ok" ? " c-g" : st.k === "mal" ? " c-r" : ""}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b"><div class="lg-t"><span class="lg-n"><b>${esc(pt.jug)}</b></span></div><div style="font-size:13px">${esc(pt.sel || "")}${st.k === "ok" ? " · salió" : st.k === "mal" ? " · no salió" : ""}</div>${ABIERTO.has("e" + r.id) ? `<span class="lg-a">${corr}</span>` : ""}</div></li>`;
   const col = colPata(st), casi = casiPata(st);
-  return `<li class="lg ${st.k}${col ? " c-" + col : ""}${casi ? " casi" : ""}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b">
+  return `<li style="--i:${k}" class="lg ${st.k}${col ? " c-" + col : ""}${casi ? " casi" : ""}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b">
     <div class="lg-t"><span class="lg-n">${st.rep ? `<i class="ent" aria-label="Entró">▲</i><b class="ent">${esc(st.rep)}</b>` : `<b>${esc(pt.jug)}</b>`}${eq ? ` <span class="lg-eq">${esc(eq)}</span>` : ""}</span><span class="supb${pt.ss ? " sin" : st.rep ? " on" : ""}"${pt.ss ? ' title="Sin Suplente+"' : ""}>S+</span><span class="lg-c">${st.c != null && st.k === "vivo" ? (st.c > 0 && st.c < 0.01 ? "&lt;1%" : pct(st.c)) : ""}</span></div>
     ${st.rep ? `<div class="lg-sal"><i aria-label="Salió">▼</i><s>${esc(pt.jug)}</s> <span>· hizo ${st.propio}</span></div>` : ""}<div class="lg-r"><span class="lg-m">${esc(selTxt(pt))}</span>${barra365(st) || `<span class="lg-s">${esc(nota)}</span>`}${acc || (st.val != null ? `<span class="b3-r${casi ? " fal" : ""}">${casi ? "le falta 1" : st.k === "ok" ? "cumplió" : st.k === "mal" ? "no llegó" : st.rit || ""}</span>` : "")}</div>${nota && st.val != null ? `<div class="lg-s">${esc(nota)}</div>` : ""}</div></li>`;
 }
@@ -2268,6 +2268,7 @@ function faltoTxt(r, sts) {
   const uno = m.length === 1 && m[0][1].val != null && m[0][1].nec - m[0][1].val === 1;
   return `<span class="bt-falto">${uno ? "😖 Por un pelo: " : m.length === 1 ? "Se cayó por una pata: " : "No salieron: "}${t}</span>`;
 }
+let ENTRA = ""; // el ticket que se acaba de abrir con el dedo ("r"+id): solo ese dibujo entra animado
 function filaApuesta(r) {
   const ab = ABIERTO.has("r" + r.id), ed = ABIERTO.has("e" + r.id), res = r.estado !== "pendiente";
   const sts = r.patas.map(estPata), ok = sts.filter(s => s.k === "ok").length, vivo = sts.some(s => s.k === "vivo");
@@ -2281,7 +2282,7 @@ function filaApuesta(r) {
      <span class="bt-2">${pts_}</span>
      <span class="bt-3">${casaTag(r.casa)}${r.orig === "app" ? ` <span class="orig" title="${esc(r.origT || "")}">📱 de la app</span>` : r.orig === "mixto" ? ` <span class="orig" title="${esc(r.origT || "")}">🧩 mitad app</span>` : ""} @${fmtC(r.cuota)}${!res && r.stake && r.cuota ? (ce => ce.n ? ` · <s>${plata(r.stake * r.cuota)}</s> ${ce.c ? `paga ~${plata(r.stake * ce.c)}` : "paga menos"}` : ` · paga ${plata(r.stake * r.cuota)}`)(cuotaEf(r, sts)) : ""}${!res && !vivo ? segTxt(r) : ""}${vivo ? ` · <b>${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}` : ""}</span>${vivo || res ? barraTicket(sts, chance) : ""}${(r.estado === "perdida" || (r.estado === "cashout" && r.sinCO)) ? faltoTxt(r, sts) : ""}</button>
    ${r.estado === "cashout" && (vivo || r.sinCO) ? tiraCO(r, chance, sts) : ""}
-   ${ab ? `<div class="bt-d">${PV(4) ? `<div class="corte" aria-hidden="true"></div>` : ""}<ol class="lgs">${r.patas.map((pt, k) => filaPata(r, pt, k)).join("")}</ol>
+   ${ab ? `<div class="bt-d">${PV(4) ? `<div class="corte" aria-hidden="true"></div>` : ""}<ol class="lgs${ENTRA === "r" + r.id ? " entra" : ""}" style="--n:${r.patas.length}">${r.patas.map((pt, k) => filaPata(r, pt, k)).join("")}</ol>
      <div class="pms">${partidosDe(r)}</div>
      <div class="bt-f"><div><span>Apuesta</span><b>${r.stake ? plata(r.stake) : "—"}</b></div><div><span>${res ? "Ganancias" : "Ganancias potenciales"}</span><b class="${r.estado === "ganada" || r.estado === "cashout" ? "pos" : ""}">${res ? plata(cobrado(r)) : r.stake && r.cuota ? (ce => ce.n && ce.c ? "~" + plata(r.stake * ce.c) : ce.n ? "a recalcular" : plata(r.stake * r.cuota))(cuotaEf(r, sts)) : "—"}</b></div></div>
      ${(ce => ce.n && r.stake && (r.estado === "pendiente" || (r.estado === "ganada" && !num(r.cobro))) ? `<div class="sub bt-rec">⚠ ${ce.n} pata${ce.n > 1 ? "s anuladas" : " anulada"}: ${esc(r.casa || "la casa")} recalcula la cuota sin ${ce.n > 1 ? "ellas" : "ella"}${ce.todas ? " (si se anulan todas, te devuelven lo apostado)" : ce.c ? ` · estimo @${fmtC(ce.c)} con la cuota suelta de las que quedan` : " · no tengo la cuota suelta de las que quedan"}. Cuando cobres, poné el monto real en ✏️ Editar.</div>` : "")(cuotaEf(r, sts))}
@@ -2410,7 +2411,7 @@ function desplegables() {
   const n = {}, out = []; for (const d of document.querySelectorAll("#main details")) { const c = d.parentElement.closest("article,li"), t = c && c.querySelector(".quien,.lg-n"), su = d.querySelector("summary");
     const k = [vista, MODO_TK, t ? t.textContent : "", su ? su.textContent.replace(/\d+/g, "") : ""].join("|"); n[k] = (n[k] || 0) + 1; out.push([k + "#" + n[k], d]) } return out }
 function render() {
-  const abiertos = new Map(desplegables().map(([k, d]) => [k, d.open])); try { dibujar() } finally { for (const [k, d] of desplegables()) if (abiertos.has(k) && d.open !== abiertos.get(k)) d.open = abiertos.get(k) }
+  const abiertos = new Map(desplegables().map(([k, d]) => [k, d.open])); try { dibujar() } finally { for (const [k, d] of desplegables()) if (abiertos.has(k) && d.open !== abiertos.get(k)) d.open = abiertos.get(k); ENTRA = "" }
 }
 function dibujar() {
   for (const k of Object.keys(OBJ)) delete OBJ[k];
@@ -2536,7 +2537,7 @@ $("main").addEventListener("click", e => {
   if (act === "irMas") { const [v, m] = b.dataset.v.split("|"); vista = v; if (m) { MODO_TK = m; lsw("fb2_tk", m) } lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
   if (act === "irVista") { vista = b.dataset.v; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0 }); return }
   if (act === "grp") { const k = b.dataset.k; GRP[k] = b.getAttribute("aria-expanded") !== "true"; rerender(); return }
-  if (act === "tog") { const k = b.dataset.k; ABIERTO.has(k) ? ABIERTO.delete(k) : ABIERTO.add(k); rerender(); return }
+  if (act === "tog") { const k = b.dataset.k; if (ABIERTO.has(k)) ABIERTO.delete(k); else { ABIERTO.add(k); if (k[0] === "r") ENTRA = k } rerender(); return }
   if (act === "impNuevo") { IMP = IMP ? null : { estado: "nuevo" }; rerender(); return }
   if (act === "impFoto") { IMP_TODOS = null; IMP_CLAUDE = 0; const f = $("impF"); f.accept = "image/*"; f.click(); return }
   if (act === "impTxt") { IMP_TODOS = null; analizarTexto($("impT").value); return }
@@ -2708,5 +2709,5 @@ cargar();
 (function retomar(k) { if (!ls("fb2_lec", null)) return; if (A) { esperarLectura(); return } if (k < 60) setTimeout(() => retomar(k + 1), 1000) })(0);
 }
 </script>
-<script src="vidrio.js?v=202612281203"></script>
+<script src="vidrio.js?v=202612281259"></script>
 </body></html>
