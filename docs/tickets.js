@@ -525,13 +525,19 @@
   function casaTag(c) { c = c || "Ticket"; const k = c.toLowerCase().replace(/\W/g, "");
     const txt = k == "bet365" ? 'bet<span style="color:#ffe115">365</span>' : k == "betsson" ? "betsson" : k == "stake" ? "Stake" : esc(c);
     return '<span class="casa-t c-' + k + '">' + txt + '</span>'; }
+  /* Reloj de puntitos, como el tablero de un estadio */
+  const LED = { 0: "69999996", 1: "26222227", 2: "6911248F", 3: "69161196", 4: "999F1111", 5: "F88E1196", 6: "68E99996", 7: "F1122444", 8: "69969996", 9: "69997116" };
+  function relojLed(t) { let x = 0, on = "", off = ""; const H = 8, pt = (a, b) => "M" + (a * 3 + 1.5) + " " + (b * 3 + 1.5) + "h0";
+    for (const c of t) { if (LED[c]) { for (let r = 0; r < H; r++) for (let k = 0; k < 4; k++) (parseInt(LED[c][r], 16) >> (3 - k) & 1) ? on += pt(x + k, r) : off += pt(x + k, r); x += 5; } else { for (let r = 0; r < H; r++) (c == ":" ? r == 2 || r == 5 : r == 7) ? on += pt(x, r) : off += pt(x, r); x += 2; } }
+    const w = (x - 1) * 3; return '<svg class="led" viewBox="0 0 ' + w + ' 24" style="width:' + (w * 1.02).toFixed(1) + 'px" aria-hidden="true"><path class="of" d="' + off + '"/><path d="' + on + '"/></svg>'; }
+  const detLed = d => { const m = String(d).match(/^(.*?)\s*(\d+:\d\d|\d+\.\d)$/); return m ? '<span class="ledt">' + esc(m[1]) + ' <span class="vh">' + esc(m[2]) + '</span></span>' + relojLed(m[2]) : '<span>' + esc(d) + '</span>'; };
   function cajaJuego(g) {
     if (!g) return "";
     const live = liveDe(A().st()), lg0 = live && live.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)), mm = lg0 && A().marcador(lg0), lg = lg0 && (!mm || !mm.a || [g.a, g.b].includes(mm.a) || [g.a, g.b].includes(mm.b)) ? lg0 : null;
     const T = window.LP.TEAM || {}, nom = x => esc(x) + ' <span class="sub">' + esc(window.LP.corto ? window.LP.corto(x) : "") + '</span>';
     if (lg) { const m = A().marcador(lg), fin = /final/i.test(m.est || lg.cabeza || ""), det = String(m.det || "").replace(/º cuarto · /, "º C ").replace(/cuarto/, "C");
       const lado = (x, pt, r) => '<span class="gl' + (r ? ' r' : '') + '">' + A().logo(x, "s") + '<span><small>' + esc(U.corto(x)) + '</small><b data-nk="g' + esc(g.id) + esc(x) + '">' + esc(pt) + '</b></span></span>';
-      const CO = window.LP.COL; return '<div class="gbar" style="--c1:' + (CO[m.a || g.a] || "#456") + ';--c2:' + (CO[m.b || g.b] || "#654") + '">' + lado(m.a || g.a, m.pa) + '<span class="gm0">' + (fin ? '<span class="sub">Final</span>' : (lg.pausa ? '<span class="pausa">' + esc(lg.pausa) + '</span>' : '') + (/Entretiempo/.test(lg.pausa || "") ? '<span class="sub">terminó el 2º cuarto</span>' : /Fin del/.test(lg.pausa || "") ? '' : '<span>' + esc(det) + '</span>')) + '</span>' + lado(m.b || g.b, m.pb, 1) + '</div>'; }
+      const CO = window.LP.COL; return '<div class="gbar" style="--c1:' + (CO[m.a || g.a] || "#456") + ';--c2:' + (CO[m.b || g.b] || "#654") + '">' + lado(m.a || g.a, m.pa) + '<span class="gm0">' + (fin ? '<span class="sub">Final</span>' : (lg.pausa ? '<span class="pausa">' + esc(lg.pausa) + '</span>' : '') + (/Entretiempo/.test(lg.pausa || "") ? '<span class="sub">terminó el 2º cuarto</span>' : /Fin del/.test(lg.pausa || "") ? '' : detLed(det))) + '</span>' + lado(m.b || g.b, m.pb, 1) + '</div>'; }
     return '<div class="gprev">🕘 <b>' + esc(U.salto(g.hora)) + '</b> · ' + esc(window.LP.corto(g.a)) + ' vs ' + esc(window.LP.corto(g.b)) + '</div>';
   }
   function slider(n, v, est, lineaTxt) {
@@ -576,7 +582,7 @@
   function anotarOferta(t, v, sinGuardar) { const p = premio(t), O = t.of || [], u = O[O.length - 1]; if (!(v > 0) || v > p * 1.05 || (u && u.v == v && Date.now() - u.t < 10 * 60000)) return;
     const s = estadoTicket(t); t.of = O.concat({ t: Date.now(), v, p: Math.round(p), ch: +chance(s, t).toFixed(4), g: s.g }).slice(-30); if (!sinGuardar) guardar(); }
   function ofertasHtml(t) { const O = (t.of || []).slice(-4); return O.length ? '<div class="sub" style="margin-top:5px">Anteriores: ' + O.map(o => new Date(o.t).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false }) + ' $' + Math.round(o.v).toLocaleString("es-AR") + ' (' + pcCh(o.v / o.p).replace("≈", "") + ')').join(" · ") + '</div>' : ""; }
-  let PREV = null;
+  let PREV = null, PATOK = null;
   function ticketsCard() {
     const e = $("tickets"); if (!e) return;
     const cerrado = t => t.cash != null || t.patas.every(p => p.res || p.anul) || estadoTicket(t).fin == "perdido";
@@ -625,6 +631,9 @@
     const aroTk = (s, t) => s.fin || t.cash != null ? '' : '<span class="aro" style="--p:' + Math.max(1, Math.round(s.ch * 100)) + ';--k:' + (s.ch >= .5 ? "var(--ok)" : s.ch >= .2 ? "var(--am)" : "var(--ko)") + '"><b>' + pcCh(s.ch).replace("≈", "").replace("menos de ", "&lt;").replace("%", "<small>%</small>") + '</b></span>';
     // Festejo cuando un ticket pasa a ganado o cobrado con la app abierta
     if (PREV) for (const t of TK) { const f = ST[t.id].fin; if ((f == "ganado" || f == "cash") && PREV[t.id] === "" && !t.aj && window.VID) { const c = f == "cash" ? t.cash : premio(t); if (c > (t.monto || 0)) window.VID.gano(c, t.casa + " a " + coma(t.cuota) + (f == "cash" ? ", cash out" : "")); } }
+    // Isla: un jugador que cumple con la app abierta. Si está en varios tickets avisa una sola vez, con el que esté más cerca
+    { const N = {}, nv = {}; for (const t of act) if (vivoSet.has(t.id) && !t.aj) ST[t.id].E.forEach((e, i) => { const p = t.patas[i], k = t.id + "|" + i, ok = e.e == "✅" ? 1 : 0; N[k] = ok; if (PATOK && PATOK[k] === 0 && ok && !p.anul && !p.u && p.pk != "eq_hcp") { const j = p.n + p.pk + p.l, f = ST[t.id].tot - ST[t.id].g; if (!nv[j] || f < nv[j].f) nv[j] = { f, p, t }; } });
+      PATOK = N; if (window.VID && window.VID.isla) Object.values(nv).slice(0, 3).forEach(({ f, p, t }) => { const x = (A().st().data || []).find(q => window.LP.sameName(q.n, p.n)), tb = LV && LV.games.flatMap(g => g.tablas || []).find(t => t.rows.some(r => window.LP.sameName(r[0], p.n))), cod = x ? x.eq : tb && tb.eq, eq = cod ? window.LP.corto(cod) : ""; window.VID.isla(p.n + (SN(p) ? "" : ", " + (Math.floor(p.l) + 1) + "+ " + (MN[p.pk] || p.pk).toLowerCase().replace(/^1º cuarto: (.*)$/, "$1 1ºC")), (eq ? eq + " · " : "") + (f ? (f == 1 ? "Falta 1" : "Faltan " + f) + " para " + $m(premio(t)) : "¡Ticket completo!"), ST[t.id].g, ST[t.id].tot); }); }
     PREV = Object.fromEntries(TK.map(t => [t.id, ST[t.id].fin || ""]));
     const tkHtml = t => { const s = ST[t.id];
       const pago = t.monto && t.cuota ? "$" + Math.round(t.pot && Math.abs(t.pot / (t.monto * t.cuota) - 1) < .01 ? t.pot : t.monto * t.cuota).toLocaleString("es-AR") : "";
