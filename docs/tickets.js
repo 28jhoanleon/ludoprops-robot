@@ -608,6 +608,8 @@
     b.onpointermove = e => { if (x0 != null && !fin) pon(Math.max(0, Math.min(W, e.clientX - x0))); };
     b.onpointerup = b.onpointercancel = e => { if (x0 == null || fin) return; x0 = null; if (e.type == "pointerup" && x > W * .86 && puede()) ok(); else pon(0, 1); };
     b.onclick = e => { if (e.detail === 0 && !fin) { mide(); if (puede()) ok(); } }; /* teclado y lector de pantalla */ }
+  /* Al abrir un ticket (o la pila) lo de adentro entra de a uno; solo con el toque, no cuando la lista se actualiza */
+  document.addEventListener("click", e => { const m = e.target.closest && e.target.closest("summary"), d = m && m.parentNode; if (!d || d.open || !d.matches("details.tkt,details.pila")) return; [...d.querySelectorAll(d.matches(".pila") ? ":scope>.tkt" : ".pt")].slice(0, 9).forEach((x, i) => x.style.setProperty("--i", i)); d.classList.add("abre"); setTimeout(() => d.classList.remove("abre"), 720); });
   let PREV = null, PATOK = null;
   function ticketsCard() {
     const e = $("tickets"); if (!e) return;
@@ -684,9 +686,9 @@
     const PES = [["viv", "En vivo", VIV.length], ["prx", "Próximos", PRX.length], ["fin", "Terminados", hist.length]], hayP = k => (PES.find(x => x[0] == k) || [])[2] > 0;
     let pes = PEST && hayP(PEST) ? PEST : (PES.find(x => x[2] > 0) || PES[0])[0];
     if (TK.length) h += '<div class="tkseg">' + PES.map(x => '<button data-pest="' + x[0] + '"' + (x[0] == pes ? ' class="on"' : '') + (x[2] ? '' : ' disabled') + '>' + x[1] + ' <b>' + x[2] + '</b></button>').join("") + '</div>';
-    if (pes != "fin") { const L = pes == "viv" ? VIV : PRX; const sinCh = pes == "viv" ? L.filter(t => ST[t.id].ch < .001 && !t.aseg) : [], con = L.filter(t => !sinCh.includes(t));
+    if (pes != "fin") { const L = pes == "viv" ? VIV : PRX; const sinCh = pes == "viv" ? L.filter(t => (ST[t.id].ch < .001 || ST[t.id].ch < .03 && ST[t.id].ch * (t.cuota || 0) < .4) && !t.aseg) : [], con = L.filter(t => !sinCh.includes(t));
       h += L.length ? con.map(tkHtml).join("") : '<div class="sub vacio">No tenés tickets en juego.</div>';
-      if (sinCh.length) h += '<details class="hday" data-tid="__sin"' + (OPN.__sin ? " open" : "") + '><summary><span><b>Casi sin chance</b> <span class="sub">· ' + sinCh.length + (sinCh.length == 1 ? " ticket" : " tickets") + '</span></span><span class="sub">$' + Math.round(sinCh.reduce((a, t) => a + (t.aj || t.bono ? 0 : t.monto || 0), 0)).toLocaleString("es-AR") + '</span></summary>' + sinCh.map(tkHtml).join("") + '</details>'; h += exposicion(); }
+      if (sinCh.length) h += '<details class="hday pila' + (sinCh.length > 2 ? " p3" : sinCh.length > 1 ? " p2" : "") + '" data-tid="__sin"' + (OPN.__sin ? " open" : "") + '><summary><span><b>Casi sin chance</b> <span class="sub">· ' + sinCh.length + (sinCh.length == 1 ? " ticket" : " tickets") + '</span></span><span class="sub">$' + Math.round(sinCh.reduce((a, t) => a + (t.aj || t.bono ? 0 : t.monto || 0), 0)).toLocaleString("es-AR") + '</span></summary>' + sinCh.map(tkHtml).join("") + '</details>'; h += exposicion(); }
     else { const dias = {}; hist.forEach(t => (dias[t.fecha] = dias[t.fecha] || []).push(t));
       const F = Object.keys(dias).sort().reverse().slice(0, 30), DN = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
       h += F.map((f, k) => { const L = dias[f], C = cuenta(L), d = new Date(f + "T12:00:00"), ab = OPN["__d" + f] == null ? !k : OPN["__d" + f], ord = t => ST[t.id].fin == "cash" || ST[t.id].fin == "ganado" ? 0 : 1;
@@ -719,8 +721,8 @@
     document.querySelectorAll("[data-cash]").forEach(b => b.onclick = () => { CASHED = b.dataset.cash; ticketsCard(); setTimeout(() => $("cashIn") && $("cashIn").focus(), 50); });
     document.querySelectorAll("[data-cashx]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.cashx); if (t) { delete t.cash; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); } });
     if ($("cashOk")) { const cobre = () => { const v = plata($("cashIn").value);
-        if (!(v >= 0)) { $("cashIn").placeholder = "Poné un número"; $("cashIn").value = ""; return; } const t = TK.find(x => x.id == CASHED); clearTimeout(OFT); if (t) { if (t.monto && t.cuota) anotarOferta(t, v, 1); t.cash = v; } CASHED = null; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); };
-      desliza($("cashSl"), () => { if (plata($("cashIn").value) >= 0) return true; $("cashIn").placeholder = "Primero poné cuánto cobraste"; $("cashIn").value = ""; }, cobre);
+        if (!(v > 0)) { $("cashIn").placeholder = "Poné un número"; $("cashIn").value = ""; return; } const t = TK.find(x => x.id == CASHED); clearTimeout(OFT); if (t) { if (t.monto && t.cuota) anotarOferta(t, v, 1); t.cash = v; } CASHED = null; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); };
+      desliza($("cashSl"), () => { if (plata($("cashIn").value) > 0) return true; $("cashSl").classList.remove("no"); void $("cashSl").offsetWidth; $("cashSl").classList.add("no"); $("cashIn").placeholder = "Primero poné cuánto cobraste"; $("cashIn").value = ""; }, cobre);
       $("cashIn").oninput = () => { const t = TK.find(x => x.id == CASHED), v = plata($("cashIn").value), c = $("cashC"); if (!t || !(v > 0) || !t.monto || !t.cuota) { c.textContent = !t || (t.monto && t.cuota) ? "Poné lo que te ofrece la casa y lo comparo con lo que vale tu ticket ahora." : "Para comparar, el ticket necesita monto y cuota."; return; }
         const pr = premio(t), ch = chance(estadoTicket(t), t), vale = pr * ch, $f = x => "$" + Math.round(x).toLocaleString("es-AR"), ra = v / vale, seg = t.aseg && t.monto ? t.monto * (1 - ch) * .65 : 0; // la devolución es en créditos: un crédito vale ~65% de lo mismo en plata
         c.innerHTML = (ra > 1.1 ? '<b style="color:var(--ok)">La oferta paga más que la chance que le calculo.</b>' : ra < .9 ? '<b style="color:#ff9f0a">La oferta paga menos que la chance que le calculo.</b>' : '<b>Están parejas.</b>') +
