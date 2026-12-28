@@ -54,7 +54,20 @@
   document.addEventListener("pointerup", e => { if (S && e.pointerId === S.id) suelta(1) });
   document.addEventListener("pointercancel", e => { if (S && e.pointerId === S.id) suelta(0) });
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".desl>button"); if (!b || e.detail !== 0 || S) return; mide(b); if (puede(S.c)) listo(); else { S = null; hasta = 0 } }); // teclado y lector de pantalla
-  const ocupado = () => { if (S && Date.now() > hasta) S = null; return !!S };
+  /* ---------- Mantener apretado (borrar): se llena en 0,9 s; si soltás antes, no pasa nada y te explica cómo ---------- */
+  let H = null; const txt = (b, t) => { b.querySelector("span").textContent = t };
+  const pide = b => { b.classList.add("pide"); txt(b, "Mantené apretado"); setTimeout(() => { if (b.isConnected && (!H || H.b !== b)) { b.classList.remove("pide"); txt(b, "Borrar") } }, 1800) };
+  const cumple = b => { H = null; hasta = 0; b.dispatchEvent(new CustomEvent("mantuvo", { bubbles: true })) };
+  const afloja = () => { if (!H) return; const { b, tm } = H; clearTimeout(tm); H = null; b.classList.remove("va"); pide(b) };
+  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest(".mant"); if (!b || H || e.button) return; H = { b, id: e.pointerId, x: e.clientX, y: e.clientY, tm: setTimeout(() => cumple(b), 920) }; hasta = Date.now() + 3000; b.classList.remove("pide"); b.classList.add("va"); txt(b, "Borrando…") });
+  document.addEventListener("pointermove", e => { if (H && e.pointerId === H.id && Math.hypot(e.clientX - H.x, e.clientY - H.y) > 28) afloja() }, { passive: true });
+  document.addEventListener("pointerup", afloja); document.addEventListener("pointercancel", afloja);
+  document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest(".mant,.desl")) e.preventDefault() });
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".mant"); if (!b || e.detail !== 0) return; if (b._seguro > Date.now()) return cumple(b); b._seguro = Date.now() + 4000; b.classList.add("pide"); txt(b, "Tocá otra vez para borrar"); setTimeout(() => { if (b.isConnected) { b.classList.remove("pide"); txt(b, "Borrar") } }, 4000) }); // teclado y lector de pantalla
+
+  /* ---------- Copiado: el mismo botón lo dice, con el tilde que se dibuja, y vuelve a como estaba ---------- */
+  function copiado(b, ok) { if (b._antes == null) b._antes = b.innerHTML; clearTimeout(b._tm); b.style.minWidth = b.offsetWidth + "px"; b.classList.toggle("hecho", !!ok); b.innerHTML = ok ? I.tick + " Copiado" : "No pude copiar"; b._tm = setTimeout(() => { b.innerHTML = b._antes; b._antes = null; b.style.minWidth = ""; b.classList.remove("hecho") }, 1800) }
+  const ocupado = () => { if (H) { if (Date.now() < hasta) return true; H = null } if (S && Date.now() > hasta) S = null; return !!S };
   const desl = (id, txt) => `<div class="desl" data-r="${id}"><i></i><span>${txt}</span><button type="button" aria-label="${txt}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.500l5.500 5.500-5.500 5.500"/></svg></button></div>`;
-  window.EFE = { I, iconos, isla, desl, ocupado };
+  window.EFE = { I, iconos, isla, desl, ocupado, copiado };
 })();
