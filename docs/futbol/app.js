@@ -23,7 +23,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612290404";
+const VER = "202612290516";
 let revisando = 0, RECARGA = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1891,7 +1891,8 @@ if (SUBE_VER) { vista = "registro"; REG_TAB = "abiertas"; history.replaceState(n
 let AVISO_ULT = ls("fb_avisoUlt", 0), AVISO_HOY = 0; // el último aviso atendido (guardado) y el de esta apertura
 function irAviso(tag) {
   let m; tag = String(tag || ""); const pone = (v, tab) => { vista = v; lsw("fb2_vista", v); if (tab) { REG_TAB = tab; lsw("fb2_regtab", tab) } }, arriba = () => { render(); window.scrollTo({ top: 0 }) };
-  if ((m = /^sube-(.+)$/.exec(tag))) return verSube(m[1]);
+  if ((m = /^sube-(.+)$/.exec(tag))) { const id = m[1]; let toco = 0; addEventListener("pointerdown", () => { toco = 1 }, { once: true, capture: true }); verSube(id);
+    [900, 1800, 3000, 5000].forEach((ms, i) => setTimeout(() => { if (toco || vista !== "registro") return; const c = document.getElementById("sube-" + id); if (c) { const q = c.getBoundingClientRect(); if (q.top < 60 || q.bottom > innerHeight - 90) irSube() } else if (i === 2 && REG.some(x => x.id === id)) irAviso("ticket|" + id) }, ms)); return } // si la cuota ya bajó y no está en "Subieron", va al ticket
   if (tag === "arq-exig") { pone("arqueros"); return arriba() }
   if ((m = /^xi-(.+)$/.exec(tag))) { PREV.mid = m[1]; PREV.grupo = null; lsw("fb2_prev", PREV.mid); lsw("fb2_prevG", null); pone("previa"); return arriba() }
   if (/^lec-/.test(tag)) { pone("registro"); return arriba() }
