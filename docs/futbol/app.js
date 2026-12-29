@@ -24,7 +24,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612291244";
+const VER = "202612291320";
 let revisando = 0, RECARGA = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1916,7 +1916,9 @@ function irAviso(tag) {
 }
 // Lo que dejó anotado el service worker (sirve por 2 minutos y una sola vez)
 async function leerAviso() { if (!("caches" in window)) return; try { const x = await (await caches.open("fb-aviso")).match("ir"); if (!x) return; const a = await x.json(); if (RECARGA || a.ts <= AVISO_ULT) return; AVISO_ULT = AVISO_HOY = a.ts; lsw("fb_avisoUlt", a.ts); if (Date.now() - a.ts < 12e4) irAviso(a.tag) } catch (e) { COMUN.anota("leerAviso", e) } }
-{ const q = new URLSearchParams(location.search).get("ir"); if (q) history.replaceState(null, "", "./"); leerAviso(); if (q) setTimeout(() => { if (!AVISO_HOY) irAviso(q) }, 700) }
+{ const q = new URLSearchParams(location.search).get("ir"); if (q) history.replaceState(null, "", "./"); // llegó en la dirección: lo anoto igual que el service worker, así sobrevive si justo hay versión nueva y se recarga
+  const nota = q && "caches" in window ? caches.open("fb-aviso").then(c => c.put("ir", new Response(JSON.stringify({ tag: q, ts: Date.now() })))).catch(() => { }) : Promise.resolve(); nota.then(leerAviso); if (q) setTimeout(() => { if (!AVISO_HOY && !RECARGA) irAviso(q) }, 700) }
+if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => { }); // que el celular no se quede con un service worker viejo
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") [0, 500, 1500].forEach(ms => setTimeout(leerAviso, ms)) });
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.ir) leerAviso(); if (e.data && e.data.sube) verSube(String(e.data.sube)) });
 const segAv = r => { const x = segX(r); return x && x.av && r.cuota && r.estado === "pendiente" && r.patas.every(p => p.hora && Date.parse(p.hora) > Date.now()) ? x : null };

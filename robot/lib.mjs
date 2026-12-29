@@ -126,16 +126,19 @@ export function guardarConfig(id) {
 // canal "futbol": usa la suscripción de la app de fútbol (subs.json del gist, la carga la web) para que el aviso
 // salga con el ícono y el nombre de Props Fútbol; si todavía no está, cae en la de NBA.
 let SUBS = null;
+// Betano o bet365: el enlace tal cual. Avisos de fútbol: la app con la etiqueta, para que abra lo que anuncia (irAviso, en docs/futbol/app.js)
+export const destino = (tag, url, canal) => /^https:/.test(url || "") ? url : canal === "futbol" ? "https://28jhoanleon.github.io/ludoprops-robot/futbol/" + (tag ? "?ir=" + encodeURIComponent(tag) : "") : null;
 export async function avisar(titulo, cuerpo, tag, url, canal) {
   let sub = process.env.PUSH_SUB;
   if (canal === "futbol") { try { if (!SUBS) SUBS = (await leer(await gistId(), "subs.json")) || {}; if (SUBS.futbol) sub = JSON.stringify(SUBS.futbol); } catch (e) { console.log("Suscripción de fútbol:", e.message); } }
   const pub = VAPID_PUB, priv = process.env.VAPID_PRIVATE;
+  // Destino del toque. El iPhone no le cuenta a la app qué aviso tocaste si la tenías abierta de fondo (WebKit 268797): va en el aviso mismo, en el formato declarativo de Apple (iOS 18.4+)
+  const va = destino(tag, url, canal);
   if (!sub || !pub || !priv) { console.log("(sin avisos configurados)", titulo, "|", cuerpo); return false; }
   webpush.setVapidDetails("https://28jhoanleon.github.io/ludoprops-robot/", pub, priv.trim());
   try {
     await webpush.sendNotification(JSON.parse(sub), JSON.stringify({ titulo, cuerpo, tag: tag || titulo, url: url || undefined,
-      // Enlace a otra página (Betano): formato declarativo de Apple (iOS 18.4+), el toque abre el enlace sin pasar por la app
-      ...(/^https:/.test(url || "") ? { web_push: 8030, notification: { title: titulo, body: cuerpo, tag: tag || titulo, navigate: url } } : {}) }), { TTL: 3600 });
+      ...(va ? { web_push: 8030, notification: { title: titulo, body: cuerpo, tag: tag || titulo, navigate: va } } : {}) }), { TTL: 3600 });
     console.log("Aviso enviado:", titulo);
     return true;
   } catch (e) { console.log("No se pudo avisar:", e.statusCode || e.message, String(e.body || "").slice(0, 200)); return false; }

@@ -4,7 +4,9 @@ self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { titulo: "Props Fútbol", cuerpo: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.titulo || "Props Fútbol", { body: d.cuerpo || "", tag: d.tag || undefined, icon: "icon-192.png", badge: "icon-192.png", data: { url: /^https:\/\/(www\.)?(betano\.bet\.ar|[a-z.]*bet365\.[a-z.]+)\//.test(d.url || "") ? d.url : "./" } }));
+  // iPhone con avisos declarativos: lo muestra el sistema y el toque abre la dirección que trae (navigate). Si lo mostrara yo, el toque se perdería con la app abierta de fondo
+  if (d.web_push === 8030 && (e.notification || e.proposedNotification)) return;
+  e.waitUntil(self.registration.showNotification(d.titulo || "Props Fútbol", { body: d.cuerpo || "", tag: d.tag || undefined, icon: "icon-192.png", badge: "icon-192.png", ...(d.notification && d.notification.navigate ? { navigate: d.notification.navigate } : {}), data: { url: /^https:\/\/(www\.)?(betano\.bet\.ar|[a-z.]*bet365\.[a-z.]+)\//.test(d.url || "") ? d.url : "./" } }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
