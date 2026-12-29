@@ -24,7 +24,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612291347";
+const VER = "202612291415";
 let revisando = 0, RECARGA = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1904,8 +1904,9 @@ function irSube() { if (!SUBE_VER || vista !== "registro") return; const c = doc
 if (SUBE_VER) { AB_IR = SUBE_VER; vista = "registro"; REG_TAB = "abiertas"; history.replaceState(null, "", "./"); [1500, 4000].forEach(ms => setTimeout(irSube, ms)) }
 /* ---------- Tocaste un aviso: la app abre lo que anuncia ----------
    El destino sale de la etiqueta del aviso: "sube-TICKET", "arq-exig-PARTIDO.ARQUERO,…", "xi-PARTIDO", "fin|TICKET", "falta1|TICKET", "banco|TICKET|jugador"… */
+let IR_TOCO = 0;
 let AVISO_ULT = ls("fb_avisoUlt", 0), AVISO_HOY = 0; // el último aviso atendido (guardado) y el de esta apertura
-function irAviso(tag) {
+function irAviso(tag, vez = 0) {
   let m; tag = String(tag || ""); const pone = (v, tab) => { vista = v; lsw("fb2_vista", v); if (tab) { REG_TAB = tab; lsw("fb2_regtab", tab) } }, arriba = () => { render(); window.scrollTo({ top: 0 }) };
   if ((m = /^sube-(.+)$/.exec(tag))) { const id = m[1]; let toco = 0; addEventListener("pointerdown", () => { toco = 1 }, { once: true, capture: true }); verSube(id);
     [900, 1800, 3000, 5000].forEach((ms, i) => setTimeout(() => { if (toco || vista !== "registro") return; const c = document.getElementById("sube-" + id); if (c) { const q = c.getBoundingClientRect(); if (q.top < 60 || q.bottom > innerHeight - 90) irSube() } else if (i === 2 && REG.some(x => x.id === id)) irAviso("ticket|" + id) }, ms)); return } // si la cuota ya bajó y no está en "Subieron", va al ticket
@@ -1913,7 +1914,8 @@ function irAviso(tag) {
     const lleva = () => { const e = !toco && ARQ_IR && vista === "arqueros" && document.querySelector(".exq.del-aviso"); if (!e) return; const q = e.getBoundingClientRect(); if (q.top < 60 || q.bottom > innerHeight - 90) e.scrollIntoView({ block: "center" }) }; [0, 700, 1600, 3000, 5000].forEach(ms => setTimeout(lleva, ms)); return }
   if ((m = /^xi-(.+)$/.exec(tag))) { PREV.mid = m[1]; PREV.grupo = null; lsw("fb2_prev", PREV.mid); lsw("fb2_prevG", null); pone("previa"); return arriba() }
   if (/^lec-/.test(tag)) { pone("registro"); return arriba() }
-  const r = tag.includes("|") && REG.find(x => x.id === tag.split("|")[1]); if (!r) return;
+  const r = tag.includes("|") && REG.find(x => x.id === tag.split("|")[1]);
+  if (!r) { if (!tag.includes("|") || vez > 30) return; if (!vez) { pone("registro"); arriba(); IR_TOCO = 0; addEventListener("pointerdown", () => { IR_TOCO = 1 }, { once: true, capture: true }) } setTimeout(() => { if (!IR_TOCO) irAviso(tag, vez + 1) }, 500); return } // el ticket todavía no bajó a este celular: lo espero hasta 15 segundos
   if (r.estado !== "pendiente") DIAS_AB.add(CAJA.deFut(r, cobrado).f); pone("registro", r.estado === "pendiente" ? "abiertas" : "resueltas"); REG_CASA = "todas"; REG_FIL = "todas"; ABIERTO.add("r" + r.id); AB_IR = r.id; SEC_CERR = { perdido: 0 }; render();
   let suelta = 0; const lleva = () => { const e = !suelta && vista === "registro" && $("bt-" + r.id); if (!e) return; const q = e.getBoundingClientRect(); if (q.top < 60 || q.bottom > innerHeight - 90) e.scrollIntoView({ block: "center" }); e.classList.add("mira") };
   addEventListener("pointerdown", () => { suelta = 1 }, { once: true, capture: true }); [0, 700, 1600, 3000, 5000].forEach(ms => setTimeout(lleva, ms)); // los datos pueden llegar tarde y correr la página: lo sigo hasta que toques
