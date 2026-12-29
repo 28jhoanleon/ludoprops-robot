@@ -1,14 +1,16 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Abrir en Betano</title>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Abrir en Betano</title>
 <style>
-:root{color-scheme:light dark;--f:#eef1f6;--t:#10141b;--s:#566072}
-@media(prefers-color-scheme:dark){:root{--f:#0f1115;--t:#f3f5f8;--s:#9aa4b5}}
+:root{color-scheme:light dark;--f:#eef1f6;--t:#10141b;--s:#566072;--p:#dde2eb}
+@media(prefers-color-scheme:dark){:root{--f:#0f1115;--t:#f3f5f8;--s:#9aa4b5;--p:#232833}}
 body{margin:0;min-height:100dvh;box-sizing:border-box;padding:24px 22px calc(34px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:flex-end;gap:12px;background:var(--f);color:var(--t);font:16px/1.4 -apple-system,system-ui,sans-serif}
 h1{font-size:22px;line-height:1.25;margin:0}p{margin:0 0 10px;color:var(--s);white-space:pre-line}
 a{display:block;text-align:center;text-decoration:none;color:inherit;padding:12px}
 #b{background:#c2410c;color:#fff;font-weight:700;font-size:18px;padding:18px;border-radius:18px}#b:active{opacity:.8}
+.q{display:flex;gap:10px;align-items:center;color:var(--s);font-size:15px}.q[hidden]{display:none}.q span{flex:1}.q button{font:700 16px/1 -apple-system,system-ui,sans-serif;border:0;border-radius:16px;min-height:52px;padding:0 20px;background:var(--p);color:var(--t)}.q button.on{background:#15803d;color:#fff}.q button.on.no{background:var(--s);color:var(--f)}
 .o{color:var(--s);font-size:15px}
 </style></head><body>
 <h1 id="t">Partido en Betano</h1><p id="c"></p>
 <a id="b" target="_blank" rel="noopener">Abrir en Betano</a>
+<div class="q" id="ab" hidden><span id="abt">La línea estaba</span><button type="button" data-ab="1">Abierta</button><button type="button" class="no" data-ab="0">Cerrada</button></div>
 <a class="o" href="./">Ir a Props NBA</a>
-<script src="abrir.js"></script></body></html>
+<script src="config.js?v=20261229l"></script><script src="futbol/registro.js?v=20261229l"></script><script src="abrir.js?v=20261229l"></script></body></html>
