@@ -121,12 +121,20 @@ async function esFormacion(url, caption) {
   return { xi: !!j.xi && n >= 9, por: `${j.por || t.slice(0, 60)} (${n} nombres)`, b };
 }
 const TG = (process.env.TG_TOKEN || "").trim(), CHAT = process.env.TG_CHAT, TEMA = process.env.TG_TEMA_FORM;
-// Grupo nuevo de formaciones (29/12). Si el bot todavía no puede escribir ahí, van al tema de siempre
+// Van a los dos grupos (29/12): el nuevo y el tema FORMACIONES de siempre
 const DESTINOS = [[process.env.FORM_CHAT, process.env.FORM_TEMA], [CHAT, TEMA]].filter(d => d[0]);
 if (TG && process.env.FORM_CHAT) { const q = async (m, b) => (await fetch(`https://api.telegram.org/bot${TG}/${m}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) })).json().catch(() => ({}));
   try { const y = await q("getMe", {}), g = await q("getChat", { chat_id: process.env.FORM_CHAT }), t = g.ok ? await q("sendChatAction", { chat_id: process.env.FORM_CHAT, message_thread_id: +process.env.FORM_TEMA || undefined, action: "upload_photo" }) : null;
     console.log(`Grupo nuevo: bot @${(y.result || {}).username} · ${g.ok ? "adentro" + (g.result.is_forum ? ", con temas" : ", sin temas") : g.description}${t ? " · tema: " + (t.ok ? "ok" : t.description) : ""}`); } catch (e) { console.log("Grupo nuevo:", e.message); } }
-async function mandar(b, texto) { for (const d of DESTINOS) if (await mandarA(d, b, texto)) return true; return false; }
+// Si uno falla, lo reintento solo a ese; con que haya llegado a uno cuenta como enviada, para no repetirla en el otro
+async function mandar(b, texto) {
+  let llego = 0;
+  for (const d of DESTINOS) { let ok = await mandarA(d, b, texto); if (!ok) { await dormir(4000); ok = await mandarA(d, b, texto); } if (ok) llego++; else console.log("  no llegó a uno de los grupos"); }
+  if (llego) console.log(`  llegó a ${llego} de ${DESTINOS.length} grupos`);
+  return llego > 0;
+}
+// Ligas que no van a ningún grupo: la foto igual se lee para la app
+const SIN_GRUPO = new Set(["eng.2"]);
 async function mandarA(d, b, texto) {
   for (let k = 0; k < 3; k++) { try { return await mandar1(d, b, texto); } catch (e) { console.log("Telegram no responde:", e.message); await dormir(5000); } }
   return false;
@@ -203,8 +211,9 @@ for (const x of turno) {
     // Justo antes de mandar, vuelvo a leer el estado por si otra corrida ya la mandó
     const ya = ((await leer(id, "formaciones-estado.json")) || {}).env || {};
     if (ya[clave]) { EST.env[clave] = ya[clave]; console.log("  ya la mandó otra corrida"); continue; }
-    if (await mandar(hallada.v.b, texto)) {
-      EST.env[clave] = Date.now(); cambios = true; console.log("  enviada a FORMACIONES");
+    const callada = SIN_GRUPO.has(x.s);
+    if (callada || await mandar(hallada.v.b, texto)) {
+      EST.env[clave] = Date.now(); cambios = true; console.log(callada ? "  solo para la app (esta liga no va a los grupos)" : "  enviada a FORMACIONES");
       for (let k = 0; k < 4; k++) { try { await escribir(id, { "formaciones-estado.json": EST }); break; } catch (e) { console.log("estado:", e.message.slice(0, 60)); await dormir(2500); } }
       await titularesALaApp(x, n, hallada.v.b);
     }
