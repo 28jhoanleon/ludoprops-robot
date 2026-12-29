@@ -2,6 +2,9 @@ name: aviso-prueba
 run-name: "Aviso de prueba de fútbol"
 on:
   workflow_dispatch:
+  push: # cambiar el guion lo manda una vez
+    branches: [main]
+    paths: [robot/aviso-prueba.mjs]
 permissions:
   contents: read
 concurrency: { group: aviso-prueba, cancel-in-progress: false }
