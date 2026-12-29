@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { gistId, leer, escribir, avisar } from "./lib.mjs";
 import "../docs/futbol/logic.js"; // FB.mismoJugador para reconocer por nombre
 
+const { paga } = globalThis.FBR;
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 globalThis.window = globalThis;
 new Function(fs.readFileSync(path.join(RAIZ, "docs/futbol/vivo.js"), "utf8"))();
@@ -25,7 +26,7 @@ const RES = (RESx || {}).p || {}, AV = AV0 || {};
 const xi = XI || {}, ahora = Date.now();
 const plata = n => "$" + Math.round(n).toLocaleString("es-AR");
 const ape = n => String(n).split(" ").slice(-1)[0];
-const desc = r => `${r.tipo} en ${r.casa || "bet365"} @${r.cuota}${r.stake ? ` · ${plata(r.stake)} → ${plata(r.stake * (r.cuota || 0))}` : ""}`;
+const desc = r => `${r.tipo} en ${r.casa || "bet365"} @${r.cuota}${r.stake ? ` · ${plata(r.stake)}${r.bono ? " bono" : ""} → ${plata(paga(r, r.cuota))}` : ""}`;
 const info = pt => { const p = D && D.partidos && D.partidos.find(q => q.id === pt.mid); return p ? { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n) } : pt.hora ? { mid: pt.mid || (pt.cal ? "c" + pt.cal : undefined), liga: pt.liga, hora: pt.hora, eq: pt.eqn || [], espn: pt.cal, slug: pt.calS } : null; }; // los que no están en LudoProps van por el calendario de ESPN
 let enviados = 0;
 async function una(clave, titulo, cuerpo) { if (AV[clave]) return; if (await avisar(titulo, cuerpo, clave, URL_APP, "futbol")) enviados++; AV[clave] = ahora; }
@@ -53,7 +54,7 @@ for (const r of abiertas) {
   }
   if (rs.every(x => x === 1 || x === "n") && rs.some(x => x === 1)) {
     const nAn = rs.filter(x => x === "n").length, qd = r.patas.filter((p, i) => rs[i] === 1), cE = !nAn ? r.cuota : qd.every(p => p.cuota) ? Math.min(r.cuota || 1e9, qd.reduce((a, p) => a * p.cuota, 1)) : null;
-    await una("fin|" + r.id, `✅ ¡Ganaste${r.stake && cE ? (nAn ? " ~" : " ") + plata(r.stake * cE) : ""}!`, `${desc(r)}\nSalieron: ${qd.map(p => ape(p.jug)).join(", ")}${nAn ? `\n${nAn} anulada${nAn > 1 ? "s" : ""}: la casa recalcula la cuota sin ${nAn > 1 ? "ellas" : "ella"}.` : ""}`); continue;
+    await una("fin|" + r.id, `✅ ¡Ganaste${r.stake && cE ? (nAn ? " ~" : " ") + plata(paga(r, cE)) : ""}!`, `${desc(r)}\nSalieron: ${qd.map(p => ape(p.jug)).join(", ")}${nAn ? `\n${nAn} anulada${nAn > 1 ? "s" : ""}: la casa recalcula la cuota sin ${nAn > 1 ? "ellas" : "ella"}.` : ""}`); continue;
   }
 
   // 2) Banco con el XI oficial (antes de que empiece)
@@ -82,11 +83,11 @@ for (const r of abiertas) {
   VISTO.n++; if (cs.some(c => c == null)) VISTO.sin++; if (cs.some(c => c === 0)) VISTO.caidos++;
   const mins = est.filter(e => e.x && e.x.est === "in").map(e => minutoDe(e.x));
   if (r.stake && r.cuota && mins.length && cs.every(c => c != null && c > 0) && cs.some(c => c < 1)) {
-    const V = FB.valorVivo(cs.map((c, k) => ({ s: r.patas[k].s, c, mid: r.patas[k].mid || r.patas[k].cal }))), pot = r.stake * r.cuota, vale = V.p * pot, of = V.casa * pot, min = Math.max(...mins);
+    const V = FB.valorVivo(cs.map((c, k) => ({ s: r.patas[k].s, c, mid: r.patas[k].mid || r.patas[k].cal }))), pot = paga(r, r.cuota), vale = V.p * pot, of = V.casa * pot, min = Math.max(...mins);
     const zona = of >= 8 * r.stake ? "co8" : min >= 55 && min <= 88 && of >= 2 * r.stake ? "co60" : null;
     // Su momento de cobrar: 2 a 4 jugadores y a cada uno le falta 1 como mucho (con la oferta estimada en 3 veces o más)
     const falta = est.map(e => e.v && !e.v.ok && !e.v.noJuega ? Math.ceil(e.v.nec) - (e.v.val || 0) : 0);
-    if (r.patas.length <= 4 && r.patas.length >= 2 && falta.every(n => n <= 1) && of >= 3 * r.stake) await una(`cada1|${r.id}`, `💰 Mirá el cash out: ${falta.filter(Boolean).length === 1 ? "te falta uno solo" : "a cada uno le falta 1"}`, `${r.patas.map((q, k) => `${q.jug.split(" ").slice(-1)[0]} ${falta[k] ? "le falta 1" : "✓"}`).join(" · ")}\nMin ${min} · deberían ofrecerte ~${plata(of)} (${Math.round(of / r.stake)} veces lo que pusiste)`);
+    if (r.patas.length <= 4 && r.patas.length >= 2 && falta.every(n => n <= 1) && of >= 3 * r.stake) await una(`cada1|${r.id}`, `💰 Mirá el cash out: ${falta.filter(Boolean).length === 1 ? "te falta uno solo" : "a cada uno le falta 1"}`, `${r.patas.map((q, k) => `${q.jug.split(" ").slice(-1)[0]} ${falta[k] ? "le falta 1" : "✓"}`).join(" · ")}\nMin ${min} · deberían ofrecerte ~${plata(of)} (${Math.round(of / r.stake)} veces ${r.bono ? "el bono" : "lo que pusiste"})`);
     else if (zona) await una(`${zona}|${r.id}`, `💸 Mirá el cash out · min ${min}`, `${desc(r)}\nVale ~${plata(vale)}. Deberían ofrecerte ~${plata(of)}.\nCerrá si te dan más de ${plata(vale)}.`);
   }
   const faltan = est.map((e, k) => ({ e, pt: r.patas[k] })).filter(({ e }) => !(e.v && e.v.ok));

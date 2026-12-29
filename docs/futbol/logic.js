@@ -1013,7 +1013,7 @@
     const ok = patas.filter(q => q.e && !q.anulada), prob = ok.length ? ok.reduce((a, q) => a * q.e.hit, 1) : null;
     const mids = new Set(patas.map(q => q.ctx && q.ctx.id).filter(Boolean));
     const tipo = t.tipo || (patas.length <= 1 ? "Simple" : bls.length > 1 || mids.size > 1 ? "Combinada" : "Crear Apuesta");
-    return { claude: 1, estado: t.estado || null, cobro: t.cobro != null ? String(t.cobro) : null, boost: t.boost || 0, fechas: bls.map(b => b.fecha).filter(Boolean), casa: t.casa || "Otra", stake, pot, cuota, patas, prob, tipo, edge: prob != null && cuota ? prob - 1 / cuota : null };
+    return { claude: 1, estado: t.estado || null, cobro: t.cobro != null ? String(t.cobro) : null, boost: t.boost || 0, bono: t.bono ? 1 : 0, fechas: bls.map(b => b.fecha).filter(Boolean), casa: t.casa || "Otra", stake, pot, cuota, patas, prob, tipo, edge: prob != null && cuota ? prob - 1 / cuota : null };
   }
   // Primero con las fechas del ticket; si así reconoce menos jugadores (captura vieja con "Hoy"), sin fechas
   function leerTicket(txt, A) {

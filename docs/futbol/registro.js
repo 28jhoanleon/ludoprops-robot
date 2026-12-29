@@ -127,5 +127,7 @@ function unirTicket(a, b) {
   async function abrirMio(jwk, x, bytes) { const k = await C.importKey("jwk", jwk, EC, false, ["deriveBits"]), P = await C.importKey("raw", de64(x.e), EC, false, []);
     return abrir(await hkdf(await C.deriveBits({ name: "ECDH", public: P }, k, 256), "mensaje-v1"), x, bytes) }
 
-  G.FBR = { unirTicket, enlazarCal, liquidar, estadoDe, eqCoincide, eqParecido, partidoDelTicket, fArt, tkEq, b64, de64, hkdf, cerrar, abrir, par, cifrarPara, abrirMio, jwkDe };
+  // Apuesta con bono: no es plata tuya, así que no cuenta como apostada y la casa paga solo la ganancia (no devuelve el monto). La misma regla que NBA
+  const mio = r => r.bono ? 0 : +r.stake || 0, paga = (r, c) => { const m = +r.stake || 0; return Math.max(0, m * (+c || 0) - (r.bono ? m : 0)) };
+  G.FBR = { mio, paga, unirTicket, enlazarCal, liquidar, estadoDe, eqCoincide, eqParecido, partidoDelTicket, fArt, tkEq, b64, de64, hkdf, cerrar, abrir, par, cifrarPara, abrirMio, jwkDe };
 })(globalThis);

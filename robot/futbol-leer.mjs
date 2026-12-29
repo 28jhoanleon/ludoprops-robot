@@ -53,7 +53,7 @@ for (let k = 0; k < n; k++) caps[k] = await abrirCap(caps[k]);
 const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 const PROMPT = `Sos un lector de tickets de apuestas deportivas (fútbol, mercados de jugadores). Te paso ${n} ${VIDEO ? "cuadros sacados de una grabación de pantalla, en orden: la persona fue deslizando por uno o varios tickets, así que los cuadros SE SUPERPONEN y la misma pata puede verse en 2 o 3 cuadros. Contá cada pata UNA sola vez (es la misma si coincide jugador, mercado y línea dentro del mismo ticket y bloque; ojo, el mismo jugador sí puede repetirse en tickets distintos). Algunos cuadros pueden mostrar otra pantalla (centro de control, lista de apuestas): ignoralos" : "captura(s) de pantalla"} de Betano, bet365 o Stake, en orden. Hoy es ${hoy} (hora Argentina).
 Puede ser un solo ticket partido en varias capturas (ticket largo) o varios tickets distintos: cada ticket tiene su propio monto apostado y su pie (ganancias / cash out). Devolvé SOLO un JSON, sin texto alrededor:
-{"tickets":[{"casa":"Betano|bet365|Stake|Otra","tipo":"Simple|Crear Apuesta|Combinada","stake":"5000","cuota":"111.00","pot":"555000","estado":null|"ganada"|"perdida"|"cashout","cobro":null|"305000","boost":0,
+{"tickets":[{"casa":"Betano|bet365|Stake|Otra","tipo":"Simple|Crear Apuesta|Combinada","stake":"5000","cuota":"111.00","pot":"555000","estado":null|"ganada"|"perdida"|"cashout","cobro":null|"305000","boost":0,"bono":false,
  "bloques":[{"cuota":"13.00","local":"Equipo local","visitante":"Equipo visitante","fecha":"AAAA-MM-DD"}],
  "patas":[{"jugador":"Nombre completo como figura","equipo":"club del jugador","mercado":"remates|al_arco|faltas|recibidas|entradas|tarjetas|atajadas","linea":4,"bloque":0,"cuota":null,"anulada":false,"sup":null,"res":null,"valor":null}]}]}
 Reglas:
@@ -66,6 +66,7 @@ Reglas:
 - Suplente+: si un jugador aparece tachado y otro arriba como reemplazo, la pata es la del jugador NO tachado. Una pata tachada con "Anulada" va con anulada:true.
 - bloque: índice (desde 0) del "Crear Apuesta"/"Creador de Apuestas"/selección dentro del ticket; cada bloque es un partido. fecha: "Hoy"=${hoy}, "13/12/2026", "Sáb 9 ene" → AAAA-MM-DD.
 - cuota: la total del ticket. Si el ticket muestra "Ganancias netas", pot = monto + neta. Si hay "aumento de beneficios/ganancias", poné boost con el % y cuota = la que realmente paga (pot ÷ monto).
+- bono: true si se apostó con un bono o apuesta gratis ("$X Bonos de apuesta" debajo del monto, "Bono", "Freebet", "Apuesta gratis"); si no, false. Una promo de cuotas o un aumento de ganancias NO es bono.
 - estado: "ganada" si dice GANADOR/Ganada (cobro = lo que cobró), "perdida" si dice Perdedor/Perdida, "cashout" si el ticket se cerró antes ("Apuesta cerrada $X", "Cash out", "Cerrada", "Cobrado $X" en bet365/Betano/Stake: cobro = ese monto), null si sigue abierto.
 - Resultado de cada pata si se ve: "res": "ganada" (tilde verde, barra completa, check), "perdida" (cruz roja), "anulada", o null si no se sabe. "valor": el número que alcanzó si la casa lo muestra (p. ej. la barra de progreso de bet365 con "5", o "3/4"), si no null.
 - Montos sin símbolo ni separador de miles, con punto decimal (5000.00, 1451250).

@@ -13,9 +13,9 @@
     return { f: t.fecha, ap, co: fin === "cash" ? +t.cash || 0 : fin === "devuelto" ? ap : fin === "ganado" ? pr - (t.bono ? m : 0) : 0 };
   }
   function deFut(r, cobrado) {
-    const m = +r.stake || 0, H = (r.patas || []).map(p => Date.parse(p.hora)).filter(x => x > 0); if (r.estado === "pendiente") return { ej: m, pot: m * (+r.cuota || 0) };
-    const co = cobrado ? cobrado(r) : r.estado === "ganada" ? num(r.cobro) || G.COMUN.premio({ monto: m, cuota: r.cuota, patas: r.patas }).v : r.estado === "cashout" ? num(r.cobro) : r.estado === "anulada" ? m : 0;
-    return { f: dia(H.length ? Math.max(...H) : +r.ts || Date.now()), ap: m, co };
+    const m = +r.stake || 0, mi = r.bono ? 0 : m, H = (r.patas || []).map(p => Date.parse(p.hora)).filter(x => x > 0); if (r.estado === "pendiente") return { ej: mi, pot: Math.max(0, m * (+r.cuota || 0) - (m - mi)) };
+    const co = cobrado ? cobrado(r) : r.estado === "ganada" ? num(r.cobro) || Math.max(0, G.COMUN.premio({ monto: m, cuota: r.cuota, patas: r.patas }).v - (m - mi)) : r.estado === "cashout" ? num(r.cobro) : r.estado === "anulada" ? mi : 0;
+    return { f: dia(H.length ? Math.max(...H) : +r.ts || Date.now()), ap: mi, co };
   }
   const resumir = L => { const S = { ts: Date.now(), d: {}, ej: 0, pot: 0, na: 0 }; for (const x of L) { if (!x) continue; if (x.ej != null) { S.ej += x.ej; S.pot += x.pot || 0; S.na++; continue; } const y = S.d[x.f] = S.d[x.f] || [0, 0, 0]; y[0] += x.ap; y[1] += x.co; y[2]++; } return S; };
   const PER = [["hoy", "Hoy"], ["7", "7 días"], ["mes", "Mes"], ["todo", "Todo"]];
