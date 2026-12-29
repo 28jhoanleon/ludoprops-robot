@@ -13,7 +13,7 @@
   const I = { ...(window.IC || {}), ...Object.fromEntries(Object.entries(D).map(([k, d]) => [k, svg(k, d)])) };
   I.vivo = I.luz.replace("i-luz", "i-luz i-vivo"); I.justo = I.luz.replace("i-luz", "i-luz i-justo");
   const MAPA = { "✅": "tick", "❌": "cruz", "🤖": "robot", "⚠": "ojo", "⏳": "hora", "🕒": "hora", "🕐": "hora", "⏱": "hora", "🔔": "camp", "💸": "plata", "💵": "plata", "🎯": "meta", "🧤": "guante", "📋": "copia", "🧩": "pieza", "🧮": "calc", "📈": "sube", "📉": "baja", "📱": "celu", "🔁": "cambio", "📷": "cam",
-    "📅": "agenda", "🔎": "lupa", "🔭": "lupa", "🔗": "link", "📝": "lapiz", "✏": "lapiz", "📊": "graf", "🧲": "iman", "🚀": "cohete", "🧪": "lab", "🎟": "tk", "🔒": "cand", "⚡": "rayo", "🔴": "vivo", "🟡": "justo", "❔": "info", "🏟": "cancha" };
+    "📅": "agenda", "🔎": "lupa", "🔭": "lupa", "🔗": "link", "📝": "lapiz", "✏": "lapiz", "📊": "graf", "🧲": "iman", "🚀": "cohete", "🧪": "lab", "🎟": "tk", "🔒": "cand", "⚡": "rayo", "🔴": "vivo", "🟡": "justo", "❔": "info", "🏟": "cancha", "🧭": "brujula", "💰": "plata", "➕": "mas" };
   // Cambia los emojis por íconos en el texto ya armado, antes de ponerlo en la página (no toca etiquetas, listas desplegables ni cuadros de texto)
   const RE = new RegExp("<(textarea|option)\\b[\\s\\S]*?</\\1>|<[^>]*>|(" + Object.keys(MAPA).join("|") + ")\\uFE0F?", "gu");
   const iconos = h => String(h).replace(RE, (m, _t, e) => (e && I[MAPA[e]]) || m);

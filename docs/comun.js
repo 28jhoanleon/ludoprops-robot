@@ -125,5 +125,23 @@
   /* Token de GitHub: solo los de permiso acotado. Uno clásico (ghp_) abre todos tus repos; si se filtra, se llevan todo */
   const tokenOk = t => /^github_pat_\w{20,}$/.test(String(t || "").trim());
 
-  G.COMUN = { tokenOk, fallas, anota, norm, persona, elegir, equipo, eqNorm, partido, noSeJuega, linea, cuotaSin, premio, tope, pedir, pedirJson };
+  /* ---------- Lo que comparten las dos pantallas ---------- */
+  // Una cuota se escribe siempre igual: coma y dos decimales
+  const cuotaTxt = (x, vacio = "—") => +x > 0 ? (+x).toFixed(2).replace(".", ",") : vacio;
+  // Jornada de apuestas: el día cambia a las 6 de la mañana
+  const jornada = t => new Date((t == null ? Date.now() : t) - 9 * 36e5).toISOString().slice(0, 10);
+  // Filtros que se acuerdan solo por hoy: al día siguiente arrancan limpios
+  const filtros = k => { const lee = () => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return anota("filtros", e), null; } };
+    return { lee: () => { const x = lee(); return x && x.f === jornada() ? x.v : {}; }, pone: v => { try { localStorage.setItem(k, JSON.stringify({ f: jornada(), v })); } catch (e) { anota("filtros", e); } } }; };
+  // Aviso de abajo con un botón: "Ticket borrado · Deshacer". Uno a la vez, se va solo
+  let avisoT = 0;
+  function aviso(txt, boton, hacer, ms = 6000) { const D = G.document; if (!D) return; const v = D.querySelector(".aviso-u"); if (v) v.remove(); clearTimeout(avisoT);
+    const d = D.createElement("div"); d.className = "aviso-u"; d.setAttribute("role", "status"); const s = D.createElement("span"); s.textContent = txt; d.append(s);
+    if (boton) { const b = D.createElement("button"); b.type = "button"; b.textContent = boton; b.onclick = () => { clearTimeout(avisoT); d.remove(); hacer(); }; d.append(b); }
+    D.body.append(d); avisoT = setTimeout(() => d.remove(), ms); }
+  // El fondo se mueve mientras usás la app; a los 10 segundos sin tocar se queda quieto
+  function fondoQuieto() { const D = G.document; if (!D || !D.documentElement) return; const R = D.documentElement; let t = 0; const vive = () => { if (R.classList.contains("quieto")) R.classList.remove("quieto"); clearTimeout(t); t = setTimeout(() => R.classList.add("quieto"), 10000); };
+    ["pointerdown", "scroll", "keydown"].forEach(e => G.addEventListener(e, vive, { passive: true, capture: true })); vive(); }
+
+  G.COMUN = { cuotaTxt, jornada, filtros, aviso, fondoQuieto, tokenOk, fallas, anota, norm, persona, elegir, equipo, eqNorm, partido, noSeJuega, linea, cuotaSin, premio, tope, pedir, pedirJson };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -9,7 +9,7 @@
     "prueba:logica": "node --test pruebas/logica.mjs pruebas/turnos.mjs",
     "prueba:app": "node pruebas/app.mjs && node pruebas/futbol-efectos.mjs && node pruebas/avisos.mjs && node pruebas/pantalla.mjs",
     "prueba:nba": "node --test pruebas/nba.mjs",
-    "prueba:nba-app": "node pruebas/nba-app.mjs && node pruebas/tema.mjs",
+    "prueba:nba-app": "node pruebas/nba-app.mjs && node pruebas/tema.mjs && node pruebas/ui.mjs",
     "revisar": "node pruebas/revisar.mjs",
     "prueba:auditoria": "node --test pruebas/auditoria.mjs"
   },
