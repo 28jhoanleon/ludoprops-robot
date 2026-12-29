@@ -43,7 +43,8 @@ const parecido = (a, b) => { const A = tk(a), B = tk(b); return A.length && B.le
 const id = await gistId();
 const [R, CAL, IGC, EST0] = await Promise.all([leer(id, "reg.json"), leer(id, "calendario.json"), leer(id, "ig-clubes.json"), leer(id, "formaciones-estado.json")]);
 // Estado: formaciones ya enviadas, imágenes ya revisadas (para no pagar a Claude dos veces) y clubes sin IG (reintento cada 6 h)
-const EST = EST0 || {}; EST.env = EST.env || {}; EST.visto = EST.visto || {}; EST.sinIG = EST.sinIG || {};
+const EST = EST0 || {}; EST.env = EST.env || {}; EST.visto = EST.visto || {}; EST.sinIG = EST.sinIG || {}; EST.falta = EST.falta || {}; // falta: { "partido|club": { a: [grupos a los que no llegó], n: intentos } }
+for (const k of Object.keys(EST.falta)) if (!EST.env[k]) delete EST.falta[k];
 for (const k of ["env", "visto", "sinIG"]) for (const [a, t] of Object.entries(EST[k])) if (Date.now() - t > 4 * 864e5) delete EST[k][a];
 const clubes = IGC || {}; // nombre de equipo → usuario de IG (o null si no tiene)
 for (const [n, u] of Object.entries({ Torino: "torinofc1906" })) if (!clubes[n]) clubes[n] = u; // los que Claude no adivina
@@ -124,14 +125,12 @@ const TG = (process.env.TG_TOKEN || "").trim(), CHAT = process.env.TG_CHAT, TEMA
 // Van a los dos grupos (29/12): el nuevo y el tema FORMACIONES de siempre
 const DESTINOS = [[process.env.FORM_CHAT, process.env.FORM_TEMA], [CHAT, TEMA]].filter(d => d[0]);
 if (TG && process.env.FORM_CHAT) { const q = async (m, b) => (await fetch(`https://api.telegram.org/bot${TG}/${m}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) })).json().catch(() => ({}));
-  try { const y = await q("getMe", {}), g = await q("getChat", { chat_id: process.env.FORM_CHAT }), t = g.ok ? await q("sendChatAction", { chat_id: process.env.FORM_CHAT, message_thread_id: +process.env.FORM_TEMA || undefined, action: "upload_photo" }) : null;
-    console.log(`Grupo nuevo: bot @${(y.result || {}).username} · ${g.ok ? "adentro" + (g.result.is_forum ? ", con temas" : ", sin temas") : g.description}${t ? " · tema: " + (t.ok ? "ok" : t.description) : ""}`); } catch (e) { console.log("Grupo nuevo:", e.message); } }
-// Si uno falla, lo reintento solo a ese; con que haya llegado a uno cuenta como enviada, para no repetirla en el otro
-async function mandar(b, texto) {
-  let llego = 0;
-  for (const d of DESTINOS) { let ok = await mandarA(d, b, texto); if (!ok) { await dormir(4000); ok = await mandarA(d, b, texto); } if (ok) llego++; else console.log("  no llegó a uno de los grupos"); }
-  if (llego) console.log(`  llegó a ${llego} de ${DESTINOS.length} grupos`);
-  return llego > 0;
+  try { const y = await q("getMe", {}), g = await q("getChat", { chat_id: process.env.FORM_CHAT });
+    console.log(`Grupo nuevo: bot @${(y.result || {}).username} · ${g.ok ? "adentro" + (g.result.is_forum ? ", con temas" : ", sin temas") : g.description}`); } catch (e) { console.log("Grupo nuevo:", e.message); } }
+// Manda a los grupos pedidos y devuelve a cuáles no llegó, para reintentar solo esos en la próxima vuelta
+async function mandar(b, texto, a = DESTINOS) {
+  const no = []; for (const d of a) if (!(await mandarA(d, b, texto))) no.push(String(d[0]));
+  console.log(`  llegó a ${a.length - no.length} de ${a.length} grupos`); return no;
 }
 // Ligas que no van a ningún grupo: la foto igual se lee para la app
 const SIN_GRUPO = new Set(["eng.2"]);
@@ -175,7 +174,10 @@ let cambios = false, vuelta = 0;
 // La formación suele salir entre 80 y 45 min antes: en ese rato sigo mirando sin parar hasta que la corrida siguiente toma la posta.
 // Entre vuelta y vuelta espero lo justo para no pasar el cupo de Meta (200 consultas por hora).
 const FIN = Date.now() + (PRUEBA ? 0 : +(process.env.SEGUIR || 9) * 60e3);
-const faltaClub = x => x.eq.filter(n => clubes[n] && !EST.env[`${x.id}|${clubes[n]}`]);
+// 29/12 a las 16:00 el tema del grupo nuevo estaba mal: esas van de nuevo, solo ahí
+if (process.env.FORM_CHAT) for (const [c, t] of Object.entries(EST.env)) if (t > Date.parse("2026-12-29T18:55:00Z") && t < Date.parse("2026-12-29T19:06:00Z") && !EST.falta[c]) EST.falta[c] = { a: [process.env.FORM_CHAT], n: 0 };
+const aMedias = c => { const f = EST.falta[c]; return !!f && f.n < 4; };
+const faltaClub = x => x.eq.filter(n => clubes[n] && (!EST.env[`${x.id}|${clubes[n]}`] || aMedias(`${x.id}|${clubes[n]}`)));
 while (true) {
 const turno = vuelta === 0 ? cerca : cerca.filter(x => x.h > Date.now() && x.h - Date.now() < 85 * 60e3 && faltaClub(x).length);
 for (const x of turno) {
@@ -183,7 +185,8 @@ for (const x of turno) {
   for (const n of x.eq) {
     const u = clubes[n]; if (!u) { console.log(`${n}: sin Instagram conocido`); continue; }
     const clave = `${x.id}|${u}`;
-    if (EST.env[clave] && !PRUEBA) { if (vuelta === 0) console.log(`@${u}: ya enviada`); continue; }
+    const medias = aMedias(clave);
+    if (EST.env[clave] && !medias && !PRUEBA) { if (vuelta === 0) console.log(`@${u}: ya enviada`); continue; }
     let media = [];
     try {
       const f = `business_discovery.username(${u}){media.limit(${process.env.LIM || 15}){media_type,timestamp,caption,media_url,permalink,children{media_type,media_url}}}`;
@@ -210,12 +213,14 @@ for (const x of turno) {
     const texto = `📋 Formación de ${n}\n⚽ ${x.eq.join(" vs ")} · ${hora(x.h)}${LIGAS[x.s] ? ` · ${LIGAS[x.s]}` : ""}`;
     // Justo antes de mandar, vuelvo a leer el estado por si otra corrida ya la mandó
     const ya = ((await leer(id, "formaciones-estado.json")) || {}).env || {};
-    if (ya[clave]) { EST.env[clave] = ya[clave]; console.log("  ya la mandó otra corrida"); continue; }
+    if (ya[clave] && !medias) { EST.env[clave] = ya[clave]; console.log("  ya la mandó otra corrida"); continue; }
     const callada = SIN_GRUPO.has(x.s);
-    if (callada || await mandar(hallada.v.b, texto)) {
-      EST.env[clave] = Date.now(); cambios = true; console.log(callada ? "  solo para la app (esta liga no va a los grupos)" : "  enviada a FORMACIONES");
+    const a = medias ? DESTINOS.filter(d => EST.falta[clave].a.includes(String(d[0]))) : DESTINOS, no = callada ? [] : await mandar(hallada.v.b, texto, a);
+    if (medias || no.length < a.length) {
+      if (no.length) EST.falta[clave] = { a: no, n: ((EST.falta[clave] || {}).n || 0) + 1 }; else if (medias) EST.falta[clave] = { a: [], n: 9 }; // completa: no se repite
+      EST.env[clave] = EST.env[clave] || Date.now(); cambios = true; console.log(callada ? "  solo para la app (esta liga no va a los grupos)" : "  enviada a FORMACIONES");
       for (let k = 0; k < 4; k++) { try { await escribir(id, { "formaciones-estado.json": EST }); break; } catch (e) { console.log("estado:", e.message.slice(0, 60)); await dormir(2500); } }
-      await titularesALaApp(x, n, hallada.v.b);
+      if (!medias) await titularesALaApp(x, n, hallada.v.b);
     }
   }
 }
