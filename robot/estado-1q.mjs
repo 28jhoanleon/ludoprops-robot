@@ -1,11 +1,9 @@
-// ⏱️ A mano: cómo viene acertando la app en 1º cuarto y qué elige para hoy. Solo jugadores y aciertos, sin cuotas ni datos personales.
+// 🔎 A mano: las líneas "más" más parejas de hoy para armar (titular, sin lesión), con lo que hizo en los últimos 20
 import { LP, gistId, leer, calibrar } from "./lib.mjs";
-const id = await gistId(), A = await leer(id, "audit.json"), d = await leer(id, "data.json"), log = x => console.log("» " + x); await calibrar(id);
-const D = Object.entries(A.dias || A.d || {}).filter(([, x]) => x && x.G).sort(), dias = D.length ? D : (Array.isArray(A.dias) ? A.dias.map(x => [x.f || x.fecha, x]) : []);
-log("claves " + Object.keys(A).join(",") + " · días " + dias.length + " · un día " + Object.keys((dias[dias.length - 1] || [, {}])[1] || {}).join(","));
-const NOM = { q1mas: "más (app)", q1men: "menos (app)", q1ok: "jugables", dq1: "dudosas", n75q: "en prueba" };
-for (const [tit, X] of [["todo", dias], ["últimos 5 días", dias.slice(-5)]]) for (const k in NOM) { const s = X.reduce((s, [, x]) => { const g = (x.G || x.g || {})[k]; if (g) { s.n += g.n; s.g += g.g; s.sp += g.sp; s.u += g.u || 0; } return s; }, { n: 0, g: 0, sp: 0, u: 0 }); if (s.n) log(`${tit} · ${NOM[k]}: ${s.g} de ${s.n} (${Math.round(s.g / s.n * 100)}%) · esperaba ${Math.round(s.sp / s.n * 100)}% · saldo ${s.u.toFixed(1)}`); }
-const C = {}; for (const [, x] of dias) for (const c of x.cmb || x.C || []) if (/1º cuarto/.test(c.t)) { const k = c.t.replace(/^\S+ /, ""); (C[k] = C[k] || [0, 0]); C[k][0] += c.g; C[k][1]++; } for (const k in C) log(`combinada ${k}: ${C[k][0]} de ${C[k][1]}`);
-const Q = (d.q1 || []).map(x => ({ ...x, fecha: d.fecha })), I = LP.cuarto(Q), t = x => `${x.n} (${x.eq}) ${x.u ? "menos" : "más"} ${x.l} ${x.pk.slice(3)} · app ${Math.round(LP.q1Pr(x) * 100)}% · casa ${x.ca} · últ10 ${x.u10} · temp ${x.t} · acierto ${x.ac} · ${x.mn}`;
-log(`hoy ${d.fecha}, leído ${new Date(d.ts).toISOString()} · ${Q.length} líneas, ${I.length} elegidas`); I.slice(0, 20).forEach(i => log("  " + t(Q[i])));
-for (const c of LP.cuartoCombos(Q)) log("  " + c.nm + ": " + c.L.map(i => Q[i].n + " (" + Q[i].eq + ") " + (Q[i].u ? "menos " : "más ") + Q[i].l + " " + Q[i].pk.slice(3)).join(" + "));
+const id = await gistId(), d = await leer(id, "data.json"), log = x => console.log("» " + x); await calibrar(id);
+const F = LP.adjuntar(LP.expandir(d.r).map(p => ({ ...p, fecha: d.fecha, un: d.un })), d), por = {}; F.forEach(p => por[p.id + "|" + LP.pkOf(p)] = p);
+log(`hoy ${d.fecha} leído ${new Date(d.ts).toISOString()} · ${F.length} líneas · partidos ${JSON.stringify(d.g)}`);
+const C = [], pon = (p, l, cb, c3) => { const pk = LP.pkOf(p); if (/^1q_/.test(pk) || !["pts", "reb", "ast", "fg3m", "pra", "pr", "pa", "ra"].includes(pk)) return; if (p.les || /suplente/i.test(p.mn || "")) return; const V = (p.v || []).slice(-20); if (V.length < 12) return; const h20 = V.filter(x => x > l).length, h10 = V.slice(-10).filter(x => x > l).length; const q = Math.max(cb || 0, c3 || 0); if (q < 1.25 || h10 < 7 || h20 / V.length < .65) return; C.push({ p, pk, l, cb, c3, h10, h20, n: V.length, v: V.slice(-10), s: h20 / V.length * .6 + h10 / 10 * .4 }); };
+F.forEach(p => pon(p, p.l, p.cb, p.c3)); for (const x of d.dif || []) { const p = por[x[0] + "|" + x[1]]; if (p && !x[3]) pon(p, x[2], x[4], x[5]); }
+const b = {}; C.sort((x, y) => y.s * Math.max(y.cb || 0, y.c3 || 0) - x.s * Math.max(x.cb || 0, x.c3 || 0)); const S = C.filter(c => { const k = c.p.n; b[k] = (b[k] || 0) + 1; return b[k] <= 3; });
+for (const c of S.slice(0, 75)) log(`${c.p.n} (${c.p.eq} vs ${c.p.rv}) ${c.l + .5}+ ${c.pk} · ${c.h10}/10 ${c.h20}/${c.n} · Bet ${c.cb || "-"} b365 ${c.c3 || "-"} · temp ${c.p.t} dvp ${c.p.dvp} · ${c.p.mn} · ${c.v.join(" ")}`);
