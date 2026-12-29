@@ -6,11 +6,11 @@ const D = await leer(id, "futbol.json"), XI = await leer(id, "xi.json"), RES = (
 if (D && D.v === 2) { FB.aplicarXI(D, XI || {}); const A = FB.analizar(D, {}, {});
   for (const x of (A && A.exig.lista) || []) { if (Date.parse(x.p.hora) < Date.now()) continue; const k = x.p.id + "|" + x.j.id, o = X.a[k] = X.a[k] || { n: x.j.n, eq: x.p.eq[x.j.eq].n, riv: x.p.eq[1 - x.j.eq].n, h: x.p.hora, q: {} };
     o.esp = Math.round(x.esp * 100) / 100; o.p5 = Math.round(FB.probAtaj(x.esp, 5) * 1000) / 1000; for (const q of x.lin) if (q.c) o.q[q.n] = q.c;
-    const bien = x.lin.filter(q => (q.n === 5 || q.n === 6) && q.c && q.c >= q.min && !(o.av || []).includes(q.n)); if (bien.length) nuevas.push({ o, bien, conf: x.p.xi === "confirmed" }); } }
+    const bien = x.lin.filter(q => (q.n === 5 || q.n === 6) && q.c && q.c >= q.min && !(o.av || []).includes(q.n)); if (bien.length) nuevas.push({ k, o, bien, conf: x.p.xi === "confirmed" }); } }
 // Aviso al celular (solo a vos, nunca al grupo): una vez por arquero y línea, todo junto en un mensaje
 if (nuevas.length) { const hs = h => new Date(h).toLocaleTimeString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", hour12: false }), c = v => String(Math.round(v * 100) / 100).replace(".", ",");
   const txt = nuevas.map(({ o, bien, conf }) => `${o.n} (${o.eq}) vs ${o.riv} ${hs(o.h)}: ${bien.map(q => `${q.n}+ @${c(q.c)} (mín. ${c(q.min)})`).join(", ")}${conf ? "" : " · XI sin confirmar"}`).join("\n");
-  if (await avisar("🧤 Arquero exigido con cuota que alcanza", txt, "arq-exig", "./futbol/", "futbol").catch(() => false)) for (const { o, bien } of nuevas) o.av = [...(o.av || []), ...bien.map(q => q.n)]; }
+  if (await avisar("🧤 Arquero exigido con cuota que alcanza", txt, "arq-exig-" + nuevas.slice(0, 6).map(x => x.k.replace("|", ".")).join(","), "./futbol/", "futbol").catch(() => false)) for (const { o, bien } of nuevas) o.av = [...(o.av || []), ...bien.map(q => q.n)]; }
 for (const [k, o] of Object.entries(X.a)) { if (o.r != null || o.nj) continue; const [mid, pid] = k.split("|"), r = RES[mid]; if (!r || r.e !== "terminado" || Object.keys(r.j || {}).length < 10) continue; const j = r.j[pid]; if (!j || j.t === 0) o.nj = 1; else o.r = (j.s && j.s.atajadas && j.s.atajadas[1]) || 0; }
 if (D && D.v === 2) { const C = FB.analizar(D, {}, {}).cobrar, tx = x => `${x.e.j.n} (${x.e.p.eq[x.e.j.eq].n}) ${x.e.L + 0.5}+ @${x.c} ${x.e.p.hora.slice(5, 16)}`; console.log(`Para cobrar: ${C.dobles.length} dobles, ${C.sueltas.length} jugadores${C.sueltas.map(x => "\n  · " + tx(x)).join("")}`); }
 const T = { n: 0, h5: 0, e5: 0, cn: 0, ch: 0, cu: 0 };

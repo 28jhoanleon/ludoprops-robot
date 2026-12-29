@@ -24,7 +24,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612291320";
+const VER = "202612291347";
 let revisando = 0, RECARGA = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -924,12 +924,15 @@ const alcanza = x => x.lin.filter(q => (q.n === 5 || q.n === 6) && q.c && q.c >=
 function exigPortada() { const l = ((A.exig && A.exig.lista) || []).filter(x => okP(x.p)); if (!l.length) return ""; const o = l.slice().sort((a, b) => (alcanza(b).length > 0) - (alcanza(a).length > 0) || b.esp - a.esp);
   return `<article class="glass card arq-alta"><div class="cab"><div class="quien">🧤 Arqueros exigidos</div><button class="lnk" data-act="irVista" data-v="arqueros">Ver ${l.length > 1 ? "los " + l.length : "más"} ›</button></div>
     ${o.slice(0, 3).map(x => { const q = alcanza(x), z = x.lin.find(q => q.n === 5); return `<div class="exq"><div><b>${esc(x.j.n)}</b> <span class="sub">(${esc(x.p.eq[x.j.eq].n)}) vs ${esc(x.p.eq[1 - x.j.eq].n)} · ${hora(x.p.hora)}</span></div><div class="sub">${q.length ? q.map(q => `<b class="pos">✅ ${q.n}+ @${fmtC(q.c)} alcanza</b> (mínimo @${fmtC(q.min)})`).join(" · ") : `5+ desde <b>@${fmtC(z.min)}</b>${z.c ? ` · bet365 paga @${fmtC(z.c)}: no alcanza` : " · todavía sin cuota"}`}</div></div>` }).join("")}</article>` }
+let ARQ_IR = null; // arqueros ("partido|jugador") que anunciaba el aviso que tocaste: van primeros y marcados
+const esIr = x => !!ARQ_IR && ARQ_IR.includes(x.p.id + "|" + x.j.id);
 function exigidosHtml() {
-  const X = A.exig || { lista: [], combos: [] }, l = X.lista.filter(x => okP(x.p)), cs = X.combos.filter(c => c.xs.every(x => okP(x.p)));
+  const X = A.exig || { lista: [], combos: [] }, l = X.lista.filter(x => okP(x.p)).sort((a, b) => esIr(b) - esIr(a)), cs = X.combos.filter(c => c.xs.every(x => okP(x.p)));
   const T = ARQP && ARQP.t, res = T && T.n ? `Desde el 22/12: ${T.n} arqueros · 5+ salió en <b>${T.h5}</b> (${pct(T.h5 / T.n)}; la app esperaba ${pct(T.e5 / T.n)})${T.cn ? ` · con cuota: ${T.ch} de ${T.cn} líneas, <b class="${T.cu >= 0 ? "pos" : "neg"}">${T.cu >= 0 ? "+" : "−"}${Math.abs(Math.round(T.cu * 10) / 10)} unidades</b>` : ""}` : "Todavía sin resultados: arranca hoy.";
-  return `<article class="glass card arq-alta"><div class="quien">🧤 Arqueros exigidos</div>
+  const faltan = ARQ_IR && A.exig ? ARQ_IR.filter(k => !l.some(x => x.p.id + "|" + x.j.id === k)).map(k => { const [m, i] = k.split("|"), p = D.partidos.find(p => String(p.id) === m), j = p && (p.j || []).find(j => String(j.id) === i); return j ? j.n : "" }) : [];
+  return `<article class="glass card arq-alta"><div class="quien">🧤 Arqueros exigidos</div>${faltan.length ? `<div class="dato" id="arq-no" style="display:block;margin-top:8px"><b>${esc(faltan.filter(Boolean).join(" y ") || "El arquero del aviso")}</b> ya no está en la lista: empezó el partido o cambió la formación.</div>` : ""}
     <div class="sub" style="margin:4px 0 8px">Los que más van a tener que atajar. El porcentaje es lo que hicieron 3.053 arqueros en la misma situación.${(c => c ? `<br>Con cuota mínima, 5+ y 6+ dieron ${roiH(c)} en ${c[0]} líneas: <b>prometedor, no confirmado</b>. Montos chicos y siempre iguales.` : "")(ARQH && ARQH.antes && ARQH.antes.c.alcanza)}<br>Solo valen las que dicen <b class="pos">alcanza</b>; te aviso al celular cuando aparece una.<br>${res}</div>
-    ${l.length ? l.slice(0, 8).map(x => `<div class="exq"><div><b>${esc(x.j.n)}</b> <span class="sub">(${esc(x.p.eq[x.j.eq].n)}) vs ${esc(x.p.eq[1 - x.j.eq].n)} · ${hora(x.p.hora)}</span></div><div class="sub">espero <b>${r1(x.esp)}</b> atajadas${x.p.xi === "confirmed" ? " · titular confirmado" : " · XI sin confirmar"}</div>
+    ${l.length ? l.slice(0, 8).map(x => `<div class="exq${esIr(x) ? " del-aviso" : ""}"${esIr(x) ? ` id="arq-ir-${esc(x.p.id)}"` : ""}>${esIr(x) ? `<span class="da-t">Lo que te avisé</span>` : ""}<div><b>${esc(x.j.n)}</b> <span class="sub">(${esc(x.p.eq[x.j.eq].n)}) vs ${esc(x.p.eq[1 - x.j.eq].n)} · ${hora(x.p.hora)}</span></div><div class="sub">espero <b>${r1(x.esp)}</b> atajadas${x.p.xi === "confirmed" ? " · titular confirmado" : " · XI sin confirmar"}</div>
       <div class="exl">${x.lin.filter(q => q.n >= 4 && q.n <= 7).map(q => `<div><b>${q.n}+</b><span>${pct(q.pr)}</span>${q.c ? `<span class="${q.c >= q.min ? "pos" : "neg"}">@${fmtC(q.c)} ${q.c >= q.min ? "alcanza" : `mín. @${fmtC(q.min)}`}</span>` : `<span class="sub">desde @${fmtC(q.min)}</span>`}</div>`).join("")}</div></div>`).join("") : `<div class="sub">Hoy no quedan arqueros con 3,3 atajadas esperadas o más.</div>`}
     ${cs.map(c => `<div class="dato" style="margin-top:8px;display:block">⏱️ Mismo horario, ${hora(c.xs[0].p.hora)}: ${c.xs.map(x => `<b>${esc(x.j.n)}</b> <span class="sub">(${esc(x.p.eq[x.j.eq].n)})</span> 5+`).join(" + ")}<br><span class="sub">Sale 1 de cada ${Math.round(1 / c.pr)} · ${c.c ? `paga @${fmtC(c.c)}: ${c.c >= c.min ? '<b class="pos">alcanza</b>' : '<b class="neg">no alcanza</b>'}` : `tendría sentido desde <b>@${fmtC(c.min)}</b>`}</span></div>`).join("")}</article>`;
 }
@@ -1900,13 +1903,14 @@ function verSube(id) { SUBE_VER = id; AB_IR = id; vista = "registro"; lsw("fb2_v
 function irSube() { if (!SUBE_VER || vista !== "registro") return; const c = document.getElementById("sube-" + SUBE_VER); if (c) window.scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + scrollY - 130) }) }
 if (SUBE_VER) { AB_IR = SUBE_VER; vista = "registro"; REG_TAB = "abiertas"; history.replaceState(null, "", "./"); [1500, 4000].forEach(ms => setTimeout(irSube, ms)) }
 /* ---------- Tocaste un aviso: la app abre lo que anuncia ----------
-   El destino sale de la etiqueta del aviso: "sube-TICKET", "arq-exig", "xi-PARTIDO", "fin|TICKET", "falta1|TICKET", "banco|TICKET|jugador"… */
+   El destino sale de la etiqueta del aviso: "sube-TICKET", "arq-exig-PARTIDO.ARQUERO,…", "xi-PARTIDO", "fin|TICKET", "falta1|TICKET", "banco|TICKET|jugador"… */
 let AVISO_ULT = ls("fb_avisoUlt", 0), AVISO_HOY = 0; // el último aviso atendido (guardado) y el de esta apertura
 function irAviso(tag) {
   let m; tag = String(tag || ""); const pone = (v, tab) => { vista = v; lsw("fb2_vista", v); if (tab) { REG_TAB = tab; lsw("fb2_regtab", tab) } }, arriba = () => { render(); window.scrollTo({ top: 0 }) };
   if ((m = /^sube-(.+)$/.exec(tag))) { const id = m[1]; let toco = 0; addEventListener("pointerdown", () => { toco = 1 }, { once: true, capture: true }); verSube(id);
     [900, 1800, 3000, 5000].forEach((ms, i) => setTimeout(() => { if (toco || vista !== "registro") return; const c = document.getElementById("sube-" + id); if (c) { const q = c.getBoundingClientRect(); if (q.top < 60 || q.bottom > innerHeight - 90) irSube() } else if (i === 2 && REG.some(x => x.id === id)) irAviso("ticket|" + id) }, ms)); return } // si la cuota ya bajó y no está en "Subieron", va al ticket
-  if (tag === "arq-exig") { pone("arqueros"); return arriba() }
+  if ((m = /^arq-exig(?:-(.+))?$/.exec(tag))) { ARQ_IR = m[1] ? m[1].split(",").map(k => k.replace(".", "|")) : null; liga = ""; pone("arqueros"); arriba(); let toco = 0; addEventListener("pointerdown", () => { toco = 1 }, { once: true, capture: true });
+    const lleva = () => { const e = !toco && ARQ_IR && vista === "arqueros" && document.querySelector(".exq.del-aviso"); if (!e) return; const q = e.getBoundingClientRect(); if (q.top < 60 || q.bottom > innerHeight - 90) e.scrollIntoView({ block: "center" }) }; [0, 700, 1600, 3000, 5000].forEach(ms => setTimeout(lleva, ms)); return }
   if ((m = /^xi-(.+)$/.exec(tag))) { PREV.mid = m[1]; PREV.grupo = null; lsw("fb2_prev", PREV.mid); lsw("fb2_prevG", null); pone("previa"); return arriba() }
   if (/^lec-/.test(tag)) { pone("registro"); return arriba() }
   const r = tag.includes("|") && REG.find(x => x.id === tag.split("|")[1]); if (!r) return;
@@ -1916,8 +1920,10 @@ function irAviso(tag) {
 }
 // Lo que dejó anotado el service worker (sirve por 2 minutos y una sola vez)
 async function leerAviso() { if (!("caches" in window)) return; try { const x = await (await caches.open("fb-aviso")).match("ir"); if (!x) return; const a = await x.json(); if (RECARGA || a.ts <= AVISO_ULT) return; AVISO_ULT = AVISO_HOY = a.ts; lsw("fb_avisoUlt", a.ts); if (Date.now() - a.ts < 12e4) irAviso(a.tag) } catch (e) { COMUN.anota("leerAviso", e) } }
-{ const q = new URLSearchParams(location.search).get("ir"); if (q) history.replaceState(null, "", "./"); // llegó en la dirección: lo anoto igual que el service worker, así sobrevive si justo hay versión nueva y se recarga
-  const nota = q && "caches" in window ? caches.open("fb-aviso").then(c => c.put("ir", new Response(JSON.stringify({ tag: q, ts: Date.now() })))).catch(() => { }) : Promise.resolve(); nota.then(leerAviso); if (q) setTimeout(() => { if (!AVISO_HOY && !RECARGA) irAviso(q) }, 700) }
+const Q_IR = new URLSearchParams(location.search).get("ir"); // llegó en la dirección: se atiende en el primer dibujo (abajo de todo), sin mostrar antes otra pantalla
+if (Q_IR) { history.replaceState(null, "", "./"); AVISO_ULT = AVISO_HOY = Date.now(); lsw("fb_avisoUlt", AVISO_ULT); // y queda anotado igual que lo haría el service worker: si justo hay versión nueva y se recarga, lo atiende la nueva
+  if ("caches" in window) caches.open("fb-aviso").then(c => c.put("ir", new Response(JSON.stringify({ tag: Q_IR, ts: AVISO_HOY })))).catch(() => { }) }
+else leerAviso();
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => { }); // que el celular no se quede con un service worker viejo
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") [0, 500, 1500].forEach(ms => setTimeout(leerAviso, ms)) });
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.ir) leerAviso(); if (e.data && e.data.sube) verSube(String(e.data.sube)) });
@@ -2304,7 +2310,7 @@ async function copiarClaude() {
   $("clReset").onclick = () => { lsw("fb2_prompt", PROMPT_BASE); $("clPrompt").value = PROMPT_BASE };
 };
 
-render();
+render(); if (Q_IR) irAviso(Q_IR);
 cargar();
 COMUN.fondoQuieto();
 setInterval(() => { if (!document.hidden) pintaEstado() }, 60000);
