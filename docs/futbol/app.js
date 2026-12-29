@@ -24,7 +24,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612291415";
+const VER = "202612291719";
 let revisando = 0, RECARGA = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1631,7 +1631,7 @@ function cuotaEf(r, sts) {
   return COMUN.cuotaSin(r.cuota, r.patas, { anul: (pt, k) => pt.nulo || (sts && sts[k] && (sts[k].k === "banco" || sts[k].k === "nula")) });
 }
 // Ganada con una pata anulada y sin saber cuánto pagaba cada una: falta el monto real. Hasta que lo cargues cuenta como lo apostado, nunca con la cuota completa
-const sinCerrarPaga = r => paga(r, cuotaEf(r).c ?? 1); // lo que hubiera pagado un ticket cerrado antes, sin las anuladas
+const sinCerrarPaga = r => num(r.pagaba) || paga(r, cuotaEf(r).c ?? 1); // r.pagaba: lo que mostraba la casa al cerrar, ya sin las anuladas. Si no: lo que hubiera pagado un ticket cerrado antes, sin las anuladas
 const faltaCobro = r => r.estado === "ganada" && !num(r.cobro) && r.cuota > 0 && r.stake > 0 && cuotaEf(r).c == null;
 const cobrado = r => r.estado === "ganada" ? (num(r.cobro) || paga(r, r.cuota ? cuotaEf(r).c ?? 1 : 0)) : r.estado === "cashout" ? (num(r.cobro) || 0) : r.estado === "anulada" ? mio(r) : 0;
 const resPata = p => p.res === 1 ? "✅" : p.res === 0 ? "❌" : p.nulo ? "⚪" : "";
@@ -1789,7 +1789,7 @@ function sinCerrar(r, chance) {
   if (r.sinCO === "perdida") return `<div class="co-t co-h"><div class="co-r"><b class="pos">Bien cerrado: si seguías, perdías</b> <span class="sub">· te salvó ${plata(co)}</span></div></div>`;
   if (r.sinCO === "anulada") return `<div class="co-t co-h"><div class="co-r"><b>Si no cerrabas, te devolvían ${r.bono ? "el bono" : plata(r.stake || 0)}</b></div></div>`;
   if (chance == null) return "";
-  return `<div class="co-t co-h"><div class="co-r"><span class="sub">Cerraste en ${plata(co)}${r.coMin ? ` (${esc(r.coMin)})` : ""} · si seguías: chance <b>${pct(chance)}</b> de cobrar ${plata(pot)} · hoy valdría ${plata(chance * pot)}</span></div></div>`;
+  return `<div class="co-t co-h"><div class="co-r"><span class="sub">Cerraste en ${plata(co)}${r.coMin ? ` (${esc(r.coMin)}${/^\d+$/.test(r.coMin) ? "'" : ""})` : ""} · si seguías: chance <b>${pct(chance)}</b> ${num(r.pagaba) || cuotaEf(r).c != null ? `de cobrar ${plata(pot)} · ahora valdría ${plata(chance * pot)}` : "de que salga"}</span></div></div>`;
 }
 function tiraCO(r, chance, sts) {
   if (r.estado === "cashout") return sinCerrar(r, chance);
@@ -1841,6 +1841,16 @@ function faltoTxt(r, sts) {
 }
 let MNU = ""; // ticket con el menú "⋯" abierto
 let ENTRA = ""; // el ticket que se acaba de abrir con el dedo ("r"+id): solo ese dibujo entra animado
+const signo = g => (g > 0 ? "+" : g < 0 ? "−" : "") + plata(Math.abs(g));
+// Cerrado con cash out y el partido sigue: una línea con lo que ganaste y cómo viene. Tocándolo se abre entero
+function filaCobrada(r) {
+  if (ABIERTO.has("r" + r.id)) return filaApuesta(r);
+  const sts = r.patas.map(estPata), v = sts.filter(s => s.k !== "banco" && s.k !== "nula" && s.nec), tot = v.reduce((a, s) => a + Math.ceil(s.nec), 0), van = v.reduce((a, s) => a + (s.k === "ok" ? Math.ceil(s.nec) : Math.min(s.val || 0, Math.ceil(s.nec))), 0);
+  const mal = sts.findIndex(s => s.k === "mal"), quedan = sts.filter(s => s.k !== "banco" && s.k !== "nula"), g = cobrado(r) - mio(r), ap = p => esc(String(p.jug).split(" ").slice(-1)[0]);
+  const como = mal >= 0 ? `te salvó: falló ${ap(r.patas[mal])}` : quedan.length && quedan.every(s => s.k === "ok") ? "salió completo" : tot ? `va ${van} de ${tot}` : "";
+  const js = [...new Map(r.patas.map((p, k) => [ap(p), sts[k].k])).entries()].map(([n, k]) => `<span class="rs-${k}">${n}</span>`).join(", ");
+  return `<li id="bt-${r.id}" class="bt glass cobr"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="false" aria-label="Cerrado en ${esc(plata(cobrado(r)))}: ver el ticket"><span class="cb-t"><span class="cb-j">${js}</span><span class="cb-s">${casaTag(r.casa)} @${fmtC(r.cuota).replace(/,00$/, "")}${como ? ` · <span data-nk="cb${r.id}">${como}</span>` : ""}</span></span><b class="cb-g ${g > 0 ? "pos" : g < 0 ? "neg" : ""}">${signo(g)}</b></button></li>`;
+}
 function filaApuesta(r) {
   const ab = ABIERTO.has("r" + r.id), ed = ABIERTO.has("e" + r.id), res = r.estado !== "pendiente";
   const sts = r.patas.map(estPata), ok = sts.filter(s => s.k === "ok").length, vivo = sts.some(s => s.k === "vivo");
@@ -1966,10 +1976,11 @@ function vRegistro() {
   const hoyF = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), fdia = ms => new Date(ms - 3 * 3600e3).toISOString().slice(0, 10);
   const termino = r => !vivo(r) && r.patas.every(pt => { const i = infoP(pt); return pt.res != null || pt.nulo || (i && i.hora && Date.parse(i.hora) < Date.now() - 2 * 3600e3) });
   const perdido = r => r.estado === "pendiente" && r.patas.some(pt => estPata(pt).k === "mal");
-  const sec = r => perdido(r) ? "perdido" : vivo(r) ? "vivo" : termino(r) ? "fin" : !isFinite(prox(r)) || !prox(r) ? (f => f ? (f === hoyF ? "hoy" : f > hoyF ? "dia:" + f : "sin") : "sin")(r.patas.map(p => p.fj).filter(Boolean).sort()[0]) : fdia(prox(r)) === hoyF ? "hoy" : "dia:" + fdia(prox(r));
+  const sec = r => r.estado === "cashout" ? "cobrado" : perdido(r) ? "perdido" : vivo(r) ? "vivo" : termino(r) ? "fin" : !isFinite(prox(r)) || !prox(r) ? (f => f ? (f === hoyF ? "hoy" : f > hoyF ? "dia:" + f : "sin") : "sin")(r.patas.map(p => p.fj).filter(Boolean).sort()[0]) : fdia(prox(r)) === hoyF ? "hoy" : "dia:" + fdia(prox(r));
   const nomDia = d => { const t = new Date(d + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "short" }); return t.charAt(0).toUpperCase() + t.slice(1) };
-  const TIT = { perdido: "❌ Ya perdidos", vivo: "🔴 En vivo", fin: "⏳ Terminados, esperando el resultado", hoy: "🕒 Hoy, por empezar", sin: "❔ Sin datos en vivo" };
-  const enVivo = r => ["vivo", "fin", "perdido"].includes(sec(r)), cuentaAb = () => { const v = abiertas.filter(enVivo).length; return [v, abiertas.length - v] };
+  const TIT = { perdido: "❌ Ya perdidos", vivo: "🔴 En vivo", fin: "⏳ Terminados, esperando el resultado", hoy: "🕒 Hoy, por empezar", sin: "❔ Sin datos en vivo", cobrado: "💵 Ya cobrados" };
+  // Los que cerraste con cash out siguen el partido, pero aparte y en una línea: no cuentan como abiertos
+  const enVivo = r => r.estado === "cashout" ? vivo(r) || termino(r) : ["vivo", "fin", "perdido"].includes(sec(r)), abre = abiertas.filter(r => r.estado === "pendiente"), cuentaAb = () => { const v = abre.filter(enVivo).length; return [v, abre.length - v] };
   if (REG_TAB === "resueltas") {
     const patas = RG.flatMap(r => r.patas.filter(p => p.res === 1 || p.res === 0)), conE = patas.filter(p => p.edge != null && p.edge > 0.03);
     const hE = conE.filter(p => p.res === 1).length, beE = conE.length ? conE.reduce((a, p) => a + (p.cuota ? 1 / p.cuota : 0), 0) / conE.length : null;
@@ -1999,13 +2010,13 @@ function vRegistro() {
   const ord = new Map(abiertas.map(r => [r.id, vivo(r) ? avance(r) * 10 + Math.max(0, chanceT(r)) : null]));
   const lista = abiertas.slice().sort((a, b) => (+vivo(b)) - (+vivo(a)) || (vivo(a) ? ord.get(b.id) - ord.get(a.id) : 0) || prox(a) - prox(b));
   const [nV, nP] = cuentaAb(), va = AB_IR && abiertas.find(r => r.id === AB_IR); if (va) AB_SUB = enVivo(va) ? "vivo" : "prox"; AB_IR = "";
-  if (!AB_SUB || (AB_SUB === "vivo" ? !nV && nP : !nP && nV)) AB_SUB = nV ? "vivo" : "prox";
+  const tV = nV || abiertas.some(enVivo), tP = nP || abiertas.some(r => !enVivo(r)); if (!AB_SUB || (AB_SUB === "vivo" ? !tV && tP : !tP && tV)) AB_SUB = tV && (nV || !nP) ? "vivo" : "prox";
   if (!lista.length) return arriba0 + seg0(0, 0) + imp + filCasa + `<div class="glass vacio">No tenés tickets en juego. Subí la captura del que hiciste o guardalo desde Armados.</div>`;
   const orden = ["vivo", "fin", "hoy"], grupos = new Map();
   for (const r of lista) { if (enVivo(r) !== (AB_SUB === "vivo")) continue; const k = sec(r); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(r); }
-  const claves = [...grupos.keys()].sort((a, b) => (orden.includes(a) ? orden.indexOf(a) : a === "perdido" ? 100 : a === "sin" ? 99 : 10) - (orden.includes(b) ? orden.indexOf(b) : b === "perdido" ? 100 : b === "sin" ? 99 : 10) || a.localeCompare(b));
+  const claves = [...grupos.keys()].sort((a, b) => (orden.includes(a) ? orden.indexOf(a) : a === "cobrado" ? 101 : a === "perdido" ? 100 : a === "sin" ? 99 : 10) - (orden.includes(b) ? orden.indexOf(b) : b === "cobrado" ? 101 : b === "perdido" ? 100 : b === "sin" ? 99 : 10) || a.localeCompare(b));
   return arriba0 + seg0(nV, nP) + imp + subieronHtml() + (abiertas.length > 5 || REG_CASA !== "todas" ? filCasa : "") + claves.map(k => { const kc = k, cerr = SEC_CERR[kc] != null ? !!SEC_CERR[kc] : kc === "perdido"; // "Ya perdidos" arranca contraída
-    return (claves.length === 1 && k === "vivo" ? "" : `<button class="reg-sec" data-act="secTog" data-v="${kc}" aria-expanded="${!cerr}">${TIT[k] || "📅 " + nomDia(k.slice(4))} <span class="cnt">${grupos.get(k).length}</span><span class="sec-fl" aria-hidden="true"></span></button>`) + (cerr ? "" : `<ul class="bts">${grupos.get(k).map(filaApuesta).join("")}</ul>`) }).join("");
+    return (claves.length === 1 && k === "vivo" ? "" : `<button class="reg-sec" data-act="secTog" data-v="${kc}" aria-expanded="${!cerr}">${TIT[k] || "📅 " + nomDia(k.slice(4))} <span class="cnt">${grupos.get(k).length}</span>${k === "cobrado" ? (g => g ? `<span class="sec-g ${g > 0 ? "pos" : "neg"}">${signo(g)}</span>` : "")(grupos.get(k).reduce((a, r) => a + cobrado(r) - mio(r), 0)) : ""}<span class="sec-fl" aria-hidden="true"></span></button>`) + (cerr ? "" : `<ul class="bts">${(k === "cobrado" ? grupos.get(k).slice().sort((a, b) => cobrado(b) - mio(b) - cobrado(a) + mio(a)).map(filaCobrada) : grupos.get(k).map(filaApuesta)).join("")}</ul>`) }).join("");
 }
 // Los desplegables (Las formas de siempre, ¿Paga de verdad?, Gráfico…) quedan como los dejaste cuando la pantalla se vuelve a dibujar
 function desplegables() {
