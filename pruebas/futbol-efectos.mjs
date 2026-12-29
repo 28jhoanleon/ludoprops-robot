@@ -2,13 +2,13 @@
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import assert from "node:assert/strict"; import { chromium } from "playwright";
 const TIPO = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".json": "application/json", ".png": "image/png" };
 const web = http.createServer((q, r) => { const f = path.join("docs", decodeURI(q.url.split("?")[0]).replace(/\/$/, "/index.html")); fs.readFile(f, (e, b) => { if (e) { r.statusCode = 404; return r.end() } r.setHeader("content-type", TIPO[path.extname(f)] || "application/octet-stream");
-  if (/futbol\/index\.html$/.test(f)) b = b.toString().replace("let VIV = {}, vivoCorriendo = 0;", m => m + "window.EV=s=>eval(s);"); r.end(b) }) }).listen(8794);
+  if (/futbol\/app\.js$/.test(f)) b = b.toString().replace("let VIV = {}, vivoCorriendo = 0;", m => m + "window.EV=s=>eval(s);"); r.end(b) }) }).listen(8794);
 const nav = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--no-sandbox"] }), G = "a".repeat(32);
 const D = JSON.parse(fs.readFileSync("pruebas/futbol.json", "utf8")); D.ts = Date.now();
 const h = new Date(Date.now() - 40 * 6e4).toISOString(), P = (jug, L) => ({ jug, pid: jug, mid: "m1", s: "remates", L, sel: L + .5 + "+", hora: h, eqn: ["Atlético Sur", "Deportivo Norte"], eq: "Atlético Sur", p40: .5, res: null });
 const T = (id, ps) => ({ id, casa: "bet365", tipo: "Crear Apuesta", stake: 10000, cuota: 20, estado: "pendiente", ts: Date.now(), mod: 1, patas: ps }), REG = [T("a", [P("Lucas Ferro", 2.5), P("Bruno Salas", 1.5)]), T("b", [P("Lucas Ferro", 2.5), P("Tomás Rey", 3.5), P("Bruno Salas", 1.5)])];
 for (const [motor, quieto] of [["normal", "no-preference"], ["movimiento reducido", "reduce"]]) {
-  const c = await nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block", reducedMotion: quieto }), p = await c.newPage(), err = []; p.on("pageerror", e => err.push(e.message));
+  const c = await nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block", bypassCSP: true /* la prueba usa eval; la política se prueba en pantalla.mjs */, reducedMotion: quieto }), p = await c.newPage(), err = []; p.on("pageerror", e => err.push(e.message));
   await p.route(u => !u.href.startsWith("http://127.0.0.1:8794"), r => { const n = (r.request().url().match(/raw\/([^?]+)/) || [])[1]; return n === "futbol.json" ? r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(D) }) : r.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" }, body: "" }) });
   await p.route(/config\.js/, r => r.fulfill({ contentType: "text/javascript", body: `window.LP_CONFIG={"gist":"${G}","vapid":"","user":"u"};` }));
   await p.addInitScript(r => { if (localStorage.x) return; const s = (k, v) => localStorage.setItem(k, JSON.stringify(v)); s("x", 1); s("fb2_vista", "registro"); s("fb_subOk", 1); s("fb_tokNo2", 1); s("fb2_cob", 1); s("fb2_reg", r) }, REG);
@@ -30,7 +30,8 @@ for (const [motor, quieto] of [["normal", "no-preference"], ["movimiento reducid
   await vuelta(); assert.equal(await p.locator(".entra").count(), 0); await p.click("#bt-b .bt-h"); await p.waitForTimeout(60);
   // Cash out: un toque no cierra, sin monto no cierra, a medias vuelve, y mientras se arrastra la pantalla no se redibuja
   const est = () => ev('REG.find(r=>r.id==="a").estado'); await p.click("#bt-a [data-act=cobAbrir]"); const desl = async (hasta, medio) => { const b = await p.locator("#bt-a .desl").boundingBox(), y = b.y + b.height / 2; await p.mouse.move(b.x + 27, y); await p.mouse.down(); await p.mouse.move(b.x + b.width * hasta / 2, y, { steps: 4 }); if (medio) await medio(); await p.mouse.move(b.x + b.width * hasta, y, { steps: 6 }); await p.mouse.up() };
-  await desl(1); await p.waitForTimeout(700); assert.equal(await est(), "pendiente", "sin monto"); assert.match(await p.locator("#cob-d").innerText(), /Primero/);
+  await p.waitForTimeout(500); for (let i = 0; i < 4; i++) { await desl(1); await p.waitForTimeout(700); assert.equal(await est(), "pendiente", "sin monto"); if (/Primero/.test(await p.locator("#cob-d").innerText())) break; } // en una máquina lenta la tarjeta todavía se está abriendo cuando arranca el gesto
+  assert.match(await p.locator("#cob-d").innerText(), /Primero/);
   await p.fill("#cob-v", "24.744"); assert.match(await p.locator("#cob-d").innerText(), /\+\$14\.744/); await vuelta(); assert.equal(await p.inputValue("#cob-v"), "24.744", "no se borra lo escrito al actualizar");
   await p.click("#bt-a .desl>button"); await p.waitForTimeout(700); assert.equal(await est(), "pendiente", "un toque no cierra"); await desl(.5); await p.waitForTimeout(700); assert.equal(await est(), "pendiente", "a medias vuelve");
   await p.fill("#cob-v", "900.000"); await desl(1); await p.waitForTimeout(700); assert.equal(await est(), "pendiente", "más que el premio"); await p.fill("#cob-v", "24.744");

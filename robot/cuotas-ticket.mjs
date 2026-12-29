@@ -2,7 +2,7 @@
 // de bet365 de cada pata y compara el producto con el de la primera vez que lo vi. La cuota armada (Crear Apuesta) no la da nadie:
 // se estima con la misma proporción (armada ese día × sueltas ahora ÷ sueltas ese día). Avisa solo al celular del dueño.
 // Cada ticket se compara con SU casa: los de Betano, con las cuotas de Betano que trae LudoProps; nunca con las de bet365.
-import { gistId, leer, escribir, avisar } from "./lib.mjs"; import { MERC, norm, mismoEquipo, etiqueta, mismoJugador } from "./oddsapi.mjs";
+import { gistId, leer, escribir, avisar } from "./lib.mjs"; import { MERC, etiqueta, mismoJugador, eventoDe } from "./oddsapi.mjs"; const COMUN = globalThis.COMUN;
 const KEY = (process.env.ODDSAPI_KEY || "").trim(), VER = process.env.VER, ahora = Date.now(), min = 60000; if (!KEY) process.exit(0);
 const id = await gistId(), S = (await leer(id, "seg-cuotas.json")) || { t: {} };
 if (!VER && ahora - (S.ts || 0) < 25 * min) { console.log("Cuotas de tickets: revisadas hace poco."); process.exit(0); }
@@ -13,10 +13,10 @@ let pedidos = 0; const get = async r => { pedidos++; const x = await fetch(`http
 if (!T.length) { console.log("Cuotas de tickets: ninguno por jugarse."); process.exit(0); }
 const hs = T.flatMap(t => t.patas.map(p => Date.parse(p.hora))), iso = m => new Date(m).toISOString().slice(0, 19) + "Z";
 const EV = await get(`/events?sport=football&bookmaker=Bet365&status=pending&from=${iso(Math.min(...hs) - 3 * 3600e3)}&to=${iso(Math.max(...hs) + 3 * 3600e3)}&limit=5000`);
-const ev = p => (Array.isArray(EV) ? EV : []).find(x => Math.abs(Date.parse(x.date) - Date.parse(p.hora)) <= 3 * 3600e3 && ((mismoEquipo(x.home, p.eqn[0]) && mismoEquipo(x.away, p.eqn[1])) || (mismoEquipo(x.home, p.eqn[1]) && mismoEquipo(x.away, p.eqn[0]))));
+const ev = p => (eventoDe(Array.isArray(EV) ? EV : [], p.eqn[0], p.eqn[1], Date.parse(p.hora)) || {}).e;
 const deP = new Map(); for (const t of T) if (fte(t) === "b3") for (const p of t.patas) { const e = ev(p); if (e) deP.set(p, e.id); }
 const ids = [...new Set(deP.values())], O = {}; for (let i = 0; i < ids.length; i += 10) for (const o of await get(`/odds/multi?eventIds=${ids.slice(i, i + 10).join(",")}&bookmakers=Bet365`)) O[o.id] = (o.bookmakers || {}).Bet365 || [];
-const cuotaDe = p => { let best = null, pts = 0; for (const m of O[deP.get(p)] || []) if (MERC[m.name] === p.s) for (const x of m.odds || []) { if (+x.hdp !== +p.L || !(+x.over > 1)) continue; const v = mismoJugador(etiqueta(x.label).n, norm(p.jug)); if (v > pts) { pts = v; best = +x.over; } } return pts >= 1 ? best : null; };
+const cuotaDe = p => { let best = null, pts = 0, dos = 0; for (const m of O[deP.get(p)] || []) if (MERC[m.name] === p.s) for (const x of m.odds || []) { if (+x.hdp !== +p.L || !(+x.over > 1)) continue; const v = mismoJugador(etiqueta(x.label).n, p.jug); if (v > pts) { pts = v; best = +x.over; dos = 0; } else if (v && v === pts && +x.over !== best) dos = 1; } return pts >= 1 && !dos ? best : null; }; // dos jugadores posibles: ninguna cuota
 // Betano: cuotas sueltas de la última lectura de LudoProps, solo si es de hace menos de 5 horas
 const BE = new Map(), Tb = T.filter(t => fte(t) === "be");
 if (Tb.length) { const dias = [...new Set(Tb.flatMap(t => t.patas.map(p => new Date(Date.parse(p.hora) - 3 * 3600e3).toISOString().slice(0, 10))))];
@@ -24,7 +24,7 @@ if (Tb.length) { const dias = [...new Set(Tb.flatMap(t => t.patas.map(p => new D
 const cuotaBe = p => { const q = (BE.get(String(p.mid)) || {})[`${p.s}|${p.L}`], v = q && q[p.pid]; return v && +v[1] > 1 ? +v[1] : null; };
 // Tope: la casa paga la armada por debajo de las sueltas multiplicadas, y más abajo cuantas más patas hay en un mismo partido.
 // Medido con cuotas reales de bet365: 3 del mismo partido 0,77 (27/12, 141 contra 183); 2+2 de dos partidos 0,90 (126 contra 141).
-const tope = t => { const n = {}; for (const p of t.patas) if (!p.nulo) { const k = p.eqn.join("|"); n[k] = (n[k] || 0) + 1; } return Object.values(n).reduce((a, k) => a * (k === 1 ? 1 : k === 2 ? 0.95 : k === 3 ? 0.8 : 0.7), 1); };
+const tope = t => COMUN.tope(t.patas.filter(p => !p.nulo), p => p.eqn.join("|"));
 const f = v => String(Math.round(v * 10) / 10).replace(".", ","), av = []; let con = 0;
 for (const t of T) {
   const cs = t.patas.map(p => p.nulo ? 1 : fte(t) === "be" ? cuotaBe(p) : cuotaDe(p));

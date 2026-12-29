@@ -1,6 +1,7 @@
 // ¿Cuánto daba cerrar? Para un ticket ya jugado reconstruye, con el minuto de cada remate (ritmo-DÍA.json de ESPN), la oferta
 // de cash out estimada cada 5 minutos. Regla fija: se cierra cuando el último partido llega al 60'. `tope` = la mejor oferta
 // que hubo (solo se sabe después). Si el jugador salió, la pata que faltaba vale 0 (no cuenta al reemplazante: queda corto).
+import "../docs/comun.js";
 import "../docs/futbol/logic.js";
 const FB = globalThis.FB;
 const CUENTA = { remates: ["R", "A", "G"], al_arco: ["A", "G"], atajadas: ["S"], faltas: ["F"], recibidas: ["W"] };

@@ -2,9 +2,11 @@ name: Comparar criterios
 on:
   workflow_dispatch:
     inputs:
-      s:
+      s: # lista cerrada: solo guiones que miran y no guardan
+        type: choice
         required: false
         default: comparar
+        options: [comparar, muestra, partido, prueba, planteles, q1res, unders]
       nombres:
         required: false
         default: ""
@@ -12,17 +14,19 @@ permissions:
   contents: read
 jobs:
   c:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: node robot/${{ inputs.s || 'comparar' }}.mjs
+      - run: |
+          case "$GUION" in comparar|muestra|partido|prueba|planteles|q1res|unders) node "robot/$GUION.mjs" ;; *) echo "Guión no permitido"; exit 1 ;; esac
         env:
+          GUION: ${{ inputs.s || 'comparar' }}
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           NOMBRES: ${{ inputs.nombres }}

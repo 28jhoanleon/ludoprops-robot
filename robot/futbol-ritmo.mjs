@@ -4,6 +4,7 @@
 //    tickets / combinadas de la auditoría y en tus tickets del registro (avance.json).
 // 3) Perfil de cada jugador: qué parte de sus remates hace antes del 60' (ritmo-perfil.json), para priorizar en el
 //    Techo a los que patean temprano cuando haya muestra.
+import "../docs/comun.js";
 import { gistId, leer, escribir, borrar } from "./lib.mjs";
 import "../docs/futbol/logic.js";
 const FB = globalThis.FB, id = await gistId();
@@ -11,7 +12,7 @@ const BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
 const DIAS = +(process.env.DIAS || 2), fArt = ms => new Date(ms - 3 * 3600e3).toISOString().slice(0, 10);
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
-const json = async u => { for (let k = 0; k < 3; k++) { try { const r = await fetch(u); if (r.ok) return await r.json(); if (r.status === 404 || r.status === 400) return null; } catch { } await dormir(1200); } return null; };
+const json = async u => { for (let k = 0; k < 3; k++) { try { const r = await fetch(u); if (r.ok) return await r.json(); if (r.status === 404 || r.status === 400) return null; } catch (e) { console.log("json:", e && e.message) } await dormir(1200); } return null; };
 // "45'+2'" → 45.2 (para ordenar; los minutos de descuento no pasan al segundo tiempo)
 const minuto = t => { const m = String(t || "").match(/(\d+)'?(?:\s*\+\s*(\d+))?/); return m ? +m[1] + (m[2] ? Math.min(+m[2], 9) / 10 : 0) : null; };
 

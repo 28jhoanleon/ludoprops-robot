@@ -1,9 +1,10 @@
 // 📏 A mano: en los últimos DIAS días, ¿cuántas veces no volvió más…
 //   1) el titular que no arrancó el 3º cuarto   2) los titulares de la 🧹 combinada de paliza, desde que habría avisado
 // Solo datos públicos de ESPN. Imprime totales, no guarda nada.
+import "../docs/comun.js";
 import "../docs/logic.js";
 const LP = globalThis.LP, B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", DIAS = +(process.env.DIAS || 40);
-const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { } return {}; };
+const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { console.log("j:", e && e.message) } return {}; };
 const S3 = [], PZ = [], G = {}; let n = 0, sin = 0;
 const num = x => parseFloat(x) || 0, minPl = p => (((p.period || {}).number || 1) - 1) * 12 + 12 - (c => c.includes(":") ? +c.split(":")[0] + c.split(":")[1] / 60 : +c)(String((p.clock || {}).displayValue || "0"));
 for (let d = DIAS; d >= 1; d--) {

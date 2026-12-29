@@ -1,7 +1,7 @@
 // Todos los jugadores NBA (planteles ESPN) → gist jug.json, para que la web reconozca nombres en los tickets aunque no jueguen hoy.
 import { gistId, leer, escribir } from "./lib.mjs";
 const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba", TRI = { GS: "GSW", NO: "NOP", NY: "NYK", SA: "SAS", UTAH: "UTA", WSH: "WAS" };
-const js = async u => { for (let i = 0; i < 3; i++) { try { const r = await fetch(u); if (r.ok) return await r.json(); } catch (e) { } } return null; };
+const js = async u => { for (let i = 0; i < 3; i++) { try { const r = await fetch(u); if (r.ok) return await r.json(); } catch (e) { console.log("js:", e && e.message) } } return null; };
 export async function plantillas(forzar) {
   const id = await gistId(), prev = await leer(id, "jug.json");
   if (!forzar && prev && prev.num && Date.now() - prev.ts < 3 * 864e5) return prev;

@@ -2,7 +2,8 @@
 // (copas raras, ligas que LudoProps no trae, partidos que ESPN no detalla). Busca el partido por fecha y equipo,
 // baja las estadísticas de cada jugador y marca la pata (1 salió / 0 no) con el número real.
 // Plan gratis: 100 pedidos por día. Uso a lo sumo MAX por corrida y guardo lo ya bajado en af-cache.json.
-import { gistId, leer, escribir } from "./lib.mjs";
+import "../docs/comun.js";
+import { gistId, leer, escribir, COMUN } from "./lib.mjs";
 import { execFileSync } from "node:child_process";
 import "../docs/futbol/logic.js"; // FB.mismoJugador
 const KEY = (process.env.APIFOOTBALL_KEY || "").trim(), B = "https://v3.football.api-sports.io";
@@ -13,7 +14,7 @@ const R = (await leer(id, "reg.json")) || { r: {}, del: {} };
 const CACHE = (await leer(id, "af-cache.json")) || { fx: {}, j: {} }; CACHE.fx = CACHE.fx || {}; CACHE.j = CACHE.j || {};
 let pedidos = 0, FALLA = null;
 const pedir = async p => { if (pedidos >= MAX) return null; pedidos++;
-  const r = await fetch(B + p, { headers: { "x-apisports-key": KEY } }); const j = await r.json().catch(() => ({}));
+  const r = await COMUN.pedir(B + p, { headers: { "x-apisports-key": KEY } }); const j = await r.json().catch(() => ({}));
   if (j.errors && Object.keys(j.errors).length) { console.log("API-Football:", JSON.stringify(j.errors)); FALLA = Object.values(j.errors).join(" "); return null; } return j; };
 const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 const RUIDO = new Set(["fc", "cf", "sc", "afc", "club", "de", "ac", "as", "sv", "fk", "cd", "ud", "rc", "ca", "the", "1", "calcio", "united", "city"]);
@@ -54,8 +55,7 @@ for (const x of pend) {
   const J = CACHE.j[fid];
   if (!J.p.length) { sinDatos++; console.log(`Sin estadísticas de jugadores: ${J.n}`); continue; }
   // Mismo jugador: el apellido tiene que estar en el nombre de la API ("F. Nmecha", "Felix Nmecha"); si hay nombre o inicial, que coincida
-  const mismo = (a, b) => { const A = norm(a).split(" "), Bn = norm(b).split(" "); const ap = A[A.length - 1];
-    if (!Bn.includes(ap) && !globalThis.FB.mismoJugador(a, b)) return false; return A.length < 2 || Bn.length < 2 || Bn[0][0] === A[0][0] || globalThis.FB.mismoJugador(a, b); };
+  const mismo = (a, b) => COMUN.persona(a, b) >= 2;
   const cand = J.p.filter(([n]) => mismo(x.p.jug, n));
   // En todas las casas de Jhoan, si el jugador no arranca de titular la pata se anula. "No jugó" = no figura entre los que jugaron
   // (ni siquiera su apellido) o figura con 0 minutos. Si hay más de un candidato, no decido.

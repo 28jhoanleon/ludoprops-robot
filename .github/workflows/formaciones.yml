@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
 jobs:
   ver:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     concurrency: { group: formaciones, cancel-in-progress: false }
     timeout-minutes: 13
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 20, cache: npm }
       - run: npm ci --omit=dev --no-audit --no-fund || npm ci --no-audit --no-fund
       - run: node robot/formaciones.mjs

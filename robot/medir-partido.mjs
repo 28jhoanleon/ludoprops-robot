@@ -1,4 +1,5 @@
 // 📏 A mano: en un partido (FECHA y EQUIPO), cuándo habría avisado la 🧹 paliza y a quién juntaba. Solo datos públicos de ESPN.
+import "../docs/comun.js";
 import "../docs/logic.js";
 const LP = globalThis.LP, B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", j = async u => (await fetch(u)).json();
 const min = p => (((p.period || {}).number || 1) - 1) * 12 + 12 - (c => c.includes(":") ? +c.split(":")[0] + c.split(":")[1] / 60 : +c)(String((p.clock || {}).displayValue || "0"));

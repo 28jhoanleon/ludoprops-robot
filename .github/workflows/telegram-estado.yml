@@ -3,10 +3,10 @@ run-name: "Telegram: estado del bot"
 on: { workflow_dispatch: }
 jobs:
   ver:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: node robot/tg-estado.mjs
         env:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}

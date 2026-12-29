@@ -3,6 +3,7 @@
 // (xi.json) y los resultados reales (res.json). Guarda el resumen en auditoria.json (últimos 90 días).
 //
 // AUDITAR_FECHA=AAAA-MM-DD fuerza un día; si no hay foto, la busca en el historial del gist.
+import "../docs/comun.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -92,7 +93,7 @@ function auditar(D, evs = []) {
     ts: Date.now(), partidos: D.partidos.length, conRes: D.partidos.filter(p => RES[p.id] && RES[p.id].e === "terminado").length,
     sv: grupo(A.picks, e => e.vale.pr), vieja: grupo(V), viejaTop10: grupo(V.slice(0, 10)), simples: grupo(A.picks, e => e.vale.pr), top10: grupo(top.slice(0, 10), e => e.vale.pr), top20: grupo(top.slice(0, 20), e => e.vale.pr), st,
     valor: grupo(A.todos.filter(e => e.clase === "valor")), mala: grupo(A.todos.filter(e => e.clase === "mala")),
-    tickets: tks(A.tickets, t => t.cuota), techo: tks(A.techo || [], t => t.cuota), techitos: tks(A.techitos || [], t => t.cuota), cashout: tks(A.cashout || [], t => t.cuota), formatos: tks(A.formatos || [], t => t.cuota * 0.88), rem3: tks((A.formatos || []).filter(t => t.fk === "rem3"), t => t.cuota * 0.88), rem2: tks((A.formatos || []).filter(t => t.fk === "rem2"), t => t.cuota * 0.88), arco3: tks((A.formatos || []).filter(t => t.fk === "arco3"), t => t.cuota * 0.88), comb: tks(A.comb || [], t => t.cuota),
+    tickets: tks(A.tickets, t => t.cuota), techo: tks(A.techo || [], t => t.cuota), techitos: tks(A.techitos || [], t => t.cuota), cashout: tks(A.cashout || [], t => t.cuota), formatos: tks(A.formatos || [], t => t.cuota), rem3: tks((A.formatos || []).filter(t => t.fk === "rem3"), t => t.cuota), rem2: tks((A.formatos || []).filter(t => t.fk === "rem2"), t => t.cuota), arco3: tks((A.formatos || []).filter(t => t.fk === "arco3"), t => t.cuota), comb: tks(A.comb || [], t => t.cuota),
     // Para cobrar: dobles (sin cerrar) y las mismas patas sueltas
     cobrar: tks((A.cobrar && A.cobrar.dobles) || [], t => t.cuota), cobrarS: grupo(((A.cobrar && A.cobrar.sueltas) || []).map(x => x.e)),
     // Armados (24/12): los tickets con el método de Jhoan, por tipo

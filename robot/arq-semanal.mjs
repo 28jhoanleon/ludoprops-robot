@@ -7,7 +7,7 @@ let S = await leer(id, "arq-base.json");
 if (!S) { if (!process.env.SEMILLA) throw new Error("Falta la base"); S = await FBR.abrirMio(jwkRobot(), JSON.parse(fs.readFileSync(process.env.SEMILLA, "utf8"))); S.nuevo = { desde: "2026-12-22", partidos: 0, c: {}, mes: {} }; }
 // Ensayo: rehace desde una fecha ya conocida y solo muestra el resultado, sin guardar
 const ENS = process.env.ENSAYO || ""; if (ENS) { S.hasta = ENS; S.vistos = []; S.nuevo = { desde: ENS, partidos: 0, c: {}, mes: {} }; }
-const js = async (u, n = 3) => { for (let k = 0; k < n; k++) { try { const r = await fetch(u); if (r.ok) return await r.json(); if (r.status === 429) { await dorm(20000); continue } if (r.status < 500) return { err: r.status } } catch { } await dorm(1000) } return { err: "red" } };
+const js = async (u, n = 3) => { for (let k = 0; k < n; k++) { try { const r = await fetch(u); if (r.ok) return await r.json(); if (r.status === 429) { await dorm(20000); continue } if (r.status < 500) return { err: r.status } } catch (e) { console.log("js:", e && e.message) } await dorm(1000) } return { err: "red" } };
 const par = async (l, f, n) => { const o = new Array(l.length); let i = 0; await Promise.all([...Array(n)].map(async () => { while (i < l.length) { const k = i++; o[k] = await f(l[k]).catch(() => null) } })); return o };
 const E = "https://site.api.espn.com/apis/site/v2/sports/soccer/", LIG = ["eng.1", "esp.1", "ita.1", "ger.1", "fra.1", "ned.1", "por.1", "eng.2", "arg.1", "bra.1", "uefa.champions", "uefa.europa", "uefa.europa.conf", "uefa.nations", "eng.league_cup"];
 const dias = []; for (let d = Date.parse(S.hasta) - 864e5; d <= Date.now(); d += 864e5) dias.push(new Date(d).toISOString().slice(0, 10).replace(/-/g, ""));

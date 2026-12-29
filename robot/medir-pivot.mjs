@@ -1,7 +1,8 @@
 // 📏 A mano: el pivot que no tiraba de tres y empieza a tirar, ¿sigue tirando? Solo datos públicos de ESPN.
+import "../docs/comun.js";
 import "../docs/logic.js";
 const LP = globalThis.LP, B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", DIAS = +(process.env.DIAS || 66);
-const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { } return {}; };
+const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { console.log("j:", e && e.message) } return {}; };
 const D = [...Array(DIAS)].map((_, i) => new Date(Date.now() - 9 * 3600e3 - (DIAS - i) * 864e5).toISOString().slice(0, 10)), H = {}; let np = 0;
 for (let i = 0; i < D.length; i += 3) { const L = await Promise.all(D.slice(i, i + 3).map(async f => { const sb = await j(B + "scoreboard?dates=" + f.replace(/-/g, "")); return Promise.all((sb.events || []).filter(e => e.status.type.state === "post" && (e.season || {}).type != 1).map(async e => [f, await j(B + "summary?event=" + e.id)])); }));
   for (const [f, S] of L.flat()) { np++; for (const t of (S.boxscore || {}).players || []) { const s = (t.statistics || [])[0]; if (!s) continue; const N = s.labels || s.names, at = (a, k) => a.stats[N.indexOf(k)]; for (const a of s.athletes || []) { if (a.didNotPlay || !a.stats || !a.stats.length) continue; const [m, n] = String(at(a, "3PT")).split("-").map(Number), o = H[a.athlete.id] = H[a.athlete.id] || { n: a.athlete.displayName, eq: LP.triEspn(t.team.abbreviation), pos: ((a.athlete.position || {}).abbreviation) || "", v: [] }; o.v.push({ f, m, n, min: parseInt(at(a, "MIN"), 10) || 0 }); } } } }

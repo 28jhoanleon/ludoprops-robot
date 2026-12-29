@@ -6,7 +6,7 @@
 //   seg: { mid: { h: hora, ts } },          // partidos a seguir (se suman desde futbol.json)
 //   p:   { mid: { ts, e: "terminado", g: [gl, gv], j: { pid: { m: minutos, s: { stat: [conSuplente+, sinSuplente+] } } } } }
 // }
-import { gistId, leer, escribir } from "./lib.mjs";
+import { gistId, leer, escribir, COMUN } from "./lib.mjs";
 
 const URL_FUTBOL = process.env.LP_FUTBOL_URL || "https://ludoprops.com/futbol/";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
@@ -22,7 +22,7 @@ async function get(ruta) {
   try { const x = await get0(ruta); fallas = 0; return x; } catch (e) { if (!/^HTTP 4/.test(e.message)) fallas++; throw e; }
 }
 async function get0(ruta) {
-  const r = await fetch(URL_FUTBOL + "api/" + ruta, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": UA, Accept: "application/json", "Accept-Language": "es-AR,es;q=0.9", Referer: URL_FUTBOL } });
+  const r = await COMUN.pedir(URL_FUTBOL + "api/" + ruta, { ms: 8000, intentos: 1, headers: { "User-Agent": UA, Accept: "application/json", "Accept-Language": "es-AR,es;q=0.9", Referer: URL_FUTBOL } });
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
 }
@@ -32,17 +32,18 @@ const id = await gistId();
 const D = await leer(id, "futbol.json");
 const R = (await leer(id, "res.json")) || {};
 R.seg = R.seg || {}; R.p = R.p || {};
-let cambios = 0;
+let cambios = 0; const NOJ = new Set(["postergado", "suspendido"]);
 
 // 1) Sumo a seguimiento los partidos de futbol.json (así no se pierden cuando el robot pasa al día siguiente)
-if (D && D.partidos) for (const p of D.partidos) if (!R.seg[p.id] && !R.p[p.id]) { R.seg[p.id] = { h: p.hora, ts: ahora }; cambios++; }
+if (D && D.partidos) for (const p of D.partidos) if (!R.seg[p.id] && (!R.p[p.id] || (NOJ.has(R.p[p.id].e) && Date.parse(p.hora) > ahora))) { R.seg[p.id] = { h: p.hora, ts: ahora }; delete R.p[p.id]; cambios++; } // reprogramado: vuelve a seguirse con la hora nueva
 
 // 1b) Partidos dados por terminados sin stats (LudoProps las carga un rato después): vuelven a seguimiento
 for (const [mid, x] of Object.entries(R.p)) if (x.e === "terminado" && Object.keys(x.j || {}).length < 10) { delete R.p[mid]; R.seg[mid] = { h: new Date((x.ts || ahora) - 3 * 3600e3).toISOString(), ts: ahora }; cambios++; }
 
 // 2) Poda: resultados de más de 3 días y partidos que nunca terminaron
-for (const [mid, x] of Object.entries(R.p)) if (ahora - (x.ts || 0) > MAX) { delete R.p[mid]; cambios++; }
-for (const [mid, x] of Object.entries(R.seg)) if (ahora - new Date(x.h).getTime() > MAX) { delete R.seg[mid]; cambios++; }
+for (const [mid, x] of Object.entries(R.p)) if (ahora - (x.ts || 0) > (NOJ.has(x.e) ? 30 * 86400000 : MAX)) { delete R.p[mid]; cambios++; }
+for (const [mid, x] of Object.entries(R.seg)) if (ahora - new Date(x.h).getTime() > MAX) { delete R.seg[mid]; cambios++; // no se supo más nada en 3 días: que no quede una pata pendiente para siempre
+  if (!R.p[mid]) R.p[mid] = { ts: ahora, e: "suspendido", sin: 1 }; }
 
 // 3) Leo los que ya deberían haber terminado
 const listos = Object.entries(R.seg).filter(([, x]) => ahora - new Date(x.h).getTime() >= DURA);
@@ -67,7 +68,9 @@ for (const [mid] of listos) {
       await dormir(400);
     }
     if (!ok) {
-      if (meta && meta.estado === "cancelado") { delete R.seg[mid]; R.p[mid] = { ts: ahora, e: "cancelado" }; cambios++; console.log(`  ${mid}: cancelado`); }
+      const nj = meta && COMUN.noSeJuega(meta.estado);
+      // Cancelado: se anula. Postergado o suspendido: lo guardo (la app pide que lo marques) y lo sigo mirando, por si se reanuda
+      if (nj) { if (nj === "cancelado") delete R.seg[mid]; if (!R.p[mid] || R.p[mid].e !== nj) { R.p[mid] = { ts: ahora, e: nj }; cambios++; } console.log(`  ${mid}: ${nj}`); }
       else console.log(`  ${mid}: todavía ${meta && meta.estado}`);
       continue;
     }

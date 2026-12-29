@@ -1,4 +1,5 @@
 // 👀 A mano: foto rápida de unos jugadores en un partido en vivo (ESPN). Q = "mira:EQUIPO:Nombre|Nombre"
+import "../docs/comun.js";
 import "../docs/logic.js"; const LP = globalThis.LP, [, eq, ns] = String(process.env.Q).match(/^mira:([A-Z]{2,3}):(.+)$/) || [], B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", j = async u => (await fetch(B + u, { signal: AbortSignal.timeout(9000) })).json();
 const sb = await j("scoreboard?dates=" + new Date(Date.now() - 9 * 36e5).toISOString().slice(0, 10).replace(/-/g, "")), ev = (sb.events || []).find(e => e.competitions[0].competitors.some(c => LP.triEspn(c.team.abbreviation) === eq)), S = await j("summary?event=" + ev.id), c = S.header.competitions[0], PL = S.plays || [];
 console.log("» " + c.status.type.shortDetail + " · " + c.competitors.map(x => x.team.abbreviation + " " + x.score).join(" - "));

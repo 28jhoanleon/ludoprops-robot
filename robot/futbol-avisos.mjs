@@ -3,6 +3,7 @@
 //  🔥 a un ticket le falta una sola pata y el partido sigue (en vivo, con ESPN)
 //  ✅/❌ el ticket se liquidó (con los resultados de res.json)
 // Cada aviso sale una sola vez (avisos-reg.json).
+import "../docs/comun.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,9 +34,9 @@ const hizo = pt => { const x = RES[pt.mid], j = x && x.j && x.j[pt.pid], v = j &
 // Resultado de una pata con res.json (igual que la web): 1 salió, 0 no, "n" nula, null todavía
 function resPata(pt) {
   const x = RES[pt.mid]; if (!x || !x.e) return null;
-  if (x.e === "cancelado") return "n";
+  if (x.e === "cancelado") return "n"; if (x.e === "postergado" || x.e === "suspendido") return null;
   if (Object.keys(x.j || {}).length < 10) return null;
-  const j = x.j[pt.pid]; if (!j) return "n";
+  const j = x.j[pt.pid]; if (!j || j.t === 0) return "n"; // si no arrancó de titular se anula, igual que en la app
   const v = j.s && j.s[pt.s]; return (v ? v[0] : 0) > pt.L ? 1 : 0;
 }
 

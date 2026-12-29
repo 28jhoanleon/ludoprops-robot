@@ -8,12 +8,13 @@
     if (t.aj) return null; const m = +t.monto || 0, V = (t.patas || []).filter(p => !p.anul), ap = t.bono ? 0 : m;
     if (fin === undefined) fin = t.cash != null ? "cash" : V.some(p => p.res === "p") ? "perdido" : V.length && V.every(p => p.res === "g") ? "ganado" : "";
     if (!V.length && (t.patas || []).length && t.cash == null) return { f: t.fecha, ap, co: ap };
-    if (!fin) return { ej: ap, pot: m * (+t.cuota || 0) };
-    return { f: t.fecha, ap, co: fin === "cash" ? +t.cash || 0 : fin === "ganado" ? m * (+t.cuota || 0) - (t.bono ? m : 0) : 0 };
+    const pr = G.COMUN.premio(t, { cu: p => p.q }).v; // sin las patas anuladas; si no se sabe, lo apostado
+    if (!fin) return { ej: ap, pot: pr };
+    return { f: t.fecha, ap, co: fin === "cash" ? +t.cash || 0 : fin === "devuelto" ? ap : fin === "ganado" ? pr - (t.bono ? m : 0) : 0 };
   }
   function deFut(r, cobrado) {
     const m = +r.stake || 0, H = (r.patas || []).map(p => Date.parse(p.hora)).filter(x => x > 0); if (r.estado === "pendiente") return { ej: m, pot: m * (+r.cuota || 0) };
-    const nul = (r.patas || []).filter(p => p.nulo && p.cuota > 1).reduce((a, p) => a * p.cuota, 1), co = cobrado ? cobrado(r) : r.estado === "ganada" ? num(r.cobro) || m * Math.max(1, (+r.cuota || 0) / nul) : r.estado === "cashout" ? num(r.cobro) : r.estado === "anulada" ? m : 0;
+    const co = cobrado ? cobrado(r) : r.estado === "ganada" ? num(r.cobro) || G.COMUN.premio({ monto: m, cuota: r.cuota, patas: r.patas }).v : r.estado === "cashout" ? num(r.cobro) : r.estado === "anulada" ? m : 0;
     return { f: dia(H.length ? Math.max(...H) : +r.ts || Date.now()), ap: m, co };
   }
   const resumir = L => { const S = { ts: Date.now(), d: {}, ej: 0, pot: 0, na: 0 }; for (const x of L) { if (!x) continue; if (x.ej != null) { S.ej += x.ej; S.pot += x.pot || 0; S.na++; continue; } const y = S.d[x.f] = S.d[x.f] || [0, 0, 0]; y[0] += x.ap; y[1] += x.co; y[2]++; } return S; };
@@ -22,7 +23,7 @@
   const CAJA = G.CAJA = { deNba, deFut, resumir, cuenta, dia, propia() { return ""; }, bajar() { } };
   if (typeof document === "undefined") return;
 
-  const lee = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, pone = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+  const lee = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, pone = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { window.COMUN && window.COMUN.anota("lee", e) } };
   const css = `.caja{padding:14px 16px 13px!important;margin-top:9px;margin-bottom:10px;display:block}.caja .cj0{display:flex;align-items:center;justify-content:space-between;gap:10px}.caja .cj0>b{font-size:14.5px}
 .caja .cjp{display:flex;gap:2px;padding:2px;border-radius:99px;background:rgba(127,127,127,.14)}.caja .cjp button{all:unset;cursor:pointer;font-size:12px;font-weight:600;padding:5px 9px;border-radius:99px;opacity:.65;-webkit-tap-highlight-color:transparent}.caja .cjp button.on{opacity:1;background:rgba(127,127,127,.24)}.caja .cjp button:focus-visible{outline:2px solid currentColor}
 .caja .cjt{font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:9px 0 1px;font-variant-numeric:tabular-nums}.caja .cjs{font-size:12.5px;opacity:.7}.caja .si{color:var(--ok,var(--g))}.caja .no{color:var(--ko,var(--r))}
@@ -65,7 +66,7 @@
   /* leer(archivo) baja y abre un archivo cifrado del registro */
   CAJA.bajar = async leer => { fuente = leer || fuente; if (!fuente || !YO || Date.now() - t0 < 60e3) return; t0 = Date.now(); const o = otra(), g = lee(K(o), null);
     if (g && Date.now() - g.ts < 5 * 60e3 && g.ts !== (S[o] || {}).nube) { S[o] = g; pinta(); return; } // la otra app se usó recién acá: lo suyo está más fresco que la nube
-    try { const X = await fuente(o === "fut" ? "reg.json" : "tkc.json"), L = X && (o === "fut" ? X.r : X.t); if (!L) return; S[o] = resumir(Object.values(L).map(x => o === "fut" ? deFut(x) : deNba(x))); pinta(); } catch (e) { } };
+    try { const X = await fuente(o === "fut" ? "reg.json" : "tkc.json"), L = X && (o === "fut" ? X.r : X.t); if (!L) return; S[o] = resumir(Object.values(L).map(x => o === "fut" ? deFut(x) : deNba(x))); pinta(); } catch (e) { window.COMUN && window.COMUN.anota("pinta", e) } };
   document.addEventListener("click", e => { if (!(e.target.closest && e.target.closest("[data-cjx]"))) return; e.stopPropagation(); cerr = cerr ? 0 : 1; pone("caja_cerr", cerr); pinta(); }, true);
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-cj]"); if (!b) return; e.stopPropagation(); per = b.dataset.cj; pone("caja_per", per); pinta(); }, true);
   addEventListener("storage", e => { if (YO && e.key === K(otra())) { S[otra()] = lee(e.key, null); pinta(); } });

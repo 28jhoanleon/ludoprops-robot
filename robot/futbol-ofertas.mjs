@@ -3,6 +3,7 @@
 //    (se acumulan: un ticket que viste a la mañana sigue contando aunque a la tarde la app arme otro).
 // 2) Marca cada ticket del registro: orig "app" (las mismas patas que un ticket que ofreció la app o que armaste con
 //    "Armar en Betano"), "mixto" (al menos la mitad de las patas son recomendaciones de la app) o "propio".
+import "../docs/comun.js";
 import { gistId, leer } from "./lib.mjs";
 import { execFileSync } from "node:child_process";
 import "../docs/futbol/logic.js";

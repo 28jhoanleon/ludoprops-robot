@@ -1,22 +1,48 @@
-name: Pruebas automáticas
+# Pruebas + publicación. La página SOLO se publica si pasan todas las pruebas.
+# Para que mande este workflow hay que elegir una vez: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# Para volver a una versión anterior: Actions → este workflow → Run workflow → en "volver_a" poné el commit (por ejemplo a0b24b1).
+name: Pruebas y publicación
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "robot/**", "pruebas/**", ".github/workflows/**", "package*.json"]
+    paths: ["docs/**", "robot/**", "cloudflare/**", "pruebas/**", ".github/workflows/**", "package*.json"]
+  pull_request:
   workflow_dispatch:
+    inputs:
+      volver_a: { description: "Commit al que querés volver (vacío = probar y publicar lo último)", required: false, default: "" }
 permissions: { contents: read }
-concurrency: { group: pruebas, cancel-in-progress: true }
+concurrency: { group: "pruebas-${{ github.ref }}${{ inputs.volver_a && '-volver' || '' }}", cancel-in-progress: true }
 jobs:
   probar:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    if: ${{ !inputs.volver_a }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: npm run revisar
       - run: npm run prueba:logica
       - run: npm run prueba:nba
+      - run: npm run prueba:auditoria
+      - run: npm audit --omit=dev --audit-level=high
       - run: npx playwright install --with-deps chromium
       - run: npm run prueba:app
       - run: npm run prueba:nba-app
+  publicar:
+    needs: probar
+    # Después de las pruebas en main, o directo si es una vuelta atrás (ese commit ya había pasado)
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (needs.probar.result == 'success' || (needs.probar.result == 'skipped' && inputs.volver_a)) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.p.outputs.page_url }}" }
+    concurrency: { group: pages, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { ref: "${{ inputs.volver_a || github.sha }}" }
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
+        with: { path: docs }
+      - id: p
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

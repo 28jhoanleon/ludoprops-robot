@@ -1,5 +1,6 @@
 // Solo lectura: resumen de auditoria.json (por mercado, top 10/20, combinadas vs sueltas, tickets, techo),
 // calibración vigente y rendimiento por tramo de puntaje y de edge.
+import "../docs/comun.js";
 import { gistId, leer } from "./lib.mjs";
 import "../docs/futbol/logic.js";
 const FB = globalThis.FB;

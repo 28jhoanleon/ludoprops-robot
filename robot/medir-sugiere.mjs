@@ -1,7 +1,8 @@
 // 📏 A mano: qué conviene jugar del que "cambió su juego" y si importa que sea por un compañero ausente. Solo datos públicos de ESPN.
+import "../docs/comun.js";
 import "../docs/logic.js";
 const LP = globalThis.LP, B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", DIAS = +(process.env.DIAS || 66);
-const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { } return {}; };
+const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { console.log("j:", e && e.message) } return {}; };
 const D = [...Array(DIAS)].map((_, i) => new Date(Date.now() - 9 * 3600e3 - (DIAS - i) * 864e5).toISOString().slice(0, 10)), H = {}, T = {};
 for (let i = 0; i < D.length; i += 3) for (const [f, L] of await Promise.all(D.slice(i, i + 3).map(async f => { const sb = await j(B + "scoreboard?dates=" + f.replace(/-/g, "")); return [f, await Promise.all((sb.events || []).filter(e => e.status.type.state === "post" && (e.season || {}).type != 1).map(e => j(B + "summary?event=" + e.id)))]; })))
   for (const S of L) for (const t of (S.boxscore || {}).players || []) { const s = (t.statistics || [])[0]; if (!s) continue; const N = s.labels || s.names, eq = LP.triEspn(t.team.abbreviation), jug = {}; for (const a of s.athletes || []) { if (a.didNotPlay || !a.stats || !a.stats.length) continue; const n = k => parseInt(a.stats[N.indexOf(k)], 10) || 0, t3 = String(a.stats[N.indexOf("3PT")]).split("-").map(Number); const x = { f, eq, min: n("MIN"), m: t3[0], t: t3[1], pts: n("PTS"), reb: n("REB"), ast: n("AST") }; x.pra = x.pts + x.reb + x.ast; const o = H[a.athlete.id] = H[a.athlete.id] || { n: a.athlete.displayName, v: [] }; o.v.push(x); jug[a.athlete.id] = x.min; } (T[eq] = T[eq] || []).push({ f, jug }); }

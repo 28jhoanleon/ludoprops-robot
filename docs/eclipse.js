@@ -3,7 +3,7 @@
    p va de 0 (día) a 1 (noche): el sol pierde los rayos, queda el anillo dorado con la pantalla a oscuras, y de ahí sale la luna */
 (() => {
   const R = document.documentElement, M = matchMedia("(prefers-color-scheme:dark)"), Q = matchMedia("(prefers-reduced-motion:reduce)");
-  const lee = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, pone = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+  const lee = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, pone = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.debug("lee", e) } };
   const sis = () => M.matches ? "dark" : "light", elegido = () => { const t = lee("tema"); return t === "dark" || t === "light" ? t : "auto"; };
   const vence = () => { if (elegido() === "auto") return; const s = lee("temaSis"); if (!s) pone("temaSis", sis()); else if (s !== sis()) pone("tema", "auto"); };
   const fija = () => { const t = elegido(); if (t === "auto") delete R.dataset.theme; else R.dataset.theme = t; }, modo = () => R.dataset.theme || sis();
@@ -50,7 +50,7 @@ html.ecl-ya *,html.ecl-ya *::before,html.ecl-ya *::after{transition:none!importa
     b.querySelectorAll("[data-e]").forEach(x => E[x.dataset.e] = x); E.fs = b.querySelector(".fs"); E.fl = b.querySelector(".fl"); bo = b.querySelector(".bo"); ap = document.createElement("div"); ap.id = "apagon"; ap.setAttribute("aria-hidden", "true"); document.body.append(ap);
     p = modo() === "dark" ? 1 : 0; pinta(); b.setAttribute("aria-checked", p ? "true" : "false");
     let x0 = null, p0 = 0, mov = 0, hecho = -1e9;
-    b.addEventListener("pointerdown", e => { x0 = e.clientX; p0 = p; mov = 0; try { b.setPointerCapture(e.pointerId); } catch (x) { } });
+    b.addEventListener("pointerdown", e => { x0 = e.clientX; p0 = p; mov = 0; try { b.setPointerCapture(e.pointerId); } catch (x) { console.debug("arma", x) } });
     b.addEventListener("pointermove", e => { if (x0 == null) return; const d = e.clientX - x0; if (!mov && Math.abs(d) < 4) return; if (!mov) { mov = 1; cancelAnimationFrame(cuadro); viva = !Q.matches; luz(); R.dataset.theme = modo(); } p = lim(p0 + d / REC); pasa(); pinta(); });
     const suelta = e => { if (x0 == null) return; x0 = null; if (mov) { hecho = performance.now(); elige(p > .5 ? 1 : 0); } }; b.addEventListener("pointerup", suelta); b.addEventListener("pointercancel", suelta);
     b.addEventListener("click", e => { e.stopPropagation(); if (performance.now() - hecho < 400) return; elige(modo() === "dark" ? 0 : 1); });

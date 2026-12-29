@@ -5,6 +5,7 @@
    - Siempre se muestran últimos 10, 20, 40 y total, con y sin Suplente+.
    - Modo ticket: 3 patas de remates o atajadas del mismo partido, todas con edge, cuota combinada 8 a 30. */
 (function () {
+  const COMUN = globalThis.COMUN;
   const NOMBRE = { remates: "Remates", al_arco: "Remates al arco", recibidas: "Faltas recibidas", faltas: "Faltas cometidas", entradas: "Barridas (entradas)", atajadas: "Atajadas", tarjetas: "Tarjeta" };
   const CORTO = { remates: "remates", al_arco: "al arco", recibidas: "faltas recibidas", faltas: "faltas cometidas", entradas: "barridas", atajadas: "atajadas", tarjetas: "tarjeta" };
   const LINEAS = { remates: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5], al_arco: [0.5, 1.5, 2.5], recibidas: [0.5, 1.5, 2.5, 3.5], faltas: [0.5, 1.5, 2.5], entradas: [0.5, 1.5, 2.5, 3.5, 4.5], atajadas: [1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5], tarjetas: [0.5] };
@@ -14,6 +15,7 @@
   const POS = { POR: "Arquero", DEF: "Defensor", MED: "Mediocampista", DEL: "Delantero" };
   const CLASE = { valor: "✅ Valor", justa: "➖ Justa", floja: "⚠ Floja", mala: "❌ Mala", sin: "Sin cuota" };
   const VENTANAS = [10, 20, 40, 0]; // 0 = total disponible
+  const MIN_TIT = 10; // desde 10 partidos de titular, el acierto sale solo de esos (entrar de suplente no cuenta: la pata se anula)
   const MIN_N = 10; // menos partidos que esto: solo en Explorar (muestra demasiado corta para recomendar)
   /* Filtros de Simples (y de las combinadas que salen de ellas), decididos con 12 días de auditoría (8–19 dic):
      - Solo remates y al arco: faltas, recibidas, entradas y tarjetas perdieron como simples (ROI −10% a −80% en el top 20).
@@ -53,9 +55,9 @@
     }
   }
   function ventana(serie, idx, L, n) {
-    const usa = n ? idx.slice(0, n) : idx;
-    const h = usa.filter(i => serie[i] > L).length;
-    return { h, n: usa.length, pct: usa.length ? h / usa.length : null };
+    const l = n ? Math.min(n, idx.length) : idx.length; let h = 0;
+    for (let i = 0; i < l; i++) if (serie[idx[i]] > L) h++;
+    return { h, n: l, pct: l ? h / l : null };
   }
 
   /* ---------- Contexto: medias por liga para el cruce ---------- */
@@ -103,24 +105,25 @@
     return { f, lado: lado(f), txt };
   }
 
+  // Lo que no depende de la línea se calcula una sola vez por jugador y mercado (antes, una vez por cada línea)
+  function indices(j, s, T) {
+    const K = j._ix || (j._ix = {}), k = s + "|" + (T.local ? 1 : 0); if (K[k]) return K[k];
+    const t = j._s[s], idx = []; for (let i = 0; i < t.length; i++) if (t[i] != null) idx.push(i);
+    const sum = n => { const l = Math.min(n, idx.length); let a = 0; for (let i = 0; i < l; i++) a += t[idx[i]]; return a / l; }, loc = T._loc || "", yo = !!T.local;
+    return K[k] = { idx, idxT: idx.filter(i => j._ti && j._ti[i] === true), sedeIdx: idx.filter(i => (loc[i] === "1") === yo).slice(0, 20), avg: sum(40), avg20: sum(20), ult10: idx.slice(0, 10).map(i => t[i]) };
+  }
+
   /* ---------- Evaluación de una línea ---------- */
   function evaluar(p, j, s, L, C, mis, D) {
     const t = j._s[s]; if (!t) return null;
-    const idx = t.map((x, i) => x == null ? -1 : i).filter(i => i >= 0);
+    const T = p.eq[j.eq], X = indices(j, s, T), { idx, idxT, sedeIdx, avg, avg20, ult10 } = X;
     if (!idx.length) return null;
     const v = j._v[s] || null;
     const vDisp = !!v || !D.vParcial || s === "remates";
     const vv = v || t; // sin serie aparte: nunca lo cambiaron con impacto (misma serie)
     const W = {}, WV = {};
     for (const n of VENTANAS) { W[n] = ventana(t, idx, L, n); WV[n] = vDisp ? ventana(vv, idx, L, n) : null; }
-    const T = p.eq[j.eq];
-    const sedeIdx = idx.filter(i => (T._loc[i] === "1") === !!T.local).slice(0, 20);
     const sede = ventana(t, sedeIdx, L, 0);
-    const xs40 = idx.slice(0, 40).map(i => t[i]);
-    const avg = xs40.reduce((a, b) => a + b, 0) / xs40.length;
-    const i20 = idx.slice(0, 20);
-    const avg20 = i20.reduce((a, i) => a + t[i], 0) / i20.length;
-    const ult10 = idx.slice(0, 10).map(i => t[i]);
     const q = p.q && p.q[s + "|" + L] && p.q[s + "|" + L][String(j.id)];
     const manual = mis && mis[clave(p, j, s, L)];
     const b365 = q && q[0] || null, betano = q && q[1] || null;
@@ -128,12 +131,15 @@
     const mejorCasa = betano && (!b365 || betano > b365) ? "Betano" : b365 ? "bet365" : null;
     const cuota = manual || (mejorCasa === "Betano" ? betano : b365) || null;
     const be = cuota ? 1 / cuota : null;
-    // Calibración automática por mercado (sale de la auditoría diaria; 1 = sin ajuste)
-    const hit = Math.min(0.99, W[40].pct * ((C.cal && C.cal[s]) || 1)), hitRaw = W[40].pct;
+    // El acierto principal sale de los partidos en que arrancó de titular (últimos 40). Mezclados con los que entró desde el banco, bajaba 5 puntos.
+    // W (todos los partidos) sigue igual: con esa muestra se midieron Techo, Armados y formatos, y con esa se calcula la calibración.
+    const deTit = idxT.length >= MIN_TIT, WT = deTit ? ventana(t, idxT, L, 40) : null, B = WT || W[40];
+    // Calibración automática por mercado (sale de la auditoría diaria; 1 = sin ajuste). C.pas la pasa de "todos los partidos" a "de titular"
+    const cal = (C.cal && C.cal[s]) || 1, hit = Math.min(0.99, B.pct * cal * (deTit && cal !== 1 && C.pas ? C.pas(s) : 1)), hitRaw = W[40].pct;
     const edge = cuota ? hit - be : null;
     return {
       p, j, s, L, W, WV, vDisp, sede, sedeTxt: T.local ? "de local" : "de visitante", avg, avg20, ult10,
-      piso: Math.min(...ult10), techo: Math.max(...ult10), n: idx.length, hit, hitRaw, cuota, b365, betano,
+      piso: Math.min(...ult10), techo: Math.max(...ult10), n: idx.length, hit, hitRaw, cal, WT, B, cuota, b365, betano,
       fuente: manual ? "tuya" : mejorCasa, be, edge, clase: clase(edge), cr: cruce(p, j, s, C),
       justa: hit > 0 ? 1 / hit : null, desde: hit > 0.03 ? 1 / (hit - 0.03) : null
     };
@@ -297,25 +303,43 @@
   }
   function puntajeSimple(e) {
     if (!e.cuota || e.edge == null) return null;
-    const pl = piso(e.W[40].h, e.W[40].n), k = kelly(pl, e.cuota), cf = confianza(e);
+    const pl = piso(e.B.h, e.B.n), k = kelly(pl, e.cuota), cf = confianza(e);
     const v = k <= 0 ? 0 : Math.round(100 * (1 - Math.exp(-(k * cf.c) / 0.25)));
     return { v, k, pl, conf: cf.c, f: cf.f };
   }
   function puntajeTicket(t, cuota) {
-    const c = cuota || t.cuota, pl = t.patas.reduce((a, e) => a * piso(e.W[40].h, e.W[40].n), 1), k = kelly(pl, c);
+    const c = cuota || t.cuota, pl = t.patas.reduce((a, e) => a * piso(e.B.h, e.B.n), 1), k = kelly(pl, c);
     const conf = t.patas.reduce((a, e) => a + (e.pj ? e.pj.conf : confianza(e).c), 0) / t.patas.length * (1 + 0.04 * t.alin);
     return { v: k <= 0 ? 0 : Math.round(100 * (1 - Math.exp(-(k * conf) / 0.06))), k, pl, conf };
   }
   // Clave de una apuesta (para los códigos de Betano que genera el robot)
   const claveBk = patas => patas.map(e => [e.p.id, e.j.id, e.s, e.L].join("|")).sort().join(",");
 
+  const MEMO = new WeakMap(); // datos del día → lo calculado de cada partido
+  const firmaP = (p, mis) => [p.xi, p.xi0, p.xiTs, JSON.stringify(p.q || {}), JSON.stringify(p.ml || 0), (p.j || []).map(j => j.id + ":" + j.tit + (j.ded || 0) + (j.xiCambio || "") + (j.baja ? 1 : 0)).join(), Object.keys(mis || {}).filter(k => k.startsWith(p.id + "|")).map(k => k + mis[k]).join()].join("~");
+  /* La calibración se mide sobre todos los partidos (así es comparable con lo ya auditado). Para usarla sobre "de titular" se corrige por
+     cuánto más alto da esa muestra ese mismo día: el promedio queda igual de calibrado y solo cambia el orden entre jugadores. */
+  function pasaje(D) {
+    const M = {}; return s => { if (s in M) return M[s]; let a = 0, b = 0;
+      for (const p of D.partidos || []) for (const j of p.j || []) { const t = j.tit && j._s && j._s[s]; if (!t) continue; const { idx: I, idxT: T } = indices(j, s, p.eq[j.eq]); if (T.length < MIN_TIT) continue;
+        for (const L of LINEAS[s]) { a += ventana(t, I, L, 40).pct; b += ventana(t, T, L, 40).pct; } }
+      return M[s] = a > 0 && b > 0 ? clamp(a / b, 0.7, 1.1) : 1; };
+  }
+  const porPartido = todos => { const M = new Map(); for (const e of todos) { const l = M.get(e.p.id); if (l) l.push(e); else M.set(e.p.id, [e]); } return M; };
+  // Cuota estimada de un ticket: las sueltas multiplicadas, bajadas por las patas que comparten partido (la casa paga menos: @141 donde daba @248)
+  const topeDe = patas => COMUN.tope(patas, e => e.p.id);
+
   /* ---------- Análisis del día ---------- */
   function analizar(D, mis, cal) {
     if (!D || D.v !== 2) return null;
     prep(D); deducirXI(D);
-    const C = contexto(D); C.cal = cal || {};
+    const C = contexto(D); C.cal = cal || {}; C.pas = pasaje(D);
     const todos = [], picks = [], arq = [], lecturas = {};
+    // Por partido: si en este no cambió nada (cuotas, formación, tus cuotas), reuso lo ya calculado. Así una formación nueva no rehace los otros 44
+    const base = JSON.stringify(C.cal), G = MEMO.get(D) && MEMO.get(D).base === base ? MEMO.get(D) : { base, p: new Map() }; MEMO.set(D, G);
     for (const p of D.partidos || []) {
+      const firma = firmaP(p, mis), M = G.p.get(p); if (M && M.firma === firma) { lecturas[p.id] = M.lec; todos.push(...M.todos); picks.push(...M.picks); arq.push(...M.arq); for (const e of M.todos) delete e.vale; continue; }
+      const n0 = [todos.length, picks.length, arq.length], guarda = () => G.p.set(p, { firma, lec: lecturas[p.id], todos: todos.slice(n0[0]), picks: picks.slice(n0[1]), arq: arq.slice(n0[2]) });
       lecturas[p.id] = lectura(p, C);
       for (const j of p.j || []) {
         const stats = j.pos === "POR" ? ["atajadas"] : STATS_JUG;
@@ -331,6 +355,7 @@
           if (mejor && mejor.clase === "valor" && j.tit && mejor.n >= MIN_N && MERC_SIMPLES.has(s) && mejor.pj && mejor.pj.v >= PJ_MIN && mejor.cuota <= CUOTA_MAX) picks.push(mejor);
         }
       }
+      guarda();
     }
     picks.sort((a, b) => b.pj.v - a.pj.v || b.edge - a.edge);
     const simples = armarSimples(todos);
@@ -340,12 +365,12 @@
 
   /* ---------- Modo ticket ---------- */
   function armarTickets(D, todos, lecturas) {
-    const out = [];
+    const out = [], DEP = porPartido(todos);
     for (const p of D.partidos || []) {
       // Una pata por jugador y mercado: su mejor escalón con valor (remates o atajadas), titular y sin baja
       const porJug = {};
-      for (const e of todos) {
-        if (e.p.id !== p.id || !STATS_TICKET.includes(e.s) || e.clase !== "valor" || !e.j.tit || e.j.baja || e.n < MIN_N || !posTiro(e)) continue;
+      for (const e of DEP.get(p.id) || []) {
+        if (!STATS_TICKET.includes(e.s) || e.clase !== "valor" || !e.j.tit || e.j.baja || e.n < MIN_N || !posTiro(e)) continue;
         const k = e.j.id + "|" + e.s;
         if (!porJug[k] || e.edge > porJug[k].edge) porJug[k] = e;
       }
@@ -357,7 +382,7 @@
         const cuota = patas.reduce((x, y) => x * y.cuota, 1);
         if (cuota < 8 || cuota > 30) continue;
         const prob = patas.reduce((x, y) => x * y.hit, 1);
-        if (prob - 1 / cuota <= 0) continue;
+        if (prob - 1 / (cuota * topeDe(patas)) <= 0) continue; // el valor, con lo que de verdad paga la casa
         arm.push(ticket(p, patas, lecturas[p.id]));
       }
       arm.sort((x, y) => y.pj.v - x.pj.v || y.ev - x.ev);
@@ -380,7 +405,7 @@
     let pr = 0.45 * w10 + 0.3 * (w20 ?? w40) + 0.25 * w40;
     const f = e.cr && e.cr.f ? Math.min(1.3, Math.max(0.75, Math.sqrt(e.cr.f))) : 1;
     pr *= f; if (e.alineada) pr *= 1.08;
-    if (!sinCal && e.hitRaw > 0 && e.hit > 0) pr *= Math.min(1.05, e.hit / e.hitRaw); // la misma calibración por mercado que el resto de la app
+    if (!sinCal && e.cal) pr *= Math.min(1.05, e.cal); // la misma calibración por mercado que el resto de la app
     return Math.min(0.95, pr);
   }
   // Remates y al arco en tickets: solo delanteros y mediocampistas. Auditoría 8-11/12: al arco en tickets salió
@@ -473,11 +498,11 @@
       for (let ini = 0; ini + n <= Math.min(cand.length, n + 3); ini++) {
         const patas = cand.slice(ini, ini + n);
         if (new Set(patas.map(x => x.e.j.id)).size < n) continue;
-        const cuota = patas.reduce((a, x) => a * x.c, 1);
-        if (cuota < MIN || cuota > MAX) continue;
+        const mult = patas.reduce((a, x) => a * x.c, 1), cuota = mult * topeDe(patas.map(x => x.e));
+        if (mult < MIN || mult > MAX) continue; // qué tickets entran no cambia; sí la cuota que se muestra y el valor
         const ind = patas.reduce((a, x) => a * x.pr, 1);
         const prob = Math.min(0.5, mismo ? ind * Math.pow(CORR, n - 1) : ind);
-        out.push({ tipo: "techo", titulo, emoji, p: patas[0].e.p, ps: [...new Set(patas.map(x => x.e.p))], patas: patas.map(x => x.e), pr: patas.map(x => x.pr), cs: patas.map(x => x.c), cuota, ind, prob, ev: prob * cuota - 1, mismo, lec });
+        out.push({ tipo: "techo", titulo, emoji, p: patas[0].e.p, ps: [...new Set(patas.map(x => x.e.p))], patas: patas.map(x => x.e), pr: patas.map(x => x.pr), cs: patas.map(x => x.c), cuota, mult, ind, prob, ev: prob * cuota - 1, mismo, lec });
       }
     }
     return out.sort((a, b) => b.ev - a.ev).slice(0, 2);
@@ -486,9 +511,9 @@
      (los mismos filtros del Techo; cada bloque @6 a @60 sueltas, que en el Crear Apuesta paga menos), combinado con el de otro partido que empieza a la misma hora (±20 min), así los dos
      bloques avanzan juntos y el cash out se puede ir siguiendo. Como tu Chelsea–Villa + Athletic–Betis @490. */
   function armarTechitos(D, todos) {
-    const mini = [];
+    const mini = [], DEP = porPartido(todos);
     for (const p of D.partidos || []) {
-      const c = candTecho(todos.filter(e => e.p.id === p.id), e => atacante(0)(e) || atacante(1)(e), true).slice(0, 12), opc = [], N = c.length;
+      const c = candTecho(DEP.get(p.id) || [], e => atacante(0)(e) || atacante(1)(e), true).slice(0, 12), opc = [], N = c.length;
       // Todas las líneas de cada atacante: 3 jugadores distintos; prefiero la chance (como armás vos: 3+/4+ que salen) sobre la cuota
       for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) for (let k = j + 1; k < N; k++) {
         const ps = [c[i], c[j], c[k]]; if (new Set(ps.map(x => x.e.j.id)).size < 3) continue;
@@ -502,7 +527,7 @@
     const pares = [];
     for (let i = 0; i < mini.length; i++) for (let j = i + 1; j < mini.length; j++) {
       const a = mini[i], b = mini[j]; if (Math.abs(Date.parse(a.p.hora) - Date.parse(b.p.hora)) > 20 * 60000) continue;
-      const prob = a.pr * b.pr, cuota = a.cu * b.cu; pares.push({ a, b, prob, cuota, ev: prob * cuota - 1 });
+      const prob = a.pr * b.pr, cuota = a.cu * b.cu * topeDe([...a.ps, ...b.ps].map(x => x.e)); pares.push({ a, b, prob, cuota, ev: prob * cuota - 1 });
     }
     pares.sort((x, y) => y.ev - x.ev || y.prob - x.prob);
     for (const x of pares) {
@@ -521,11 +546,11 @@
      los bloques salen 59% (el historial decía 70% → se ajusta ×0.945 por pata); 4 bloques: 13% enteras, 33% 3 de 4. */
   const CO_ST = ["faltas", "recibidas", "entradas", "al_arco", "remates"];
   function armarCashout(D, todos) {
-    const bloques = [];
+    const bloques = [], DEP = porPartido(todos);
     for (const p of D.partidos || []) {
       const porJ = {};
-      for (const e of todos) {
-        if (e.p.id !== p.id || !CO_ST.includes(e.s) || e.L > 1.5 || e.j.tit === 0 || e.j.baja || e.j.pos === "POR") continue;
+      for (const e of DEP.get(p.id) || []) {
+        if (!CO_ST.includes(e.s) || e.L > 1.5 || e.j.tit === 0 || e.j.baja || e.j.pos === "POR") continue;
         const w10 = e.W[10], w40 = e.W[40]; if (!w10 || !w40 || w10.pct == null || w40.pct == null || w10.n < 6) continue;
         if (w10.pct < 0.7 || w40.pct < 0.65) continue;
         const pr = (0.5 * w10.pct + 0.5 * w40.pct) * 0.945, c = e.betano || e.b365 || null;
@@ -547,7 +572,7 @@
       const elig = mismo.slice(0, 4); elig.forEach(b => usados.add(b.p.id));
       const patas = elig.flatMap(b => b.ps.map(x => x.e));
       out.push({ tipo: "cashout", titulo: "Cash out", emoji: "🧲", p: elig[0].p, ps: elig.map(b => b.p), patas, pr: elig.flatMap(b => b.ps.map(x => x.pr)), cs: elig.flatMap(b => b.ps.map(x => x.c)),
-        cuota: elig.reduce((a, b) => a * b.cuota, 1), est: elig.some(b => b.ps.some(x => !x.c)), prob: elig.reduce((a, b) => a * b.pr, 1), ind: elig.reduce((a, b) => a * b.pr, 1),
+        cuota: elig.reduce((a, b) => a * b.cuota, 1) * topeDe(patas), est: elig.some(b => b.ps.some(x => !x.c)), prob: elig.reduce((a, b) => a * b.pr, 1), ind: elig.reduce((a, b) => a * b.pr, 1),
         ev: 0, mismo: false, bloques: elig.map(b => ({ p: b.p, cuota: b.cuota, pr: b.pr })),
         tres: (() => { const q = elig.map(b => b.pr); let s = 0; for (let k = 0; k < q.length; k++) s += q.reduce((a, v, i) => a * (i === k ? 1 - v : v), 1); return s; })() });
       if (out.length >= 3) break;
@@ -622,15 +647,15 @@
     { k: "rem2", t: "2 de remates altos, mismo equipo", e: "💥", n: 2, mismo: 1, ok: e => e.s === "remates" && e.L >= 3.5, min: 12, max: 250, j: 1.27, real: { sale: 2.8, roi: -36 } },
     { k: "arco3", t: "3 de al arco 2+, mismo partido", e: "🥅", n: 3, mismo: 0, ok: e => e.s === "al_arco" && e.L === 1.5, min: 12, max: 250, j: 1.27, real: { sale: 0.9, roi: -39 } }];
   function armarFormatos(D, todos) {
-    const out = [];
+    const out = [], DEP = porPartido(todos);
     for (const f of FORMATOS) {
       const l = [];
       for (const p of D.partidos || []) for (const lado of f.mismo ? [0, 1] : [null]) {
-        const c = todos.filter(e => e.p === p && f.ok(e) && (lado == null || +e.j.eq === lado) && !e.j.baja && e.n >= 6 && (e.j.pos === "DEL" || e.j.pos === "MED")).map(e => { const c = e.b365 || e.betano, pr = c && c >= 1.6 && c <= 11 ? probCal(e, c) : null; return pr ? { e, c, pr } : null }).filter(Boolean);
+        const c = (DEP.get(p.id) || []).filter(e => e.p === p && f.ok(e) && (lado == null || +e.j.eq === lado) && !e.j.baja && e.n >= 6 && (e.j.pos === "DEL" || e.j.pos === "MED")).map(e => { const c = e.b365 || e.betano, pr = c && c >= 1.6 && c <= 11 ? probCal(e, c) : null; return pr ? { e, c, pr } : null }).filter(Boolean);
         c.sort((a, b) => b.pr - a.pr); const m = c.slice(0, 12); let best = null;
         const ver = ps => { if (new Set(ps.map(x => x.e.j.id)).size < f.n) return; const cu = ps.reduce((a, x) => a * x.c, 1); if (cu < f.min || cu > f.max) return; const pr = Math.min(0.5, ps.reduce((a, x) => a * x.pr, 1) * f.j), v = pr * (ps.some(x => !x.e.j.tit) ? 0.7 : 1); if (!best || v > best.v) best = { ps, cu, pr, v } };
         for (let i = 0; i < m.length; i++) for (let j = i + 1; j < m.length; j++) { if (f.n === 2) ver([m[i], m[j]]); else for (let k = j + 1; k < m.length; k++) ver([m[i], m[j], m[k]]) }
-        if (best) l.push({ tipo: "formato", fk: f.k, titulo: f.t, emoji: f.e, p, ps: [p], patas: best.ps.map(x => x.e), pr: best.ps.map(x => x.pr), cs: best.ps.map(x => x.c), cuota: best.cu, ind: best.ps.reduce((a, x) => a * x.pr, 1), prob: best.pr, ev: best.pr * best.cu * 0.88 - 1, mismo: true, real: f.real, sinTit: best.ps.filter(x => !x.e.j.tit).map(x => x.e.j.n) });
+        if (best) l.push({ tipo: "formato", fk: f.k, titulo: f.t, emoji: f.e, p, ps: [p], patas: best.ps.map(x => x.e), pr: best.ps.map(x => x.pr), cs: best.ps.map(x => x.c), cuota: best.cu * topeDe(best.ps.map(x => x.e)), mult: best.cu, ind: best.ps.reduce((a, x) => a * x.pr, 1), prob: best.pr, ev: best.pr * best.cu * topeDe(best.ps.map(x => x.e)) - 1, mismo: true, real: f.real, sinTit: best.ps.filter(x => !x.e.j.tit).map(x => x.e.j.n) });
       }
       l.sort((a, b) => b.prob - a.prob); out.push(...l.slice(0, 4));
     }
@@ -762,9 +787,9 @@
   function chanceVivo(s, ritmo, lleva, falta, minuto) { if (falta <= 0) return 1; const f = Math.min(1, Math.max(0, minuto) / 94), k = K0[s] || 8; return poisMas((ritmo * k + lleva) / (k + f) * (1 - f), falta - 1) }
 
   function armarTecho(D, todos, lecturas) {
-    const res = [];
+    const res = [], DEP = porPartido(todos);
     for (const p of D.partidos || []) {
-      const lec = lecturas[p.id] || {}, deP = todos.filter(e => e.p.id === p.id);
+      const lec = lecturas[p.id] || {}, deP = DEP.get(p.id) || [];
       for (const lado of [0, 1]) {
         const T = p.eq[lado], R = p.eq[1 - lado]; if (!T || !R) continue;
         // Ataque de un equipo, como tus tickets ganadores (Leipzig @151, Frosinone @150, Napoli @75): 3 o 4 delanteros o
@@ -828,17 +853,17 @@
 
   function ticket(p, patas, lec) {
     patas = patas.slice().sort((a, b) => a.edge - b.edge);
-    const cuota = patas.reduce((x, y) => x * y.cuota, 1), prob = patas.reduce((x, y) => x * y.hit, 1);
+    const mult = patas.reduce((x, y) => x * y.cuota, 1), cuota = mult * topeDe(patas), prob = patas.reduce((x, y) => x * y.hit, 1);
     const resto = patas.slice(1);
-    const c2 = resto.reduce((x, y) => x * y.cuota, 1), p2 = resto.reduce((x, y) => x * y.hit, 1);
-    const t = { p, patas, cuota, prob, edge: prob - 1 / cuota, ev: prob * cuota - 1, debil: patas[0], sin: { cuota: c2, prob: p2, edge: p2 - 1 / c2 }, alin: patas.filter(e => e.alineada).length, lec };
+    const c2 = resto.reduce((x, y) => x * y.cuota, 1) * topeDe(resto), p2 = resto.reduce((x, y) => x * y.hit, 1);
+    const t = { p, patas, cuota, mult, prob, edge: prob - 1 / cuota, ev: prob * cuota - 1, debil: patas[0], sin: { cuota: c2, prob: p2, edge: p2 - 1 / c2 }, alin: patas.filter(e => e.alineada).length, lec };
     t.pj = puntajeTicket(t);
     return t;
   }
   // Compara la cuota real del Crear Apuesta con el producto de las cuotas sueltas
   function compararCA(t, ca) {
     if (!ca || ca <= 1) return null;
-    const dif = ca / t.cuota - 1;
+    const dif = ca / (t.mult || t.cuota) - 1;
     return { dif, edge: t.prob - 1 / ca, ev: t.prob * ca - 1, txt: dif < -0.01 ? `bet365 recorta ${Math.round(-dif * 100)}% por correlación` : dif > 0.01 ? `bet365 paga ${Math.round(dif * 100)}% más que las patas sueltas` : "bet365 paga lo mismo que las patas sueltas" };
   }
 

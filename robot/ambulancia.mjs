@@ -41,8 +41,8 @@ const ROT = (await leer(id, "rot.json").catch(() => null)) || {}, med = ROT.med 
 let LIN = {}, tks = [], tT = 0, eqs = [], n = 0, mal = 0, vueltas = 0, pz = 0;
 async function contexto() { // tickets abiertos y equipos: se releen cada 3 minutos. Nada de los tickets va al registro
   if (Date.now() - tT < 180e3) return; tT = Date.now();
-  try { tks = Object.values((await leerTk(id, true)).t).filter(t => t.cash == null && t.fecha >= data.fecha && !(t.patas || []).some(p => p.res === "p" && !p.anul)); } catch { }
-  try { const lv = await leer(id, "live.json", true); LIN = (lv || {}).lin || {}; eqs = (data.r || []).map(p => [p.n, p.eq]).concat(((lv || {}).games || []).flatMap(g => (g.tablas || []).flatMap(t => (t.rows || []).map(r => [String(r[0]).replace(/\s+(PG|SG|SF|PF|C|G|F)$/, ""), t.eq])))); } catch { }
+  try { tks = Object.values((await leerTk(id, true)).t).filter(t => t.cash == null && t.fecha >= data.fecha && !(t.patas || []).some(p => p.res === "p" && !p.anul)); } catch (e) { console.log("contexto:", e && e.message) }
+  try { const lv = await leer(id, "live.json", true); LIN = (lv || {}).lin || {}; eqs = (data.r || []).map(p => [p.n, p.eq]).concat(((lv || {}).games || []).flatMap(g => (g.tablas || []).flatMap(t => (t.rows || []).map(r => [String(r[0]).replace(/\s+(PG|SG|SF|PF|C|G|F)$/, ""), t.eq])))); } catch (e) { console.log("contexto:", e && e.message) }
 }
 /* ⏱ Raro que no juegue: lleva afuera mucho más de lo normal y nadie lo informó. Se avisa una vez por jugador */
 const linDe = eq => LIN[((data.g || []).find(g => g[0] === eq || g[1] === eq) || [])[3]];

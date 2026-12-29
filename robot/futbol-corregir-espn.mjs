@@ -1,6 +1,7 @@
 // Corrector nocturno: compara los remates y remates al arco de cada jugador (los que trae LudoProps)
 // con los de ESPN, partido por partido, y cuando no coinciden se queda con ESPN.
 // Solo revisa cada partido una vez; las correcciones quedan en espn-fix.json y se aplican en cada escritura.
+import "../docs/comun.js";
 import { gistId, leer, escribir } from "./lib.mjs";
 import { STATS, fechasCols, aplicarFix } from "./espn-fix-lib.mjs";
 globalThis.window = globalThis; await import("../docs/futbol/vivo.js");
@@ -15,7 +16,7 @@ const parecido = (a, b) => { const A = tok(a), Bt = tok(b); if (!A.length || !Bt
 // Mismo jugador: el apellido (última palabra) tiene que coincidir, y si hay nombre, su inicial también
 const mismoJug = (a, b) => { const A = norm(a).split(" "), Bn = norm(b).split(" "); if (!A.length || !Bn.length) return false;
   if (A[A.length - 1] !== Bn[Bn.length - 1] && !Bn.includes(A[A.length - 1])) return false; return A.length < 2 || Bn.length < 2 || A[0][0] === Bn[0][0]; };
-const pedir = async u => { for (let k = 0; k < 3; k++) { try { const r = await fetch(u); if (r.ok) return await r.json(); if (r.status === 404) return null; } catch { } await new Promise(r => setTimeout(r, 800 * (k + 1))); } return null; };
+const pedir = async u => { for (let k = 0; k < 3; k++) { try { const r = await fetch(u); if (r.ok) return await r.json(); if (r.status === 404) return null; } catch (e) { console.log("pedir:", e && e.message) } await new Promise(r => setTimeout(r, 800 * (k + 1))); } return null; };
 
 const id = await gistId();
 const FX = (await leer(id, "espn-fix.json")) || { ok: {}, fx: {} }; FX.ok = FX.ok || {}; FX.fx = FX.fx || {};

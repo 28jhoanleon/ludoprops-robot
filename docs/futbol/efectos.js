@@ -49,7 +49,7 @@
   const listo = () => { const s = S; pon(S.W, 1); s.c.classList.add("ya"); s.c.querySelector("span").textContent = "Anotado"; s.b.innerHTML = I.tick; hasta = Date.now() + 1500;
     setTimeout(() => { S = null; hasta = 0; s.c.dispatchEvent(new CustomEvent("desliza-listo", { bubbles: true })) }, 560) };
   const suelta = si => { if (!S || S.x0 == null) return; S.x0 = null; if (si && S.x > S.W * .86 && puede(S.c)) return listo(); pon(0, 1); S = null; hasta = 0 };
-  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest(".desl>button"); if (!b || S) return; mide(b); S.x0 = e.clientX; S.id = e.pointerId; try { b.setPointerCapture(e.pointerId) } catch (_) { } });
+  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest(".desl>button"); if (!b || S) return; mide(b); S.x0 = e.clientX; S.id = e.pointerId; try { b.setPointerCapture(e.pointerId) } catch (_) { window.COMUN && window.COMUN.anota("suelta", _) } });
   document.addEventListener("pointermove", e => { if (S && S.x0 != null && e.pointerId === S.id) pon(Math.max(0, Math.min(S.W, e.clientX - S.x0))) }, { passive: true });
   document.addEventListener("pointerup", e => { if (S && e.pointerId === S.id) suelta(1) });
   document.addEventListener("pointercancel", e => { if (S && e.pointerId === S.id) suelta(0) });

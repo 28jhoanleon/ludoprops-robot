@@ -1,6 +1,6 @@
 // A mano: arma el registro de los "under de uno solo" de los días anteriores, rehaciendo cada partido minuto a minuto. No pisa lo que ya estaba anotado en vivo.
 import { gistId, leer, escribir, LP } from "./lib.mjs"; import { vacio, clave, corrige, poda } from "./solos.mjs";
-const id = await gistId(), DIAS = +(process.env.DIAS || 14), B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { } return {}; };
+const id = await gistId(), DIAS = +(process.env.DIAS || 14), B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { console.log("inicio:", e && e.message) } return {}; };
 const rot = Object.fromEntries(Object.entries(((await leer(id, "rot.json")) || {}).j || {}).map(([i, x]) => [i, LP.rotP(x.h)])), M = (await leer(id, "medio.json")) || {}, N = {};
 const min = p => { const c = String(p.clock.displayValue), m = c.includes(":") ? +c.split(":")[0] + c.split(":")[1] / 60 : +c / 60, n = p.period.number; return n <= 4 ? n * 12 - m : 48 + (n - 4) * 5 - m; };
 for (let q = 1; q <= DIAS; q++) { const f = new Date(Date.now() - 9 * 36e5 - q * 864e5).toISOString().slice(0, 10), sb = await j(B + "scoreboard?dates=" + f.replace(/-/g, "")), dia = {}; let np = 0, cl = 0;

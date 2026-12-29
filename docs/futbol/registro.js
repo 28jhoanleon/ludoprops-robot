@@ -4,24 +4,21 @@
 // - liquidar: marca patas y tickets con los resultados
 // - cifrar/abrir: el registro viaja y se guarda cifrado (el repo y el gist son públicos)
 (function (G) {
-  const FB = G.FB;
+  const FB = G.FB, COMUN = G.COMUN;
 const tkEq = t => FB.normT(t || "").split(/[^a-z0-9]+/).filter(x => x.length > 2);
-const eqCoincide = (a, b) => { const A1 = tkEq(a), B1 = tkEq(b); return A1.length && B1.length && A1.some(w => B1.some(v => v === w || (v.length >= 5 && w.length >= 5 && (v.startsWith(w) || w.startsWith(v))))) };
+// Un solo criterio para los equipos (docs/comun.js): City no es United, los dos Sheffield y los dos Bristol son distintos
+const eqCoincide = (a, b) => COMUN.equipo(a, b) > 0;
 function partidoDelTicket(r, nombres) {
   const segs = String(r.partido || "").split(/\s*\+\s*/).map(x => x.split(/\s+(?:vs?\.?|v)\s+/i)).filter(x => x.length === 2 && x[0] && x[1]);
   if (!segs.length) return true;
-  const AL = { "man utd": "manchester united", "man united": "manchester united", "man city": "manchester city", spurs: "tottenham", wolves: "wolverhampton", "nott m forest": "nottingham forest", "nottm forest": "nottingham forest", psg: "paris saint germain", inter: "internazionale", "atl madrid": "atletico madrid", "atleti": "atletico madrid" };
-  const al = x => { const k = String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim(); return AL[k] || x; };
-  const co = (x, n) => eqCoincide(al(x), n) || eqCoincide(x, n);
+  const co = eqCoincide;
   // Si ningún nombre del texto se reconoce en ningún lado, no frena nada (mejor atar que dejar colgada la pata)
   const reconoce = segs.some(([a, b]) => nombres.some(n => co(a, n) || co(b, n)));
   if (!reconoce) return true;
   return segs.some(([a, b]) => nombres.some(n => co(a, n)) && nombres.some(n => co(b, n)));
 }
 const fArt = h => new Date(new Date(h).getTime() - 3 * 3600e3).toISOString().slice(0, 10);
-const RUIDO_EQ = new Set(["fc", "cf", "sc", "afc", "ssc", "club", "de", "ac", "as", "sv", "fk", "sk", "bk", "cd", "ud", "rc", "rcd", "sd", "ca", "the", "calcio", "sporting", "united", "city", "town"]);
-const tokEq2 = t => FB.normT(t || "").split(/[^a-z0-9]+/).filter(x => x.length > 2 && !RUIDO_EQ.has(x) && !/^\d+$/.test(x));
-const eqParecido = (a, b) => { const A = tokEq2(a), B = tokEq2(b); return A.length && B.length && A.some(w => B.some(v => v === w || (v.length >= 5 && w.length >= 5 && (v.startsWith(w) || w.startsWith(v))))) };
+const eqParecido = eqCoincide;
 
 function unirTicket(a, b) {
   const [n, v] = (a.mod || 0) >= (b.mod || 0) ? [a, b] : [b, a], r = { ...n, patas: (n.patas || []).map(p => ({ ...p })) };
@@ -94,6 +91,7 @@ function unirTicket(a, b) {
         const x = p.mid && RES[p.mid];
         // Sin resultado del robot todavía: uso el final de ESPN. res.json solo guarda los últimos días: lo liquidado no vuelve atrás
         if (!x) { if (p.res == null && !p.nulo) porEspn(); continue }
+        if (x.e === "postergado" || x.e === "suspendido") continue; // no sé cómo la cierra la casa: queda para que la marques vos
         if (x.e === "terminado" && Object.keys(x.j || {}).length < 10) { if (porEspn()) continue; if (p.auto) { Object.assign(p, { res: null, nulo: 0, val: null, sin: null, auto: 0 }); t() } continue }
         let res = null, nulo = 0, val = null, sin = null;
         if (x.e === "cancelado") nulo = 1;

@@ -1,8 +1,9 @@
 // 📏 A mano: la jugada "Boozer" — todos los "menos" de UN jugador al que le cortaron los minutos o ya no hace falta.
 // En cada partido viejo se para en un momento (descanso, mitad del 3º, fin del 3º) y mira si desde ahí el jugador no rompió ninguna. Solo datos públicos de ESPN; imprime totales.
+import "../docs/comun.js";
 import "../docs/logic.js";
 const LP = globalThis.LP, B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", DIAS = +(process.env.DIAS || 60);
-const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { } return {}; };
+const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { console.log("j:", e && e.message) } return {}; };
 const reloj = p => { const c = String((p.clock || {}).displayValue || "0"), m = c.includes(":") ? +c.split(":")[0] + c.split(":")[1] / 60 : +c / 60, n = (p.period || {}).number || 1; return n <= 4 ? n * 12 - m : 48 + (n - 4) * 5 - m; };
 const K = ["pts", "reb", "ast", "f2", "f3", "stl", "blk", "tov"], cero = () => Object.fromEntries(K.map(k => [k, 0]));
 const X = [], H = {}; let nP = 0, malB = 0, tot = 0;

@@ -4,17 +4,17 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["cloudflare/worker.js", "cloudflare/turnos.js", "cloudflare/wrangler.toml"]
+    paths: ["cloudflare/worker.js", "cloudflare/gist.js", "cloudflare/turnos.js", "cloudflare/wrangler.toml"]
 jobs:
   publicar:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT || '9c5a81a4c51bfa5d959f492ec53c0678' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 20 }
       - name: Revisar secretos
         env: { A: "${{ secrets.TG_TOKEN }}", B: "${{ secrets.TG_CHAT }}", C: "${{ secrets.GH_PAT }}" }
@@ -25,7 +25,7 @@ jobs:
       - name: Publicar el bot
         id: dep
         run: |
-          npx -y wrangler@3 deploy --config cloudflare/wrangler.toml 2>&1 | tee /tmp/dep.txt
+          npx -y wrangler@3.114.17 deploy --config cloudflare/wrangler.toml 2>&1 | tee /tmp/dep.txt
           U=$(grep -oE 'https://campers-props\.[a-z0-9-]+\.workers\.dev' /tmp/dep.txt | head -1)
           [ -z "$U" ] && { echo "No encontré la dirección del bot (¿falta activar workers.dev en Cloudflare?)"; exit 1; }
           echo "url=$U" >> "$GITHUB_OUTPUT"; echo "Bot publicado en $U"
@@ -39,14 +39,14 @@ jobs:
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
         run: |
           W=$(printf '%s' "campers:$TG_TOKEN" | sha256sum | cut -c1-40); echo "::add-mask::$W"  # fija: si algo falla a mitad, el webhook sigue andando
-          put() { printf '%s' "$2" | npx -y wrangler@3 secret put "$1" --name campers-props >/dev/null 2>&1 && echo "✅ $1" || { echo "❌ $1"; exit 1; }; }
+          put() { printf '%s' "$2" | npx -y wrangler@3.114.17 secret put "$1" --name campers-props >/dev/null 2>&1 && echo "✅ $1" || { echo "❌ $1"; exit 1; }; }
           put TG_TOKEN "$TG_TOKEN"; put TG_CHAT "$TG_CHAT"; put GH_TOKEN "$GH_TOKEN"; put WEBHOOK_SECRET "$W"
           [ -n "$TG_USUARIOS" ] && put TG_USUARIOS "$TG_USUARIOS"
           [ -n "$ANTHROPIC_API_KEY" ] && put ANTHROPIC_API_KEY "$ANTHROPIC_API_KEY"
           [ -n "$ODDSAPI_KEY" ] && put ODDSAPI_KEY "$ODDSAPI_KEY"
           sleep 8
-          for i in 1 2 3 4 5 6 7 8; do R=$(curl -s "${{ steps.dep.outputs.url }}/setup?key=$W"); echo "$R" | grep -q "Webhook listo" && break; sleep 8; done
+          for i in 1 2 3 4 5 6 7 8; do R=$(curl -s "${{ steps.dep.outputs.url }}/setup" -H "X-Clave: $W"); echo "$R" | grep -q "Webhook listo" && break; sleep 8; done
           echo "$R"; echo "$R" | grep -q "❌" && exit 1; echo "$R" | grep -q "Webhook listo" || exit 1
-          curl -s "${{ steps.dep.outputs.url }}/lp"; echo
-          for f in 2026-12-20 2026-12-27 2027-01-03 2027-01-09; do echo "== $f"; curl -s "${{ steps.dep.outputs.url }}/lp?f=$f" | head -c 3000; echo; done
-          for q in "Robert%20Vinicius" "Vinicius" "Manzambi"; do echo "== /stats $q"; curl -s "${{ steps.dep.outputs.url }}/s?q=$q"; echo; done
+          curl -s "${{ steps.dep.outputs.url }}/lp" -H "X-Clave: $W"; echo
+          for f in 2026-12-20 2026-12-27 2027-01-03 2027-01-09; do echo "== $f"; curl -s "${{ steps.dep.outputs.url }}/lp?f=$f" -H "X-Clave: $W" | head -c 3000; echo; done
+          for q in "Robert%20Vinicius" "Vinicius" "Manzambi"; do echo "== /stats $q"; curl -s "${{ steps.dep.outputs.url }}/s?q=$q" -H "X-Clave: $W"; echo; done

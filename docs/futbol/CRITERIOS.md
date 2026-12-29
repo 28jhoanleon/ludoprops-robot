@@ -67,3 +67,8 @@
 ## 10. Registro de apuestas
 - Guardar para cada pata: cuota, edge al momento de apostar, últimos 10 vs. últimos 40, rival, y resultado.
 - Después comparar si las patas con edge ganan más que las demás. Es la única forma de validar el método.
+## Cambios de la auditoría del 28/12
+- **Acierto principal: solo partidos de titular** (desde 10; si no hay tantos, todos). La app muestra los dos números. Simples, Techo, Armados y formatos eligen igual que antes: sus reglas se midieron con la muestra completa y no se tocaron.
+- **Cuota de varias patas del mismo partido:** las sueltas multiplicadas, por 0,95 (2 patas), 0,80 (3) o 0,70 (4 o más). El valor sale de esa cuota.
+- **Pata anulada sin saber la cuota de las demás:** el ticket ganado cuenta como devuelto hasta que cargues lo que cobraste.
+- **Partido postergado o suspendido:** la pata queda para marcar a mano.

@@ -1,8 +1,9 @@
 // 📏 A mano: jugar en el entretiempo los "menos" de las 3 figuras del que va perdiendo. ¿Cuántas veces se cumplen todos?
 // No hay líneas viejas del entretiempo: se estiman como lo que lleva + media de medio partido (sin contar ese partido). Solo datos públicos de ESPN.
+import "../docs/comun.js";
 import "../docs/logic.js";
 const LP = globalThis.LP, B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", DIAS = +(process.env.DIAS || 40), M = ["pts", "reb", "ast"];
-const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { } return {}; };
+const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { console.log("j:", e && e.message) } return {}; };
 const GG = [], H = {};
 for (let d = DIAS; d >= 1; d--) {
   const f = new Date(Date.now() - 9 * 3600e3 - d * 864e5).toISOString().slice(0, 10), sb = await j(B + "scoreboard?dates=" + f.replace(/-/g, "")), E = (sb.events || []).filter(e => e.status.type.state === "post");

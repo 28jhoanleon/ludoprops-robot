@@ -1,7 +1,7 @@
 // 📏 A mano: cómo salió lo nuevo en una jornada (FECHA o la de ayer). Combinadas de la app, 🔄 cambió su juego, 🧪 descanso, 🚑 y 🧊 simulado. Nada de los tickets.
 import { gistId, leer, LP } from "./lib.mjs";
 const id = await gistId(), f = process.env.FECHA_J || new Date(Date.now() - 33 * 36e5).toISOString().slice(0, 10), L = n => leer(id, n).catch(() => null), log = x => console.log("» " + x);
-const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { } return {}; };
+const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { console.log("inicio:", e && e.message) } return {}; };
 const a = await L("audit.json"), d = a && a.dias[f]; log("Jornada " + f + (d ? "" : " (sin auditar)"));
 if (d) { for (const c of d.cmb || []) log(`${c.g ? "✅" : "❌"} ${c.t} ${c.casa} ${(+c.q).toFixed(2)}: ${(c.p || []).map(p => `${p.n} (${p.eq}) ${p.u ? "menos " : ""}${p.pk} ${p.l} → ${p.v}${p.hit ? "✓" : "✗"}`).join(" · ")}`); for (const k in d.G) log(`grupo ${k}: ${d.G[k].g} de ${d.G[k].n}`); }
 const c = await L("cambio.json"); log("cambio reg: " + JSON.stringify(((c || {}).reg || {})[f] || Object.keys((c || {}).reg || {})).slice(0, 1800));

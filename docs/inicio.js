@@ -1,0 +1,2 @@
+/* Pantalla de arranque de Props NBA (estaba dentro de index.html; afuera, la página puede prohibir el código suelto) */
+(()=>{const m=matchMedia("(prefers-color-scheme:dark)"),h=document.documentElement,f=()=>{h.dataset.modo=(h.dataset.theme||(m.matches?"dark":"light"))=="dark"?"noche":"dia";const c=document.querySelector("meta[name=theme-color]");if(c)c.content=h.dataset.modo=="noche"?"#000000":"#e9f4ff"};f();m.addEventListener("change",f);new MutationObserver(f).observe(h,{attributes:true,attributeFilter:["data-theme"]})})()

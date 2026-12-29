@@ -69,7 +69,10 @@ try {
     res.q1 = await conCorte(page.evaluate(leerCuarto), 60000);
     console.log(`🏠 Cuotas por casa: ${dif.length} líneas (${res.dif.length} de hoy, ${res.dif.filter(x => x[5]).length} con bet365) · 1º cuarto: ${res.q1.length} (${res.q1.filter(x => x.u).length} menos)`);
   } catch (e) { console.log("⚠️ Diferencias / 1º cuarto no disponibles (" + e.message + ")."); }
-  if (!res.q1) try { const v = await leer(id, "data.json"); if (v && v.g && res.g[0] && v.g[0] && v.g[0][3] === res.g[0][3]) { res.dif = v.dif; res.q1 = v.q1; console.log("🏠 Uso las cuotas de la lectura anterior de hoy"); } } catch (e) { }
+  // Cada bloque de cuotas lleva su propia hora. Si se reusa la lectura anterior, conserva la de esa lectura: la app avisa que es vieja
+  if (res.dif) res.difTs = Date.now(); if (res.q1) res.q1Ts = Date.now();
+  if (!res.q1 || !res.dif) try { const v = await leer(id, "data.json"); if (v && v.g && res.g[0] && v.g[0] && v.g[0][3] === res.g[0][3]) {
+    if (!res.dif && v.dif) { res.dif = v.dif; res.difTs = v.difTs || v.ts; } if (!res.q1 && v.q1) { res.q1 = v.q1; res.q1Ts = v.q1Ts || v.ts; } console.log("🏠 Uso las cuotas de la lectura anterior de hoy, con su hora"); } } catch (e) { console.log("Cuotas anteriores no disponibles:", e.message); }
   // Etapa 4: página de cada partido ("Armar apuesta" y quién sube con las bajas)
   try {
     const xh = LP.artParts(), pend = res.g.filter(g => g[3] && /^\d{1,2}:\d{2}$/.test(g[2]));
@@ -114,7 +117,7 @@ try {
   while (txt.length >= 880000 && data.r.length > 500) { data.r.sort((a, b) => ((b.cb || b.c3 || q1(b)) ? 1 : 0) - ((a.cb || a.c3 || q1(a)) ? 1 : 0) || b.u - a.u); data.r = data.r.slice(0, Math.floor(data.r.length * .93)); txt = JSON.stringify(data); }
   /* Nunca pisar una jornada buena con una lectura vacía (LudoProps a veces responde sin la tabla) */
   if (data.r.length < 100) {
-    let prev = null; try { prev = await leer(id, "data.json"); } catch (e) { }
+    let prev = null; try { prev = await leer(id, "data.json"); } catch (e) { console.log("No pude leer lo guardado:", e.message); }
     if (prev && prev.r && prev.r.length > data.r.length && prev.fecha === fecha) {
       console.log(`⚠️ Leí solo ${data.r.length} líneas y ya hay ${prev.r.length} guardadas de ${fecha}: no piso nada.`);
       process.exitCode = 1; throw new Error("lectura vacía");
@@ -123,7 +126,7 @@ try {
   /* 23/12: LudoProps devolvió solo las líneas de 30% o menos y se pisaron las buenas. Si faltan las firmes, me quedo con las que ya tenía de hoy */
   if (!LP.sana(data.r)) {
     const prev = await leer(id, "data.json").catch(() => null);
-    if (prev && prev.fecha === fecha && LP.sana(prev.r)) { data.r = LP.juntarLineas(prev.r, data.r); data.ts = prev.ts; if (!(data.dif || []).length) data.dif = prev.dif; txt = JSON.stringify(data);
+    if (prev && prev.fecha === fecha && LP.sana(prev.r)) { data.r = LP.juntarLineas(prev.r, data.r); data.ts = prev.ts; if (!(data.dif || []).length) { data.dif = prev.dif; data.difTs = prev.difTs || prev.ts; } txt = JSON.stringify(data);
       if (txt.length > 900000) { data.r = prev.r; txt = JSON.stringify(data); }
       console.log(`⚠️ La lectura vino sin líneas firmes: conservo las ${prev.r.length} de antes.`); }
   }

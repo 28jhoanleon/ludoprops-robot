@@ -7,8 +7,9 @@
 //   GH_TOKEN        token de GitHub con permiso "Actions: Read and write" sobre ludoprops-robot
 //   WEBHOOK_SECRET  una clave inventada (letras y números), para que solo Telegram pueda hablarle al bot
 //   TG_USUARIOS     (opcional) usuarios de Telegram sin @, separados por coma, que pueden dar órdenes aunque no sean admins
-// Una vez cargados, abrir en el navegador:  https://<tu-worker>.workers.dev/setup?key=<WEBHOOK_SECRET>
+// Una vez cargados:  curl https://<tu-worker>.workers.dev/setup -H "X-Clave: <WEBHOOK_SECRET>"   (la clave va en un encabezado: en la dirección quedaba en los registros)
 
+import { GIST } from "./gist.js";
 export { Turnos } from "./turnos.js"; // reparto de jugadas por turnos (/jugada)
 
 const REPO = "28jhoanleon/ludoprops-robot";
@@ -21,15 +22,36 @@ const AYUDA = `<b>Campeo de cuotas</b> (remates y remates al arco en bet365)\n\n
   + `/campeos  Lista lo que estoy campeando.\n/parar  Corta uno: respondé a su aviso con /parar, o tocá su botón en /campeos (también <code>/parar 2</code> o <code>/parar chelsea</code>).\n\n`
   + `/estadisticas lo puede usar cualquiera; el campeo, solo los administradores.`;
 
+/* ---------- Quién puede usarlo y cuánto ----------
+   Solo gente del grupo. Cada lectura de foto le cuesta plata a la clave de Claude, así que tiene tope por persona y para todos, por día. */
+const TOPES = { foto: [15, 120], stats: [80, 1500] }; // [por persona, entre todos]
+const MIEMBRO = new Map(); // id → { ok, t }: para no preguntarle a Telegram en cada mensaje
+async function esDelGrupo(env, id) {
+  const v = MIEMBRO.get(id); if (v && Date.now() - v.t < 10 * 60e3) return v.ok;
+  const r = await tg(env, "getChatMember", { chat_id: env.TG_CHAT, user_id: id }), x = r.ok && r.result, ok = !!x && (["creator", "administrator", "member"].includes(x.status) || (x.status === "restricted" && !!x.is_member));
+  if (MIEMBRO.size > 500) MIEMBRO.clear(); if (r.ok) MIEMBRO.set(id, { ok, t: Date.now() }); return ok; // si Telegram no contesta: no
+}
+// La cuenta la lleva el Durable Object (uno solo para todo el mundo). Si no contesta, no se gasta: mejor un "probá en un rato" que quedar sin tope
+const cupo = (env, id, k) => env.TURNOS ? fila(env, { t: "cupo", u: id, k, max: TOPES[k] }).catch(() => ({ ok: 0, por: "falla" })) : Promise.resolve({ ok: 0, por: "falla" });
+const SIN_CUPO = { yo: "Llegaste al máximo de hoy para esto. Mañana se renueva.", todos: "El grupo llegó al máximo de hoy para esto. Mañana se renueva.", falla: "No pude revisar el cupo, probá en un rato." };
+const iguales = (a, b) => { a = String(a || ""); b = String(b || ""); if (!b || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+/* Vigía desde afuera de GitHub: si "Robot avisos y en vivo" (el que revisa a los demás) no arranca hace rato, lo arranco. No escribe nada en Telegram */
+export async function vigilarTick(env, ahora = Date.now()) {
+  const r = await gh(env, "actions/workflows/tick.yml/runs?branch=main&per_page=3"), u = (r.workflow_runs || [])[0], min = u ? (ahora - Date.parse(u.created_at)) / 60e3 : 1e4;
+  if (min <= 25) return { min, arrancado: 0 };
+  await gh(env, "actions/workflows/tick.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main" }) }); console.log(`tick: ${Math.round(min)} min sin arrancar → arrancado`); return { min, arrancado: 1 };
+}
+
 const h = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(vigilarTick(env).catch(e => console.log("vigía:", e.message))); },
   async fetch(req, env, ctx) {
-    const url = new URL(req.url);
+    const url = new URL(req.url), clave = iguales(req.headers.get("X-Clave"), env.WEBHOOK_SECRET);
 
     // Configurar el webhook de Telegram (se abre una sola vez desde el navegador)
     if (url.pathname === "/setup") {
-      if (!env.WEBHOOK_SECRET || url.searchParams.get("key") !== env.WEBHOOK_SECRET) return new Response("Clave incorrecta", { status: 403 });
+      if (!clave) return new Response("Clave incorrecta", { status: 403 });
       const faltan = ["TG_TOKEN", "TG_CHAT", "GH_TOKEN"].filter(k => !env[k]);
       if (faltan.length) return new Response("Faltan secretos: " + faltan.join(", "), { status: 500 });
       const r = await tg(env, "setWebhook", { url: url.origin + "/tg", secret_token: env.WEBHOOK_SECRET, allowed_updates: ["message", "callback_query"], drop_pending_updates: false });
@@ -48,7 +70,8 @@ export default {
         { headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
 
-    // Chequeo público: ¿el bot llega a LudoProps? (solo dice cuántos partidos ve, nada privado)
+    // Chequeos para el workflow que publica el bot. Con clave: sin ella cualquiera podía gastar pedidos sin límite
+    if ((url.pathname === "/s" || url.pathname === "/lp") && !clave) return new Response("no", { status: 403 });
     if (url.pathname === "/s") { let out = ""; const m = { chat: { id: 0 }, message_id: 0 }; await statsJugador({ ...env, PRUEBA: 1 }, m, url.searchParams.get("q") || "", t => { out = t }); return new Response(out.replace(/<[^>]+>/g, ""), { headers: { "Content-Type": "text/plain; charset=utf-8" } }); }
     if (url.pathname === "/lp") {
       const f = url.searchParams.get("f");
@@ -56,18 +79,20 @@ export default {
         return new Response(!d ? "sin datos" : (d.ligas || []).flatMap(l => (l.partidos || []).map(p => `${p.local && p.local.nombre} vs ${p.visita && p.visita.nombre} (${l.nombre || ""})`)).join("\n") || "0 partidos", { headers: { "Content-Type": "text/plain; charset=utf-8" } }); }
       const b = await buscarPartido("zzzz yyyy"); return new Response(b.error === "sin-datos" ? "❌ LudoProps no responde desde Cloudflare" : "✅ LudoProps responde", { headers: { "Content-Type": "text/plain; charset=utf-8" } }); }
     if (url.pathname !== "/tg" || req.method !== "POST") return new Response("Campers Props funcionando.", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
-    if (req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) return new Response("no", { status: 403 });
+    if (!iguales(req.headers.get("X-Telegram-Bot-Api-Secret-Token"), env.WEBHOOK_SECRET)) return new Response("no", { status: 403 });
 
     const u = await req.json().catch(() => null);
     if (env.TURNOS && u && u.callback_query && /^J\|/.test(u.callback_query.data || "")) { ctx.waitUntil(fila(env, { t: "cb", q: u.callback_query }).catch(e => console.log("fila:", e.message))); return new Response("ok"); }
     if (u && u.callback_query) { try { await boton(env, u.callback_query); } catch (e) { console.log("boton:", e.message); } return new Response("ok"); }
     const m = u && u.message;
+    // Por privado, solo la gente del grupo (antes, cualquiera que encontrara el bot podía usar la clave de Claude)
+    if (m && m.chat.type === "private" && !(m.from && await esDelGrupo(env, m.from.id))) { if (/^\//.test(m.text || "") || m.photo) await tg(env, "sendMessage", { chat_id: m.chat.id, text: "Este bot es solo para la gente del grupo." }); return new Response("ok"); }
     const CMD_EST = /^\/(estadisticas|estadísticas|stats|est)(@\w+)?\b/i;
     if (m && (String(m.chat.id) === String(env.TG_CHAT) || m.chat.type === "private")) {
       const conFoto = m.photo && CMD_EST.test(m.caption || "") ? m : null;
       const aFoto = !conFoto && m.text && CMD_EST.test(m.text) && !m.text.replace(CMD_EST, "").trim() && m.reply_to_message && m.reply_to_message.photo ? m.reply_to_message : null;
       const fm = conFoto || aFoto;
-      if (fm) { const ps = fm.photo.slice().sort((a, b) => b.width - a.width), foto = ps.find(f => Math.max(f.width, f.height) <= 1300) || ps[ps.length - 1]; /* tamaño medio: alcanza para leer y es más liviano */ ctx.waitUntil(statsTicket(env, m, foto).catch(e => console.log("ticket:", e.message))); return new Response("ok"); }
+      if (fm) { const ps = fm.photo.slice().sort((a, b) => b.width - a.width), foto = ps.find(f => Math.max(f.width, f.height) <= 1300) || ps[ps.length - 1]; /* tamaño medio: alcanza para leer y es más liviano */ ctx.waitUntil((async () => { const c = await cupo(env, (m.from || {}).id, "foto"); return c.ok ? statsTicket(env, m, foto) : tg(env, "sendMessage", { chat_id: m.chat.id, text: SIN_CUPO[c.por] || SIN_CUPO.falla, reply_to_message_id: m.message_id }); })().catch(e => console.log("ticket:", e.message))); return new Response("ok"); }
     }
     if (env.TURNOS && m && m.from && m.chat.type === "private") {
       const link = /^\/start j_(\w+)$/.exec(m.text || "");
@@ -143,7 +168,6 @@ async function buscarOA(env, texto) {
 }
 const cuando = iso => new Date(Date.parse(iso) - 3 * 3600e3).toLocaleString("es-AR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 // ===== /stats: historial de un jugador (lo junta el robot de la app en el gist) =====
-const GIST = "https://gist.githubusercontent.com/28jhoanleon/6fec33d0d75a97cfdf4649cd2ea7a11c/raw/";
 const gistJ = f => fetch(GIST + f + "?t=" + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null).catch(() => null);
 const parteJug = pid => "0123456789abcdef"[Math.abs([...String(pid)].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)) % 16];
 const dec = str => str ? Array.from(str, c => c === "." ? null : parseInt(c, 36)) : [];
@@ -343,7 +367,7 @@ async function comando(env, m) {
   const responder = text => tg(env, "sendMessage", { chat_id: m.chat.id, text, parse_mode: "HTML", disable_web_page_preview: true, reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}) });
 
   if (["/ayuda", "/start", "/help"].includes(cmd)) return responder(AYUDA);
-  if (["/stats", "/estadisticas", "/estadísticas", "/est"].includes(cmd)) { try { return await statsJugador(env, m, arg, responder); } catch (e) { console.log("stats:", e.message); return responder("No pude armar las estadísticas, probá de nuevo."); } } // para todos
+  if (["/stats", "/estadisticas", "/estadísticas", "/est"].includes(cmd)) { const c = await cupo(env, (m.from || {}).id, "stats"); if (!c.ok) return responder(SIN_CUPO[c.por] || SIN_CUPO.falla); try { return await statsJugador(env, m, arg, responder); } catch (e) { console.log("stats:", e.message); return responder("No pude armar las estadísticas, probá de nuevo."); } } // para todos
   if (!(await esAdmin(env, env.TG_CHAT, m.from))) return responder("Solo los administradores del grupo pueden darme órdenes.");
 
   try {

@@ -9,7 +9,7 @@ const ESPN = { GSW: "gs", NOP: "no", NYK: "ny", SAS: "sa", UTA: "utah", WAS: "ws
 export const esp = t => (ESPN[t] || t || "").toLowerCase();
 const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, "").replace(/[^a-z ]/g, "").replace(/\s+/g, " ").trim();
 export const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
-export async function js(u) { for (let i = 0; i < 2; i++) { try { const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0" } }); if (r.ok) return await r.json(); } catch (e) { } } return null; }
+export async function js(u) { for (let i = 0; i < 2; i++) { try { const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0" } }); if (r.ok) return await r.json(); } catch (e) { console.log("js:", e && e.message) } } return null; }
 export async function lotes(arr, n, fn) { const out = []; for (let i = 0; i < arr.length; i += n) out.push(...await Promise.all(arr.slice(i, i + n).map(fn))); return out; }
 const mins = v => { const m = String(v || "").match(/^(\d+)/); return m ? +m[1] : 0; };
 

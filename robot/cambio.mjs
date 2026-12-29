@@ -1,7 +1,7 @@
 // 🔄 "Cambió su juego": quién empezó a tirar de tres y a quién le subieron mucho los minutos. Una vez por día, con los box scores de ESPN (cambio.json).
 // Reglas medidas el 26/12 con 453 partidos: el que casi no tiraba de tres y empezó, volvió a tirar en 42 de 49; con 8+ minutos más, los mantuvo el 71%.
 import { gistId, leer, escribir, LP } from "./lib.mjs";
-const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", DIAS = 45, j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { } return null; };
+const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", DIAS = 45, j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { console.log("inicio:", e && e.message) } return null; };
 const id = await gistId(), C = (await leer(id, "cambio.json").catch(() => null)) || {}, hoy = LP.artParts().fecha;
 // El parte de lesionados se mira en cada vuelta: si vuelve el compañero, el cambio puede terminarse
 const I = await j(B + "injuries"), parte = I && (I.injuries || []).length ? LP.parteEspn(I) : null;

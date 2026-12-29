@@ -1,5 +1,5 @@
 // Corre cada 10 minutos: avisos (resumen, 30 min antes, lesiones) y en vivo.
-import { LP, gistId, leer, leerTk, escribir, guardarConfig, avisar as push, navegador, URL_LP, finalesESPN, TOKEN_VENCE, calibrar } from "./lib.mjs";
+import { LP, gistId, leer, leerTk, escribir, guardarConfig, avisar as push, navegador, URL_LP, finalesESPN, TOKEN_VENCE, calibrar, COMUN } from "./lib.mjs";
 import { leerBox, extraer } from "./extract.mjs";
 import { execSync } from "node:child_process";
 import { pendientes } from "./solos.mjs";
@@ -13,6 +13,7 @@ await calibrar(id);
 guardarConfig(id);
 const data = await leer(id, "data.json");
 if (!data) { console.log("Todavía no hay datos: corré primero el robot de líneas."); process.exit(0); }
+LP.conTitulares(data, await leer(id, "titulares.json").catch(() => null));
 const state = (await leer(id, "state.json")) || {};
 const now = new Date();
 const { fecha, h } = LP.artParts(now);
@@ -64,15 +65,15 @@ if (data.fecha && state.rendOk !== data.fecha && ok.length && (data.fecha < fech
     const F = await finalesESPN(data.fecha);
     if (F.listo) {
       const rend = (await leer(id, "rend.json")) || { dias: {} };
-      const picks = ok.filter(x => !/^1q_/.test(LP.pkOf(x.p))).map(x => { const pk = LP.pkOf(x.p), j = F.P.find(y => LP.sameName(y.n, x.p.n));
-        const v = j && !j.dnp ? j[pk] : null; return { n: x.p.n, eq: x.p.eq, pk, l: x.p.l, top: x.a.top ? 1 : 0, c: x.p.cb || x.p.c3 || 0, u: x.p.u, mod: x.p.mod, v, g: v == null ? null : v > x.p.l ? 1 : 0, min: j ? j.min : null }; });
+      const picks = ok.filter(x => !/^1q_/.test(LP.pkOf(x.p))).map(x => { const pk = LP.pkOf(x.p), j = COMUN.elegir(x.p.n, F.P, { eq: x.p.eq, de: (y, e) => y.eq === e, solo: false });
+        const v = j && !j.dnp ? j[pk] : null; return { n: x.p.n, eq: x.p.eq, pk, l: x.p.l, top: x.a.top ? 1 : 0, c: LP.cuotaDe(x.p), u: x.p.u, mod: x.p.mod, v, g: v == null ? null : v > x.p.l ? 1 : 0, min: j ? j.min : null }; });
       rend.dias[data.fecha] = { p: picks, ts: Date.now() };
       const dias = Object.keys(rend.dias).sort(); while (dias.length > 120) delete rend.dias[dias.shift()];
       await escribir(id, { "rend.json": rend });
       const val = picks.filter(x => x.g != null), gan = val.filter(x => x.g).length;
       console.log(`Rendimiento ${data.fecha}: ${gan}/${val.length}`);
       state.rendOk = data.fecha; cambio = true;
-    } else console.log("Rendimiento: la jornada todavía no terminó.");
+    } else console.log(F.sin && F.sin.length ? `Rendimiento: ESPN no dio ${F.sin.length} planilla(s), reintento en la próxima vuelta.` : "Rendimiento: la jornada todavía no terminó.");
   } catch (e) { console.log("Rendimiento: no pude leer ESPN", e.message); }
 }
 
@@ -85,6 +86,13 @@ if (h >= 6 && process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) try {
   }
 } catch (e) { console.log("Registro: " + e.message); }
 
+// Los titulares van a su propio archivo (titulares.json): así esta corrida nunca pisa las líneas que "Robot líneas" pudo guardar mientras tanto.
+// La app los junta al leer (LP.conTitulares), siempre que sean de la misma jornada.
+async function guardarTit(x) {
+  const v = await leer(id, "titulares.json", true).catch(() => null), T = v && v.fecha === data.fecha ? v : { fecha: data.fecha, q: {}, mn: {} };
+  T.q = { ...T.q, ...(x.q || {}) }; T.mn = { ...T.mn, ...(x.mn || {}) }; T.ts = Date.now(); if (x.nba) T.nba = 1;
+  await escribir(id, { "titulares.json": T });
+}
 // 5) Titulares: LudoProps pasa de "titular probable" a "titular confirmado" ~30 min antes. Releo la tabla (liviana) cada 15 min en esa ventana
 {
   const pronto = games.filter(g => g.st && (g.st - now) / 60000 <= 60 && (g.st - now) / 60000 >= -5);
@@ -92,7 +100,7 @@ if (h >= 6 && process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) try {
   if (pronto.length) try {
     const r = await fetch(`https://stats.nba.com/js/data/leaders/00_daily_lineups_${data.fecha.replace(/-/g, "")}.json`, { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error(r.status);
     const T = LP.quintetos(await r.json()), Q = {}; pronto.flatMap(g => [g.a, g.b]).forEach(e => { if (T[e]) Q[e] = T[e]; });
-    if (Object.keys(Q).length && LP.ponQuintetos(data.r, Q)) { const fresco = (await leer(id, "data.json")) || data; if (fresco.fecha === data.fecha) { const n = LP.ponQuintetos(fresco.r, Q); if (n) { fresco.tit = { ts: Date.now(), eq: Object.keys(Q), nba: 1 }; await escribir(id, { "data.json": fresco }); } console.log(`Quintetos oficiales (${Object.keys(Q).join(", ")}): ${n} líneas actualizadas`); } }
+    if (Object.keys(Q).length && LP.ponQuintetos(data.r, Q)) { await guardarTit({ q: Q, nba: 1 }); console.log(`Quintetos oficiales (${Object.keys(Q).join(", ")})`); }
   } catch (e) { console.log("Quintetos oficiales: " + e.message); }
   const eqs = new Set(pronto.filter(g => data.r.some(p => (p.eq === g.a || p.eq === g.b) && /probable/i.test(p.mn || ""))).flatMap(g => [g.a, g.b]));
   if (pronto.length) console.log(`Titulares: ${pronto.length} partido(s) en ventana (${pronto.map(g => g.a + "-" + g.b).join(", ")}) · con "probable": ${[...eqs].join(",") || "ninguno"} · última relectura hace ${Math.round((Date.now() - (+state.titTs || 0)) / 60000)} min`);
@@ -108,9 +116,8 @@ if (h >= 6 && process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) try {
       const r = await Promise.race([page.evaluate(extraer, { FICHAS: 0, LIMITE: 100000, MAXLINEAS: 600 }), new Promise((_, no) => setTimeout(() => no(new Error("tardó demasiado")), 160000))]);
       const mnDe = {}; (r.r || []).forEach(p => { if (p.mn && eqs.has(p.eq)) mnDe[p.n] = p.mn; });
       console.log("Titulares: leí " + (r.r || []).length + " filas; equipos en la tabla: " + [...new Set((r.r || []).map(p => p.eq))].slice(0, 12).join(","));
-      const fresco = (await leer(id, "data.json")) || data; let n = 0;
-      if (fresco.fecha === data.fecha) fresco.r.forEach(p => { const nv = mnDe[p.n]; if (nv && nv !== p.mn) { p.mn = nv; n++; } });
-      if (n) { fresco.tit = { ts: Date.now(), eq: [...eqs] }; await escribir(id, { "data.json": fresco }); }
+      let n = 0; data.r.forEach(p => { const nv = mnDe[p.n]; if (nv && nv !== p.mn) { p.mn = nv; n++; } });
+      if (n) await guardarTit({ mn: mnDe });
       console.log(`Titulares (${[...eqs].join(", ")}): ${Object.values(mnDe).filter(v => /confirmado/i.test(v)).length} confirmados de ${Object.keys(mnDe).length} jugadores · ${n} líneas actualizadas`);
     } catch (e) { console.log("Titulares: " + e.message); } finally { await browser.close(); }
   }
@@ -178,7 +185,7 @@ if (vivos.length) {
     // 🚑 líneas de Betano que había en el entretiempo, para mostrar cuáles "menos" ya se cumplen si un jugador no vuelve
     const lin = {}; for (const [k, x] of Object.entries(M)) if (Date.now() - x.ts < 2.5 * 3600e3) { const o = {}; for (const r of LP.medio(x.f)) { if (!r.pk || !r.n) continue; (o[r.n] = o[r.n] || []).push([r.pk, r.l, r.u ? r.q : 0]); } if (Object.keys(o).length) lin[k] = o; }
     if (Object.keys(lin).length) live.lin = lin;
-    if (Object.keys(med).length) { live.med = med; console.log("⏸ Entretiempo en la app:", Object.keys(med).length); } } catch {}
+    if (Object.keys(med).length) { live.med = med; console.log("⏸ Entretiempo en la app:", Object.keys(med).length); } } catch (e) { console.log("inicio:", e && e.message) }
   /* ⚡ Anota cada idea en vivo la primera vez que aparece, para corregirla en el Registro */
   let ideasLog = null;
   try {
@@ -231,7 +238,7 @@ if (vivos.length) {
       }
       const kt = `${data.fecha}|${t.id}`;
       if (mal && !state.tkAv[kt + "|p"]) { state.tkAv[kt + "|p"] = 1; msgs.push(`❌ Se cayó ${nombre(t)}: ${mal}`); }
-      else if (!mal && patas.length && ok2 === patas.length && patas.length === t.patas.filter(p => !p.anul).length && !state.tkAv[kt + "|g"]) { state.tkAv[kt + "|g"] = 1; msgs.push(`🎉 ¡Ganado! ${nombre(t)}${t.monto && t.cuota ? " → $" + Math.round(t.monto * t.cuota).toLocaleString("es-AR") : ""}`); }
+      else if (!mal && patas.length && ok2 === patas.length && patas.length === t.patas.filter(p => !p.anul).length && !state.tkAv[kt + "|g"]) { state.tkAv[kt + "|g"] = 1; msgs.push(`🎉 ¡Ganado! ${nombre(t)}${t.monto && t.cuota ? " → $" + Math.round(COMUN.premio(t, { cu: p => p.q }).v).toLocaleString("es-AR") : ""}`); }
     }
     state.tkMin = Object.fromEntries(Object.entries(state.tkMin).filter(([, v]) => v.f === data.fecha));
     if (msgs.length) { await avisar(msgs.length === 1 ? "🎟️ Tus tickets" : `🎟️ Tus tickets (${msgs.length})`, msgs.join("\n"), "tickets"); }

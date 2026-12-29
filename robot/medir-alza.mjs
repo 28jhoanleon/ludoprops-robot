@@ -1,7 +1,8 @@
 // 📏 A mano: el que viene en alza (3+ de los últimos 5, y antes 34% o menos), ¿lo repite en el partido siguiente? Solo datos públicos de ESPN.
+import "../docs/comun.js";
 import "../docs/logic.js";
 const LP = globalThis.LP, B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", DIAS = +(process.env.DIAS || 62);
-const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { } return {}; };
+const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { console.log("j:", e && e.message) } return {}; };
 const D = [...Array(DIAS)].map((_, i) => new Date(Date.now() - 9 * 3600e3 - (DIAS - i) * 864e5).toISOString().slice(0, 10)), H = {}; let np = 0;
 for (let i = 0; i < D.length; i += 3) { const L = await Promise.all(D.slice(i, i + 3).map(async f => { const sb = await j(B + "scoreboard?dates=" + f.replace(/-/g, "")); return Promise.all((sb.events || []).filter(e => e.status.type.state === "post" && (e.season || {}).type != 1).map(e => j(B + "summary?event=" + e.id))); }));
   for (const S of L.flat()) { np++; for (const t of (S.boxscore || {}).players || []) { const s = (t.statistics || [])[0]; if (!s) continue; const N = s.labels || s.names, at = (a, k) => a.stats[N.indexOf(k)]; for (const a of s.athletes || []) { if (a.didNotPlay || !a.stats || !a.stats.length) continue; const n = k => parseInt(at(a, k), 10) || 0, t3 = String(at(a, "3PT")).split("-").map(Number), fg = String(at(a, "FG")).split("-").map(Number);

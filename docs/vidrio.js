@@ -50,7 +50,7 @@
     document.querySelectorAll(".tkt.vivo[open] .pt [data-bk]").forEach(e => { const k = "ok" + e.closest(".tkt").dataset.tid + e.dataset.bk, v = e.closest(".pt").classList.contains("ok") ? 1 : 0, ya = NUM[k]; NUM[k] = v || ya || 0; if (ya === 0 && v && !calma && e.offsetParent && !e.querySelector(".des")) destello(e); });
     document.querySelectorAll("[data-bk]").forEach(e => { const k = e.dataset.bk, v = e.style.width; if (NUM[k] != null && NUM[k] != v && !calma) { e.animate([{ width: NUM[k] }, { width: v }], { duration: 900, easing: "cubic-bezier(.2,.9,.25,1)" });
       // La gota se estira al avanzar
-      try { e.animate([{ transform: "none" }, { transform: "scale(2,.78)", offset: .28 }, { transform: "scale(.86,1.12)", offset: .68 }, { transform: "none" }], { duration: 1050, easing: "ease-out", pseudoElement: "::after" }); } catch (x) {} } NUM[k] = v; }); }
+      try { e.animate([{ transform: "none" }, { transform: "scale(2,.78)", offset: .28 }, { transform: "scale(.86,1.12)", offset: .68 }, { transform: "none" }], { duration: 1050, easing: "ease-out", pseudoElement: "::after" }); } catch (x) { window.COMUN && window.COMUN.anota("numeros", x) } } NUM[k] = v; }); }
   new MutationObserver(numeros).observe(document.querySelector(".wrap"), { childList: true, characterData: true, subtree: true });
   // Una línea que se abre o se cierra no puede quedar con el alto de antes: el iPhone recordaba el tamaño viejo y dejaba un hueco
   document.addEventListener("click", e => { const r = e.target.closest && e.target.closest("#lst .row"); if (r) { r.style.contentVisibility = "visible"; setTimeout(() => { r.style.contentVisibility = "visible"; }, 0); } }, true);

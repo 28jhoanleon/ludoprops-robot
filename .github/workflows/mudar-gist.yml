@@ -1,0 +1,35 @@
+# Empieza de cero el historial de los datos. A mano y en dos pasos:
+#   1) copiar        → crea un gist nuevo sin historial y pasa la app y los robots a usarlo. El viejo queda como respaldo
+#   2) borrar-viejo  → cuando veas que todo anda (un día después), escribí BORRAR. No se puede deshacer
+name: Mudar los datos a un gist limpio
+on:
+  workflow_dispatch:
+    inputs:
+      paso: { description: "Paso", type: choice, options: [copiar, borrar-viejo], default: copiar }
+      confirmo: { description: "Solo para borrar-viejo: escribí BORRAR", required: false, default: "" }
+permissions: { contents: write, actions: write }
+concurrency: { group: mudar-gist, cancel-in-progress: false }
+jobs:
+  mudar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --no-audit --no-fund
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/mudar-gist.mjs
+        env:
+          PASO: ${{ inputs.paso }}
+          CONFIRMO: ${{ inputs.confirmo }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+      - name: Pasar la app y el bot al gist nuevo
+        if: inputs.paso == 'copiar'
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          git config user.name "ludoprops-robot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/config.js cloudflare/gist.js; git commit -m "Robot: datos en un gist nuevo, sin historial"; git pull --rebase origin main; git push
+          for w in pruebas.yml cloudflare-bot.yml cloudflare-tarjeta.yml; do gh workflow run "$w" --ref main; done

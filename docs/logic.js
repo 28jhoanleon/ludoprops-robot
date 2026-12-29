@@ -1,5 +1,5 @@
 /* Lógica compartida entre la web y el robot: mercados, veredictos y en vivo. */
-(function(G){
+(function(G){const COMUN=G.COMUN;
 const TM={1610612737:"ATL",1610612738:"BOS",1610612739:"CLE",1610612740:"NOP",1610612741:"CHI",1610612742:"DAL",1610612743:"DEN",1610612744:"GSW",1610612745:"HOU",1610612746:"LAC",1610612747:"LAL",1610612748:"MIA",1610612749:"MIL",1610612750:"MIN",1610612751:"BKN",1610612752:"NYK",1610612753:"ORL",1610612754:"IND",1610612755:"PHI",1610612756:"PHX",1610612757:"POR",1610612758:"SAC",1610612759:"SAS",1610612760:"OKC",1610612761:"TOR",1610612762:"UTA",1610612763:"MEM",1610612764:"WAS",1610612765:"DET",1610612766:"CHA"};
 const COL={ATL:"#E03A3E",BOS:"#007A33",BKN:"#222",CHA:"#1D1160",CHI:"#CE1141",CLE:"#860038",DAL:"#00538C",DEN:"#0E2240",DET:"#C8102E",GSW:"#1D428A",HOU:"#CE1141",IND:"#002D62",LAC:"#C8102E",LAL:"#552583",MEM:"#5D76A9",MIA:"#98002E",MIL:"#00471B",MIN:"#0C2340",NOP:"#0C2340",NYK:"#006BB6",OKC:"#007AC1",ORL:"#0077C0",PHI:"#006BB6",PHX:"#1D1160",POR:"#E03A3E",SAC:"#5A2D81",SAS:"#444",TOR:"#CE1141",UTA:"#002B5C",WAS:"#002B5C"};
 const TEAM={ATL:"Atlanta Hawks",BOS:"Boston Celtics",BKN:"Brooklyn Nets",CHA:"Charlotte Hornets",CHI:"Chicago Bulls",CLE:"Cleveland Cavaliers",DAL:"Dallas Mavericks",DEN:"Denver Nuggets",DET:"Detroit Pistons",GSW:"Golden State Warriors",HOU:"Houston Rockets",IND:"Indiana Pacers",LAC:"LA Clippers",LAL:"Los Angeles Lakers",MEM:"Memphis Grizzlies",MIA:"Miami Heat",MIL:"Milwaukee Bucks",MIN:"Minnesota Timberwolves",NOP:"New Orleans Pelicans",NYK:"New York Knicks",OKC:"Oklahoma City Thunder",ORL:"Orlando Magic",PHI:"Philadelphia 76ers",PHX:"Phoenix Suns",POR:"Portland Trail Blazers",SAC:"Sacramento Kings",SAS:"San Antonio Spurs",TOR:"Toronto Raptors",UTA:"Utah Jazz",WAS:"Washington Wizards"};
@@ -69,7 +69,9 @@ function seAyudan(C,a,b){if(a.eq!=b.eq||(a.fecha||"")!=(b.fecha||""))return null
 function parejas(C,p,rows){const m={};rows.forEach((o,i)=>{const x=seAyudan(C,p,o);if(!x||!(cuotaDe(o)>=1.2)||prob(o)<.5)return;if(!m[o.n]||prob(o)>prob(rows[m[o.n].i]))m[o.n]={i,pc:x.pc}});return Object.values(m).sort((a,b)=>b.pc-a.pc).slice(0,2)}
 /* 🧪 Lista en prueba: 75%+ sin calibrar, con cuota, en mercados CA o de 1º cuarto; una por jugador (la de más chance).
    Del 7 al 21/12: CA 73% contra 66% que pedía la cuota (168 líneas), 1º cuarto 74% contra 62% (42 líneas). */
-const cuotaDe=p=>p.c||p.cb||p.c3||0;
+/* La cuota de la casa elegida; con "todas", la que más paga. La que cargaste vos manda siempre */
+const cuotaDe=(p,casa)=>p.c||(casa=="bet365"||casa=="b365"?p.c3:casa=="betano"?p.cb:Math.max(p.cb||0,p.c3||0))||0;
+const casaDeCuota=p=>p.c?"tuya":!(p.cb>1)&&!(p.c3>1)?"":(p.c3||0)>(p.cb||0)?"bet365":"Betano";
 function enPrueba(rows){const b={};(rows||[]).forEach((p,i)=>{const pk=pkOf(p),mx=p.mx;if(!(CA[pk]||/^1q_/.test(pk))||!(cuotaDe(p)>1.05)||p.les||(mx&&mx.vu==0&&mx.aus>=2))return;const c=crudo(p);if(c<.75)return;const j=p.id||p.n;if(!b[j]||c>b[j].c)b[j]={i,c}});return Object.values(b).sort((x,y)=>y.c-x.c).map(x=>x.i)}
 /* 🧪 La doble, la triple y la de 5 del día, para cargar en Betano. La usan la app y el Registro: se mide exactamente lo que se muestra.
    Patas: cuota de Betano, mercado CA o 1º cuarto, 75%+ (si no alcanzan, 70%+ de titulares con 25+ min), una por jugador, 2 por partido como mucho.
@@ -182,6 +184,9 @@ function cambioJugada(X){const ok=X.filter(x=>x.sg&&!x.es&&!(x.k=="t3"&&x.an>.7)
 function quintetos(D){const R={};((D||{}).games||[]).forEach(g=>["awayTeam","homeTeam"].forEach(k=>{const t=g[k]||{},P=(t.players||[]).filter(p=>p.position&&/^confirmed$/i.test(p.lineupStatus||""));if(P.length==5)R[ESPT[t.teamAbbreviation]||t.teamAbbreviation]=P.map(p=>p.playerName)}));return R}
 /* Marca titular o suplente en la tabla según esos quintetos, sin perder los minutos. Devuelve cuántas líneas cambió */
 function ponQuintetos(rows,Q){let n=0;(rows||[]).forEach(p=>{const L=Q[p.eq];if(!L)return;const m=(String(p.mn||"").match(/\d+(?:[.,]\d+)? min/)||[""])[0],v=[m,L.some(x=>sameName(x,p.n))?"titular confirmado":"suplente"].filter(Boolean).join(", ");if(v!=p.mn){p.mn=v;n++}});return n}
+/* Titulares que el robot leyó aparte (titulares.json): los pone sobre las líneas si son de la misma jornada. Los oficiales de la NBA valen siempre;
+   los de LudoProps, solo si son más nuevos que las líneas */
+function conTitulares(d,T){if(!d||!d.r||!T||T.fecha!==d.fecha)return d;ponQuintetos(d.r,T.q||{});if(T.ts>d.ts){const m=T.mn||{};d.r.forEach(p=>{if(m[p.n]&&!(T.q||{})[p.eq])p.mn=m[p.n]})}return d}
 /* Titulares de un partido (summary de ESPN), listos para paliza(). hasta = minuto de corte, para probar con partidos viejos */
 function titulares(S,hasta){const V=vistos(S),T=hasta||1e9,ah=Math.min(V.ahora,T),X={};(((S||{}).boxscore||{}).players||[]).forEach(t=>{const x=(t.statistics||[])[0]||{},L=x.labels||[];(x.athletes||[]).forEach(a=>{X[a.athlete.id]={ac:a.active,g:k=>num((a.stats||[])[L.indexOf(k)])||0}})});
 return{t:ah,J:V.J.filter(a=>a.st).map(a=>{const E=a.E.filter(e=>e.t<=T),u=E[E.length-1],x=X[a.id];if(!u||!x)return null;const af=ah-u.t;return{n:a.n,eq:a.eq,af:Math.round(af),fuera:u.out||(!x.ac&&af>=4)?1:0,v:{pts:x.g("PTS"),reb:x.g("REB"),ast:x.g("AST")}}}).filter(Boolean)}}
@@ -197,7 +202,7 @@ const vis={};(nov||[]).filter(x=>x.k!="si"&&x.ts>=ini&&x.ts<ini+3.2*36e5&&sameNa
 /* 🎟️ Cómo gana Jhoan. X = [{st: apostado, co: cobrado, q: cuota, n: patas, cash: cerró, pr: premio completo, sal: 1 habría salido, 0 no, null no se sabe}] ya terminados.
    Los que cerró por lo mismo que puso (± 2%) son devoluciones: no dicen nada y no entran en los grupos. */
 const BQ=[[0,5,"Cuota hasta 5"],[5,15,"De 5 a 15"],[15,40,"De 15 a 40"],[40,1e9,"Más de 40"]];
-function estilo(X){const Z=()=>({n:0,ap:0,co:0,v:0}),sum=(o,x)=>{o.n++;o.ap+=x.st;o.co+=x.co;if(x.co>x.st)o.v++;return o},dev=x=>x.cash&&x.st>0&&Math.abs(x.co-x.st)<=x.st*.02,R=X.filter(x=>!dev(x)),T=R.reduce(sum,Z()),mej=R.slice().sort((a,b)=>(b.co-b.st)-(a.co-a.st)),cz=R.filter(x=>x.cash),cs=cz.filter(x=>x.sal!=null);
+function estilo(X){const Z=()=>({n:0,ap:0,co:0,v:0}),sum=(o,x)=>{o.n++;o.ap+=x.st;o.co+=x.co;if(x.co>x.st)o.v++;return o},dev=x=>(x.cash||x.dev)&&x.st>0&&Math.abs(x.co-x.st)<=x.st*.02,R=X.filter(x=>!dev(x)),T=R.reduce(sum,Z()),mej=R.slice().sort((a,b)=>(b.co-b.st)-(a.co-a.st)),cz=R.filter(x=>x.cash),cs=cz.filter(x=>x.sal!=null);
 const gr=(L,f)=>L.map(([a,b,t])=>({t,...R.filter(x=>f(x)>=a&&f(x)<b).reduce(sum,Z())})).filter(g=>g.n);
 return{n:T.n,ap:T.ap,co:T.co,v:T.v,res:T.co-T.ap,dev:X.length-R.length,mej,top:mej[0]?mej[0].co-mej[0].st:0,cerro:cz.reduce(sum,Z()),fin:R.filter(x=>!x.cash).reduce(sum,Z()),
 vs:{n:cs.length,co:cs.reduce((a,x)=>a+x.co,0),si:cs.reduce((a,x)=>a+(x.sal?x.pr:0),0),sal:cs.filter(x=>x.sal).length},cuota:gr(BQ,x=>x.q||0),patas:gr([[1,3,"1 o 2 patas"],[3,5,"3 o 4 patas"],[5,99,"5 o más patas"]],x=>x.n)}}
@@ -266,7 +271,7 @@ if(p.u>=65)pro.push("acierta "+p.u+"% en sus últimos "+(p.un||10));if(p.dvp&&p.
 if(p.h2n>=5&&p.h2>=65)pro.push("vs este rival "+p.h2+"% ("+p.h2n+")");if(ia&&ia.impacto=="favorable")pro.push("Claude: contexto a favor");
 cons=Math.round(cons);
 /* Por qué no llega a ✅ (criterio estricto) */
-const no=[],q=p.c||p.cb||p.c3,pr=prob(p),ev=q?pr*q-1:null;
+const no=[],q=cuotaDe(p,casa),pr=prob(p),ev=q?pr*q-1:null;
 if(cons<72)no.push("consistencia "+cons+" (pide 72)");
 if(p.u<65)no.push("últimos "+p.u+"% (pide 65%)");
 if(p.t<60||p.tn<10)no.push("temporada "+p.t+"% en "+p.tn+" (pide 60% en 10+)");
@@ -303,10 +308,8 @@ function startOf(fecha,hora){if(!fecha||!/^\d{1,2}:\d{2}$/.test(hora||""))return
 const COLS={min:/^(min|mins|minutos)$/i,pts:/^(pts|puntos|pt)$/i,reb:/^(reb|rebotes|tr|trb)$/i,ast:/^(ast|asis|asist|asistencias|as)$/i,stl:/^(stl|rob|robos|st)$/i,blk:/^(blk|blq|bloq|bloqueos|tap)$/i,tov:/^(tov|to|p[ée]r|p[ée]rdidas)$/i,pf:/^(pf|fp|fal|faltas|f)$/i,fg3:/^(3pm?|3pt|3p|triples|tri|3pm-a|3p\s*m-a)$/i,fg3a:/^(3pa|3pi|triples int)$/i,fg:/^(fg|tc|tiros|fgm-a|fg\s*m-a|tcc)$/i,fga:/^(fga|tci)$/i,ft:/^(ft|tl|ftm-a|tl\s*m-a)$/i,fta:/^(fta|tli)$/i};
 function colIdx(h){const o={};h.forEach((x,i)=>{const t=String(x).trim();for(const k in COLS){if(o[k]==null&&COLS[k].test(t))o[k]=i}});return o}
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim();
-function sameName(a,b){a=norm(a);b=norm(b);if(!a||!b)return false;if(a==b||a.indexOf(b)==0||b.indexOf(a)==0)return true;const A=a.split(" "),B=b.split(" "),la=A[A.length-1],lb=B[B.length-1];
-const sa=A.filter(w=>!/^(jr|sr|ii|iii|iv)$/.test(w)),sb=B.filter(w=>!/^(jr|sr|ii|iii|iv)$/.test(w));const ua=sa[sa.length-1],ub=sb[sb.length-1];if(ua!=ub||sa[0][0]!=sb[0][0])return false;
-/* Si los dos tienen el nombre completo, tiene que coincidir (Amen ≠ Ausar Thompson, Aaron ≠ Andrew Wiggins, Miles ≠ Mikal Bridges) */
-const fa=sa[0].replace(/\./g,""),fb=sb[0].replace(/\./g,"");if(fa.length>2&&fb.length>2&&sa.length>1&&sb.length>1)return fa.slice(0,3)==fb.slice(0,3);return true}
+/* Mismo jugador (docs/comun.js): con apodos (Moe = Moritz Wagner) y sin mezclar parecidos (Marcus ≠ Mark Williams, Jalen ≠ Jaleel Johnson) */
+const sameName=(a,b)=>COMUN.persona(a,b)>=2;
 function splitMA(v){const m=String(v).match(/(\d+)\s*[-/]\s*(\d+)/);return m?[+m[1],+m[2]]:[num(v),null]}
 function liveStat(row,ci,pk){const g=k=>ci[k]!=null?row[ci[k]]:null;const n=k=>num(g(k));
 const fg3=g("fg3")!=null?splitMA(g("fg3")):[0,null],fg=g("fg")!=null?splitMA(g("fg")):[0,null],ft=g("ft")!=null?splitMA(g("ft")):[0,null];
@@ -314,11 +317,12 @@ const S={pts:n("pts"),reb:n("reb"),ast:n("ast"),stl:n("stl"),blk:n("blk"),tov:n(
 S.sb=S.stl+S.blk;S.pb=S.pts+S.blk;S.prb=S.pts+S.reb+S.blk;S.dd=[S.pts,S.reb,S.ast,S.stl,S.blk].filter(x=>x>=10).length>=2?1:0;S.td=[S.pts,S.reb,S.ast,S.stl,S.blk].filter(x=>x>=10).length>=3?1:0;S.pa=S.pts+S.ast;S.pr=S.pts+S.reb;S.pra=S.pts+S.reb+S.ast;S.ra=S.reb+S.ast;S.fg2m=S.fgm-S.fg3m;S.fg2a=S.fga!=null&&S.fg3a!=null?S.fga-S.fg3a:null;
 const mv=String(g("min")||"");const mm=mv.match(/(\d+):(\d+)/);S.min=mm?+mm[1]+(+mm[2])/60:num(mv);
 return pk in S?{v:S[pk],min:S.min,pf:S.pf,...(pk=="dd"||pk=="td"?{tri:[S.pts,S.reb,S.ast]}:{})}:null}
-function liveFind(p,live){if(!live||!live.games)return null;for(const pasada of [1,2])for(const gm of live.games){if(gm.m&&gm.m.a&&gm.a&&![gm.a,gm.b].includes(gm.m.a)&&![gm.a,gm.b].includes(gm.m.b))continue;for(const tb of gm.tablas||[]){const ci=colIdx(tb.h||[]);if(ci.pts==null&&ci.reb==null&&ci.ast==null)continue;
-const R=tb.rows||[];for(let ri=0;ri<R.length;ri++){const r=R[ri];if(pasada==1?norm(String(r[0]).replace(/\s+(PG|SG|SF|PF|C|G|F)$/,""))==norm(p.n):sameName(r[0],p.n)){const s=liveStat(r,ci,pkOf(p));if(s)return Object.assign(s,{gm,enc:tb.enc?tb.enc[ri]:null})}}}}return null}
+function liveFind(p,live){if(!live||!live.games)return null;for(const pasada of [1,2]){let hay=null,quien=null;for(const gm of live.games){if(gm.m&&gm.m.a&&gm.a&&![gm.a,gm.b].includes(gm.m.a)&&![gm.a,gm.b].includes(gm.m.b))continue;for(const tb of gm.tablas||[]){const ci=colIdx(tb.h||[]);if(ci.pts==null&&ci.reb==null&&ci.ast==null)continue;
+if(p.eq&&tb.eq&&p.eq!=tb.eq)continue;const R=tb.rows||[];for(let ri=0;ri<R.length;ri++){const r=R[ri],nm=String(r[0]).replace(/\s+(PG|SG|SF|PF|C|G|F)$/,"");if(pasada==1?norm(nm)==norm(p.n):sameName(nm,p.n)){const s=liveStat(r,ci,pkOf(p));if(!s)continue;const x=Object.assign(s,{gm,enc:tb.enc?tb.enc[ri]:null});if(pasada==1)return x;
+if(quien!=null&&quien!=norm(nm))return null;/* dos jugadores posibles: no adivino */if(!hay){hay=x;quien=norm(nm)}}}}}if(hay)return hay}return null}
 function liveEstado(p,s){if(!s||s.v==null)return{e:"⚪",t:"sin datos"};const fin=/final/i.test(s.gm.cabeza||"");const exp=num(p.mn)||32;
 const w=Math.min(1,(s.min||0)/24),jg=s.gm&&s.gm.m&&(s.gm.m.det||s.gm.m.est)?minJ(s.gm.m):null,rest=Math.max(0,exp-(s.min||0),jg!=null&&jg<48&&!fin?(48-jg)*exp/48:0),proj=s.min>0?s.v+rest*(w*s.v/s.min+(1-w)*p.l/exp):null;
-if(s.v>p.l)return{e:"✅",t:"cumplida ("+s.v+")",proj};if(fin)return{e:"❌",t:"no llegó ("+s.v+")",proj};
+if(fin&&+s.v===+p.l)return{e:"⚪",t:"devuelta ("+s.v+")",proj,dev:1};if(s.v>p.l)return{e:"✅",t:"cumplida ("+s.v+")",proj};if(fin)return{e:"❌",t:"no llegó ("+s.v+")",proj};
 const mg=Math.max(.5,p.l*.1),e=proj==null?"🟡":proj>=p.l+mg?"🟢":proj>p.l-mg?"🟡":"🔴";return{e,t:s.v+" de "+p.l+"+ · "+(s.min?Math.round(s.min)+" min":"sin minutos")+(s.pf>=4?" · ⚠ "+s.pf+" faltas":"")+(proj!=null?" · proyecta "+proj.toFixed(1):""),proj}}
 /* Minutos de juego transcurridos según el detalle del marcador ("3º cuarto · 4:57", "Entretiempo", "Prórroga 1 · 2:10") */
 function minJ(m){const d=String((m&&m.det)||""),e=String((m&&m.est)||"");if(/final/i.test(e+d))return 48;if(/entretiempo/i.test(e+d))return 24;
@@ -385,10 +389,10 @@ function unirTk(a,b){const igual=(a.mod||0)==(b.mod||0),[n,v]=(a.mod||0)>=(b.mod
 /* rv = resultado corregido con ESPN (la hora): le gana a cualquier copia con el resultado viejo, aunque la corrección sea "todavía no terminó" */
 r.patas.forEach(p=>{const q=(v.patas||[]).find(x=>pataK(x)==pataK(p));if(!q||(q.f||v.fecha)!=(p.f||r.fecha))return;
 const rp=p.rv||0,rq=q.rv||0;if(rp!=rq&&!p.man&&!q.man){if(rq>rp){p.rv=rq;delete p.res;delete p.fin;if(q.res){p.res=q.res;if(q.fin!=null)p.fin=q.fin}}return}
-if(p.res||p.anul)return;if(q.res){p.res=q.res;if(q.fin!=null)p.fin=q.fin;if(q.man)p.man=1}else if(igual&&q.anul){p.anul=1;if(q.dnp)p.dnp=1}});return r}
+if(p.res||p.anul)return;if(q.res){p.res=q.res;if(q.fin!=null)p.fin=q.fin;if(q.man)p.man=1}else if(q.anul&&(igual||q.dnp||q.dev)){p.anul=1;if(q.dnp)p.dnp=1;if(q.dev){p.dev=1;if(q.fin!=null)p.fin=q.fin}}});return r}
 const canonTk=v=>JSON.stringify(v,(k,x)=>x&&typeof x=="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,y)=>{if(x[y]!==undefined)o[y]=x[y];return o},{}):x);
 /* Lo que decidís vos en un ticket (sin los resultados automáticos): solo si cambia esto la copia pasa a ser "más nueva" */
-const nucleoTk=t=>canonTk(Object.assign({},t,{mod:undefined,patas:(t.patas||[]).map(p=>{const o=Object.assign({},p);delete o.rv;if(!p.man){delete o.res;delete o.fin}if(p.dnp){delete o.anul;delete o.dnp}return o})}));
+const nucleoTk=t=>canonTk(Object.assign({},t,{mod:undefined,patas:(t.patas||[]).map(p=>{const o=Object.assign({},p);delete o.rv;delete o.noe;if(!p.man){delete o.res;delete o.fin}if(p.dnp||p.dev){delete o.anul;delete o.dnp;if(p.dev){delete o.dev;delete o.fin}}return o})}));
 function rival(p){const d=p.dvp;if(!d)return null;return d<=10?{t:"defiende mal ese mercado ("+d+"º de 30)",e:"🟢",c:"#30d158"}:d>=21?{t:"defiende bien ese mercado ("+d+"º de 30)",e:"🔴",c:"#ff453a"}:{t:"defensa normal ("+d+"º de 30)",e:"⚪",c:""}}
 function avisoMin(p){const mx=p.mx;if(!mx)return null;if(mx.vu==0&&mx.aus==1)return"No jugó el último partido (¿descanso o molestia?)";if(mx.vu==0&&mx.aus>=2)return"No jugó los últimos "+mx.aus+" partidos: si juega hoy, vuelve de lesión";if(mx.aus>=2&&mx.vu<=3)return"Vuelve de lesión: se perdió "+mx.aus+" partidos y lleva "+mx.vu+" desde que volvió ("+mx.m3+" min promedio)";if(mx.ms>=20&&mx.m3<mx.ms*.8)return"Minutos en baja: "+mx.m3+" en sus últimos 3 vs "+mx.ms+" de promedio";return null}
 /* ¿Ya hay datos reales del partido? Antes del salto el robot lo mira igual, pero viene vacío */
@@ -396,8 +400,11 @@ const empezo=g=>{const m=(g&&g.m)||{};return!!(g&&((g.tablas&&g.tablas.length)||
 /* LudoProps a veces marca "Final" un partido que recién empieza (25/12, Heat 7 puntos). Solo le creo a ESPN o a un marcador posible: 150+ puntos entre los dos */
 function sanaFinal(g){if(!g||g.rt||!/final/i.test((g.cabeza||"")+((g.m||{}).est||"")))return g;const m=g.m||{};if(m.pa===""||m.pa==null||(+m.pa||0)+(+m.pb||0)>=150)return g;
 const c=x=>String(x||"").replace(/final/ig,"En vivo");return Object.assign({},g,{cabeza:c(g.cabeza),m:Object.assign({},m,{est:c(m.est),det:c(m.det)})})}
-/* Resultado de una pata según ESPN: "g", "p" o "" si todavía no se sabe */
-const resPata=(p,v,fin)=>p.pk=="eq_hcp"?(fin?(v>p.l?"g":"p"):""):p.u?(v>p.l?"p":fin?"g":""):(v>p.l?"g":fin?"p":"");
+/* Resultado de una pata según ESPN: "g", "p", "d" o "" si todavía no se sabe */
+/* "d" = devuelta: terminó justo en una línea entera (over y under) */
+const resPata=(p,v,fin)=>p.pk=="eq_hcp"?(fin?COMUN.linea(v,p.l,0):""):v>p.l?(p.u?"p":"g"):fin?COMUN.linea(v,p.l,p.u):"";
+/* Anota el resultado en la pata: devuelta = anulada, no cuenta para la cuota. Devuelve 1 si la cerró */
+function cierraPata(p,v,fin){const r=resPata(p,v,fin);if(!r)return 0;p.fin=v;if(r=="d"){p.anul=1;p.dev=1;delete p.res}else p.res=r;return 1}
 /* ⏸ Entretiempo: filas de la tabla "En vivo" de LudoProps (jugador, apuesta, …, %, %, cuota) */
 function medioPk(t){t=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
 const P=/\b(pts|puntos)\b/.test(t),R=/\b(reb|rebotes)\b/.test(t),A=/\b(ast|asist|asistencias)\b/.test(t);
@@ -434,5 +441,5 @@ const u=c.h[c.h.length-1];if(s.gm>0&&(!u||s.gm>u[0]+.2)){c.h.push([+s.gm.toFixed
 function cierreMide(M,f){f=f||OFC;const C=[];Object.values(M||{}).forEach(D=>Object.values(D||{}).forEach(c=>{if(c.fin&&!c.anul&&c.h&&c.h.length)C.push(c)}));if(!C.length)return null;
 const of=(c,x)=>x[1]>=1?c.q:x[1]*c.q*f,R=(k,t,busca)=>{let v=0,n=0;C.forEach(c=>{const x=busca(c);if(x){v+=of(c,x);n++}else v+=c.g?c.q:0});return{k,t,x:v/C.length,n}};
 return{n:C.length,g:C.filter(c=>c.g).length,f,R:[R("ag","Aguantar hasta el final",()=>null),R("c2","Cerrar al doble",c=>c.h.find(x=>of(c,x)>=2)),R("c4","Cerrar a 4 veces",c=>c.h.find(x=>of(c,x)>=4)),R("c8","Cerrar a 8 veces",c=>c.h.find(x=>of(c,x)>=8)),R("et","Cerrar en el entretiempo",c=>c.h.find(x=>x[0]>=24))]}}
-G.LP={ofrecido,aplicaNov,novedadPre,DIASEM,novedadTG,novedadBM,unirNov,limChance,limitados,limTxt,limMin,linMedio,soloEntrada,solosResumen,limMotivo,LIMT,sumaCaja,cambios,sugiere,parteEspn,cambioJugada,quintetos,ponQuintetos,descansoTxt,descanso,triEspn:x=>ESPT[x]||x,titulares,palizaTxt,paliza,OFC,jugadasDe,totalesDe,sanaFinal,resPata,cierreEstado,cierreCongela,cierreAnota,cierreMide,estilo,novedad,vistos,noVuelve,rotDe,rotP,medirNV,chNV,colorCamiseta,camisetaDe,claraCam,ajAseg,ASF,asegurada,q1Queda,empezo,medio,medioPk,medioTop,sana,juntarLineas,CXN,MINQ,seAyudan,parejas,crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,salto,colIdx,sameName,liveStat,liveFind,liveEstado};
+G.LP={ofrecido,aplicaNov,novedadPre,DIASEM,novedadTG,novedadBM,unirNov,limChance,limitados,limTxt,limMin,linMedio,soloEntrada,solosResumen,limMotivo,LIMT,sumaCaja,cambios,sugiere,parteEspn,cambioJugada,quintetos,ponQuintetos,conTitulares,descansoTxt,descanso,triEspn:x=>ESPT[x]||x,titulares,palizaTxt,paliza,OFC,jugadasDe,totalesDe,sanaFinal,resPata,cierraPata,casaDeCuota,cierreEstado,cierreCongela,cierreAnota,cierreMide,estilo,novedad,vistos,noVuelve,rotDe,rotP,medirNV,chNV,colorCamiseta,camisetaDe,claraCam,ajAseg,ASF,asegurada,q1Queda,empezo,medio,medioPk,medioTop,sana,juntarLineas,CXN,MINQ,seAyudan,parejas,crudo,CA,CA3,caDe,juegoK,entraBetano,choqueBetano,enPrueba,trio,conDif,casasDe,cuarto,cuartoCombos,q1Pr,armado,armadoCombos,suben,ajusteReal,cuotaDe,triDe,eqFind,unirTk,canonTk,nucleoTk,pataK,forma,sinComp,adjuntar,q1De,q1Find,CAL,ideasJuego,Phi,pataPr,ticketPr,anU,rival,avisoMin,minJ,VOL,CORE,TEAM,corto,pctV,escalones,techo,TM,COL,MK,RARE,GRP,CR,CASAS,CASA_N,LAD,b365,expandir,num,pkOf,mName,mGrp,casaSet,isCasa,an,clasificar,prob,artParts,startOf,salto,colIdx,sameName,liveStat,liveFind,liveEstado};
 })(typeof window!=="undefined"?window:globalThis);

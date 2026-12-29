@@ -1,11 +1,11 @@
 /* Mis tickets (foto → patas → seguimiento) e Ideas en vivo */
 (function () {
-  const A = () => window.APP;
+  const A = () => window.APP, COMUN = window.COMUN;
   const $ = id => document.getElementById(id);
   const ls = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   let LLENO = 0; // el celular se quedó sin lugar: lo aviso en la pantalla (antes los tickets dejaban de guardarse en silencio)
   const lsw = (k, v) => { const x = JSON.stringify(v); try { localStorage.setItem(k, x); if (k == "tickets") LLENO = 0; } catch (e) {
-    for (const b of ["audit", "rend", "vivo", "jug"]) try { localStorage.removeItem(b); } catch (y) {} // copias que se vuelven a bajar solas
+    for (const b of ["audit", "rend", "vivo", "jug"]) try { localStorage.removeItem(b); } catch (y) { COMUN.anota("lsw", y) } // copias que se vuelven a bajar solas
     try { localStorage.setItem(k, x); if (k == "tickets") LLENO = 0; } catch (y) { if (k == "tickets") LLENO = 1; } } };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -157,7 +157,7 @@
   let tess = null;
   function cargarTess() {
     if (tess) return tess;
-    tess = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; s.onload = () => ok(window.Tesseract); s.onerror = () => { tess = null; no(new Error("no pude bajar el lector de texto")); }; document.head.appendChild(s); });
+    tess = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; s.integrity = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F"; s.crossOrigin = "anonymous"; s.onload = () => ok(window.Tesseract); s.onerror = () => { tess = null; no(new Error("no pude bajar el lector de texto")); }; document.head.appendChild(s); });
     return tess;
   }
   // Dos formas de preparar la foto: A (blanco y negro fuerte) y B (contraste suave, más grande). Si A deja dudas, pruebo B y me quedo con la mejor.
@@ -222,7 +222,7 @@
     const url = URL.createObjectURL(file); v.src = url;
     try {
       await new Promise((ok, mal) => { v.onloadedmetadata = ok; v.onerror = () => mal(new Error("No pude abrir el video. Si estás en la PC, probá desde el iPhone (los videos del iPhone vienen en un formato que algunos navegadores no abren).")); setTimeout(() => mal(new Error("El video tardó demasiado en abrir.")), 20000) });
-      try { await v.play(); v.pause() } catch (e) { }
+      try { await v.play(); v.pause() } catch (e) { COMUN.anota("cuadrosDeVideo", e) }
       const dur = v.duration; if (!isFinite(dur) || dur <= 0) throw new Error("No pude leer la duración del video.");
       if (dur > 300) throw new Error("El video es muy largo (más de 5 minutos). Partilo en dos.");
       const W = v.videoWidth, H = v.videoHeight, pw = 160, ph = Math.round(H * pw / W);
@@ -271,7 +271,7 @@
         out.push(await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.9))); alProg && alProg(0.85 + 0.15 * (k + 1) / ts.length);
       }
       return out;
-    } finally { URL.revokeObjectURL(url); v.removeAttribute("src"); try { v.load() } catch (e) { } }
+    } finally { URL.revokeObjectURL(url); v.removeAttribute("src"); try { v.load() } catch (e) { COMUN.anota("nuevo", e) } }
   }
   const esVideo = f => /^video\//.test(f.type) || /\.(mov|mp4|m4v|webm)$/i.test(f.name || "");
   /* Lectura a la vista: tu captura con los pasos y, al terminar, el ticket que quedó guardado */
@@ -327,9 +327,9 @@
       const N = nombres(), casaOK = c => { const x = String(c || "").toLowerCase(); return /betsson/.test(x) ? "Betsson" : /betano/.test(x) ? "Betano" : /365/.test(x) ? "bet365" : /stake/.test(x) ? "Stake" : "Otra"; };
       const conv = t => { const monto = +t.monto || null, pot = +t.pot || null;
         return { fecha: /^\d{4}-\d\d-\d\d$/.test(t.fecha || "") ? t.fecha : hoy(), casa: casaOK(t.casa), cuota: +t.cuota || (pot && monto ? +(pot / monto).toFixed(2) : null), monto, ...(pot ? { pot } : {}),
-          ...(t.bono ? { bono: 1 } : {}), ...(t.asegurada ? { aseg: 1 } : {}), ...(t.estado == "cashout" && +t.cobro ? { cash: +t.cobro } : {}),
+          ...(t.bono ? { bono: 1 } : {}), ...(t.asegurada ? { aseg: 1 } : {}), ...(t.estado == "cashout" && +t.cobro ? { cash: +t.cobro } : {}), ...(t.estado == "ganada" && +t.cobro ? { cobro: +t.cobro } : {}),
           patas: (t.patas || []).map(p => { const raw = String(p.jugador || "").trim(), pk = MERC.some(m => m[0] == p.mercado) ? p.mercado : "otro", eq = /^eq_/.test(pk) && U.triDe(raw), n = pk == "otro" ? raw || "Pata" : /^eq_/.test(pk) ? eq && U.TEAM[eq] : encuentra(raw, N);
-            const o = { n: n || raw, pk, l: isFinite(+p.linea) ? +p.linea : 0.5 }; if (p.under) o.u = 1; if (/^\d{4}-\d\d-\d\d$/.test(p.fecha || "") && p.fecha != t.fecha) o.f = p.fecha; if (p.anulada) o.anul = 1; if (pk == "otro") { o.txt = String(p.texto || "").slice(0, 120); if (p.res == "ganada" || p.res == "perdida") { o.res = p.res == "ganada" ? "g" : "p"; o.man = 1; } } if (!n) o.dudosa = true; return o; }) }; };
+            const o = { n: n || raw, pk, l: isFinite(+p.linea) ? +p.linea : 0.5 }; if (p.under) o.u = 1; if (/^\d{4}-\d\d-\d\d$/.test(p.fecha || "") && p.fecha != t.fecha) o.f = p.fecha; if (p.anulada) o.anul = 1; if (+p.cuota > 1) o.q = +p.cuota; if (pk == "otro") { o.txt = String(p.texto || "").slice(0, 120); if (p.res == "ganada" || p.res == "perdida") { o.res = p.res == "ganada" ? "g" : "p"; o.man = 1; } } if (!n) o.dudosa = true; return o; }) }; };
       const ape = n => norm(n || "").split(/\s+/).filter(x => x && !/^(jr|sr|ii|iii|iv)\.?$/.test(x)).pop() || "";
       const ya = r => TK.find(m => r.monto && m.monto && Math.abs(m.monto - r.monto) <= r.monto * 0.01 && (!r.cuota || !m.cuota || Math.abs(m.cuota - r.cuota) <= r.cuota * 0.03) &&
         r.patas.filter(q => m.patas.some(p => ape(p.n) == ape(q.n) && p.l == q.l)).length >= Math.ceil(r.patas.length * 0.8));
@@ -370,7 +370,7 @@
     const L = liveDe(A().st()), G = L ? (L.games || []).filter(g => g.rt) : []; if (!G.length) return;
     let v, gm; if (/^eq_/.test(p.pk)) { const f = window.LP.eqFind(p, G); if (f) { v = f.v; gm = f.gm; } } else { const s = window.LP.liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: G }); if (s) { v = s.v; gm = s.gm; } }
     if (v == null || !gm) return; const r = window.LP.resPata(p, v, /final/i.test(gm.cabeza || "")); if (r == p.res) return;
-    delete p.res; delete p.fin; if (r) { p.res = r; p.fin = v; } p.rv = Date.now(); guardar();
+    delete p.res; delete p.fin; if (r) window.LP.cierraPata(p, v, 1); p.rv = Date.now(); guardar();
   }
   function estadoPata(p, fecha) {
     if (p.res && fecha) repasa(p, fecha);
@@ -398,8 +398,10 @@
     const le = window.LP.liveEstado(q, s), fin = !!s.gm.rt && /final/i.test(s.gm.cabeza || ""); // el resultado definitivo solo con ESPN
     if (p.u) { // ⬇️ under: se pierde apenas lo supera, se gana al final
       if (s.v > p.l) { p.res = "p"; p.fin = s.v; guardar(); return { e: "❌", t: "Lo superó", v: s.v, n, fin: 1 }; }
+      if (fin && +s.v === +p.l) { U.cierraPata(p, s.v, 1); guardar(); return { e: "⚪", t: "Devuelta", v: s.v, n, fin: 1, anul: 1 }; }
       if (fin) { p.res = "g"; p.fin = s.v; guardar(); return { e: "✅", t: "Cumplida", v: s.v, n, fin: 1 }; }
       const pr = le.proj; return { e: (s.min || 0) < 12 ? "⏳" : pr == null ? "⏳" : pr < p.l - 1 ? "🟢" : pr < p.l + 1 ? "🟡" : "🔴", t: (s.min ? Math.round(s.min) + " min" : "") + (pr != null ? " · proyecta " + coma(pr.toFixed(1)) : ""), v: s.v, n, proj: pr, min: s.min, enc: s.enc }; }
+    if (fin && le.dev) { U.cierraPata(p, s.v, 1); guardar(); return { e: "⚪", t: "Devuelta", v: s.v, n, fin: 1, anul: 1 }; }
     if (le.e == "✅" || (fin && le.e == "❌")) { p.res = le.e == "✅" ? "g" : "p"; p.fin = s.v; guardar(); return { e: le.e, t: le.e == "✅" ? "Cumplida" : "No llegó", v: s.v, n, fin: 1 }; }
     const banco = enBanco(p.n, s, row);
     let t = (banco ? "⚠️ " + banco + " · " : "") + (s.min ? Math.round(s.min) + " min" : "") + (le.proj != null ? " · proyecta " + coma(le.proj.toFixed(1)) : "") + (s.pf >= 4 ? " · ⚠ " + s.pf + " faltas" : "");
@@ -412,10 +414,15 @@
     if (s.fin == "perdido") return 0; if (s.fin == "ganado") return 1;
     return window.LP.ticketPr(s.E, t.patas, t.cuota);
   }
+  /* Lo que paga el ticket sin las patas anuladas (docs/comun.js). Si no se puede saber, cuenta lo apostado y se pide el monto real */
+  const PR = t => COMUN.premio(t, { cu: p => p.q }), premio = t => PR(t).v, faltaCobro = t => t.cash == null && PR(t).falta;
+  // Cuota suelta de la pata al cargarla: la que trae la captura o la que publicó esa casa hoy. Sirve para recalcular si se anula otra
+  function cuotaPata(p, t) { if (p.q > 1) return p.q; const st = A().st(), c = /bet365/i.test(t.casa || "") ? "c3" : /betano/i.test(t.casa || "") ? "cb" : ""; if (!c || p.u || !st.REM || (p.f || t.fecha) != st.REM.fecha) return 0;
+    const x = (st.data || []).find(y => y.n == p.n && window.LP.pkOf(y) == p.pk && y.l == p.l); return x && x[c] > 1 ? x[c] : 0; }
   function estadoTicket(t) {
     const E = t.patas.map(p => estadoPata(p, t.fecha)), tot = E.filter(e => !e.anul).length, g = E.filter(e => e.e == "✅").length, p = E.filter(e => e.e == "❌").length;
-    const base = p ? "❌ Perdido" : tot && g == tot ? "✅ Ganado" : g ? "⏳ " + g + "/" + tot + " cumplidas" : "⏳ En juego";
-    const fin = t.cash != null ? "cash" : p ? "perdido" : tot && g == tot ? "ganado" : "";
+    const base = !tot && E.length ? "↩️ Devuelto" : p ? "❌ Perdido" : tot && g == tot ? "✅ Ganado" : g ? "⏳ " + g + "/" + tot + " cumplidas" : "⏳ En juego";
+    const fin = t.cash != null ? "cash" : !tot && E.length ? "devuelto" : p ? "perdido" : tot && g == tot ? "ganado" : "";
     return { E, g, p, tot, base, fin, txt: t.cash != null ? "💵 Cash out $" + Math.round(t.cash).toLocaleString("es-AR") : base };
   }
 
@@ -483,7 +490,7 @@
       lsw("tkSyncH", SH); lsw("tkSyncP", SP); if (SYNC.est == "habilitando") estSync("ok");
       if (cambio) { lsw("tickets", TK); if (!BORR && !CASHED) ticketsCard(); A().tabsUpd && A().tabsUpd(); } else pintarSync();
       if (Object.keys(SP.pend).length || SP.del.length) subir();
-    } catch (e) { }
+    } catch (e) { COMUN.anota("bajar", e) }
   }
   function syncHtml() {
     const tok = ls("ghTok", ""), pend = Object.keys(SP.pend).length + SP.del.length;
@@ -495,7 +502,7 @@
   }
   function pintarSync() { const e = document.querySelector("#tickets .sync"); if (e) e.outerHTML = syncHtml(); bindSync(); }
   function bindSync() {
-    if ($("tkTokOk")) $("tkTokOk").onclick = () => { const v = $("tkTok").value.trim(); if (!/^(github_pat_|ghp_)/.test(v)) { $("tkTok").value = ""; $("tkTok").placeholder = "Tiene que empezar con github_pat_"; return; } lsw("ghTok", v); estSync(""); subir(); bajar(); pintarSync(); };
+    if ($("tkTokOk")) $("tkTokOk").onclick = () => { const v = $("tkTok").value.trim(); if (!COMUN.tokenOk(v)) { $("tkTok").value = ""; $("tkTok").placeholder = "Tiene que empezar con github_pat_ (los ghp_ abren todo)"; return; } lsw("ghTok", v); estSync(""); subir(); bajar(); pintarSync(); };
     if ($("tkTokX")) $("tkTokX").onclick = () => { lsw("ghTok", ""); estSync(""); pintarSync(); };
   }
   setTimeout(bajar, 2000); setInterval(bajar, 3 * 60000);
@@ -514,6 +521,7 @@
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px"><span><label class="sub">Casa</label><input id="tkCasa" value="' + esc(b.casa || "") + '"></span><span><label class="sub">Cuota</label><input id="tkCuota" inputmode="decimal" value="' + esc(b.cuota || "") + '"></span><span><label class="sub">Monto $</label><input id="tkMonto" inputmode="decimal" value="' + esc(b.monto ? b.monto.toLocaleString("es-AR", { maximumFractionDigits: 2 }) : "") + '"></span></div>' +
       '<label class="sub" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="tkBono"' + (b.bono ? " checked" : "") + ' style="width:auto"> Apostado con bono (no es plata tuya: solo cuenta la ganancia)</label><label class="sub" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="tkAseg"' + (b.aseg ? " checked" : "") + ' style="width:auto"> Apuesta asegurada (si pierde, la casa te devuelve)</label>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><span><label class="sub">De quién</label><select id="tkAj" style="font:15px inherit;padding:9px;border-radius:12px;background:var(--glass2);color:var(--tx);border:1px solid var(--edge);width:100%"><option value="">🙋 Mío</option><option value="1"' + (b.aj ? " selected" : "") + '>👥 Ajeno (solo estadística)</option></select></span><span><label class="sub">Jornada</label><input type="date" id="tkFecha" value="' + esc(b.fecha || hoy()) + '"></span></div>' +
+      (b.patas.some(p => p.anul) ? '<div style="margin-top:6px"><label class="sub">Cobraste $ (si la casa recalculó por una pata anulada)</label><input id="tkCobro" inputmode="decimal" value="' + esc(b.cobro ? b.cobro.toLocaleString("es-AR", { maximumFractionDigits: 2 }) : "") + '"></div>' : '') +
       '<div class="sub" style="margin-top:4px">¿Ticket viejo o ya pagado? Poné la fecha del partido: el robot lo corrige solo con los resultados (también los de 1º cuarto). Los ajenos no tocan tu balance.</div>' +
       '<datalist id="tkNombres">' + N.map(n => '<option value="' + esc(n) + '">').join("") + '</datalist>' +
       b.patas.map((p, i) => '<div style="display:grid;grid-template-columns:1.6fr 1.4fr .7fr auto;gap:6px;margin-top:8px;align-items:center">' +
@@ -526,7 +534,7 @@
       '<button class="btn s" id="tkAdd">➕ Agregar pata</button><button class="btn" id="tkSave">Guardar ticket</button><button class="btn s" id="tkCancel">Cancelar</button></div>';
   }
   function leerEditor() {
-    const b = BORR; b.casa = $("tkCasa").value.trim(); b.cuota = parseFloat(String($("tkCuota").value).replace(",", ".")) || null; if (b.cuota && b.cuota > 1e6) b.cuota = null; b.monto = plata($("tkMonto").value); if ($("tkBono").checked) b.bono = 1; else delete b.bono; if ($("tkAseg").checked) b.aseg = 1; else delete b.aseg; if ($("tkAj") && $("tkAj").value) b.aj = 1; else delete b.aj; if ($("tkFecha") && /^\d{4}-\d\d-\d\d$/.test($("tkFecha").value)) b.fecha = $("tkFecha").value;
+    const b = BORR; b.casa = $("tkCasa").value.trim(); b.cuota = parseFloat(String($("tkCuota").value).replace(",", ".")) || null; if (b.cuota && b.cuota > 1e6) b.cuota = null; b.monto = plata($("tkMonto").value); if ($("tkCobro")) { const c = plata($("tkCobro").value); if (c > 0) b.cobro = c; else delete b.cobro; } if ($("tkBono").checked) b.bono = 1; else delete b.bono; if ($("tkAseg").checked) b.aseg = 1; else delete b.aseg; if ($("tkAj") && $("tkAj").value) b.aj = 1; else delete b.aj; if ($("tkFecha") && /^\d{4}-\d\d-\d\d$/.test($("tkFecha").value)) b.fecha = $("tkFecha").value;
     document.querySelectorAll("[data-tk]").forEach(el => { const p = b.patas[+el.dataset.i], k = el.dataset.tk; if (!p) return;
       if (k == "n") p.n = el.value.trim(); else if (k == "pk") p.pk = el.value; else if (p.pk == "eq_hcp") { const v = parseFloat(el.value.replace(",", ".")); if (!isNaN(v)) p.l = -v; } else { const v = parseInt(el.value), u = !!(document.querySelector('[data-tku="' + el.dataset.i + '"]') || {}).checked; p.l = isNaN(v) ? 0.5 : u ? v + 0.5 : v - 0.5; } });
     document.querySelectorAll("[data-tku]").forEach(el => { const p = b.patas[+el.dataset.tku]; if (p) { if (el.checked) p.u = 1; else delete p.u; } });
@@ -574,8 +582,9 @@
   const margen = (p, E) => { if (!p.u || E.v == null || SN(p)) return null; const tot = Math.floor(p.l) + 1, r = Math.max(0, tot - 1 - E.v), justo = r == 0 && tot > 1 || r / tot <= .25 && tot > 1 || E.e == "🔴"; return { r, pc: Math.max(6, Math.round((tot - E.v) / tot * 100)), col: justo ? "var(--am)" : "var(--un)", txt: r ? (r == 1 ? "le queda" : "le quedan") : "al límite" }; };
   const hcTxt = l => (l < 0 ? "+" : "-") + coma(Math.abs(l)); // l guarda el hándicap con el signo cambiado
   function pataHtml(p, E, fecha) {
-    if (E.anul) return '<div class="pt an"><div class="ptn"><b>' + esc(p.n) + ' - ' + (SN(p) ? MN[p.pk] : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase())) + '</b><span class="pe anl">' + (p.dnp ? "No jugó" : "Anulada") + '</span></div></div>';
+    if (E.anul) return '<div class="pt an"><div class="ptn"><b>' + esc(p.n) + ' - ' + (SN(p) ? MN[p.pk] : E.n + "+ " + esc((MN[p.pk] || p.pk).toLowerCase())) + '</b><span class="pe anl">' + (p.dnp ? "No jugó" : p.dev ? "Devuelta, justo en la línea" : "Anulada") + '</span></div></div>';
     if (p.pk == "otro") { const r = p.res; return '<div class="pt ' + (r == "g" ? "ok" : r == "p" ? "ko" : "") + '"><div class="ptn"><b>' + esc(p.n) + (p.txt ? ' - ' + esc(p.txt) : '') + '</b><span class="pe">' + (r ? (r == "g" ? '<span style="color:var(--ok)">✓ Cumplida</span>' : '<span style="color:var(--ko)">✕ No llegó</span>') : '') + '</span></div><div class="sub">Esta pata no la puedo seguir sola: marcala vos. <button class="btn s" data-man="g" data-k="' + esc(U.pataK(p)) + '">✓ Salió</button><button class="btn s" data-man="p" data-k="' + esc(U.pataK(p)) + '">✕ No salió</button></div></div>'; }
+    if (p.noe && !p.res) return '<div class="pt"><div class="ptn"><b>' + esc(p.n) + ' - ' + (SN(p) ? MN[p.pk] : (p.u ? "menos de " + coma(p.l) : E.n + "+") + " " + esc((MN[p.pk] || p.pk).toLowerCase())) + '</b></div><div class="sub">No lo encuentro en la planilla de ESPN: marcala vos. <button class="btn s" data-man="g" data-k="' + esc(U.pataK(p)) + '">✓ Salió</button><button class="btn s" data-man="p" data-k="' + esc(U.pataK(p)) + '">✕ No salió</button><button class="btn s" data-man="n" data-k="' + esc(U.pataK(p)) + '">No jugó</button></div></div>';
     const dot = E.e == "✅" ? "ok" : E.e == "❌" ? "ko" : E.v != null ? "on" : "";
     const HC = p.pk == "eq_hcp", mk = esc((MN[p.pk] || p.pk).toLowerCase().replace(/^1º cuarto: (.*)$/, "$1 1ºC")), tit = SN(p) ? MN[p.pk] + (E.tri ? " · " + E.tri[0] + " pts, " + E.tri[1] + " reb, " + E.tri[2] + " ast" : "") : HC ? "hándicap " + hcTxt(p.l) + (E.v == null ? "" : E.v > 0 ? " · gana por " + E.v : E.v < 0 ? " · pierde por " + -E.v : " · empatado") : p.u ? "menos de " + coma(p.l) + " " + mk : E.n + "+ " + mk;
     const shirt = /^eq_/.test(p.pk) ? "" : A().cami(p.n, "", "s", fecha);
@@ -598,7 +607,7 @@
     const l = ([n, k]) => '<b>' + esc(n) + '</b>' + eq(n) + ' en ' + k;
     return '<div class="sub expo">'+IC.gente+' Los que más se repiten: ' + r.slice(0, 3).map(l).join(" · ") + ' tickets.' + (r.length > 3 ? '<details class="mas"' + (EXPO ? ' open' : '') + '><summary>Ver los ' + r.length + '</summary><div class="sub">' + r.slice(3).map(l).join(" · ") + '</div></details>' : '') + '</div>'; }
   /* 💵 Ofertas de cash out: guardo cada una con lo que la app calculaba en ese momento, para medir después cuánto recorta la casa */
-  let OFT = 0; const premio = t => t.pot && Math.abs(t.pot / (t.monto * t.cuota) - 1) < .01 ? t.pot : t.monto * t.cuota;
+  let OFT = 0;
   function anotarOferta(t, v, sinGuardar) { const p = premio(t), O = t.of || [], u = O[O.length - 1]; if (!(v > 0) || v > p * 1.05 || (u && u.v == v && Date.now() - u.t < 10 * 60000)) return;
     const s = estadoTicket(t); t.of = O.concat({ t: Date.now(), v, p: Math.round(p), ch: +chance(s, t).toFixed(4), g: s.g }).slice(-30); if (!sinGuardar) guardar(); }
   function ofertasHtml(t) { const O = (t.of || []).slice(-4); return O.length ? '<div class="sub" style="margin-top:5px">Anteriores: ' + O.map(o => new Date(o.t).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false }) + ' $' + Math.round(o.v).toLocaleString("es-AR") + ' (' + pcCh(o.v / o.p).replace("≈", "") + ')').join(" · ") + '</div>' : ""; }
@@ -606,7 +615,7 @@
   function desliza(c, puede, hecho) { const b = c.querySelector("button"); let x0 = null, x = 0, W = 0, fin = 0; const pon = (v, t) => { x = v; c.classList.toggle("suelto", !!t); c.style.setProperty("--x", v + "px"); c.style.setProperty("--a", W ? v / W : 0); };
     const ok = () => { fin = 1; pon(W, 1); c.classList.add("ya"); c.querySelector("span").textContent = "Anotado"; b.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>'; setTimeout(hecho, 520); };
     const mide = () => W = c.clientWidth - b.offsetWidth - 8;
-    b.onpointerdown = e => { if (fin) return; mide(); window.VID.desliza(1); x0 = e.clientX; try { b.setPointerCapture(e.pointerId); } catch (_) {} };
+    b.onpointerdown = e => { if (fin) return; mide(); window.VID.desliza(1); x0 = e.clientX; try { b.setPointerCapture(e.pointerId); } catch (_) { COMUN.anota("mide", _) } };
     b.onpointermove = e => { if (x0 != null && !fin) pon(Math.max(0, Math.min(W, e.clientX - x0))); };
     b.onpointerup = b.onpointercancel = e => { if (x0 == null || fin) return; x0 = null; window.VID.desliza(0); if (e.type == "pointerup" && x > W * .86 && puede()) ok(); else pon(0, 1); };
     b.onclick = e => { if (e.detail === 0 && !fin) { mide(); if (puede()) ok(); } }; /* teclado y lector de pantalla */ }
@@ -628,12 +637,12 @@
     vis = act;
     const ST = {}; TK.forEach(t => { const s = estadoTicket(t); s.ch = chance(s, t); ST[t.id] = s; });
     const cuenta = L => { L = L.filter(t => !t.aj); let ap = 0, co = 0; const fil = L.map(t => { const s = ST[t.id], st = t.bono ? 0 : (t.monto || 0);
-        const c = s.fin == "cash" ? t.cash : s.fin == "ganado" ? (t.monto || 0) * (t.cuota || 0) - (t.bono ? (t.monto || 0) : 0) : 0; ap += st; co += c;
-        return '<div class="cl"><span>' + esc(t.casa || "Ticket") + (t.cuota ? ' @' + coma(t.cuota) : '') + (t.bono ? ' <span class="sub">(bono)</span>' : '') + '<br><span class="sub">' + (s.fin == "cash" ? "cash out" : s.fin == "ganado" ? "ganado" : "perdido") + '</span></span><span>' + $m(st) + '</span><span>' + $m(c) + '</span><span style="color:' + (c - st >= 0 ? "var(--ok)" : "var(--ko)") + '">' + (c - st >= 0 ? "+" : "−") + $m(Math.abs(c - st)) + '</span></div>'; });
+        const c = s.fin == "cash" ? t.cash : s.fin == "devuelto" ? st : s.fin == "ganado" ? premio(t) - (t.bono ? (t.monto || 0) : 0) : 0; ap += st; co += c;
+        return '<div class="cl"><span>' + esc(t.casa || "Ticket") + (t.cuota ? ' @' + coma(t.cuota) : '') + (t.bono ? ' <span class="sub">(bono)</span>' : '') + '<br><span class="sub">' + (s.fin == "cash" ? "cash out" : s.fin == "devuelto" ? "devuelto" : s.fin == "ganado" ? "ganado" + (faltaCobro(t) ? ", falta cuánto cobraste" : "") : "perdido") + '</span></span><span>' + $m(st) + '</span><span>' + $m(c) + '</span><span style="color:' + (c - st >= 0 ? "var(--ok)" : "var(--ko)") + '">' + (c - st >= 0 ? "+" : "−") + $m(Math.abs(c - st)) + '</span></div>'; });
       return { ap, co, res: co - ap, fil }; };
     const resTxt = r => '<b style="color:' + (r > 0 ? "var(--ok)" : r < 0 ? "var(--ko)" : "inherit") + '">' + (r > 0 ? "+" : r < 0 ? "−" : "") + $m(Math.abs(r)) + '</b>';
     const jor = hist.filter(t => t.fecha == hoy()), CJ = cuenta(jor);
-    let apO = 0, potO = 0; act.forEach(t => { if (t.monto && !t.aj) { apO += t.bono ? 0 : t.monto; potO += t.monto * (t.cuota || 0); } });
+    let apO = 0, potO = 0; act.forEach(t => { if (t.monto && !t.aj) { apO += t.bono ? 0 : t.monto; potO += t.cuota ? premio(t) : 0; } });
     const bal = (jor.length || act.length) ? '<div class="bal" style="--kb:' + (CJ.res < 0 ? "var(--ko)" : "var(--ok)") + '">' + (jor.length ? '<span class="sub">Resultado de hoy</span><span class="gr" data-nk="bal">' + (CJ.res < 0 ? "−" : "+") + $m(Math.abs(CJ.res)) + '</span><div class="dos"><span><span class="sub">Apostado</span><b>' + $m(CJ.ap) + '</b></span><span><span class="sub">Cobrado</span><b>' + $m(CJ.co) + '</b></span></div>' +
         '<details class="cta"><summary class="sub">Ver la cuenta ticket por ticket</summary><div class="cl ch"><span>Ticket</span><span>Apostado</span><span>Cobrado</span><span>Resultado</span></div>' + CJ.fil.join("") + '<div class="sub" style="margin-top:6px">Si un monto no coincide, editá ese ticket. Las apuestas con bono no cuentan como plata apostada.</div></details>'
         : '<span class="sub" style="grid-column:1/-1">Todavía no terminó ningún ticket de esta jornada.</span>') +
@@ -661,8 +670,8 @@
     // Una luz por pata: se llena con lo que lleva y queda encendida cuando cumple
     const segsDe = (t, s) => s.E.length > 12 ? "" : '<div class="segs">' + s.E.map((e, i) => { const ok = e.e == "✅", ko = e.e == "❌", hc = t.patas[i].pk == "eq_hcp", ux = !ok && !ko && !e.anul && margen(t.patas[i], e); if (ux) return '<i class="un" style="--q:' + ux.pc + '%;--kq:' + ux.col + '"></i>'; return '<i' + (ok ? ' class="ok"' : '') + ' style="--q:' + (ok || ko ? 100 : e.v == null ? 0 : hc ? (e.e == "🟢" ? 70 : 25) : e.n ? Math.max(6, Math.min(100, e.v / e.n * 100)) : 0) + '%;--kq:' + (ok ? "var(--ok)" : ko ? "var(--ko)" : (e.c || e.e) == "🔴" ? "var(--ko)" : (e.c || e.e) == "🟢" ? "var(--ok)" : "var(--am)") + '"></i>'; }).join("") + '</div>';
     // Cerrado ocupa dos renglones: casa, cuota, cómo va y la chance. Abierto se ve entero
-    const compacto = (t, s, dots, pend, pago, chTxt) => { const act1 = !s.fin && t.cash == null, neto = (s.fin == "cash" ? t.cash : s.fin == "ganado" ? (t.monto || 0) * (t.cuota || 0) - (t.bono ? t.monto || 0 : 0) : 0) - (t.bono ? 0 : t.monto || 0);
-      const der = act1 ? (vivoSet.has(t.id) ? (s.tot - s.g <= 2 && pend ? pend : s.g + " de " + s.tot) : hora(t) != "99" ? IC.hora + " " + esc(U.salto(hora(t))) : "") : { cash: "cash out", ganado: "ganado", perdido: "perdido" }[s.fin] || "";
+    const compacto = (t, s, dots, pend, pago, chTxt) => { const act1 = !s.fin && t.cash == null, neto = (s.fin == "cash" ? t.cash : s.fin == "devuelto" ? (t.bono ? 0 : t.monto || 0) : s.fin == "ganado" ? premio(t) - (t.bono ? t.monto || 0 : 0) : 0) - (t.bono ? 0 : t.monto || 0);
+      const der = act1 ? (vivoSet.has(t.id) ? (s.tot - s.g <= 2 && pend ? pend : s.g + " de " + s.tot) : hora(t) != "99" ? IC.hora + " " + esc(U.salto(hora(t))) : "") : { cash: "cash out", ganado: faltaCobro(t) ? "falta cuánto cobraste" : "ganado", perdido: "perdido", devuelto: "devuelto" }[s.fin] || "";
       const segs = segsDe(t, s);
       return '<div class="tkc"><div class="iz"><div>' + casaTag(t.casa) + underTag(t) + (t.aseg ? '<span class="asg">Asegurada</span>' : '') + '<span class="cder">' + der + '</span></div><div><b class="cu">' + (t.cuota ? coma(+(+t.cuota).toFixed(2)) : "—") + '</b><span class="pg">' + (t.monto ? "$" + Math.round(t.monto).toLocaleString("es-AR") + (act1 && pago ? ' a <b>' + pago + '</b>' : "") : "") + '</span></div>' + (act1 ? segs : "") + '</div>' + (act1 ? aroTk(s, t) : '<span class="neto">' + (t.aj ? IC.gente : resTxt(neto)) + '</span>') + '</div>'; };
     const aroTk = (s, t) => s.fin || t.cash != null ? '' : '<span class="aro" style="--p:' + Math.max(1, Math.round(s.ch * 100)) + ';--k:' + (s.ch >= .5 ? "var(--ok)" : s.ch >= .2 ? "var(--am)" : "var(--ko)") + '"><b>' + pcCh(s.ch).replace("≈", "").replace("menos de ", "&lt;").replace("%", "<small>%</small>") + '</b></span>';
@@ -675,7 +684,7 @@
       PATOK = N; if (window.VID && window.VID.isla) Object.values(nv).slice(0, 3).forEach(({ f, p, t }) => { const x = (A().st().data || []).find(q => window.LP.sameName(q.n, p.n)), tb = LV && LV.games.flatMap(g => g.tablas || []).find(t => t.rows.some(r => window.LP.sameName(r[0], p.n))), cod = x ? x.eq : tb && tb.eq, eq = cod ? window.LP.corto(cod) : ""; window.VID.isla(p.n + (SN(p) ? "" : ", " + (Math.floor(p.l) + 1) + "+ " + (MN[p.pk] || p.pk).toLowerCase().replace(/^1º cuarto: (.*)$/, "$1 1ºC")), (eq ? eq + " · " : "") + (f ? (f == 1 ? "Falta 1" : "Faltan " + f) + " para " + $m(premio(t)) : "¡Ticket completo!"), ST[t.id].g, ST[t.id].tot); }); }
     PREV = Object.fromEntries(TK.map(t => [t.id, ST[t.id].fin || ""]));
     const tkHtml = t => { const s = ST[t.id];
-      const pago = t.monto && t.cuota ? "$" + Math.round(t.pot && Math.abs(t.pot / (t.monto * t.cuota) - 1) < .01 ? t.pot : t.monto * t.cuota).toLocaleString("es-AR") : "";
+      const pago = t.monto && t.cuota ? "$" + Math.round(premio(t)).toLocaleString("es-AR") : "";
       const col = s.fin == "cash" ? "var(--ok)" : s.fin == "perdido" ? "var(--ko)" : s.fin == "ganado" ? "var(--ok)" : "var(--mu)";
       const grupos = [], idx = {};
       t.patas.forEach((p, i) => { const g = juegoDe(p.n, p.f || t.fecha), k = g ? g.k : "?"; if (idx[k] == null) { idx[k] = grupos.length; grupos.push({ g, patas: [] }); } grupos[idx[k]].patas.push([p, s.E[i]]); });
@@ -724,7 +733,7 @@
       $("tkCancel").onclick = () => siguiente("");
       $("tkSave").onclick = () => { leerEditor(); const prev = TK.find(x => x.id == BORR.id);
       BORR.patas = BORR.patas.filter(p => p.n).map(p => { const q = prev && prev.patas.find(x => x.n == p.n && x.pk == p.pk && x.l == p.l && !!x.u == !!p.u); // si la pata no cambió, conserva su resultado
-        return Object.assign({ n: p.n, pk: p.pk, l: p.l }, p.anul ? { anul: 1 } : {}, p.u ? { u: 1 } : {}, p.f ? { f: p.f } : {}, p.txt ? { txt: p.txt } : {}, p.pk == "otro" && p.man && p.res ? { res: p.res, man: 1 } : {}, q && q.res ? { res: q.res, fin: q.fin } : {}, q && q.man ? { man: 1 } : {}, q && q.dnp ? { dnp: 1 } : {}); }); if (!BORR.patas.length) { msg("Falta al menos una pata."); return; }
+        return Object.assign({ n: p.n, pk: p.pk, l: p.l }, p.anul ? { anul: 1 } : {}, p.u ? { u: 1 } : {}, cuotaPata(p, BORR) ? { q: cuotaPata(p, BORR) } : {}, p.f ? { f: p.f } : {}, p.txt ? { txt: p.txt } : {}, p.pk == "otro" && p.man && p.res ? { res: p.res, man: 1 } : {}, q && q.res ? { res: q.res, fin: q.fin } : {}, q && q.man ? { man: 1 } : {}, q && q.dnp ? { dnp: 1 } : {}, q && q.dev ? { dev: 1, fin: q.fin } : {}); }); if (!BORR.patas.length) { msg("Falta al menos una pata."); return; }
         BORR.id = BORR.id || Date.now().toString(36); const otros = jugRepetidos(BORR); TK = TK.filter(x => x.id != BORR.id); TK.push(BORR); guardar(); setTimeout(() => liquidar(true).catch(() => {}), 300); siguiente("✅ Ticket guardado." + (otros.length ? " Ojo: " + otros.join(", ") + (otros.length > 1 ? " ya están" : " ya está") + " en otro ticket tuyo." : "")); };
       document.querySelectorAll("[data-tkdel]").forEach(b => b.onclick = () => { leerEditor(); BORR.patas.splice(+b.dataset.tkdel, 1); ticketsCard(); });
     }
@@ -743,7 +752,7 @@
         clearTimeout(OFT); OFT = setTimeout(() => anotarOferta(t, v), 2500); };
       $("cashNo").onclick = () => { const t = TK.find(x => x.id == CASHED), v = plata($("cashIn").value); clearTimeout(OFT); if (t && v > 0 && t.monto && t.cuota) anotarOferta(t, v); CASHED = null; ticketsCard(); }; }
     document.querySelectorAll("[data-tke]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.tke); if (!t) return; BORR = JSON.parse(JSON.stringify(t)); BORR.patas.forEach(p => { delete p.res; delete p.fin; }); CASHED = null; ticketsCard(); $("tickets").scrollIntoView({ behavior: "smooth" }); });
-    document.querySelectorAll("[data-man]").forEach(b => b.onclick = () => { const d = b.closest("[data-tid]"), t = d && TK.find(x => x.id == d.dataset.tid), p = t && t.patas.find(x => U.pataK(x) == b.dataset.k); if (!p) return; p.res = b.dataset.man; p.man = 1; delete p.fin; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); });
+    document.querySelectorAll("[data-man]").forEach(b => b.onclick = () => { const d = b.closest("[data-tid]"), t = d && TK.find(x => x.id == d.dataset.tid), p = t && t.patas.find(x => U.pataK(x) == b.dataset.k); if (!p) return; if (b.dataset.man == "n") { p.anul = 1; } else p.res = b.dataset.man; p.man = 1; delete p.noe; delete p.fin; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); });
   }
 
   /* ---------- Ideas en vivo ---------- */
@@ -787,34 +796,32 @@
     let cambio = 0;
     for (const f of fechas) {
       try {
-        const sb = await (await fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=" + f.replace(/-/g, ""), { cache: "no-store" })).json();
+        const sb = await COMUN.pedirJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=" + f.replace(/-/g, ""), { cache: "no-store" });
         const evs = sb.events || [], fin = evs.filter(e => ((((e.competitions || [])[0] || {}).status || {}).type || {}).state == "post"), todos = evs.length && fin.length == evs.length;
-        const G = [];
-        for (const ev of fin) { try { const S = await (await fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=" + ev.id, { cache: "no-store" })).json(); G.push(A().espn(ev.id, ev, S)); } catch (e) {} }
+        const G = [], NOJ = []; // NOJ: los que ESPN lista sin jugar
+        for (const ev of fin) { try { const S = await COMUN.pedirJson("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=" + ev.id, { cache: "no-store" }); G.push(A().espn(ev.id, ev, S)); for (const b of (S.boxscore || {}).players || []) for (const a of ((b.statistics || [])[0] || {}).athletes || []) if (a.didNotPlay || !a.stats || !a.stats.length) NOJ.push({ n: a.athlete.displayName }); } catch (e) { COMUN.anota("cierre ESPN", e); } }
         if (!G.length) continue;
         pend.forEach(t => t.patas.forEach(p => {
           if (p.res || p.anul || (p.f || t.fecha) != f) return;
           if (p.pk == "otro") return;
-          if (/^eq_/.test(p.pk)) { const f = U.eqFind(p, G); if (f) { p.res = (p.u ? f.v < p.l : f.v > p.l) ? "g" : "p"; p.fin = f.v; cambio++; } return; }
-          if (/^1q_/.test(p.pk)) { const f = window.LP.q1Find(p, G); if (f) { p.res = (p.u ? f.v < p.l : f.v > p.l) ? "g" : "p"; p.fin = f.v; cambio++; } return; }
+          if (/^eq_/.test(p.pk)) { const f = U.eqFind(p, G); if (f) cambio += U.cierraPata(p, f.v, 1); return; }
+          if (/^1q_/.test(p.pk)) { const f = window.LP.q1Find(p, G); if (f) cambio += U.cierraPata(p, f.v, 1); return; }
           const s = window.LP.liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: G });
-          if (s && s.v != null) { p.res = (p.u ? s.v < p.l : s.v > p.l) ? "g" : "p"; p.fin = s.v; cambio++; }
-          else if (todos && G.some(g => (g.tablas || []).length)) { const dnp = !G.some(g => (g.tablas || []).some(tb => (tb.rows || []).some(r => window.LP.sameName(r[0], p.n))));
-            if (dnp && f < hoy() && jugoEq(p.n, G)) { p.anul = 1; p.dnp = 1; cambio++; } }
+          if (s && s.v != null) { cambio += U.cierraPata(p, s.v, 1); delete p.noe; }
+          else if (todos && G.some(g => (g.tablas || []).length)) { // solo se anula si ESPN dice que NO jugó. Si el nombre no aparece en ningún lado puede ser otro apodo: no la toco y te la dejo para marcar
+            if (COMUN.elegir(p.n, NOJ, { solo: false })) { p.anul = 1; p.dnp = 1; delete p.noe; cambio++; } else if (f < hoy() && !p.noe) { p.noe = 1; cambio++; } }
         }));
-      } catch (e) {}
+      } catch (e) { COMUN.anota("liquidar", e) }
     }
     if (cambio) { guardar(); if (!BORR && !CASHED) ticketsCard(); A().tabsUpd && A().tabsUpd(); }
   }
-  // Sólo se anula por "no jugó" si su equipo jugó ese día: si no, la fecha del ticket está mal y la pata queda pendiente.
-  function jugoEq(n, G) { const J = (A().st().JUG || {}).j || {}; let eq = J[n]; if (!eq) { const k = Object.keys(J).find(x => window.LP.sameName(x, n)); eq = k && J[k]; } return !!eq && G.some(g => g.a == eq || g.b == eq); }
   setTimeout(liquidar, 1500); setInterval(liquidar, 5 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { LIQ = 0; setTimeout(liquidar, 800); } });
 
   /* 🎟️ Cómo ganás vos: todos tus tickets terminados. Se calcula acá, en el dispositivo: los montos no salen de tu cifrado */
   function estiloHtml(armada) {
     const X = TK.filter(t => !t.aj && t.monto > 0 && t.cuota > 1).map(t => { const s = estadoTicket(t); if (!s.fin) return null; const pr = premio(t) - (t.bono ? t.monto : 0), viva = t.patas.filter(p => !p.anul);
-      return { t, st: t.bono ? 0 : t.monto, co: s.fin == "cash" ? t.cash : s.fin == "ganado" ? pr : 0, q: +t.cuota, n: viva.length, cash: s.fin == "cash", pr, sal: viva.some(p => p.res == "p") ? 0 : viva.length && viva.every(p => p.res == "g") ? 1 : null, E: s.E }; }).filter(Boolean), Z = U.estilo(X); if (Z.n < 3) return "";
+      return { t, st: t.bono ? 0 : t.monto, co: s.fin == "cash" ? t.cash : s.fin == "devuelto" ? (t.bono ? 0 : t.monto) : s.fin == "ganado" ? pr : 0, q: +t.cuota, n: viva.length, cash: s.fin == "cash", dev: s.fin == "devuelto", pr, sal: viva.some(p => p.res == "p") ? 0 : viva.length && viva.every(p => p.res == "g") ? 1 : null, E: s.E }; }).filter(Boolean), Z = U.estilo(X); if (Z.n < 3) return "";
     const $ = x => "$" + Math.round(Math.abs(x)).toLocaleString("es-AR"), sg = x => '<b style="color:' + (x >= 0 ? "var(--ok)" : "var(--ko)") + '">' + (x >= 0 ? "+" : "−") + $(x) + '</b>', sin = Z.res - Z.top, V = Z.vs, d = V.co - V.si;
     const fila = g => { const r = g.co / (g.ap || 1), k = g.co >= g.ap ? "var(--ok)" : "var(--ko)"; return '<div class="rgv"><span class="no">' + g.t + '<small>' + g.n + (g.n == 1 ? " ticket" : " tickets") + (g.n < 15 ? ", pocos" : "") + '</small></span><span class="re">' + sg(g.co - g.ap) + '</span><span class="ba"><i style="width:' + Math.min(100, r * 50).toFixed(0) + '%;background-color:' + k + '"></i><u style="left:50%"></u></span><span class="pct" style="color:' + k + '">' + Math.round(r * 100) + '%</span></div>'; };
     const G = Z.mej.filter(x => x.co > x.st), carta = x => armada({ q: x.t.cuota, f: x.t.fecha, g: 0, et: x.cash ? "Cerrado en " + $(x.co) : "Cobrado " + $(x.co), p: x.t.patas.filter(p => !p.anul).map(p => ({ n: p.n, eq: A().eqDe(p.n), pk: p.pk, l: p.l, u: p.u, v: p.fin != null ? p.fin : "", hit: p.res == "g" ? 1 : p.res == "p" ? 0 : null })) }, x.t.casa || "Ticket", "pusiste " + $(x.t.monto));

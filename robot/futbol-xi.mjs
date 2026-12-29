@@ -1,6 +1,7 @@
 // Robot de alineaciones de fútbol: cada 10 minutos mira los partidos que empiezan pronto
 // y guarda en xi.json del gist si el XI pasó de probable a confirmado (y quién es titular).
 // Si se confirma, avisa al iPhone qué jugadores con edge quedaron en el banco o pasaron a titular.
+import "../docs/comun.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

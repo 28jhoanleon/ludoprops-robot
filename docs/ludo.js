@@ -1,7 +1,7 @@
 /* 💰 Sure bets y la jornada de mañana (LudoProps) */
 (() => {
   const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const ls = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, lsw = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+  const ls = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, lsw = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.debug("ludo", e); } };
   let CU = ls("ludoCu", null), MAN = ls("ludoMan", null), AB = ls("ludoAb", {}), PLATA = ls("ludoPlata", 100000), U = {};
   const f = x => x.toFixed(2).replace(".", ","), $m = x => "$" + Math.round(x).toLocaleString("es-AR"), L = () => window.LP;
   const lin = x => (x.u ? "menos de " + String(x.l).replace(".", ",") : (Math.floor(x.l) + 1) + "+") + " " + esc(L().mName({ pk: x.pk, m: "" }).toLowerCase());

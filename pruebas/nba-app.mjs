@@ -1,4 +1,5 @@
 // Prueba de la app de NBA en un navegador, con datos inventados: tarjetas, Registro, tickets cifrados entre dos dispositivos y lectura con Claude
+import "../docs/comun.js";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import assert from "node:assert/strict"; import { chromium } from "playwright";
 import "../docs/futbol/registro.js"; new Function(fs.readFileSync("docs/logic.js", "utf8"))(); const FBR = globalThis.FBR, L = globalThis.LP;
 const robot = await FBR.par(), LLAVE = globalThis.crypto.getRandomValues(new Uint8Array(32)), hoy = L.artParts().fecha;

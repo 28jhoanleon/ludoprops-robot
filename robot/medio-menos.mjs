@@ -1,7 +1,7 @@
 // 📏 En el entretiempo, los "menos" de puntos, rebotes y asistencias de las 3 figuras de cada equipo, con las líneas reales de Betano (medio.json, de LudoProps)
 // contra el final de ESPN. Lo pidió Jhoan el 25/12. Se junta solo en medio-menos.json; medio.json se borra a los 10 días y esto queda. Solo cuotas y estadísticas.
 import { gistId, leer, escribir, LP } from "./lib.mjs";
-const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { } return {}; };
+const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { console.log("inicio:", e && e.message) } return {}; };
 const id = await gistId(), M = (await leer(id, "medio.json").catch(() => null)) || {}, A = (await leer(id, "medio-menos.json").catch(() => null)) || { g: {} }; let nue = 0, sinL = 0;
 for (const [f, P] of Object.entries(M)) {
   const falta = Object.entries(P).filter(([k]) => !A.g[f + "|" + k]); if (!falta.length) continue;

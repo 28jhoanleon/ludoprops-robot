@@ -1,4 +1,5 @@
 // 🔎 A mano: cómo va (o cómo terminó) el 1º cuarto de los partidos de la jornada, con el jugada a jugada de ESPN
+import "../docs/comun.js";
 import "../docs/logic.js";
 const LP = globalThis.LP, B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", j = async u => (await fetch(u, { signal: AbortSignal.timeout(20000) })).json(), EQ = (process.env.EQUIPOS || "").split(",");
 const f = new Date(Date.now() - 9 * 36e5).toISOString().slice(0, 10).replace(/-/g, "");

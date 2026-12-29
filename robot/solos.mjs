@@ -2,7 +2,7 @@
 // solos.json = { d: { fecha: { "id|c": entrada } }, ab: { "fecha|id|c": 1 abierta / 0 cerrada } }. Son jugadores y estadísticas públicas: nada de tickets.
 // Si la casa seguía ofreciendo la línea en vivo no hay dato público: lo automático es qué líneas tenía Betano en el descanso (b). Lo seguro es lo que contesta Jhoan (ab).
 import { LP, leer, escribir } from "./lib.mjs";
-const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", trae = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(B + u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { } return {}; };
+const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", trae = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(B + u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { console.log("inicio:", e && e.message) } return {}; };
 export const clave = x => x.id + "|" + (x.corto ? "c" : "r");
 export const vacio = D => { const X = D && D.d ? D : { d: {} }; X.ab = X.ab || {}; return X; };
 /* Anota los nuevos. Devuelve cuántos sumó */

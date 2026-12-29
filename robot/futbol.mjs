@@ -1,11 +1,12 @@
 // Robot de fútbol: lee la API de LudoProps Fútbol y guarda futbol.json en el gist de datos.
 // Primero intenta con pedidos directos (rápido). Si LudoProps lo bloquea, sale con código 42
 // y el workflow lo vuelve a correr con NAVEGADOR=1 (Chromium de Playwright, como el robot de NBA).
+import "../docs/comun.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { gistId, escribir, leer, borrar, navegador } from "./lib.mjs";
-import { recolectar } from "./futbol-core.mjs";
+import { gistId, escribir, leer, borrar, navegador, COMUN } from "./lib.mjs";
+import { recolectar, cuidar } from "./futbol-core.mjs";
 import { completarB365 } from "./oddsapi.mjs";
 
 // La misma lógica que usa la web (para elegir qué tickets reservar en Betano)
@@ -28,7 +29,7 @@ async function conFetch() {
     let ultimo = "";
     for (let i = 0; i < 3; i++) {
       try {
-        const r = await fetch(URL_FUTBOL + "api/" + ruta, { headers: { "User-Agent": UA, Accept: "application/json", "Accept-Language": "es-AR,es;q=0.9", Referer: URL_FUTBOL } });
+        const r = await COMUN.pedir(URL_FUTBOL + "api/" + ruta, { ms: 20000, intentos: 1, headers: { "User-Agent": UA, Accept: "application/json", "Accept-Language": "es-AR,es;q=0.9", Referer: URL_FUTBOL } });
         if (r.ok) return await r.json();
         if (r.status === 403 || r.status === 429 || r.status === 503) { const e = new Error("LudoProps bloqueó el pedido directo (" + r.status + ")"); e.bloqueado = true; throw e; }
         ultimo = "HTTP " + r.status;
@@ -58,7 +59,7 @@ async function reservarBetano(data, get) {
   // Calibración con todo: auditoría + todas las patas cerradas de los tickets registrados (retroactivo)
   let cal = {}; try { const gid = await gistId(), [au, rg] = await Promise.all([leer(gid, "auditoria.json"), leer(gid, "reg.json").catch(() => null)]);
     const legs = Object.values((rg && rg.r) || {}).flatMap(r => (r.patas || []).map(p => ({ s: p.s, p40: p.p40r != null ? p.p40r : p.p40, res: p.res, nulo: p.nulo })));
-    cal = FB.calibracion(au, legs).f; } catch (e) { }
+    cal = FB.calibracion(au, legs).f; } catch (e) { console.log("reservarBetano:", e && e.message) }
   const A = FB.analizar(limpio, {}, cal);
   if (!A) return {};
   const porId = Object.fromEntries(data.partidos.map(p => [p.id, p]));
@@ -130,6 +131,10 @@ try {
   } catch (e) {
     if (e.bloqueado && !modoNavegador) { console.log(e.message, "→ pruebo con el navegador"); process.exit(42); }
     throw e;
+  }
+  if (!FECHA) { // antes de gastar pedidos de cuotas: ¿esta lectura sirve para reemplazar a la que está?
+    const R = cuidar(data, await leer(await gistId(), "futbol.json").catch(() => null)); if (!R.ok) throw new Error(R.por + ": dejo lo que estaba guardado.");
+    if (R.por) console.log("⚠️ " + R.por); data = R.data;
   }
   if (!data.partidos.length) {
     // Si había partidos y no pude leer ninguno, no piso los datos buenos del gist

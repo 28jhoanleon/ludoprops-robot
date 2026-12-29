@@ -23,6 +23,18 @@ const RES_EQUIPO = ["goles", "remates", "al_arco", "corners", "faltas", "tarjeta
 export const enc = a => a.map(x => x == null ? "." : Math.max(0, Math.min(35, Math.round(x))).toString(36)).join("");
 export const encMin = a => a.map(m => m == null ? ".." : Math.max(0, Math.min(1295, Math.round(m))).toString(36).padStart(2, "0")).join("");
 
+/* ¿Se puede guardar esta lectura encima de la anterior? Nunca una vacía si quedaban partidos por jugarse; si falló alguno, conserva el que
+   había (vts = de cuándo es). Si ni así llega a la mitad de los que había que leer, no se toca nada.
+   Devuelve { ok, por, data } sin modificar la lectura anterior. */
+export function cuidar(data, prev, ahora = Date.now()) {
+  const antes = ((prev && prev.partidos) || []).filter(p => new Date(p.hora).getTime() > ahora), malos = new Set((data.fallidos || []).map(String));
+  if (!data.partidos.length && (data.pendientes || antes.length)) return { ok: false, por: `lectura vacía (había ${data.pendientes || 0} por leer y ${antes.length} guardados sin jugarse)`, data };
+  const ya = new Set(data.partidos.map(p => String(p.id))), suma = antes.filter(p => malos.has(String(p.id)) && !ya.has(String(p.id))).map(p => ({ ...p, vts: p.vts || prev.ts }));
+  const D = { ...data, partidos: [...data.partidos, ...suma].sort((a, b) => a.hora.localeCompare(b.hora)) }; delete D.fallidos;
+  if (data.pendientes && data.partidos.length < data.pendientes / 2 && antes.length > data.partidos.length) return { ok: false, por: `lectura a medias (${data.partidos.length} de ${data.pendientes})`, data: D };
+  return { ok: true, por: suma.length ? `${suma.length} partido(s) no se pudieron leer: conservo los de antes` : "", data: D };
+}
+
 export async function recolectar(get, opciones = {}) {
   const { log = console.log, maxPartidos = 70, pausa = 120, ahora = Date.now(), soloLigas = null, ultimos = 60, historial = false, saltar = null } = opciones;
   // historial: para el buscador de jugadores. Lee también partidos ya jugados, todos los jugadores con datos y sin cuotas.
@@ -33,7 +45,9 @@ export async function recolectar(get, opciones = {}) {
   const ligasInfo = {};
   try { const L = await pedir("ligas"); (L.ligas || []).forEach(l => { ligasInfo[l.id] = l; }); } catch (e) { log("No pude leer las ligas:", e.message); }
 
-  let lista = [];
+  // Una respuesta sin la lista de ligas no es "hoy no hay partidos": es que LudoProps contestó mal
+  if (!dia || !Array.isArray(dia.ligas)) throw new Error("LudoProps contestó sin la lista de ligas");
+  let lista = []; const fallidos = [];
   for (const l of dia.ligas || []) for (const p of l.partidos || []) lista.push({ ...p, ligaId: l.id, liga: l.nombre });
   if (!historial) lista = lista.filter(p => p.estado === "pendiente" && new Date(p.fecha).getTime() > ahora - 15 * 60000);
   if (soloLigas) lista = lista.filter(p => soloLigas.includes(p.ligaId));
@@ -46,14 +60,14 @@ export async function recolectar(get, opciones = {}) {
 
   const partidos = [];
   for (const p of lista) {
-    try { const r = await leerPartido(p); if (r) partidos.push(r); }
+    try { const r = await leerPartido(p); if (r) partidos.push(r); else fallidos.push(p.id); }
     catch (e) {
-      if (e.bloqueado) throw e;
+      if (e.bloqueado) throw e; fallidos.push(p.id);
       log("No pude leer", p.local && p.local.nombre, "vs", p.visita && p.visita.nombre, "→", e.message);
     }
   }
   partidos.sort((a, b) => a.hora.localeCompare(b.hora));
-  return { v: 2, ts: Date.now(), fecha: dia.fecha, ultimos, pendientes: lista.length, saltados, partidos };
+  return { v: 2, ts: Date.now(), fecha: dia.fecha, ultimos, pendientes: lista.length, ligas: dia.ligas.length, saltados, partidos, fallidos };
 
   async function leerPartido(p) {
     const jug = {}, crudo = {}, eqs = [];

@@ -119,7 +119,7 @@ const faltan = k => MERC.map(([, , n]) => n).filter(n => !(visto[k] && visto[k].
 const abiertos = m => MERC.filter(([s]) => (m[s] || 0) >= 3).map(([s, , n]) => n);
 
 // Estado visible para /campeos en el grupo (un archivo por campeo; se borra al terminar)
-let GID = null; try { GID = await gistId(); } catch {}
+let GID = null; try { GID = await gistId(); } catch (e) { console.log("abiertos:", e && e.message) }
 async function guardarEstado(E, fin) {
   if (!GID) return;
   const nombre = `campeo-${String(MID).replace(/[^\w]/g, "")}.json`;

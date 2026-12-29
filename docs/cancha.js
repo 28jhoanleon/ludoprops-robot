@@ -109,8 +109,8 @@ Deni Avdija a2c6,Donovan Clingan a1c5,Shaedon Sharpe d1n2,Jerami Grant d1n6,Jrue
 CJ McCollum d1n7,Alex Sarr d2n1,Khris Middleton c1n7,Kyshawn George c2n3`).replace(/\n/g, "").split(",").map(x => { const k = x.lastIndexOf(" "), c = x.slice(k + 1); return [x.slice(0, k), [PIELES[c[0]], +c[1], PELOS[c[2]], c[3] / 10]]; })), NADIE = [PIELES.c, 1, PELOS.n, 0];
   // Altura (pulgadas) y peso (libras) de los planteles de ESPN; se guardan una semana en el teléfono
   const FIS = {}, FISP = {}, ESP = { GSW: "gs", NOP: "no", NYK: "ny", SAS: "sa", UTA: "utah", WAS: "wsh" };
-  function fisico(eq) { if (!eq || FISP[eq]) return; FISP[eq] = 1; const k = "fis:" + eq; try { const g = JSON.parse(localStorage.getItem(k)); if (g && Date.now() - g.t < 6048e5) return void Object.assign(FIS, g.j); } catch (e) {}
-    fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${ESP[eq] || eq.toLowerCase()}/roster`).then(r => r.ok ? r.json() : null).then(R => { const j = {}; ((R || {}).athletes || []).forEach(a => { if (a.height > 60 && a.weight > 120) j[a.displayName] = [a.height, a.weight]; }); if (!Object.keys(j).length) return; Object.assign(FIS, j); try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), j })); } catch (e) {} }).catch(() => {}); }
+  function fisico(eq) { if (!eq || FISP[eq]) return; FISP[eq] = 1; const k = "fis:" + eq; try { const g = JSON.parse(localStorage.getItem(k)); if (g && Date.now() - g.t < 6048e5) return void Object.assign(FIS, g.j); } catch (e) { COMUN.anota("fisico", e) }
+    fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${ESP[eq] || eq.toLowerCase()}/roster`).then(r => r.ok ? r.json() : null).then(R => { const j = {}; ((R || {}).athletes || []).forEach(a => { if (a.height > 60 && a.weight > 120) j[a.displayName] = [a.height, a.weight]; }); if (!Object.keys(j).length) return; Object.assign(FIS, j); try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), j })); } catch (e) { COMUN.anota("fisico", e) } }).catch(() => {}); }
   const mez = (h, k) => { const n = parseInt(String(h).replace("#", "").replace(/^(.)(.)(.)$/, "$1$1$2$2$3$3"), 16) || 0, c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k)); return `rgb(${c})`; };
   const V = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], suave = t => { t = lim(0, 1, t); return t * t * (3 - 2 * t); };
   // Codo o rodilla: dos huesos entre A y B, doblando hacia D
@@ -320,7 +320,7 @@ CJ McCollum d1n7,Alex Sarr d2n1,Khris Middleton c1n7,Kyshawn George c2n3`).repla
     const cola = (nuevo ? sin.slice(fin ? -1 : -4) : sin.slice(-12)).map(j => { const o = Object.assign({}, j); o.mia = pataDe(j.n, j.k == "libre" ? "tiro" : j.k, j) || (j.n2 && pataDe(j.n2, j.k == "tiro" ? "ast" : "rob", j)) || (j.tap && pataDe(j.tap, "tap", j)) || null; return o; });
     if (nuevo) E.puntos = P.filter(j => j.k == "tiro").slice(-10, -4);
     E.cola.push(...cola); if (E.cola.length > 8) E.cola = E.cola.filter((j, i, Q) => i >= Q.length - 6 || (j.mia && i >= Q.length - 20)); if (!E.act && E.cola.length) sigue(MANUAL || performance.now()); else if (!E.act && E.modo == "vivo") rotulo(E.ult);
-    let TJ = ""; try { TJ = tuyas(); } catch (e) { } A().pinta(caja.querySelector(".cnp"), TJ); cinco(); if (E.modo == "tiros") mapa(); anda();
+    let TJ = ""; try { TJ = tuyas(); } catch (e) { COMUN.anota("poner", e) } A().pinta(caja.querySelector(".cnp"), TJ); cinco(); if (E.modo == "tiros") mapa(); anda();
   }
   window.CANCHA = { poner, film: t => { MANUAL = t || 1; cuadro(t); }, est: E };
 })();

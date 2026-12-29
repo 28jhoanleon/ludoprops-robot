@@ -16,11 +16,11 @@ concurrency:
 
 jobs:
   futbol:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
           cache: npm
@@ -34,11 +34,11 @@ jobs:
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
       # Si LudoProps bloqueó los pedidos directos, se lee desde un navegador de verdad
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         if: steps.directo.outcome == 'failure'
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-1.49.1
+          key: playwright-1.55.1
       - if: steps.directo.outcome == 'failure'
         run: npx playwright install --with-deps chromium
       - name: Leer LudoProps Fútbol (navegador)

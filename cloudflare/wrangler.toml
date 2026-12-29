@@ -11,3 +11,7 @@ class_name = "Turnos"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Turnos"]
+
+# Vigía: cada 10 minutos mira desde afuera de GitHub que el robot principal (tick.yml) siga arrancando
+[triggers]
+crons = ["4-59/10 * * * *"]

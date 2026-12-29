@@ -1,4 +1,5 @@
 // 📏 A mano: qué fuente avisa antes, RotoWire (Bluesky) o el canal público de Telegram nba_injurynews. Compara la misma noticia de jugador en las dos.
+import "../docs/comun.js";
 import "../docs/logic.js";
 const LP = globalThis.LP, H = { "user-agent": "Mozilla/5.0" }, B = "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?limit=100&actor=rotowirenba.bsky.social", T = "https://t.me/s/nba_injurynews", log = x => console.log("» " + x);
 const lim = s => s.replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, "&").replace(/&quot;/g, '"').trim();

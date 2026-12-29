@@ -1,4 +1,5 @@
 // Pruebas de la app de NBA: lógica compartida, mezcla de tickets y reglas de Betano
+import "../docs/comun.js";
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { execFileSync } from "node:child_process";
 new Function(fs.readFileSync(new URL("../docs/logic.js", import.meta.url), "utf8"))(); const L = globalThis.LP;
 const P = (n, pk, l, x) => ({ n, id: n, pk, l, u: 80, t: 80, tn: 20, mod: 80, cb: 1.6, eq: "LAL", rv: "DEN", fecha: "2026-12-22", v: [], ...x });

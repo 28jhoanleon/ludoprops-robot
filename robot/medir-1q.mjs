@@ -1,7 +1,8 @@
 // 📏 A mano: qué hizo cada jugador en el 1º cuarto, partido por partido (EQUIPOS="GSW,DEN"). Solo datos públicos de ESPN.
+import "../docs/comun.js";
 import "../docs/logic.js";
 const LP = globalThis.LP, B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", EQ = (process.env.EQUIPOS || "").split(","), DIAS = +(process.env.DIAS || 40);
-const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { } return {}; };
+const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { console.log("j:", e && e.message) } return {}; };
 const D = [...Array(DIAS)].map((_, i) => new Date(Date.now() - 9 * 3600e3 - (DIAS - i) * 864e5).toISOString().slice(0, 10)), H = {}, tri = c => LP.triEspn(c.team.abbreviation);
 for (let i = 0; i < D.length; i += 5) for (const [f, sb] of await Promise.all(D.slice(i, i + 5).map(async f => [f, await j(B + "scoreboard?dates=" + f.replace(/-/g, ""))])))
   for (const e of (sb.events || []).filter(e => e.status.type.state === "post")) { const T = e.competitions[0].competitors.map(tri).filter(x => EQ.includes(x)); if (!T.length) continue;

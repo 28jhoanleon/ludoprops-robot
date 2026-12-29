@@ -1,7 +1,7 @@
 // Respaldo para cuando LudoProps está caída: cuotas de jugadores de bet365 (Odds-API.io, con todos los escalones)
 // + partido por partido de cada jugador (ESPN) para sacar los % de últimos 20 y temporada.
 // Solo escribe data.json si hoy no hubo una lectura completa de LudoProps. Con PRUEBA=1 no guarda nada.
-import { LP, gistId, leer, escribir } from "./lib.mjs"; import { fileURLToPath } from "node:url";
+import { LP, gistId, leer, escribir, COMUN } from "./lib.mjs"; import { fileURLToPath } from "node:url";
 import { minutos, calendario, js, lotes, mismo, esp, B } from "./minutos.mjs";
 const KEY = (process.env.ODDSAPI_KEY || "").trim(), OA = "https://api.odds-api.io/v3";
 const PK = { "Points": "pts", "Rebounds": "reb", "Assists": "ast", "3 Point FG": "fg3m", "Pts+Asts": "pa", "Pts+Rebs": "pr", "Pts+Rebs+Asts": "pra", "Rebs+Asts": "ra", "Steals": "stl", "Blocks": "blk", "Steals+Blocks": "sb" };
@@ -30,7 +30,7 @@ export async function respaldo() {
   if (!KEY) { console.log("Respaldo: falta ODDSAPI_KEY"); return; }
   const id = await gistId(), jor = LP.artParts(new Date(Date.now() - 6 * 36e5)).fecha, prev = await leer(id, "data.json").catch(() => null);
   if (!process.env.PRUEBA && prev && prev.fecha === jor && !prev.prov && !prev.oa && (prev.r || []).length >= 100) { console.log("Respaldo: LudoProps ya se leyó hoy, no hace falta."); return; }
-  let n = 0; const get = async (ruta, q) => { n++; const r = await fetch(`${OA}${ruta}?apiKey=${encodeURIComponent(KEY)}&${q}`); if (!r.ok) throw new Error("Odds-API HTTP " + r.status); return r.json(); };
+  let n = 0; const get = async (ruta, q) => { n++; const r = await COMUN.pedir(`${OA}${ruta}?apiKey=${encodeURIComponent(KEY)}&${q}`); if (!r.ok) throw new Error("Odds-API HTTP " + r.status); return r.json(); };
   const ev = (await get("/events", "sport=basketball&bookmaker=Bet365&status=pending&limit=2000")).filter(e => e.league && e.league.slug === "usa-nba" && LP.artParts(new Date(Date.parse(e.date) - 6 * 36e5)).fecha === jor);
   if (!ev.length) { console.log("Respaldo: bet365 no tiene partidos por empezar en la jornada " + jor); return; }
   const porJugar = new Set(ev.flatMap(e => [triEq(e.home), triEq(e.away)]));
@@ -63,7 +63,7 @@ export async function respaldo() {
   const k = p => p.n + "|" + p.pk + "|" + p.l, V = Object.fromEntries(viejas.map(p => [k(p), { ...p }]));
   let R = [...Object.values(V), ...r.filter(p => { const w = V[k(p)]; if (w) w.c3 = p.c3; return !w; })];
   let mx = {}, sx = {}; try { const t = await minutos(R); for (const [x, v] of Object.entries(t)) if (LP.avisoMin({ mx: v })) mx[x] = v; sx = t.__sx || {}; } catch (e) { console.log("Minutos: " + e.message); }
-  const data = { ...(dela || {}), fecha: jor, ts: Date.now(), g, r: R, f: {}, un: 20, prov: 2, oa: 1, mx, sx }; delete data.dif;
+  const data = { ...(dela || {}), fecha: jor, ts: Date.now(), g, r: R, f: {}, un: 20, prov: 2, oa: 1, mx, sx }; delete data.dif; delete data.difTs;
   let txt = JSON.stringify(data); for (const piso of [45, 50, 55, 60, 65, 70]) { if (txt.length < 850000) break; data.r = data.r.filter(p => !p.oa || p.u >= piso); txt = JSON.stringify(data); }
   const RR = LP.adjuntar(LP.expandir(data.r), data), pr = LP.enPrueba(RR);
   console.log(`🛟 Respaldo ${jor}: ${ev.length} partidos, ${r.length} líneas de bet365, ${data.r.length} guardadas (${Math.round(txt.length / 1024)} KB), ${new Set(r.map(p => p.n)).size} jugadores, 🧪 ${pr.length}, consultas ${n}. Sin identificar: ${sinJug.join(", ") || "nadie"}`);

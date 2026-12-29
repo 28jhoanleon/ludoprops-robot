@@ -19,7 +19,7 @@ export class Turnos {
   turno(f) { const p = this.cola.then(f); this.cola = p.catch(() => {}); return p; }
   async fetch(req) {
     const b = await req.json();
-    try { const r = await this.turno(() => this[{ empezar: "empezar", msg: "mensaje", cb: "boton", anotar: "porLink" }[b.t]](b)); return Response.json(r || {}); }
+    try { const r = await this.turno(() => this[{ empezar: "empezar", msg: "mensaje", cb: "boton", anotar: "porLink", cupo: "cupo" }[b.t]](b)); return Response.json(r || {}); }
     catch (e) { console.log("turnos:", e.message); return Response.json({ error: 1 }); }
   }
   alarm() { return this.turno(() => this.reloj()); }
@@ -34,6 +34,12 @@ export class Turnos {
   }
   decir(chat, text, extra = {}) { return this.tg("sendMessage", { chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true, ...extra }); }
   async link(id) { let u = await this.s.get("bot"); if (!u) { const r = await this.tg("getMe", {}); u = r.ok ? r.result.username : ""; if (u) await this.s.put("bot", u); } return `https://t.me/${u}?start=j_${id}`; }
+  // Tope de usos por día (hora argentina), por persona y entre todos: { ok: 1 } o { ok: 0, por: "yo" | "todos" }
+  async cupo({ u, k, max: [yo, todos] }) {
+    const dia = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), v = await this.s.get("cupo:" + k), C = v && v.dia === dia ? v : { dia, n: 0, u: {} };
+    if (C.n >= todos) return { ok: 0, por: "todos" }; if ((C.u[u] || 0) >= yo) return { ok: 0, por: "yo" };
+    C.n++; C.u[u] = (C.u[u] || 0) + 1; await this.s.put("cupo:" + k, C); return { ok: 1 };
+  }
   leer(id) { return this.s.get("j:" + id); }
   async guardar(j) { await this.s.put("j:" + j.id, j); await this.despertar(); }
   async todos() { return [...(await this.s.list({ prefix: "j:" })).values()]; }

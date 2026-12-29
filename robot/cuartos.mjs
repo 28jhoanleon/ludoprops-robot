@@ -1,8 +1,9 @@
 // 🎯 A mano: jugadas de 1º cuarto de los partidos que faltan: cuotas de Odds-API contra lo que hizo cada titular en sus últimos 1º cuartos (ESPN)
+import "../docs/comun.js";
 import "../docs/logic.js";
 const LP = globalThis.LP, KEY = (process.env.ODDSAPI_KEY || "").trim(), O = "https://api.odds-api.io/v3", B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", iso = ms => new Date(ms).toISOString().slice(0, 19) + "Z";
 const get = async r => { const x = await fetch(`${O}${r}&apiKey=${encodeURIComponent(KEY)}`, { signal: AbortSignal.timeout(25000) }); if (!x.ok) throw new Error("Odds-API " + x.status + " " + (await x.text()).slice(0, 160).replace(KEY, "***")); return x.json(); };
-const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { } return {}; };
+const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.json(); } catch (e) { console.log("j:", e && e.message) } return {}; };
 const ev = (await get(`/events?sport=basketball&status=pending&from=${iso(Date.now())}&to=${iso(Date.now() + 9 * 36e5)}&limit=500`)).filter(e => /nba/i.test(JSON.stringify(e.league || "")) && !/g.?league|summer/i.test(JSON.stringify(e.league || "")));
 console.log("» partidos: " + ev.map(e => e.away + " @ " + e.home + " " + e.date).join(" | "));
 const C = [], nombres = {};

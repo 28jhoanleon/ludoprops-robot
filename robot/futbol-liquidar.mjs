@@ -1,5 +1,6 @@
 // Cierra tus tickets sin que abras la app: usa los resultados de LudoProps (res.json) y, si faltan, el final de ESPN.
 // Es la misma lógica de la web (docs/futbol/registro.js). Corre cada 10 minutos, después de futbol-res.
+import "../docs/comun.js";
 import { gistId, leer, cambiarReg } from "./lib.mjs";
 globalThis.window = globalThis;
 await import("../docs/futbol/vivo.js");

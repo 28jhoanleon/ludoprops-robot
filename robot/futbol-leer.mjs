@@ -2,6 +2,7 @@
 // La app manda cada captura en un disparo del workflow (LOTE, I de N, IMG en base64); cada disparo la sube como
 // artefacto temporal de GitHub Actions (se borra solo en un día). El disparo de la última captura junta todas,
 // se las pasa juntas a Claude y escribe lec-LOTE.json en el gist. Sin dependencias de npm: arranca en segundos.
+import "../docs/comun.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -23,7 +24,7 @@ const fin = async r => {
   const files = { [`lec-${LOTE}.json`]: { content: JSON.stringify(PUB && !r.error ? { ...(await FBR.cifrarPara(PUB, r)), ts: Date.now() } : { ...r, ts: Date.now() }) } };
   // Borro lecturas viejas (más de un día) para no llenar el gist
   try { const g = await (await fetch(`${GH}/gists/${id}`, { headers: HG(GIST_TOKEN) })).json();
-    for (const [k, f] of Object.entries(g.files || {})) if (/^(lec|cap)-/.test(k) && k !== `lec-${LOTE}.json`) { let ts = 0; try { ts = +(String(f.content || "").match(/"ts":(\d{13})/) || [])[1] || (f.raw_url && +((await (await fetch(f.raw_url)).text()).match(/"ts":(\d{13})/) || [])[1]) || 0 } catch { } if (ts && Date.now() - ts > 864e5) files[k] = null } } catch { }
+    for (const [k, f] of Object.entries(g.files || {})) if (/^(lec|cap)-/.test(k) && k !== `lec-${LOTE}.json`) { let ts = 0; try { ts = +(String(f.content || "").match(/"ts":(\d{13})/) || [])[1] || (f.raw_url && +((await (await fetch(f.raw_url)).text()).match(/"ts":(\d{13})/) || [])[1]) || 0 } catch (e) { console.log("fin:", e && e.message) } if (ts && Date.now() - ts > 864e5) files[k] = null } } catch (e) { console.log("fin:", e && e.message) }
   for (let k = 0; k < 5; k++) { const r2 = await fetch(`${GH}/gists/${id}`, { method: "PATCH", headers: HG(GIST_TOKEN), body: JSON.stringify({ files }) });
     // Otro robot puede escribir a la vez y pisar esta lectura: compruebo que quedó y, si no, la vuelvo a guardar
     if (r2.ok) { await dormir(1500); const g = await (await fetch(`${GH}/gists/${id}`, { headers: HG(GIST_TOKEN) })).json().catch(() => ({})); if (((g || {}).files || {})[`lec-${LOTE}.json`]) return; }
@@ -45,7 +46,7 @@ for (let t = 0; t < 80 && caps.some(c => !c); t++) {
   if (caps.some(c => !c)) await dormir(5000);
 }
 // Borro los artefactos de este lote (las capturas no quedan guardadas)
-const borrarArtefactos = async () => { for (let k = 0; k < n; k++) { try { const l = await (await fetch(`${GH}/repos/${GITHUB_REPOSITORY}/actions/artifacts?name=cap-${LOTE}-${k}`, { headers: HG(GITHUB_TOKEN) })).json(); for (const a of l.artifacts || []) await fetch(`${GH}/repos/${GITHUB_REPOSITORY}/actions/artifacts/${a.id}`, { method: "DELETE", headers: HG(GITHUB_TOKEN) }) } catch { } } };
+const borrarArtefactos = async () => { for (let k = 0; k < n; k++) { try { const l = await (await fetch(`${GH}/repos/${GITHUB_REPOSITORY}/actions/artifacts?name=cap-${LOTE}-${k}`, { headers: HG(GITHUB_TOKEN) })).json(); for (const a of l.artifacts || []) await fetch(`${GH}/repos/${GITHUB_REPOSITORY}/actions/artifacts/${a.id}`, { method: "DELETE", headers: HG(GITHUB_TOKEN) }) } catch (e) { console.log("borrarArtefactos:", e && e.message) } } };
 if (caps.some(c => !c)) { await fin({ error: `Llegaron ${caps.filter(Boolean).length} de ${n} pantallas. Probá de nuevo en un rato.` }); await borrarArtefactos(); process.exit(0) }
 if (!process.env.ANTHROPIC_API_KEY) { await fin({ error: "Falta la clave ANTHROPIC_API_KEY en los secretos del repositorio." }); await borrarArtefactos(); process.exit(0) }
 for (let k = 0; k < n; k++) caps[k] = await abrirCap(caps[k]);

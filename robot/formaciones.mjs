@@ -14,7 +14,7 @@ const hhmm = ms => new Date(ms - 3 * 3600e3).toISOString().slice(5, 16).replace(
 let USO = 0; // % del cupo por hora de Meta que llevamos usado
 async function graph(path) {
   const r = await fetch(`${G}/${path}${path.includes("?") ? "&" : "?"}access_token=${TOK}`);
-  try { const u = JSON.parse(r.headers.get("x-app-usage") || "{}"); USO = Math.max(u.call_count || 0, u.total_time || 0, u.total_cputime || 0); } catch { }
+  try { const u = JSON.parse(r.headers.get("x-app-usage") || "{}"); USO = Math.max(u.call_count || 0, u.total_time || 0, u.total_cputime || 0); } catch (e) { console.log("graph:", e && e.message) }
   const j = await r.json().catch(() => ({}));
   if (j.error) throw new Error(`${j.error.code}: ${j.error.message}`);
   return j;

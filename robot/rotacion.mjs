@@ -2,7 +2,7 @@
 // Una vez por día pasa los partidos terminados que faltan, del más viejo al más nuevo: primero mide las señales con lo que se sabía antes, después suma el partido.
 import { gistId, leer, escribir, LP } from "./lib.mjs";
 const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", DIAS = 40;
-const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u); if (r.ok) return await r.json(); } catch (e) { } return {}; };
+const j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u); if (r.ok) return await r.json(); } catch (e) { console.log("j:", e && e.message) } return {}; };
 const id = await gistId(), A = (await leer(id, "rot.json")) || {}; A.ev = A.ev || {}; A.j = A.j || {}; A.med = A.med || {};
 if (Date.now() - (A.ts || 0) < 10 * 3600e3 && !process.env.FORZAR) { console.log("Rotación: al día"); process.exit(0); }
 

@@ -1,15 +1,16 @@
 // 📋 Registro: audita TODAS las líneas de una jornada contra los resultados reales (ESPN) y guarda audit.json.
 // Uso: DIAS=auto (ayer y días que falten) | DIAS=todo (retroactivo con el historial del gist) | DIAS=2026-12-08,2026-12-09
 import { LP, gistId, leer, leerTk, cambiarTk, escribir } from "./lib.mjs";
+const COMUN = globalThis.COMUN;
 import { plantillas } from "./plantillas.mjs";
 import { readFileSync } from "node:fs";
-try { LP.CXN.c = JSON.parse(readFileSync(new URL("../docs/conex.json", import.meta.url), "utf8")).c; } catch (e) { } // las mismas conexiones que usa la app
+try { LP.CXN.c = JSON.parse(readFileSync(new URL("../docs/conex.json", import.meta.url), "utf8")).c; } catch (e) { console.log("inicio:", e && e.message) } // las mismas conexiones que usa la app
 
 const API = "https://api.github.com", TOKEN = process.env.GIST_TOKEN;
 const H = { Authorization: "Bearer " + TOKEN, Accept: "application/vnd.github+json", "User-Agent": "ludoprops-robot" };
 const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
 const TRI = { GS: "GSW", NO: "NOP", NY: "NYK", SA: "SAS", UTAH: "UTA", WSH: "WAS" };
-const js = async (u, h) => { for (let i = 0; i < 3; i++) { try { const r = await fetch(u, h ? { headers: h } : undefined); if (r.ok) return await r.json(); } catch (e) { } await new Promise(r => setTimeout(r, 1500)); } return null; };
+const js = async (u, h) => { for (let i = 0; i < 3; i++) { try { const r = await fetch(u, h ? { headers: h } : undefined); if (r.ok) return await r.json(); } catch (e) { console.log("js:", e && e.message) } await new Promise(r => setTimeout(r, 1500)); } return null; };
 const id = await gistId();
 
 /* ---------- Resultados reales: box score + 1º cuarto (jugada a jugada) ---------- */
@@ -106,7 +107,7 @@ async function auditar(fecha, cal) {
   R.forEach((p, i) => {
     const pk = LP.pkOf(p), j = P.find(y => LP.sameName(y.n, p.n) && (!p.eq || !y.eq || y.eq === p.eq)) || P.find(y => LP.sameName(y.n, p.n));
     if (!j || j.dnp || j[pk] == null || isNaN(j[pk])) return;
-    const v = j[pk], a = AN[i], q = p.cb || p.c3 || p.c || 0, pr = LP.prob(p), pc = LP.crudo(p), x = { hit: v > p.l ? 1 : 0, q };
+    const v = j[pk], a = AN[i], q = LP.cuotaDe(p), pr = LP.prob(p), pc = LP.crudo(p), x = { hit: v > p.l ? 1 : 0, q };
     const k = a.top ? "top" : a.k; JUGO.push({ p, v, hit: x.hit });
     if (a.k == "ok") { add(G, "ok", x, pr); if (a.top) add(G, "top", x, pr); if (/^1q_/.test(pk)) add(G, "q1ok", x, pr); }
     else if (a.k == "dud") { add(G, "dud", x, pr); if (/^1q_/.test(pk)) add(G, "dq1", x, pr); } else add(G, "no", x, pr);
@@ -164,7 +165,7 @@ async function auditar(fecha, cal) {
       const V = Object.values(cerca); for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) if (LP.seAyudan(LP.CXN, V[i].x.p, V[j].x.p)) add(G, "conex", { hit: V[i].x.hit && V[j].x.hit ? 1 : 0, q: V[i].q * V[j].q }, LP.prob(V[i].x.p) * LP.prob(V[j].x.p)); }
     for (const x of JUGO) if (x.p.cm > 1.05 && x.p.cb > 1.05 && x.p.c3 >= x.p.cb * 1.1) add(G, "men365", { hit: x.v < x.p.l ? 1 : 0, q: x.p.cm }, 1 - LP.prob(x.p)); }
   /* ⚡ Ideas en vivo anotadas por el robot */
-  const jug = (n, eq) => P.find(y => LP.sameName(y.n, n) && (!eq || !y.eq || y.eq === eq)) || P.find(y => LP.sameName(y.n, n));
+  const jug = (n, eq) => COMUN.elegir(n, P, { eq, de: (y, e) => !y.eq || y.eq === e, solo: false }); // dos posibles: ninguno
   for (const x of Object.values((IDEAS || {})[fecha] || {})) { const j = jug(x.n, x.eq); if (!j || j.dnp || j[x.pk] == null) continue;
     const r = { hit: j[x.pk] >= x.N ? 1 : 0, q: 0 }; add(G, "vivo", r, x.pr); add(G, x.tipo == "seg" ? "vivoS" : "vivoV", r, x.pr); }
   /* ⏸ Entretiempo de LudoProps: las primeras 12 de cada partido, y las primeras 12 que pagan 1,25 o más */
@@ -172,16 +173,19 @@ async function auditar(fecha, cal) {
     for (const [k, min] of [["medio", 0], ["medio25", 1.25]]) for (const x of LP.medioTop(R, 12, min)) { const j = x.pk && jug(x.n, x.eq); if (!j || j.dnp || j[x.pk] == null) continue;
       add(G, k, { hit: (x.u ? j[x.pk] < x.l : j[x.pk] > x.l) ? 1 : 0, q: x.q || 0 }, x.pr / 100); } }
   /* 🎟️ Tickets (tuyos y ajenos): corrige patas pendientes (también 1º cuarto) y arma estadísticas */
-  const TKD = {}, TKM = {};
+  const TKD = {}, TKM = {}; // los empates y los que no jugaron se marcan también en la copia en memoria, para que el premio salga bien
+  const anula = (p, o) => { p.anul = 1; Object.assign(p, o); };
   for (const t of Object.values((TKS && TKS.t) || {})) { if (t.fecha !== fecha && !t.patas.some(p => p.f === fecha)) continue; const who = t.aj ? "aj" : "mio";
     let falla = false, desc = false, alguna = false;
     t.patas.forEach((p, i) => { if (p.anul || (p.f || t.fecha) !== fecha) return; const j = jug(p.n);
       if (/^eq_/.test(p.pk)) { const t3 = LP.triDe(p.n), k3 = p.pk.slice(3), E = P.filter(y => y.eq == t3 && !y.dnp); if (!t3 || !E.length) { desc = true; return; }
-        const v = E.reduce((s, y) => s + (y[k3] || 0), 0), hit = (p.u ? v < p.l : v > p.l) ? 1 : 0; alguna = true; if (!hit) falla = true; if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), res: hit ? "g" : "p", fin: v }); return; }
+        const v = E.reduce((s, y) => s + (y[k3] || 0), 0); if (+v === +p.l) { if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), anul: 1, dev: 1, fin: v }); anula(p, { dev: 1 }); return; }
+        const hit = (p.u ? v < p.l : v > p.l) ? 1 : 0; alguna = true; if (!hit) falla = true; if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), res: hit ? "g" : "p", fin: v }); return; }
       if (p.pk == "otro") { if (p.res) { alguna = true; if (p.res == "p") falla = true; } else desc = true; return; } // la marcás vos en la app
       if (!j) { desc = true; return; } // nombre que no encuentro: no la toco
-      if (j.dnp) { if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), anul: 1, dnp: 1 }); return; }
+      if (j.dnp) { if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), anul: 1, dnp: 1 }); anula(p, { dnp: 1 }); return; }
       const v = j[p.pk]; if (v == null || isNaN(v)) { desc = true; return; }
+      if (+v === +p.l) { if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), anul: 1, dev: 1, fin: v }); anula(p, { dev: 1 }); return; } // justo en la línea: devuelta
       const hit = (p.u ? v < p.l : v > p.l) ? 1 : 0; alguna = true; if (!hit) falla = true;
       if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), res: hit ? "g" : "p", fin: v });
       const ln = R.find(y => LP.sameName(y.n, p.n) && LP.pkOf(y) == p.pk && y.l == p.l), pr = ln ? LP.prob(ln) : 0;
@@ -191,7 +195,7 @@ async function auditar(fecha, cal) {
     // ofertas de cash out: lo que pagaba la casa (oc) y lo que calculaba la app (oa) contra si el ticket al final salía (og)
     if (!desc) for (const o of t.of || []) if (o.p > 0 && o.ch != null) { d.on++; d.oc += o.v / o.p; d.oa += o.ch; d.og += falla ? 0 : 1; }
     d.n++; d.ap += st; if (t.cuota) { d.sc += 1 / t.cuota; d.nq++; }
-    if (t.cash != null) { d.cash++; d.co += t.cash; } else if (!falla) { d.g++; d.co += (t.monto || 0) * (t.cuota || 0) - (t.bono ? (t.monto || 0) : 0); } }
+    if (t.cash != null) { d.cash++; d.co += t.cash; } else if (!falla) { d.g++; d.co += COMUN.premio(t, { cu: p => p.q }).v - (t.bono ? (t.monto || 0) : 0); } }
   console.log(`${fecha}: ${R.length} líneas (${D.n} lecturas del robot) · ✅ ${G.ok ? G.ok.g + "/" + G.ok.n : "0"} · 💎 ${G.top ? G.top.g + "/" + G.top.n : "0"} · 🟡 ${G.dud ? G.dud.g + "/" + G.dud.n : "0"} · ⬇️ ${G.under ? G.under.g + "/" + G.under.n : "0"} · combinadas ${cmb.filter(c => c.g).length}/${cmb.length}`);
   // Lo que baja el celular va liviano (solo ✅, 💎 y la lista en prueba); todas las líneas quedan en audit-l.json, que usa solo el robot
   return { d: { G, M: Mk, L: L.filter(x => x.k == "ok" || x.k == "top" || x.k == "n75" || x.k == "q1L" || x.k == "arm"), cmb, ts: Date.now(), nl: R.length }, L: CRU, TK: { TK: TKD, TKM } };
@@ -228,7 +232,7 @@ for (const f of lista) { try {
   else if (r && r.d.nl) { aud.dias[f] = r.d; TKA.dias[f] = r.TK; LIN[f] = r.L; cambios++; }
 } catch (e) { errores[f] = String(e.message).slice(0, 120); console.log(f, "error:", e.message); } }
 if (PARCHES.length) { // las patas que la web no pudo cerrar (1º cuarto, días viejos, ajenos). Son resultados: no cambian "mod", así nunca pisan una edición tuya
-  const n = await cambiarTk(id, T => { const toc = []; for (const x of PARCHES) { const t = T.t[x.id], p = t && t.patas[x.i]; if (!p || p.res || p.anul || LP.pataK(p) !== x.k) continue; if (x.anul) { p.anul = 1; p.dnp = 1; } else { p.res = x.res; p.fin = x.fin; } toc.push(x.id); } return toc; });
+  const n = await cambiarTk(id, T => { const toc = []; for (const x of PARCHES) { const t = T.t[x.id], p = t && t.patas[x.i]; if (!p || p.res || p.anul || LP.pataK(p) !== x.k) continue; if (x.anul) { p.anul = 1; if (x.dev) { p.dev = 1; p.fin = x.fin; } else p.dnp = 1; delete p.noe; } else { p.res = x.res; p.fin = x.fin; } toc.push(x.id); } return toc; });
   if (n) console.log("🎟️ Tickets: cerré patas en", n, "tickets");
 }
 const podar = (o, max) => { const ks = Object.keys(o).sort(); while (ks.length > max) delete o[ks.shift()]; };
