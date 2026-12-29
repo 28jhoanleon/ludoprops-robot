@@ -23,6 +23,9 @@ jobs:
       - if: startsWith(inputs.equipo, '1q:')
         run: EQUIPOS="${Q#1q:}" node robot/medir-1q.mjs
         env: { Q: "${{ inputs.equipo }}", DIAS: "${{ inputs.dias }}" }
+      - if: inputs.equipo == 'moviodds'
+        run: node robot/moviodds-prueba.mjs
+        env: { MOVIODDS_KEY: "${{ secrets.MOVIODDS_KEY }}" }
       - if: inputs.equipo == 'estado1q'
         run: npm ci --no-audit --no-fund && node robot/estado-1q.mjs
         env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
