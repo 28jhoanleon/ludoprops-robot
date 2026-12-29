@@ -2,6 +2,7 @@
 import { LP, gistId, leer, leerTk, escribir, guardarConfig, avisar as push, navegador, URL_LP, finalesESPN, TOKEN_VENCE, calibrar } from "./lib.mjs";
 import { leerBox, extraer } from "./extract.mjs";
 import { execSync } from "node:child_process";
+import { pendientes } from "./solos.mjs";
 
 // 🔕 Jhoan no quiere notificaciones de NBA: todo se ve en la app. Quedan el aviso de que vence el token (sin él se frena todo)
 // y, desde el 25/12 porque lo pidió, el 🚑 de quien no vuelve o está en duda (ambulancia.mjs).
@@ -245,6 +246,9 @@ if (CIE && cieN) { const lim = new Date(Date.now() - 60 * 864e5).toISOString().s
 if (TOKEN_VENCE) { const dias = Math.floor((new Date(TOKEN_VENCE) - now) / 86400e3);
   if (dias <= 10 && state.tokAv !== fecha) { await avisar("🔑 El token del robot vence en " + Math.max(0, dias) + " días", "Renová GIST_TOKEN en GitHub (Settings → Developer settings → Tokens) y actualizá el secreto del repo, o el robot deja de guardar datos.", "token"); state.tokAv = fecha; cambio = true; }
   console.log("GIST_TOKEN vence:", TOKEN_VENCE); }
+
+// ❄️ Corrige los "under de uno solo" de los partidos que terminaron
+try { const n = await pendientes(id); if (n) console.log("❄️ Unders corregidos: " + n); } catch (e) { console.log("Unders de uno solo: " + e.message); }
 
 if (cambio) await escribir(id, { "state.json": state });
 console.log(`Tick ${fecha} ${h}h: ${ok.length} jugables, ${vivos.length} en vivo.`);

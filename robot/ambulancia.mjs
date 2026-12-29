@@ -1,7 +1,7 @@
 // 🚑 Mientras hay partidos de NBA, mira cada 20 segundos las noticias de RotoWire (Bluesky, público) y avisa al celular apenas alguien no vuelve o está en duda.
 // También avisa cuando hay una 🧹 combinada de paliza. (apagado) Y los 🧪 menos del descanso. Quedan dos avisos de NBA: 🚑 y 🧪. Dura 25 minutos y el tick vuelve a pedirlo, así queda siempre una corrida mirando.
 import { LP, gistId, leer, leerTk, escribir, avisar } from "./lib.mjs";
-import "./ambulancia-lib.js"; import { enlacesBetano } from "./enlaces.mjs"; import { leerBluesky, leerTelegram } from "./noticias.mjs";
+import "./ambulancia-lib.js"; import { enlacesBetano } from "./enlaces.mjs"; import { leerBluesky, leerTelegram } from "./noticias.mjs"; import { anota, vacio, poda, clave } from "./solos.mjs";
 const BETANO = "https://www.betano.bet.ar/live/"; // si no hay enlace del partido
 // El aviso abre nuestra página con el botón: un aviso no puede abrir la app de Betano solo, un toque en un enlace sí
 const boton = (t, c, u) => "https://28jhoanleon.github.io/ludoprops-robot/abrir.html?" + new URLSearchParams({ u, t, c });
@@ -48,9 +48,13 @@ async function contexto() { // tickets abiertos y equipos: se releen cada 3 minu
 const linDe = eq => LIN[((data.g || []).find(g => g[0] === eq || g[1] === eq) || [])[3]];
 /* 🧊 Under de uno solo: hasta 2 avisos por partido, uno por minutos cortados y otro por partido roto */
 const vale = eq => (e, q) => LP.ofrecido(data.r, linDe(eq), e, q);
+const SOL = new Set();
 async function solos(S, C) {
   const T = Object.fromEntries((C || []).map(c => [LP.triEspn(c.team.abbreviation), +c.score])), eqs2 = Object.keys(T); let k = 0; E.li = E.li || {};
-  for (const x of LP.limitados(LP.vistos(S), LP.jugadasDe(S), rot, eq => T[eq] - T[eqs2.find(e => e !== eq)], vale(eqs2[0]))) { const g = eqs2.slice().sort().join("-") + (x.corto ? "-c" : "-r"); if (E.li[g]) continue; const [ti, cu] = LP.limTxt(x); if (await manda(ti, cu, "li-" + g, LK[x.eq] || BETANO)) { E.li[g] = Date.now(); k++; } }
+  const V = LP.vistos(S), X = LP.limitados(V, LP.jugadasDe(S), rot, eq => T[eq] - T[eqs2.find(e => e !== eq)], vale(eqs2[0]));
+  // ❄️ al registro: cada uno, la primera vez que aparece
+  const nue = X.filter(x => !SOL.has(clave(x))); if (nue.length) try { const D = vacio(await leer(id, "solos.json", true)); if (anota(D, data.fecha, nue, V.ahora, linDe(eqs2[0]))) await escribir(id, { "solos.json": poda(D) }); nue.forEach(x => SOL.add(clave(x))); } catch (e) { mal++; }
+  for (const x of X) { const g = eqs2.slice().sort().join("-") + (x.corto ? "-c" : "-r"); if (E.li[g]) continue; const [ti, cu] = LP.limTxt(x); if (await manda(ti, cu, "li-" + g, LK[x.eq] || BETANO)) { E.li[g] = Date.now(); k++; } }
   return k;
 }
 async function raros() {
