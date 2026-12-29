@@ -121,13 +121,19 @@ async function esFormacion(url, caption) {
   return { xi: !!j.xi && n >= 9, por: `${j.por || t.slice(0, 60)} (${n} nombres)`, b };
 }
 const TG = (process.env.TG_TOKEN || "").trim(), CHAT = process.env.TG_CHAT, TEMA = process.env.TG_TEMA_FORM;
-async function mandar(b, texto) {
-  for (let k = 0; k < 3; k++) { try { return await mandar1(b, texto); } catch (e) { console.log("Telegram no responde:", e.message); await dormir(5000); } }
+// Grupo nuevo de formaciones (29/12). Si el bot todavía no puede escribir ahí, van al tema de siempre
+const DESTINOS = [[process.env.FORM_CHAT, process.env.FORM_TEMA], [CHAT, TEMA]].filter(d => d[0]);
+if (TG && process.env.FORM_CHAT) { const q = async (m, b) => (await fetch(`https://api.telegram.org/bot${TG}/${m}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) })).json().catch(() => ({}));
+  try { const y = await q("getMe", {}), g = await q("getChat", { chat_id: process.env.FORM_CHAT }), t = g.ok ? await q("sendChatAction", { chat_id: process.env.FORM_CHAT, message_thread_id: +process.env.FORM_TEMA || undefined, action: "upload_photo" }) : null;
+    console.log(`Grupo nuevo: bot @${(y.result || {}).username} · ${g.ok ? "adentro" + (g.result.is_forum ? ", con temas" : ", sin temas") : g.description}${t ? " · tema: " + (t.ok ? "ok" : t.description) : ""}`); } catch (e) { console.log("Grupo nuevo:", e.message); } }
+async function mandar(b, texto) { for (const d of DESTINOS) if (await mandarA(d, b, texto)) return true; return false; }
+async function mandarA(d, b, texto) {
+  for (let k = 0; k < 3; k++) { try { return await mandar1(d, b, texto); } catch (e) { console.log("Telegram no responde:", e.message); await dormir(5000); } }
   return false;
 }
-async function mandar1(b, texto) {
+async function mandar1([chat, tema], b, texto) {
   const f = new FormData();
-  f.append("chat_id", CHAT); if (TEMA) f.append("message_thread_id", TEMA);
+  f.append("chat_id", chat); if (tema) f.append("message_thread_id", tema);
   f.append("caption", texto.slice(0, 1024)); f.append("photo", new Blob([b], { type: "image/jpeg" }), "formacion.jpg");
   const r = await fetch(`https://api.telegram.org/bot${TG}/sendPhoto`, { method: "POST", body: f });
   const j = await r.json().catch(() => ({})); if (!j.ok) console.log("Telegram:", JSON.stringify(j).slice(0, 200));

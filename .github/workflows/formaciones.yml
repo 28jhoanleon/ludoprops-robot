@@ -21,3 +21,5 @@ jobs:
           TG_TOKEN: "${{ secrets.TG_TOKEN }}"
           TG_CHAT: "${{ secrets.TG_CHAT }}"
           TG_TEMA_FORM: "29"
+          FORM_CHAT: "-1005786105234"
+          FORM_TEMA: "15287"
