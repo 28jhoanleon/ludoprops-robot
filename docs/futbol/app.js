@@ -24,7 +24,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612291719";
+const VER = "202612291737";
 let revisando = 0, RECARGA = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -857,8 +857,10 @@ function ligasSS() { const M = new Map(); for (const p of (D && D.partidos) || [
   return `<details class="glass card hy-ss" ${pend ? "open" : ""}><summary><b>${pend ? "¿Estas ligas tienen suplente?" : "Ligas que confirmaste"}</b></summary><p class="sub">En bet365 mirá si dice SUPLENTE+; en Betano, si aparece la flecha dorada. Si no lo sabés, dejala así: no entra en los armados.</p>${[...M].sort((a, b) => a[1][0].localeCompare(b[1][0])).map(([k, [n, c]]) => `<div class="hy-sl"><span>${esc(n)} ${casaTag(c)}</span><button class="chip ${FB_SS[k] === 1 ? "on" : ""}" data-act="ssl" data-l="${k}" data-n="1">Sí</button><button class="chip ${FB_SS[k] === 0 ? "on" : ""}" data-act="ssl" data-l="${k}" data-n="0">No</button></div>`).join("")}</details>` }
 // Por qué no hay armados: casi siempre son pocos partidos con suplente confirmado y cuotas de bet365
 function armPorQue() {
-  const ps = D.partidos.filter(p => okP(p) && Date.parse(p.hora) > Date.now()), con = ps.filter(p => FB.conSS(p, "bet365") === 1 && Object.entries(p.q || {}).some(([k, f]) => /^remates/.test(k) && Object.values(f).some(v => v[0])));
-  return !ps.length ? "No quedan partidos por empezar." : !con.length ? `De ${ps.length} partidos, ninguno tiene suplente confirmado y cuotas de remates en bet365.` : `De ${ps.length} partidos, solo ${con.length} ${con.length === 1 ? "tiene" : "tienen"} suplente confirmado y cuotas en bet365, y ahí la casa no paga de más.`;
+  const ps = D.partidos.filter(p => okP(p) && Date.parse(p.hora) > Date.now()), n = ps.length; if (!n) return "No quedan partidos por empezar.";
+  const con = (casa, i) => { const ss = ps.filter(p => FB.conSS(p, casa) === 1); return [ss.length, ss.filter(p => Object.entries(p.q || {}).some(([k, f]) => /^(remates|al_arco)/.test(k) && Object.values(f).some(v => v[i] > 1))).length] };
+  const de = n === 1 ? "Queda 1 partido" : `Quedan ${n} partidos`, t = ([ss, c], casa) => !ss ? `${casa}: ninguno con suplente confirmado` : !c ? `${casa}: ${ss === 1 ? "1 con suplente, pero no me llegaron sus cuotas" : ss + " con suplente, pero no me llegaron las cuotas"}` : `${casa}: miré ${c} y no paga lo que vale`;
+  return `${de}.<br>${t(con("bet365", 0), "bet365")}.<br>${t(con("Betano", 1), "Betano")}.`;
 }
 function vHoy() {
   const T = (A.armados || []).filter(t => t.ps.every(okP)), L = ARM_N ? T.filter(t => t.k === ARM_N) : T, si = L.filter(t => (regDe(t.patas) || {}).r), no = L.filter(t => !si.includes(t));
@@ -1849,7 +1851,7 @@ function filaCobrada(r) {
   const mal = sts.findIndex(s => s.k === "mal"), quedan = sts.filter(s => s.k !== "banco" && s.k !== "nula"), g = cobrado(r) - mio(r), ap = p => esc(String(p.jug).split(" ").slice(-1)[0]);
   const como = mal >= 0 ? `te salvó: falló ${ap(r.patas[mal])}` : quedan.length && quedan.every(s => s.k === "ok") ? "salió completo" : tot ? `va ${van} de ${tot}` : "";
   const js = [...new Map(r.patas.map((p, k) => [ap(p), sts[k].k])).entries()].map(([n, k]) => `<span class="rs-${k}">${n}</span>`).join(", ");
-  return `<li id="bt-${r.id}" class="bt glass cobr"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="false" aria-label="Cerrado en ${esc(plata(cobrado(r)))}: ver el ticket"><span class="cb-t"><span class="cb-j">${js}</span><span class="cb-s">${casaTag(r.casa)} @${fmtC(r.cuota).replace(/,00$/, "")}${como ? ` · <span data-nk="cb${r.id}">${como}</span>` : ""}</span></span><b class="cb-g ${g > 0 ? "pos" : g < 0 ? "neg" : ""}">${signo(g)}</b></button></li>`;
+  return `<li id="bt-${r.id}" class="bt cobr"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="false" aria-label="Cerrado en ${esc(plata(cobrado(r)))}: ver el ticket"><span class="cb-t"><span class="cb-j">${js}</span><span class="cb-s">${casaTag(r.casa)} @${fmtC(r.cuota).replace(/,00$/, "")}${como ? ` · <span data-nk="cb${r.id}">${como}</span>` : ""}</span></span><b class="cb-g ${g > 0 ? "pos" : g < 0 ? "neg" : ""}">${signo(g)}</b></button></li>`;
 }
 function filaApuesta(r) {
   const ab = ABIERTO.has("r" + r.id), ed = ABIERTO.has("e" + r.id), res = r.estado !== "pendiente";
@@ -1978,7 +1980,7 @@ function vRegistro() {
   const perdido = r => r.estado === "pendiente" && r.patas.some(pt => estPata(pt).k === "mal");
   const sec = r => r.estado === "cashout" ? "cobrado" : perdido(r) ? "perdido" : vivo(r) ? "vivo" : termino(r) ? "fin" : !isFinite(prox(r)) || !prox(r) ? (f => f ? (f === hoyF ? "hoy" : f > hoyF ? "dia:" + f : "sin") : "sin")(r.patas.map(p => p.fj).filter(Boolean).sort()[0]) : fdia(prox(r)) === hoyF ? "hoy" : "dia:" + fdia(prox(r));
   const nomDia = d => { const t = new Date(d + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "short" }); return t.charAt(0).toUpperCase() + t.slice(1) };
-  const TIT = { perdido: "❌ Ya perdidos", vivo: "🔴 En vivo", fin: "⏳ Terminados, esperando el resultado", hoy: "🕒 Hoy, por empezar", sin: "❔ Sin datos en vivo", cobrado: "💵 Ya cobrados" };
+  const TIT = { perdido: "❌ Ya perdidos", vivo: "🔴 En vivo", fin: "⏳ Terminados, esperando el resultado", hoy: "🕒 Hoy, por empezar", sin: "❔ Sin datos en vivo" };
   // Los que cerraste con cash out siguen el partido, pero aparte y en una línea: no cuentan como abiertos
   const enVivo = r => r.estado === "cashout" ? vivo(r) || termino(r) : ["vivo", "fin", "perdido"].includes(sec(r)), abre = abiertas.filter(r => r.estado === "pendiente"), cuentaAb = () => { const v = abre.filter(enVivo).length; return [v, abre.length - v] };
   if (REG_TAB === "resueltas") {
@@ -2012,11 +2014,13 @@ function vRegistro() {
   const [nV, nP] = cuentaAb(), va = AB_IR && abiertas.find(r => r.id === AB_IR); if (va) AB_SUB = enVivo(va) ? "vivo" : "prox"; AB_IR = "";
   const tV = nV || abiertas.some(enVivo), tP = nP || abiertas.some(r => !enVivo(r)); if (!AB_SUB || (AB_SUB === "vivo" ? !tV && tP : !tP && tV)) AB_SUB = tV && (nV || !nP) ? "vivo" : "prox";
   if (!lista.length) return arriba0 + seg0(0, 0) + imp + filCasa + `<div class="glass vacio">No tenés tickets en juego. Subí la captura del que hiciste o guardalo desde Armados.</div>`;
-  const orden = ["vivo", "fin", "hoy"], grupos = new Map();
+  const orden = AB_SUB === "vivo" ? ["vivo", "cobrado", "fin", "hoy"] : ["vivo", "fin", "hoy"], grupos = new Map();
   for (const r of lista) { if (enVivo(r) !== (AB_SUB === "vivo")) continue; const k = sec(r); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(r); }
   const claves = [...grupos.keys()].sort((a, b) => (orden.includes(a) ? orden.indexOf(a) : a === "cobrado" ? 101 : a === "perdido" ? 100 : a === "sin" ? 99 : 10) - (orden.includes(b) ? orden.indexOf(b) : b === "cobrado" ? 101 : b === "perdido" ? 100 : b === "sin" ? 99 : 10) || a.localeCompare(b));
-  return arriba0 + seg0(nV, nP) + imp + subieronHtml() + (abiertas.length > 5 || REG_CASA !== "todas" ? filCasa : "") + claves.map(k => { const kc = k, cerr = SEC_CERR[kc] != null ? !!SEC_CERR[kc] : kc === "perdido"; // "Ya perdidos" arranca contraída
-    return (claves.length === 1 && k === "vivo" ? "" : `<button class="reg-sec" data-act="secTog" data-v="${kc}" aria-expanded="${!cerr}">${TIT[k] || "📅 " + nomDia(k.slice(4))} <span class="cnt">${grupos.get(k).length}</span>${k === "cobrado" ? (g => g ? `<span class="sec-g ${g > 0 ? "pos" : "neg"}">${signo(g)}</span>` : "")(grupos.get(k).reduce((a, r) => a + cobrado(r) - mio(r), 0)) : ""}<span class="sec-fl" aria-hidden="true"></span></button>`) + (cerr ? "" : `<ul class="bts">${(k === "cobrado" ? grupos.get(k).slice().sort((a, b) => cobrado(b) - mio(b) - cobrado(a) + mio(a)).map(filaCobrada) : grupos.get(k).map(filaApuesta)).join("")}</ul>`) }).join("");
+  // "Ya cobrados" es un anexo de los que siguen en juego: una sola tarjeta pegada debajo, cerrada; muestra cuántos y cuánto ganaste
+  const anexo = l => { const ab = SEC_CERR.cobrado === false || l.some(r => ABIERTO.has("r" + r.id)), g = l.reduce((a, r) => a + cobrado(r) - mio(r), 0); return `<section class="glass anexo${ab ? " ab" : ""}"><button class="anx-h" data-act="secTog" data-v="cobrado" aria-expanded="${ab}"><span>💵 Ya cobrados <span class="cnt">${l.length}</span></span><b class="${g > 0 ? "pos" : g < 0 ? "neg" : ""}">${signo(g)}</b><span class="sec-fl" aria-hidden="true"></span></button>${ab ? `<ul class="bts">${l.slice().sort((a, b) => cobrado(b) - mio(b) - cobrado(a) + mio(a)).map(filaCobrada).join("")}</ul>` : ""}</section>` }, solas = claves.filter(k => k !== "cobrado").length;
+  return arriba0 + seg0(nV, nP) + imp + subieronHtml() + (abiertas.length > 5 || REG_CASA !== "todas" ? filCasa : "") + claves.map(k => { if (k === "cobrado") return anexo(grupos.get(k)); const kc = k, cerr = SEC_CERR[kc] != null ? !!SEC_CERR[kc] : kc === "perdido"; // "Ya perdidos" arranca contraída
+    return (solas === 1 && k === "vivo" ? "" : `<button class="reg-sec" data-act="secTog" data-v="${kc}" aria-expanded="${!cerr}">${TIT[k] || "📅 " + nomDia(k.slice(4))} <span class="cnt">${grupos.get(k).length}</span><span class="sec-fl" aria-hidden="true"></span></button>`) + (cerr ? "" : `<ul class="bts">${grupos.get(k).map(filaApuesta).join("")}</ul>`) }).join("");
 }
 // Los desplegables (Las formas de siempre, ¿Paga de verdad?, Gráfico…) quedan como los dejaste cuando la pantalla se vuelve a dibujar
 function desplegables() {
@@ -2148,7 +2152,7 @@ $("main").addEventListener("click", e => {
     return }
   if (act === "regCasa") { REG_CASA = b.dataset.v; guardaFil({ casa: REG_CASA }); render(); return }
   if (act === "diaReg") { const k = b.dataset.v; DIAS_AB.has(k) ? DIAS_AB.delete(k) : DIAS_AB.add(k); render(); return }
-  if (act === "secTog") { const k = b.dataset.v; SEC_CERR[k] = !(SEC_CERR[k] != null ? SEC_CERR[k] : k === "perdido"); lsw("fb2_secCerr", SEC_CERR); render(); return }
+  if (act === "secTog") { const k = b.dataset.v; SEC_CERR[k] = !(SEC_CERR[k] != null ? SEC_CERR[k] : k === "perdido" || k === "cobrado"); lsw("fb2_secCerr", SEC_CERR); render(); return }
   if (act === "regTab") { const v = b.dataset.v; if (v === "resueltas") REG_TAB = v; else { REG_TAB = "abiertas"; if (v !== "abiertas") AB_SUB = v } lsw("fb2_regtab", REG_TAB); render(); return }
   if (act === "audDia") { AUD_DIA = b.dataset.v; render(); return }
   if (act === "modoTk") { MODO_TK = b.dataset.v; lsw("fb2_tk", MODO_TK); if (vista !== "tickets") { vista = "tickets"; lsw("fb2_vista", vista) } render(); return }
