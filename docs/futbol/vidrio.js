@@ -154,10 +154,56 @@
     if (h1 > h0) for (const d of $$(".bt-d,.blq", c)) d.animate([{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: 90, fill: "backwards", easing: "ease-out" });
     let vive = 1; an.finished.catch(() => { }).finally(() => { vive = 0; c.style.overflow = ""; pedir() }); (function sigue() { if (!vive) return; dibujar(); requestAnimationFrame(sigue) })(); }
 
+  /* ---------- 7 · Cifras que giran y tickets que se corren (las mismas dos de la app de NBA, docs/vidrio.js) ----------
+     Acá la pantalla se rehace entera en cada actualización, así que comparo contra el dibujo anterior: la app avisa justo antes
+     (antes) y el observador de #main lo resuelve después, en el mismo cuadro. Quieta no queda nada andando. */
+  const nro = t => parseFloat(t.replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, "")) || 0, seVe = r => r.height > 0 && r.bottom > 0 && r.top < innerHeight;
+  // Solo se mueve el dígito que cambió. Va en una copia encima; el número de verdad no se toca. "desde" = ms ya andados, si la pantalla se rehízo a mitad del giro
+  function rueda(e, de, a, desde = 0) {
+    if (e.children.length || !/\d/.test(a) || !/\d/.test(de) || /[a-z]{3}/i.test(a + de) || a.length > 14) return 0; const P = e.parentElement, cs = getComputedStyle(e), h = e.offsetHeight; if (!P || !h || cs.display === "inline") return 0;
+    const sube = nro(a) >= nro(de), v = document.createElement("span"), O = de.padStart(a.length, " ").slice(-a.length), T = [];
+    v.className = "rda"; v.setAttribute("aria-hidden", "true"); v.style.cssText = `height:${h}px;font:${cs.font};letter-spacing:${cs.letterSpacing};color:${cs.color};font-variant-numeric:${cs.fontVariantNumeric}`; v.style.lineHeight = h + "px";
+    [...a].forEach((c, i) => { const s = document.createElement("span"), o = O[i]; s.textContent = c; v.append(s); if (o === c || !/\d/.test(c)) return; const x = /\d/.test(o) ? +o : 0, y = +c, L = []; for (let q = x, k = 0; k < 10; k++) { L.push(q); if (q === y) break; q = (q + (sube ? 1 : 9)) % 10 } if (L.length > 5) L.splice(2, L.length - 4); if (L.length < 2) return;
+      s.className = "gi"; s.innerHTML = `<span style="visibility:hidden">${c}</span>`; const t = document.createElement("span"); t.className = "tira"; t.innerHTML = (sube ? L : L.slice().reverse()).map(q => `<span style="height:${h}px">${q}</span>`).join(""); s.append(t); const z = (L.length - 1) * h; T.push([t, sube ? 0 : -z, sube ? -z : 0]) });
+    if (!T.length) return 0; const D = 620 + T.length * 45; if (desde >= D) return 0; P.append(v); { const p = e.getBoundingClientRect(), q = v.getBoundingClientRect(); v.style.left = v.offsetLeft + p.left - q.left + "px"; v.style.top = v.offsetTop + p.top - q.top + "px" }
+    const an = [e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: D }), v.animate([{ color: "var(--acc)" }, { color: "var(--acc)", offset: .6 }, { color: cs.color }], { duration: D }), ...T.map(([t, i, f], k) => t.animate([{ transform: `translateY(${i}px)` }, { transform: `translateY(${f}px)` }], { duration: 620, delay: (T.length - 1 - k) * 45, easing: "cubic-bezier(.22,1.18,.36,1)", fill: "both" }))];
+    if (desde) an.forEach(x => { x.currentTime = desde }); setTimeout(() => v.remove(), D - desde); return D;
+  }
+  let NUM = new Map(), GIRA = new Map();
+  function numeros() {
+    const C = {}, N = new Map(), G = new Map(), ya = performance.now();
+    for (const e of $$("[data-nk]", main)) { const q = e.dataset.nk, k = q + "#" + (C[q] = (C[q] || 0) + 1), v = e.textContent, x = NUM.get(k), g = GIRA.get(k); N.set(k, v); if (x == null || !puede()) continue;
+      if (x !== v) { if (seVe(e.getBoundingClientRect())) { const D = rueda(e, x, v); if (D) G.set(k, { de: x, t: ya, D }) } } else if (g && ya - g.t < g.D - 60 && rueda(e, g.de, v, ya - g.t)) G.set(k, g) }
+    NUM = N; GIRA = G; // solo contra el dibujo anterior: lo que recién aparece no gira
+  }
+  // Cuando un ticket entra, sale o cambia de lugar, los de al lado se corren suave en vez de saltar
+  const FILAS = "main .bt[id],main .reg-sec,main .dia-r", claveF = e => e.id || e.dataset.act + e.dataset.v; let FOTO = null, mueve = 0;
+  function antes() { if (FOTO || !puede()) return; const L = $$(FILAS); if (!L.length) return; const M = new Map(); M.y = scrollY; for (const e of L) { const r = e.getBoundingClientRect(); M.set(claveF(e), { e, r, ok: r.height > 12 && r.bottom > -200 && r.top < innerHeight + 200 }) } FOTO = M }
+  // Los que cambiaron de orden (los demás conservan el suyo): esos pasan por encima
+  function saltan(ks, orden) { const n = ks.length, L = Array(n).fill(1), de = Array(n).fill(-1); let m = 0; for (let i = 0; i < n; i++) { for (let j = 0; j < i; j++) if (orden.get(ks[j]) < orden.get(ks[i]) && L[j] + 1 > L[i]) { L[i] = L[j] + 1; de[i] = j } if (L[i] > L[m]) m = i } const S = new Set(ks); for (let i = n ? m : -1; i >= 0; i = de[i]) S.delete(ks[i]); return S }
+  function acomoda(toco) {
+    const A = FOTO; FOTO = null; if (!A || toco || !puede()) return; const B = new Map($$(FILAS).map(e => [claveF(e), e])), igual = [...B.keys()].filter(k => A.has(k)); if (!igual.some(k => A.get(k).ok)) return;
+    const S = saltan(igual, new Map([...A.keys()].map((k, i) => [k, i]))), R2 = igual.concat([...B.keys()].filter(k => !A.has(k))).map(k => [k, B.get(k), B.get(k).getBoundingClientRect()]); Y = scrollY; let hubo = 0; // primero mido todo, después muevo
+    // Si la página quedó más corta y el teléfono la subió, se corre todo junto (si no, los tickets se deslizan y lo de arriba salta)
+    const corre = Y < A.y - 2 && A.y - Y < innerHeight && Y + innerHeight >= R.scrollHeight - 2 ? A.y - Y : 0; if (corre) { main.animate([{ transform: `translateY(${-corre}px)` }, { transform: "none" }], { duration: 460, easing: "cubic-bezier(.2,.9,.25,1)" }); hubo = 1 }
+    for (const [k, e, r] of R2) { if (!r.height) continue; const o = A.get(k), va = r.top < innerHeight + 200 && r.bottom > -200;
+      if (!o) { if (va) { e.animate([{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.9,.25,1)" }); hubo = 1 } continue }
+      if (!va && !o.ok) continue; const d = o.r.top - r.top + corre; if (Math.abs(d) <= 2) continue; const q = Math.max(-innerHeight, Math.min(innerHeight, d)), sal = S.has(k);
+      if (sal) e.classList.add("encima"); const an = e.animate([{ transform: `translateY(${q}px)` }, { transform: "none" }], { duration: 460, easing: "cubic-bezier(.2,.9,.25,1)" }); if (sal) an.finished.catch(() => { }).finally(() => e.classList.remove("encima")); hubo = 1 }
+    const fuera = [...A].filter(([k, o]) => !B.has(k) && o.ok && o.e.classList.contains("bt") && seVe(o.r)); // el dibujo viejo ya salió de la página: lo uso para que se despida
+    if (fuera.length <= 2) for (const [, { e, r }] of fuera) { e.removeAttribute("id"); $$("[id]", e).forEach(x => x.removeAttribute("id")); $$(".rda", e).forEach(x => x.remove()); e.classList.add("seva"); e.setAttribute("aria-hidden", "true"); e.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; document.body.append(e); e.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.92)" }], { duration: 240, easing: "ease-out", fill: "forwards" }); if (corre) e.animate([{ translate: "0 0" }, { translate: `0 ${corre}px` }], { duration: 460, easing: "cubic-bezier(.2,.9,.25,1)" }); setTimeout(() => e.remove(), 250); hubo = 1 }
+    if (hubo && gl) sigueVidrio(480);
+  }
+  // Con el vidrio dibujado en el canvas (estilos viejos), lo redibujo en cada cuadro mientras los tickets se mueven, y ahí se frena
+  function sigueVidrio(ms) { const f = performance.now() + ms, ya = mueve > 0; mueve = Math.max(mueve, f); if (ya) return; (function cuadro() { dibujar(); if (performance.now() < mueve) requestAnimationFrame(cuadro); else { mueve = 0; pedir() } })() }
+
   /* ---------- arranque ---------- */
+  const main = $("#main");
   iconos();
-  arrancarGL(); arrancarBarra(); pone(); globalThis.VIDRIO = { pedir, medir: () => { sello = ""; dibujar(); gl && gl.finish() }, tema: pone, partes: P, moverGota: () => moverGota() };
-  const main = $("#main"); new MutationObserver(() => { pedir(); moverGota(); crecer() }).observe(main, { childList: true });
+  arrancarGL(); arrancarBarra(); pone(); globalThis.VIDRIO = { pedir, medir: () => { sello = ""; dibujar(); gl && gl.finish() }, tema: pone, partes: P, moverGota: () => moverGota(), antes };
+  // Las cifras que giran no cuentan como un cambio: si no, se llamaría a sí misma sin parar (en NBA eso colgó la app)
+  const deRda = n => n.nodeType === 1 && (n.classList.contains("rda") || !!n.closest(".rda"));
+  new MutationObserver(m => { if (m.every(x => deRda(x.target) || [...x.addedNodes, ...x.removedNodes].every(deRda))) return; const toco = abre && performance.now() - abre.ts < 1200; pedir(); moverGota(); crecer(); acomoda(toco); numeros() }).observe(main, { childList: true });
   const ro = new ResizeObserver(pedir); ro.observe(main); ro.observe($(".hero")); new MutationObserver(pone).observe(R, { attributes: true, attributeFilter: ["data-theme"] }); OSC.addEventListener("change", pone);
   if (barra) { moverGota(true); if (document.fonts) document.fonts.ready.then(() => moverGota(true)) }
   addEventListener("scroll", pedir, { passive: true }); addEventListener("resize", pedir); addEventListener("load", pedir); main.addEventListener("transitionend", pedir); main.addEventListener("toggle", pedir, true); pedir();

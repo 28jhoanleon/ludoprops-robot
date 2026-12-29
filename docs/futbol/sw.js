@@ -11,10 +11,11 @@ self.addEventListener("notificationclick", e => {
   const ext = e.notification.data && e.notification.data.url;
   if (ext && /^https:\/\//.test(ext)) { e.waitUntil(self.clients.openWindow(ext)); return; } // aviso de campeo: directo al partido en la casa
   const url = new URL("./", self.registration.scope).href;
-  const sube = /^sube-(.+)$/.exec(e.notification.tag || ""); // "Subió la cuota": directo a ese ticket
-  e.waitUntil(self.clients.matchAll({ type: "window" }).then(l => {
+  // Cada aviso lleva a lo que anuncia (irAviso, en app.js). El destino queda anotado: si el iPhone abre la app desde cero y pierde la dirección, la app igual lo encuentra
+  const tag = e.notification.tag || "", nota = caches.open("fb-aviso").then(c => c.put("ir", new Response(JSON.stringify({ tag, ts: Date.now() })))).catch(() => { });
+  e.waitUntil(nota.then(() => self.clients.matchAll({ type: "window" })).then(l => {
     const ya = l.find(c => c.url.startsWith(url));
-    if (ya) { if (sube) ya.postMessage({ sube: sube[1] }); return ya.focus(); }
-    return self.clients.openWindow(sube ? url + "?sube=" + encodeURIComponent(sube[1]) : url);
+    if (ya) { ya.postMessage({ ir: tag }); return ya.focus(); }
+    return self.clients.openWindow(tag ? url + "?ir=" + encodeURIComponent(tag) : url);
   }));
 });
