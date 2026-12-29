@@ -716,7 +716,7 @@
           return '<details class="hday" data-tid="__d' + f + '"' + (ab ? " open" : "") + '><summary><span><b>' + DN[d.getDay()] + ' ' + f.slice(8) + '/' + f.slice(5, 7) + '</b> <span class="sub">· ' + L.length + (L.length == 1 ? ' ticket' : ' tickets') + '</span></span>' + resTxt(C.res) + '</summary>' +
             L.slice().sort((a, b) => ord(a) - ord(b) || (b.id > a.id ? 1 : -1)).map(tkHtml).join("") + '</details>'; }).join(""); }
     // Mirando la lista, cambio solo lo que cambió: rehacerla cada 20 segundos achicaba la página un instante y el iPhone saltaba para arriba
-    const edita = !!(BORR || CASHED); if (!edita && !e._ed && e.firstChild) A().pinta(e, h + '</div>'); else { e._h = null; e.innerHTML = h + '</div>'; } e._ed = edita; bindSync();
+    const edita = !!(BORR || CASHED); if (!edita && !e._ed && e.firstChild) { const di = () => A().pinta(e, h + '</div>'); window.VID && window.VID.acomoda ? window.VID.acomoda(e, di) : di(); } else { e._h = null; e.innerHTML = h + '</div>'; } e._ed = edita; bindSync();
     e.querySelectorAll("[data-pest]").forEach(b => b.onclick = () => { PEST = b.dataset.pest; lsw("tkPest", PEST); const y = b.getBoundingClientRect().top; ticketsCard(); const n = document.querySelector('[data-pest="' + PEST + '"]'); if (n) window.scrollBy(0, n.getBoundingClientRect().top - y); });
     const msg = t => { const m = $("tkMsg"); if (m) m.textContent = t; };
     if ($("lecX")) $("lecX").onclick = cierraLB;
