@@ -22,7 +22,7 @@ for (const f of arch) {
   if (f === "futbol.json") FB.aplicarXI(D, XI || {});
   const A = FB.analizar(D, {}, CAL); if (!A) continue;
   for (const e of A.picks || []) { const k = kP(e.j.id, e.s, e.L); if (!OF.s[k]) { OF.s[k] = Date.now(); nuevas++; } }
-  for (const [cat, L] of [["Valor", A.tickets], ["Combi", A.comb], ["Techo", A.techo]]) for (const t of L || []) {
+  for (const [cat, L] of [["Valor", A.tickets], ["Combi", A.comb], ["Techo", A.techo], ["Soñadora", (A.armados || []).filter(t => t.k === "sonadora")]]) for (const t of L || []) {
     const k = kT(t.patas.map(e => kP(e.j.id, e.s, e.L))); if (!OF.t[k]) { OF.t[k] = { c: cat + (t.titulo ? " · " + t.titulo : ""), ts: Date.now() }; nuevas++; }
     for (const e of t.patas) { const kp = kP(e.j.id, e.s, e.L); if (!OF.s[kp]) OF.s[kp] = Date.now(); }
   }

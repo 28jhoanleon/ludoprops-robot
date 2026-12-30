@@ -698,7 +698,7 @@
   const SS_BT = { 47: 1, 87: 1, 222: 1, 48: 1, 64: 0, 40: 0, 113: 1 };
   const conSS = (p, casa) => { const b = casa === "Betano", u = (globalThis.FB_SS || {})[(b ? "b" : "") + p.ligaId]; return u != null ? u : (b ? SS_BT : SS_BASE)[p.ligaId] };
   // Primero los de bet365; después los que solo tienen suplente en Betano (con al menos un partido de esas ligas), con la cuota de Betano
-  function armarArmados(D, todos) { return [...armarBase(D, todos), ...armarMixtos(D, todos)] }
+  function armarArmados(D, todos) { return [...armarBase(D, todos), ...armarMixtos(D, todos), ...armarSonadoras(D, todos)] }
   /* Mixtos (27/12, idea de Jhoan: cobró Rashford 2+ con Ndoye, Gibbs-White y Delap 1+ @11,75): uno a 2+ al arco y tres a 1+,
      del mismo partido y con jugadores de los dos equipos. Probado en 218 partidos (9–26/12) con las cuotas de cada día y titulares
      reales: esa forma queda cerca de empatar (sale 7 de cada 100 a ~@15); 2 a 2+ devolvió $45 de cada $100 y 3 a 2+ nada (0 de 38).
@@ -719,6 +719,25 @@
           const v = g.reduce((m, x) => m * val(x), MX.f); if (!best || v > best.v) best = { k: "mixto", n: 4, casa, abre, v, cuota: g.reduce((m, x) => m * cu(x.e), MX.f), ps: g.map(() => p), patas: g.map(x => x.e), hs: g.map(x => [x.k, x.m]), cs: g.map(x => cu(x.e)) } } } }
       if (best) out.push(best) }
     return out.sort((a, b) => b.abre - a.abre || b.v - a.v).slice(0, MX.tope);
+  }
+  /* Soñadoras (30/12, idea de Jhoan: tres del mismo partido a cuota alta para cerrar temprano). Tres titulares a 4+ remates, los de
+     mejor acierto × cuota y que lo hayan hecho 2 de sus últimos 10 al menos, en los dos partidos del día donde los equipos reciben más
+     remates. Este mismo armado en 137 partidos (9–27/12), con las cuotas de cada día y el cash estimado, cerrando al triplicar o al 60':
+     $149 ±43 de cada $100 en 24 tickets (7 triplicaron); sin elegir partido, $118 ±22 en 70. Hasta el final casi no sale ninguna.
+     Muestra chica: se mide sola en la auditoría (arm_sonadora). */
+  const SO = { min: 2.2, max: 10, f: 0.88, lo: 15, hi: 400, dia: 2 };
+  const esSonadora = l => l.length === 3 && l.every(x => x.s === "remates" && +x.L === 3.5) && l[0].mid != null && new Set(l.map(x => String(x.mid))).size === 1;
+  function armarSonadoras(D, todos) {
+    const X = new Map(), dias = {}, out = [];
+    for (const e of todos) { if (e.s !== "remates" || e.L !== 3.5 || !e.j.tit || e.j.baja) continue; if (!X.has(e.p.id)) X.set(e.p.id, []); X.get(e.p.id).push(e) }
+    for (const l of X.values()) { const p = l[0].p; let best = null;
+      for (const casa of ["bet365", "Betano"]) { if (conSS(p, casa) !== 1) continue; const cu = e => casa === "Betano" ? e.betano : e.b365;
+        const g = l.filter(e => { const c = cu(e); return c >= SO.min && c <= SO.max && e.W[10].h >= 2 && ritmoCal(todos, p.id, e.j.id, "remates") != null }).sort((a, b) => b.hit * cu(b) - a.hit * cu(a)).slice(0, 3); if (g.length < 3) continue;
+        const cuota = g.reduce((m, e) => m * cu(e), SO.f), v = g.reduce((m, e) => m * e.hit * cu(e), SO.f); if (!best || v > best.v) best = { k: "sonadora", n: 3, casa, v, cuota, ps: g.map(() => p), patas: g, cs: g.map(cu) } }
+      if (!best) continue; best.abre = p.eq.reduce((m, q) => m + ((q.res && q.res.remates && q.res.remates[1]) || 0), 0);
+      const d = new Date(Date.parse(p.hora) - 3 * 3600e3).toISOString().slice(0, 10); (dias[d] = dias[d] || []).push(best) }
+    for (const l of Object.values(dias)) out.push(...l.sort((a, b) => b.abre - a.abre).slice(0, SO.dia).filter(t => t.cuota >= SO.lo && t.cuota <= SO.hi));
+    return out;
   }
   function armarBase(D, todos) { return [...armarCasa(D, todos, "bet365"), ...armarCasa(D, todos, "Betano").filter(t => t.ps.some(p => conSS(p) !== 1))] }
   function armarCasa(D, todos0, casa) {
@@ -1205,6 +1224,6 @@
     return out;
   }
 
-  const FB = { conSS, ritmoCal, chanceRem, valorVivo, chanceCasa, ritmoDe, chanceVivo, esperadoArq, probAtaj, arqEspera, arqProb, candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, unirXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+  const FB = { esSonadora, conSS, ritmoCal, chanceRem, valorVivo, chanceCasa, ritmoDe, chanceVivo, esperadoArq, probAtaj, arqEspera, arqProb, candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, unirXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();

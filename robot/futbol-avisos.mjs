@@ -88,6 +88,7 @@ for (const r of abiertas) {
     // Su momento de cobrar: 2 a 4 jugadores y a cada uno le falta 1 como mucho (con la oferta estimada en 3 veces o más)
     const falta = est.map(e => e.v && !e.v.ok && !e.v.noJuega ? Math.ceil(e.v.nec) - (e.v.val || 0) : 0);
     if (r.patas.length <= 4 && r.patas.length >= 2 && falta.every(n => n <= 1) && of >= 3 * r.stake) await una(`cada1|${r.id}`, `💰 Mirá el cash out: ${falta.filter(Boolean).length === 1 ? "te falta uno solo" : "a cada uno le falta 1"}`, `${r.patas.map((q, k) => `${q.jug.split(" ").slice(-1)[0]} ${falta[k] ? "le falta 1" : "✓"}`).join(" · ")}\nMin ${min} · deberían ofrecerte ~${plata(of)} (${Math.round(of / r.stake)} veces ${r.bono ? "el bono" : "lo que pusiste"})`);
+    else if (of >= 3 * r.stake && FB.esSonadora(r.patas)) await una(`son3|${r.id}`, `🌙 Tu soñadora ya triplicó: mirá el cash out`, `${r.patas.map((q, k) => `${q.jug.split(" ").slice(-1)[0]} ${falta[k] ? "le faltan " + falta[k] : "✓"}`).join(" · ")}\nMin ${min} · deberían ofrecerte ~${plata(of)} (${Math.round(of / r.stake)} veces ${r.bono ? "el bono" : "lo que pusiste"})`);
     else if (zona) await una(`${zona}|${r.id}`, `💸 Mirá el cash out · min ${min}`, `${desc(r)}\nVale ~${plata(vale)}. Deberían ofrecerte ~${plata(of)}.\nCerrá si te dan más de ${plata(vale)}.`);
   }
   const faltan = est.map((e, k) => ({ e, pt: r.patas[k] })).filter(({ e }) => !(e.v && e.v.ok));

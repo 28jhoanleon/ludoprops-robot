@@ -22,7 +22,8 @@ export function cobroDe(L, cuota) {
     return ps.length ? c * FB.valorVivo(ps).casa : 1; };
   const h0 = Math.min(...L.map(x => Date.parse(x.e.p.hora))), h1 = Math.max(...L.map(x => Date.parse(x.e.p.hora))), en = T => val(x => minutoA((T - Date.parse(x.e.p.hora)) / 60000));
   let tope = 0; for (let T = h0 + 20 * 60000; T <= h1 + 100 * 60000; T += 5 * 60000) tope = Math.max(tope, en(T));
-  const r = v => Math.round(v * 100) / 100; return { v: r(en(h1 + 78 * 60000)), tope: r(tope) };
+  let x3 = null; for (let T = h0 + 4 * 60000; T < h1 + 78 * 60000 && x3 == null; T += 2 * 60000) { const o = en(T); if (o >= 3) x3 = o; } // regla de las Soñadoras: al triplicar o al 60'
+  const r = v => Math.round(v * 100) / 100; return { v: r(en(h1 + 78 * 60000)), tope: r(tope), x3: r(x3 ?? en(h1 + 78 * 60000)) };
 }
 export function cobroTicket(patas, cuota, { evs, todos, RES, chance }) {
   const L = []; for (const e of patas) {

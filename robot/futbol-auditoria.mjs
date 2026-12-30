@@ -77,7 +77,7 @@ function auditar(D, evs = []) {
       const ss = t.patas.map(salio); if (ss.some(x => x == null)) continue;
       const ok = ss.every(x => x === true || x === "nj"); out.n++; if (ok) { out.h++; out.u += cu(t) - 1; } else out.u -= 1;
       out.det.push({ t: t.titulo || null, pa: [...new Set(t.patas.map(e => e.p))].map(p => p.eq.map(q => q.n).join(" vs ")).join(" + "), c: Math.round(cu(t) * 10) / 10, ok, patas: t.patas.map(corto), falta: ss.filter(x => x === false).length });
-      const z = cobroTicket(t.patas, cu(t), { evs, todos: A.todos, RES, chance: e => (e.vale && e.vale.pr) || e.hit }); if (z) { out.det[out.det.length - 1].co = z; co.n++; co.v += z.v; co.t += z.tope; if (z.v >= 1) co.g++; }
+      const z = cobroTicket(t.patas, cu(t), { evs, todos: A.todos, RES, chance: e => (e.vale && e.vale.pr) || e.hit }); if (z) { if (t.k === "sonadora") z.v = z.x3; out.det[out.det.length - 1].co = z; co.n++; co.v += z.v; co.t += z.tope; if (z.v >= 1) co.g++; }
     }
     out.u = Math.round(out.u * 10) / 10; if (co.n) { co.v = Math.round(co.v * 100) / 100; co.t = Math.round(co.t * 100) / 100; out.co = co; } return out;
   };
@@ -97,7 +97,7 @@ function auditar(D, evs = []) {
     // Para cobrar: dobles (sin cerrar) y las mismas patas sueltas
     cobrar: tks((A.cobrar && A.cobrar.dobles) || [], t => t.cuota), cobrarS: grupo(((A.cobrar && A.cobrar.sueltas) || []).map(x => x.e)),
     // Armados (24/12): los tickets con el método de Jhoan, por tipo
-    ...Object.fromEntries(["remates", "al_arco", "atajadas", "mixto"].map(k => ["arm_" + k, tks((A.armados || []).filter(t => t.k === k), t => t.cuota)])),
+    ...Object.fromEntries(["remates", "al_arco", "atajadas", "mixto", "sonadora"].map(k => ["arm_" + k, tks((A.armados || []).filter(t => t.k === k), t => t.cuota)])),
     // Las mismas patas de las combinadas jugadas como simples (1u cada una), para comparar
     combSueltas: grupo([...new Set((A.comb || []).flatMap(t => t.patas))]),
     // Arqueros: sueltas con cuota de bet365 (por línea) y combinadas del mismo horario (con cuota / seguras 3+ / altas)
@@ -120,8 +120,8 @@ for (const fecha of fechas) {
   const evs = await minutos(fecha), r = auditar(D, evs); r.coN = evs.filter(v => v.t).length;
   if (process.env.VER) { // resumen parcial, sin guardar
     console.log(`PARCIAL ${fecha}: ${r.conRes} de ${r.partidos} partidos con resultado`);
-    for (const k of ["sv", "vieja", "viejaTop10", "simples", "top10", "top20", "cobrar", "cobrarS", "techo", "techitos", "cashout", "tickets", "comb", "arqS", "arqC", "rem3", "rem2", "arm_remates", "arm_al_arco", "arm_atajadas", "arm_mixto"]) if (r[k]) console.log(`PARCIAL ${k}: ${r[k].h}/${r[k].n} · ${r[k].u}u${r[k].co ? ` · cerrando 60': ${r[k].co.n} medidos, volvió ${r[k].co.v} (${r[k].co.g} arriba), tope ${r[k].co.t}` : ""}`);
-    for (const k of ["cobrar", "arm_remates", "arm_al_arco", "arm_atajadas", "arm_mixto", "rem3", "rem2", "cashout", "techo", "techitos"]) for (const t of (r[k] && r[k].det) || []) if (t.co) console.log(`CO ${k} @${t.c} v${t.co.v} tope${t.co.tope} | ${t.patas.map(p => `${p.n} (${p.eq}) ${p.sel}=${p.v}`).join(" + ")}`);
+    for (const k of ["sv", "vieja", "viejaTop10", "simples", "top10", "top20", "cobrar", "cobrarS", "techo", "techitos", "cashout", "tickets", "comb", "arqS", "arqC", "rem3", "rem2", "arm_remates", "arm_al_arco", "arm_atajadas", "arm_mixto", "arm_sonadora"]) if (r[k]) console.log(`PARCIAL ${k}: ${r[k].h}/${r[k].n} · ${r[k].u}u${r[k].co ? ` · cerrando 60': ${r[k].co.n} medidos, volvió ${r[k].co.v} (${r[k].co.g} arriba), tope ${r[k].co.t}` : ""}`);
+    for (const k of ["cobrar", "arm_remates", "arm_al_arco", "arm_atajadas", "arm_mixto", "arm_sonadora", "rem3", "rem2", "cashout", "techo", "techitos"]) for (const t of (r[k] && r[k].det) || []) if (t.co) console.log(`CO ${k} @${t.c} v${t.co.v} tope${t.co.tope} | ${t.patas.map(p => `${p.n} (${p.eq}) ${p.sel}=${p.v}`).join(" + ")}`);
     for (const [k, g] of Object.entries(r.st)) console.log(`PARCIAL mercado ${k}: ${g.h}/${g.n} · ${g.u}u`);
     continue;
   }

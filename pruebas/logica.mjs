@@ -53,6 +53,18 @@ test("cuánto daba cerrar: cumplido vale más que faltando, y cero si el jugador
   const bien = cobroDe([x(1, [5, 20, 40], { res: true }), x(2, [10, 50])], 16), mal = cobroDe([x(1, []), x(2, [10])], 16), salio = cobroDe([x(1, [5, 20, 40], { res: true }), x(2, [10, 50], { sale: 55 })], 16);
   assert.ok(bien.v > 1 && bien.v < 16 && mal.v < bien.v && bien.tope >= bien.v); assert.equal(salio.v, 0); assert.equal(minutoA(78), 60);
 });
+test("soñadoras: tres a 4+ del mismo partido, los dos partidos más abiertos y con suplente", () => {
+  const e = (l, r) => ({ id: l + 1, n: "E" + l, local: l, pj: 10, loc: "1".repeat(12), res: { remates: [r, r] }, sede: {} });
+  const par = (id, r, ligaId = 47, tit = 1) => { const j = ["4252413524", "3425142534", "5134241352", "0100101000"].map((x, i) => ({ id: id * 10 + i, n: "J" + id + i, pos: "DEL", eq: i % 2, tit, min: "", ti: "1".repeat(10), s: { remates: x }, v: {} })), q = c => Object.fromEntries(j.map(x => [x.id, [c, c]])); return { id, ligaId, liga: "X", hora: "2026-12-30T20:00:00Z", xi: "predicted", eq: [e(1, r), e(0, r)], j, q: { "remates|2.5": q(2), "remates|3.5": q(3.4) } } };
+  const arma = ps => FB.analizar({ v: 2, ts: 1, partidos: ps }, {}, {}).armados.filter(t => t.k === "sonadora"), T = arma([par(5, 9), par(6, 16), par(7, 13)]);
+  assert.deepEqual(T.map(t => t.ps[0].id), [6, 7]); for (const t of T) { assert.equal(t.patas.length, 3); assert.ok(t.patas.every(x => x.L === 3.5 && x.p.id === t.ps[0].id && x.j.id % 10 !== 3)); assert.ok(Math.abs(t.cuota - 3.4 ** 3 * 0.88) < 1e-6); }
+  assert.equal(arma([par(5, 9, 71)]).length, 0); assert.equal(arma([par(5, 9, 47, 0)]).length, 0);
+  const p = (mid, L = 3.5) => ({ s: "remates", L, mid }); assert.ok(FB.esSonadora([p(1), p(1), p(1)])); assert.ok(!FB.esSonadora([p(1), p(1), p(2)])); assert.ok(!FB.esSonadora([p(1), p(1), p(1, 2.5)]));
+});
+test("soñadoras: la cuenta cierra al triplicar o al 60'", () => {
+  const h = "2026-12-26T15:00:00Z", x = ev => ({ e: { s: "remates", L: 3.5, p: { id: 1, hora: h } }, c: 4, m: 2.4, ev, sale: null, res: false });
+  const bien = cobroDe([x([3, 9, 14]), x([5, 12, 20]), x([8, 16, 21])], 60), mal = cobroDe([x([]), x([]), x([])], 60); assert.ok(bien.x3 >= 3); assert.ok(mal.x3 < 1 && mal.x3 === mal.v);
+});
 // Arqueros de Armados (26/12): favorito, visitante y líneas alcanzables
 const pArq = (ml, local, liga = "Premier League") => { const eq = l => ({ n: "x", local: l, pj: 10, nSede: 8, res: { al_arco: [5, 5], goles: [1.5, 1.5] }, sede: { al_arco: [5, 5] } }); return { id: 1, liga, hora: "2026-12-30T20:00:00Z", ml, eq: [eq(1), eq(0)], _l: local } };
 const jArq = eq => ({ id: 9, n: "Arq", pos: "POR", eq, tit: 1, _s: { atajadas: [3, 4, 3, 4, 3, 4, 3, 4] } });
