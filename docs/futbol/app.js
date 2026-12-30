@@ -24,7 +24,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612301600";
+const VER = "202612301610";
 let revisando = 0, RECARGA = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1650,7 +1650,7 @@ function estadoAb(r) {
 const linkB3 = t => { const m = String(t || "").match(/https:\/\/www\.bet365\.(?:bet\.ar|com|[a-z]{2,3}(?:\.[a-z]{2})?)\/s\/r\/[\w-]{3,40}(?![\w./-])/i); return m ? m[0] : "" };
 const botB3 = (r, corto) => { const l = linkB3(r.link); return l ? `<a class="lnk" href="${esc(l)}" target="_blank" rel="noopener" title="Abre este mismo ticket en bet365 con la cuota de ahora">${corto ? "bet365 ↗" : "🔗 Abrir en bet365"}</a>` : "" };
 // Con qué se apostó: plata, bono, o plata con el seguro de la casa (si se pierde, la devuelve en plata o en créditos)
-const optPag = r => [["", "Plata", !r.bono && !r.aseg], ["1", "Bono", r.bono], ["a", "Plata, asegurada", r.aseg && !r.bono]].map(([v, n, on]) => `<option value="${v}" ${on ? "selected" : ""}>${n}</option>`).join("");
+const optPag = r => [["", "Plata", !r.bono && !r.aseg], ["1", "Bono", r.bono], ["a", "Asegurada", r.aseg && !r.bono]].map(([v, n, on]) => `<option value="${v}" ${on ? "selected" : ""}>${n}</option>`).join("");
 const ponePag = (r, v) => { r.bono = v === "1" ? 1 : 0; r.aseg = v === "a" ? 1 : 0 };
 function editar(r) {
   return `<div class="reg-ed"><div><label>Monto $</label><input data-r="${r.id}" data-f="stake" inputmode="decimal" value="${r.stake || ""}"></div><div><label>Cuota</label><input data-r="${r.id}" data-f="cuota" inputmode="decimal" value="${r.cuota ? fmtC(r.cuota) : ""}"></div>
@@ -1873,7 +1873,7 @@ function filaApuesta(r) {
    ${r.estado === "cashout" && (vivo || r.sinCO) ? tiraCO(r, chance, sts) : ""}
    ${ab ? `<div class="bt-d">${PV(4) ? `<div class="corte" aria-hidden="true"></div>` : ""}${[...comun].map(n => `<div class="bt-nota">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div>`).join("")}<ol class="lgs${ENTRA === "r" + r.id ? " entra" : ""}" style="--n:${r.patas.length}">${r.patas.map((pt, k) => filaPata(r, pt, k, comun)).join("")}</ol>
      <div class="pms">${partidosDe(r)}</div>
-     ${res ? `<div class="bt-f"><div><span>${esc(r.tipo)}${r.bono ? " con bono" : r.aseg ? " asegurada" : ""}</span><b>${r.stake ? plata(r.stake) : "—"}</b></div><div><span>${res ? "Ganancias" : "Ganancias potenciales"}</span><b class="${r.estado === "ganada" || r.estado === "cashout" ? "pos" : ""}">${faltaCobro(r) ? "cargá lo que cobraste en Editar" : res ? plata(cobrado(r)) : r.stake && r.cuota ? (ce => ce.n && ce.c ? "~" + plata(paga(r, ce.c)) : ce.n ? "a recalcular" : plata(paga(r, r.cuota)))(cuotaEf(r, sts)) : "—"}</b></div></div>` : ""}
+     ${res ? `<div class="bt-f"><div><span>${esc(r.tipo)}${r.bono ? " con bono" : ""}</span><b>${r.stake ? plata(r.stake) : "—"}</b></div><div><span>${r.estado === "perdida" && r.aseg ? "Devolvieron" : res ? "Ganancias" : "Ganancias potenciales"}</span><b class="${r.estado === "ganada" || r.estado === "cashout" ? "pos" : ""}">${faltaCobro(r) ? "cargá lo que cobraste en Editar" : res ? plata(cobrado(r)) : r.stake && r.cuota ? (ce => ce.n && ce.c ? "~" + plata(paga(r, ce.c)) : ce.n ? "a recalcular" : plata(paga(r, r.cuota)))(cuotaEf(r, sts)) : "—"}</b></div></div>` : ""}
      ${(ce => ce.n && r.stake && (r.estado === "pendiente" || (r.estado === "ganada" && !num(r.cobro))) ? `<div class="sub bt-rec">⚠ ${ce.n} pata${ce.n > 1 ? "s anuladas" : " anulada"}: ${esc(r.casa || "la casa")} recalcula la cuota sin ${ce.n > 1 ? "ellas" : "ella"}${ce.todas ? (r.bono ? "" : " (si se anulan todas, te devuelven lo apostado)") : ce.c ? ` · estimo @${fmtC(ce.c)} con la cuota suelta de las que quedan` : " · no tengo la cuota suelta de las que quedan"}. Cuando cobres, poné el monto real en ✏️ Editar.</div>` : "")(cuotaEf(r, sts))}
      ${ed ? editar(r) : ""}${COB && COB.id === r.id && !res ? cobHtml(r) : ""}
      <div class="bt-acts">${!res ? `<button class="btn s" data-act="cobAbrir" data-r="${r.id}">${COB && COB.id === r.id ? "Cancelar" : "Cash out"}</button>` : `<button class="btn s" data-act="tog" data-k="e${r.id}">${ed ? "Listo" : "Editar"}</button>`}<button class="btn s mas-o" data-act="mnu" data-r="${r.id}" aria-expanded="${MNU === r.id}" aria-label="Más opciones">⋯</button></div>
