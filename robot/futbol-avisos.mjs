@@ -26,7 +26,7 @@ const RES = (RESx || {}).p || {}, AV = AV0 || {};
 const xi = XI || {}, ahora = Date.now();
 const plata = n => "$" + Math.round(n).toLocaleString("es-AR");
 const ape = n => String(n).split(" ").slice(-1)[0];
-const desc = r => `${r.tipo} en ${r.casa || "bet365"} @${r.cuota}${r.stake ? ` · ${plata(r.stake)}${r.bono ? " bono" : ""} → ${plata(paga(r, r.cuota))}` : ""}`;
+const desc = r => `${r.tipo} en ${r.casa || "bet365"} @${r.cuota}${r.stake ? ` · ${plata(r.stake)}${r.bono ? " bono" : r.aseg ? " asegurada" : ""} → ${plata(paga(r, r.cuota))}` : ""}`;
 const info = pt => { const p = D && D.partidos && D.partidos.find(q => q.id === pt.mid); return p ? { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n) } : pt.hora ? { mid: pt.mid || (pt.cal ? "c" + pt.cal : undefined), liga: pt.liga, hora: pt.hora, eq: pt.eqn || [], espn: pt.cal, slug: pt.calS } : null; }; // los que no están en LudoProps van por el calendario de ESPN
 let enviados = 0;
 async function una(clave, titulo, cuerpo) { if (AV[clave]) return; if (await avisar(titulo, cuerpo, clave, URL_APP, "futbol")) enviados++; AV[clave] = ahora; }

@@ -24,7 +24,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612301530";
+const VER = "202612301600";
 let revisando = 0, RECARGA = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -341,7 +341,7 @@ function vApp0() {
 function origenHtml() {
   const G = { app: { t: "📱 De la app", n: 0, g: 0, ap: 0, co: 0 }, mixto: { t: "🧩 Mitad app", n: 0, g: 0, ap: 0, co: 0 }, propio: { t: "✍️ Armados por vos", n: 0, g: 0, ap: 0, co: 0 } };
   for (const r of REG) { const x = G[r.orig]; if (!x || !["ganada", "perdida", "cashout"].includes(r.estado) || !r.stake) continue;
-    const st = mio(r), cob = r.estado === "perdida" ? 0 : num(r.cobro) || (r.estado === "ganada" ? paga(r, num(r.cuota)) : 0);
+    const st = mio(r), cob = r.estado === "perdida" ? (r.aseg && num(r.dev)) || 0 : num(r.cobro) || (r.estado === "ganada" ? paga(r, num(r.cuota)) : 0);
     x.n++; x.ap += st; x.co += cob; if (cob > st) x.g++; }
   const filas = Object.values(G).filter(x => x.n);
   if (!filas.length) return `<article class="glass card"><div class="quien">📱 De la app vs. armados por vos</div><div class="sub" style="margin-top:6px">Desde el 20/12 la app reconoce sola si un ticket salió de lo que te ofreció. Cuando se cierren los primeros marcados, acá vas a ver cuánto rinde cada grupo.</div></article>`;
@@ -1245,7 +1245,7 @@ function vCierre() {
   const { tipo, r, ts } = CIERRE, res = r.estado !== "pendiente", ps = r.patas;
   const T = { ok: ["Guardado", res ? "Entró ya terminado" : "Ya está en tus tickets"], rep: ["Ese ya lo tenías", "No lo cargué de nuevo"], act: ["Ese ya lo tenías", "Le actualicé el resultado"] }[tipo];
   return `<div class="glass rf ${tipo === "ok" ? "" : "rep"}${Date.now() - ts < 1500 ? " nace" : ""}" id="rf" role="status"><div class="rf-h"><span class="rf-o">${tipo === "ok" ? EFE.I.tick : EFE.I.copia}</span><span><b>${T[0]}</b><small>${T[1]}</small></span></div><button class="rf-x" data-act="cierreX" aria-label="Cerrar">✕</button>
-    <div class="rf-t"><div>${casaTag(r.casa)}${r.cuota ? `<span class="cu">@${fmtC(r.cuota)}</span>` : ""}${r.stake ? `<span class="pg">${plata(r.stake)}${r.cuota ? ` → <b>${plata(res ? cobrado(r) : paga(r, r.cuota))}</b>` : ""}${r.bono ? " · bono" : ""}</span>` : ""}</div>${IMP ? "" : ps.slice(0, 8).map((p, i) => `<p style="--i:${i}"><b>${esc(p.jug)}</b>${p.eq ? ` (${esc(p.eq)})` : ""} ${esc(selTxt(p))}</p>`).join("") + (ps.length > 8 ? `<p>y ${ps.length - 8} más</p>` : "")}</div></div>`;
+    <div class="rf-t"><div>${casaTag(r.casa)}${r.cuota ? `<span class="cu">@${fmtC(r.cuota)}</span>` : ""}${r.stake ? `<span class="pg">${plata(r.stake)}${r.cuota ? ` → <b>${plata(res ? cobrado(r) : paga(r, r.cuota))}</b>` : ""}${r.bono ? " · bono" : r.aseg ? " · asegurada" : ""}</span>` : ""}</div>${IMP ? "" : ps.slice(0, 8).map((p, i) => `<p style="--i:${i}"><b>${esc(p.jug)}</b>${p.eq ? ` (${esc(p.eq)})` : ""} ${esc(selTxt(p))}</p>`).join("") + (ps.length > 8 ? `<p>y ${ps.length - 8} más</p>` : "")}</div></div>`;
 }
 async function leerFotos(files, sumarA) {
   const prev = sumarA ? { textos: sumarA.textos || [sumarA.texto], casas: sumarA.casas || [] } : null;
@@ -1478,7 +1478,7 @@ function siguienteImp() { const c = IMP && IMP.cola, n = IMP ? IMP.num : 0, tot 
 const puntaje = r => r.patas.reduce((a, q) => a + (q.e ? 4 : q.x ? 2 : 0) + (q.N != null ? 1 : 0), 0) + (r.cuota ? 2 : 0) + (r.stake ? 1 : 0) - r.patas.filter(q => !q.x && !q.ctx).length;
 function completarCon(r, o) {
   if (!o) return;
-  if (!r.cuota && o.cuota) r.cuota = o.cuota; if (!r.stake && o.stake) r.stake = o.stake; if (o.bono) r.bono = 1; if (!r.pot && o.pot) r.pot = o.pot;
+  if (!r.cuota && o.cuota) r.cuota = o.cuota; if (!r.stake && o.stake) r.stake = o.stake; if (o.bono) r.bono = 1; if (o.aseg) r.aseg = 1; if (!r.pot && o.pot) r.pot = o.pot;
   for (const q of r.patas) { if (q.e) continue; const z = o.patas.find(y => y.e && ((q.x && y.x && y.x.j.id === q.x.j.id) || FB.mismoJugador(q.nom || "", y.e.j.n)) && y.s === q.s); if (z) { q.e = z.e; q.x = z.x; q.N = z.N; q.ctx = z.ctx; q.deducida = z.deducida } }
   for (const z of o.patas) if (z.e && !r.patas.some(q => q.e === z.e || (q.x && z.x && q.x.j.id === z.x.j.id && q.s === z.s))) r.patas.push({ ...z, extra: 1 }); // pata que solo vio la otra lectura
   recalcImp(r);
@@ -1602,7 +1602,7 @@ function vImport() {
      ? `<div class="imp-v mal"><b>No valía la pena</b><span>Las ${conoc} que conozco salen juntas ~${r.prob < 0.01 ? (r.prob ? "1 de cada " + Math.round(1 / r.prob) : "casi nunca") : pct(r.prob)}${r.prob ? ` (cuota justa @${1 / r.prob > 100 ? Math.round(1 / r.prob) : fmtC(1 / r.prob)})` : ""}. Aunque ${sinC.map(q => esc(pataManual(q).nom)).join(", ")} saliera seguro, el @${fmtC(r.cuota)} no alcanza.</span></div>`
      : `<div class="imp-v"><b>Sin veredicto</b><span>Las ${conoc} que conozco salen juntas ~${pct(r.prob)}. Sin datos de ${sinC.map(q => esc(pataManual(q).nom)).join(", ")} no puedo decir si el @${fmtC(r.cuota)} alcanza.</span></div>`) : ""}${ver ? `<div class="imp-v ${ver[0]}"><b>${ver[1]}</b><span>${nok.length ? `Sin ${nok.map(q => esc(pataManual(q).nom)).join(", ")} (@${nok.map(q => fmtC(q.cuota)).join(", ")}), el resto te paga @${fmtC(cAj)}. ` : ""}Salen todas ~${r.prob < 0.01 ? "1 de cada " + Math.round(1 / r.prob) : pct(r.prob)} → la cuota justa sería @${1 / r.prob > 100 ? Math.round(1 / r.prob) : fmtC(1 / r.prob)}.${nMal ? ` ${nMal} de ${ok.length} patas están mal pagadas.` : ""}</span></div>` : ""}
    ${r.patas.length ? `<div class="reg-ed"><div><label>Monto $</label><input id="impS" inputmode="decimal" value="${esc(r.stake || "")}"></div><div><label>Cuota</label><input id="impC" inputmode="decimal" value="${r.cuota || ""}"></div>
-     <div><label>Casa</label><select id="impK">${CASAS.map(c => `<option ${c === r.casa ? "selected" : ""}>${c}</option>`).join("")}</select></div><div><label>Apostado con</label><select id="impB"><option value="" ${r.bono ? "" : "selected"}>Plata</option><option value="1" ${r.bono ? "selected" : ""}>Bono</option></select></div>${r.casa === "Betano" ? "" : `<div style="grid-column:1/-1"><label>Link de bet365 (opcional)</label><input id="impL" inputmode="url" autocomplete="off" placeholder="Pegá el de Compartir" value="${esc(linkB3(IMP.texto))}"></div>`}</div>
+     <div><label>Casa</label><select id="impK">${CASAS.map(c => `<option ${c === r.casa ? "selected" : ""}>${c}</option>`).join("")}</select></div><div><label>Apostado con</label><select id="impB">${optPag(r)}</select></div>${r.casa === "Betano" ? "" : `<div style="grid-column:1/-1"><label>Link de bet365 (opcional)</label><input id="impL" inputmode="url" autocomplete="off" placeholder="Pegá el de Compartir" value="${esc(linkB3(IMP.texto))}"></div>`}</div>
    <div class="acc"><button class="btn" data-act="impReg">Registrar</button><button class="btn s" data-act="impAje" title="No entra en tus números; sirve para aprender cuánto paga un Crear Apuesta">Es ajeno / ya terminó</button><button class="lnk" data-act="impX">Descartar</button><details class="ayuda" style="margin-left:auto"><summary>texto leído</summary><pre class="sub" style="white-space:pre-wrap;font-size:var(--fs1)">versión ${VER}\n\n${esc(IMP.texto || "")}</pre></details></div>` : `<div class="acc"><button class="btn s" data-act="impFoto">Probar con otra</button><button class="lnk" data-act="impX">Cerrar</button></div>`}${pie}</div>`;
 }
 /* ---------- Avisos propios de la app de fútbol (ícono y nombre de Props Fútbol) ---------- */
@@ -1635,7 +1635,7 @@ function cuotaEf(r, sts) {
 // Ganada con una pata anulada y sin saber cuánto pagaba cada una: falta el monto real. Hasta que lo cargues cuenta como lo apostado, nunca con la cuota completa
 const sinCerrarPaga = r => num(r.pagaba) || paga(r, cuotaEf(r).c ?? 1); // r.pagaba: lo que mostraba la casa al cerrar, ya sin las anuladas. Si no: lo que hubiera pagado un ticket cerrado antes, sin las anuladas
 const faltaCobro = r => r.estado === "ganada" && !num(r.cobro) && r.cuota > 0 && r.stake > 0 && cuotaEf(r).c == null;
-const cobrado = r => r.estado === "ganada" ? (num(r.cobro) || paga(r, r.cuota ? cuotaEf(r).c ?? 1 : 0)) : r.estado === "cashout" ? (num(r.cobro) || 0) : r.estado === "anulada" ? mio(r) : 0;
+const cobrado = r => r.estado === "ganada" ? (num(r.cobro) || paga(r, r.cuota ? cuotaEf(r).c ?? 1 : 0)) : r.estado === "cashout" ? (num(r.cobro) || 0) : r.estado === "anulada" ? mio(r) : r.aseg ? num(r.dev) || 0 : 0;
 const resPata = p => p.res === 1 ? "✅" : p.res === 0 ? "❌" : p.nulo ? "⚪" : "";
 // Estado corto de una apuesta abierta: en vivo (minuto), por empezar (hora) o esperando el resultado
 function estadoAb(r) {
@@ -1649,13 +1649,16 @@ function estadoAb(r) {
 // Link de "Compartir" de bet365: reabre el mismo ticket en su app, con la cuota del momento. Se acepta solo ese formato, aunque venga con texto alrededor
 const linkB3 = t => { const m = String(t || "").match(/https:\/\/www\.bet365\.(?:bet\.ar|com|[a-z]{2,3}(?:\.[a-z]{2})?)\/s\/r\/[\w-]{3,40}(?![\w./-])/i); return m ? m[0] : "" };
 const botB3 = (r, corto) => { const l = linkB3(r.link); return l ? `<a class="lnk" href="${esc(l)}" target="_blank" rel="noopener" title="Abre este mismo ticket en bet365 con la cuota de ahora">${corto ? "bet365 ↗" : "🔗 Abrir en bet365"}</a>` : "" };
+// Con qué se apostó: plata, bono, o plata con el seguro de la casa (si se pierde, la devuelve en plata o en créditos)
+const optPag = r => [["", "Plata", !r.bono && !r.aseg], ["1", "Bono", r.bono], ["a", "Plata, asegurada", r.aseg && !r.bono]].map(([v, n, on]) => `<option value="${v}" ${on ? "selected" : ""}>${n}</option>`).join("");
+const ponePag = (r, v) => { r.bono = v === "1" ? 1 : 0; r.aseg = v === "a" ? 1 : 0 };
 function editar(r) {
   return `<div class="reg-ed"><div><label>Monto $</label><input data-r="${r.id}" data-f="stake" inputmode="decimal" value="${r.stake || ""}"></div><div><label>Cuota</label><input data-r="${r.id}" data-f="cuota" inputmode="decimal" value="${r.cuota ? fmtC(r.cuota) : ""}"></div>
    <div><label>Casa</label><select data-r="${r.id}" data-f="casa">${CASAS.map(c => `<option ${c === (r.casa || "bet365") ? "selected" : ""}>${c}</option>`).join("")}</select></div>
    <div><label>Estado</label><select data-r="${r.id}" data-f="estado">${ESTADOS.map(([v, n]) => `<option value="${v}" ${r.estado === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
-   <div><label>Apostado con</label><select data-r="${r.id}" data-f="bono"><option value="" ${r.bono ? "" : "selected"}>Plata</option><option value="1" ${r.bono ? "selected" : ""}>Bono</option></select></div>
+   <div><label>Apostado con</label><select data-r="${r.id}" data-f="bono">${optPag(r)}</select></div>
    <div><label>Suplente+</label><select data-r="${r.id}" data-f="ss"><option value="" ${r.patas.some(p => p.ss) ? "" : "selected"}>Sí</option><option value="1" ${r.patas.length && r.patas.every(p => p.ss) ? "selected" : ""}>No</option></select></div>${(r.casa || "bet365") === "bet365" ? `<div style="grid-column:1/-1"><label>Link de bet365 (Compartir)</label><input data-r="${r.id}" data-f="link" inputmode="url" autocomplete="off" placeholder="Pegá el link para volver a abrirlo" value="${esc(linkB3(r.link))}"></div>` : ""}</div>
-   ${r.estado === "cashout" || r.estado === "ganada" ? `<div class="acc"><label>${r.estado === "ganada" ? "Cobré $ (si la casa recalculó)" : "Cobrado $"}</label><input data-r="${r.id}" data-f="cobro" inputmode="decimal" value="${esc(r.cobro || "")}"></div>` : ""}`;
+   ${r.estado === "cashout" || r.estado === "ganada" ? `<div class="acc"><label>${r.estado === "ganada" ? "Cobré $ (si la casa recalculó)" : "Cobrado $"}</label><input data-r="${r.id}" data-f="cobro" inputmode="decimal" value="${esc(r.cobro || "")}"></div>` : r.estado === "perdida" && r.aseg ? `<div class="acc"><label>Me devolvieron $ (en plata)</label><input data-r="${r.id}" data-f="dev" inputmode="decimal" placeholder="Vacío si fue en créditos" value="${esc(r.dev || "")}"></div>` : ""}`;
 }
 // Lista de patas del desplegado: antes del partido (datos), o con su resultado y la corrección a mano
 function patasDet(r) {
@@ -1764,7 +1767,7 @@ function partidosDe(r) {
 }
 function pillEst(r) {
   if (r.estado === "ganada") return `<span class="pl2 ok">Ganada · ${faltaCobro(r) ? "falta cuánto cobraste" : plata(cobrado(r))}</span>`;
-  if (r.estado === "perdida") return `<span class="pl2 mal">Perdida</span>`;
+  if (r.estado === "perdida") return `<span class="pl2 mal">Perdida${r.aseg ? num(r.dev) ? " · devolvieron " + plata(num(r.dev)) : " · fijate la devolución" : ""}</span>`;
   if (r.estado === "cashout") return `<span class="pl2 co">Cash out · ${plata(cobrado(r))}</span>`;
   if (r.estado === "anulada") return `<span class="pl2">Anulada</span>`;
   const is = r.patas.map(infoP).filter(Boolean), v = is.find(i => enJuego(i) && VIV[i.mid] && VIV[i.mid].est === "in");
@@ -1780,9 +1783,9 @@ function cuotaViva(r, sts) {
   return r.cuota || null; /* Betano mantiene la cuota del Crear Apuesta aunque se anulen patas (el cash out lo confirma) */
 }
 function veredictoCO(r) {
-  const of = r.oferta, j = r._justo; if (!of || !j) return `<span class="sub">Poné lo que te ofrece ${esc(r.casa || "la casa")} y te digo</span>`;
+  const of = r.oferta, j = r._justo && r._justo + (r._seg || 0); if (!of || !j) return `<span class="sub">Poné lo que te ofrece ${esc(r.casa || "la casa")} y te digo</span>`;
   const d = of / j - 1, viejo = r.ofts && Date.now() - r.ofts > 180000 ? ` <span class="sub">· la oferta es de hace ${Math.round((Date.now() - r.ofts) / 60000)} min, cambiala</span>` : "";
-  const cmp = `Te ofrecen ${plata(of)}, vale ${plata(j)}`;
+  const cmp = `Te ofrecen ${plata(of)}, vale ${plata(j)}${r._seg ? " contando el seguro" : ""}`;
   return (d >= 0.1 ? `<b class="pos">💸 CERRÁ.</b> ${cmp}: pagan ${d > 2 ? "más del triple" : Math.round(d * 100) + "% de más"}` : d > -0.1 ? `<b>➖ PAREJO.</b> ${cmp}. Cerrar asegura, seguir arriesga` : `<b class="neg">⏳ AGUANTÁ.</b> ${cmp}: te pagan ${Math.round(-d * 100)}% menos`) + viejo;
 }
 function sinCerrar(r, chance) {
@@ -1798,10 +1801,10 @@ function tiraCO(r, chance, sts) {
   if (r.estado === "pendiente" && r.stake && chance == null && sts && sts.some(s => s.k === "vivo" || s.k === "ok") && !sts.some(s => s.k === "mal")) return `<div class="co-t co-h"><div class="co-r"><span class="sub">Para decirte si conviene cerrar me falta el dato de una pata (por ejemplo barridas): cargala con − y +.</span></div></div>`;
   if (chance == null || !r.stake || r.estado !== "pendiente") return "";
   const cv = cuotaViva(r, sts); if (!cv) return "";
-  const pot = paga(r, cv); r._justo = chance * pot;
+  const pot = paga(r, cv); r._justo = chance * pot; r._seg = r.aseg ? r.stake * (1 - chance) * .65 : 0; // si se pierde vuelve en créditos: valen ~65% de lo mismo en plata (igual que NBA)
   return `<div class="co-t"><div class="co-v"><span class="sub">Vale ahora</span><b>${plata(r._justo)}</b><span class="sub">${pct(chance)} de ${plata(pot)}${r._casa ? `<br>te ofrecerían ~${plata(r._casa * pot)}` : ""}</span></div>
     <label class="co-o"><span class="sub">Cash out</span><input inputmode="decimal" placeholder="$" data-ofe="${r.id}" value="${r.oferta ? String(r.oferta).replace(".", ",") : ""}"></label>
-    <div class="co-r" id="cor-${r.id}">${veredictoCO(r)}</div>
+    <div class="co-r" id="cor-${r.id}">${veredictoCO(r)}</div>${r._seg ? `<div class="co-r"><span class="sub">Asegurada: si cerrás, fijate si perdés la devolución de ${plata(r.stake)}</span></div>` : ""}
     <button class="btn s co-b" data-act="cobAbrir" data-r="${r.id}">💵 Cerré con este cash out</button></div>`;
 }
 /* Cash out ya hecho en la casa: ponés cuánto te dieron y deslizás para anotarlo (así no se cierra un ticket con un toque sin querer) */
@@ -1863,14 +1866,14 @@ function filaApuesta(r) {
   const partidos = [...new Set(r.patas.map(p => { const i = infoP(p); return i ? i.eq.map(eqCorto).join(" v ") : "" }))].filter(Boolean).join(", ");
   const luz = GANO[r.id] ? Date.now() - GANO[r.id] : 9e9;
   return `<li id="bt-${r.id}"${luz < 2400 ? ` style="--luz:-${luz}ms"` : ""} class="bt glass ${luz < 2400 ? "gano-luz " : ""}${r.estado} ${ab ? "abierta" : ""}${vivo ? " enjuego" : ""}${vivo && sts.some(s => s.k === "mal") ? " caida" : ""}"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="${ab}">
-     <span class="bt-1">${casaTag(r.casa)}${r.bono ? '<span class="orig">bono</span>' : ""}<span class="bt-pa">${esc(partidos || r.tipo)}</span></span>${pillEst(r)}
+     <span class="bt-1">${casaTag(r.casa)}${r.bono ? '<span class="orig">bono</span>' : r.aseg ? '<span class="orig aseg">asegurada</span>' : ""}<span class="bt-pa">${esc(partidos || r.tipo)}</span></span>${pillEst(r)}
      ${(n => n && r.estado === "pendiente" ? `<span class="bt-xi">⚠ ${n === 1 ? esc(r.patas[sts.findIndex(s => s.pre)].jug.split(" ").slice(-1)[0]) + " no es titular" : n + " no son titulares"} · esa${n > 1 ? "s patas se anulan" : " pata se anula"}</span>` : "")(sts.filter(s => s.pre).length)}
      <span class="bt-3"><b class="bt-m">${fmtC(r.cuota)}</b><span class="bt-pl">${r.stake ? plata(r.stake) : "sin monto"}${!res && r.stake && r.cuota ? (ce => ce.n ? ` · <s>${plata(paga(r, r.cuota))}</s> ${ce.c ? `paga ~<b>${plata(paga(r, ce.c))}</b>` : "paga menos"}` : ` paga <b>${plata(paga(r, r.cuota))}</b>`)(cuotaEf(r, sts)) : ""}${vivo ? ` · <b data-nk="s${r.id}">${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}` : ""}${(x => x ? `<span class="bt-x">${x}</span>` : "")((!res && !vivo ? segTxt(r) : "") + (r.orig === "app" ? `<span class="orig" title="${esc(r.origT || "")}">de la app</span>` : r.orig === "mixto" ? `<span class="orig" title="${esc(r.origT || "")}">mitad app</span>` : ""))}</span></span>
      <span class="bt-2">${pts_}</span>${vivo || res || ok ? barraTicket(sts, chance, r.id) : ""}${(r.estado === "perdida" || (r.estado === "cashout" && r.sinCO)) ? faltoTxt(r, sts) : ""}</button>
    ${r.estado === "cashout" && (vivo || r.sinCO) ? tiraCO(r, chance, sts) : ""}
    ${ab ? `<div class="bt-d">${PV(4) ? `<div class="corte" aria-hidden="true"></div>` : ""}${[...comun].map(n => `<div class="bt-nota">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div>`).join("")}<ol class="lgs${ENTRA === "r" + r.id ? " entra" : ""}" style="--n:${r.patas.length}">${r.patas.map((pt, k) => filaPata(r, pt, k, comun)).join("")}</ol>
      <div class="pms">${partidosDe(r)}</div>
-     ${res ? `<div class="bt-f"><div><span>${esc(r.tipo)}${r.bono ? " con bono" : ""}</span><b>${r.stake ? plata(r.stake) : "—"}</b></div><div><span>${res ? "Ganancias" : "Ganancias potenciales"}</span><b class="${r.estado === "ganada" || r.estado === "cashout" ? "pos" : ""}">${faltaCobro(r) ? "cargá lo que cobraste en Editar" : res ? plata(cobrado(r)) : r.stake && r.cuota ? (ce => ce.n && ce.c ? "~" + plata(paga(r, ce.c)) : ce.n ? "a recalcular" : plata(paga(r, r.cuota)))(cuotaEf(r, sts)) : "—"}</b></div></div>` : ""}
+     ${res ? `<div class="bt-f"><div><span>${esc(r.tipo)}${r.bono ? " con bono" : r.aseg ? " asegurada" : ""}</span><b>${r.stake ? plata(r.stake) : "—"}</b></div><div><span>${res ? "Ganancias" : "Ganancias potenciales"}</span><b class="${r.estado === "ganada" || r.estado === "cashout" ? "pos" : ""}">${faltaCobro(r) ? "cargá lo que cobraste en Editar" : res ? plata(cobrado(r)) : r.stake && r.cuota ? (ce => ce.n && ce.c ? "~" + plata(paga(r, ce.c)) : ce.n ? "a recalcular" : plata(paga(r, r.cuota)))(cuotaEf(r, sts)) : "—"}</b></div></div>` : ""}
      ${(ce => ce.n && r.stake && (r.estado === "pendiente" || (r.estado === "ganada" && !num(r.cobro))) ? `<div class="sub bt-rec">⚠ ${ce.n} pata${ce.n > 1 ? "s anuladas" : " anulada"}: ${esc(r.casa || "la casa")} recalcula la cuota sin ${ce.n > 1 ? "ellas" : "ella"}${ce.todas ? (r.bono ? "" : " (si se anulan todas, te devuelven lo apostado)") : ce.c ? ` · estimo @${fmtC(ce.c)} con la cuota suelta de las que quedan` : " · no tengo la cuota suelta de las que quedan"}. Cuando cobres, poné el monto real en ✏️ Editar.</div>` : "")(cuotaEf(r, sts))}
      ${ed ? editar(r) : ""}${COB && COB.id === r.id && !res ? cobHtml(r) : ""}
      <div class="bt-acts">${!res ? `<button class="btn s" data-act="cobAbrir" data-r="${r.id}">${COB && COB.id === r.id ? "Cancelar" : "Cash out"}</button>` : `<button class="btn s" data-act="tog" data-k="e${r.id}">${ed ? "Listo" : "Editar"}</button>`}<button class="btn s mas-o" data-act="mnu" data-r="${r.id}" aria-expanded="${MNU === r.id}" aria-label="Más opciones">⋯</button></div>
@@ -2230,7 +2233,7 @@ $("main").addEventListener("click", e => {
     const r = REG[REG.length - 1], cx = [...new Set(todas.map(q => q.ctx).filter(Boolean))];
     if (!ok.length && cx.length) { r.partido = cx.map(partidoTxt).join(" + "); r.eqs = cx.flatMap(p => p.eq.map(q => q.id)).slice(0, 4) }
     if (ps.length > 1 || cx.length > 1) { const ps = cx.length > 1 ? cx : [...new Set(ok.map(q => q.e.p))]; r.partido = ps.map(partidoTxt).join(" + "); r.eqs = ps.flatMap(p => p.eq.map(q => q.id)).slice(0, 4) }
-    { const l = $("impL") && linkB3($("impL").value); if (l) r.link = l } if ($("impB") && $("impB").value) r.bono = 1;
+    { const l = $("impL") && linkB3($("impL").value); if (l) r.link = l } if ($("impB")) ponePag(r, $("impB").value);
     r.tipo = tipo; ok.forEach((q, i) => { if (q.cuota) r.patas[i].cuota = q.cuota });
     // Las patas que la app no tiene también se guardan: se ven en el ticket y las marcás vos
     nok.forEach(q => { const m = pataManual(q), c = q.x ? q.x.p : q.ctx; r.patas.push({ jug: q.x ? q.x.j.n : q.claude && q.txt ? q.txt : m.nom, eq: q.x && q.x.hist ? q.eqH || q.eqJug || "" : q.x ? eqDe({ p: q.x.p, j: q.x.j }).n : q.eqJug || "", fj: q.fecha || undefined, pos: q.x ? q.x.j.pos : undefined, p40: q.hist ? q.hist.hit : undefined, pid: q.x ? q.x.j.id : undefined, ...(c ? { mid: c.id, liga: c.liga, hora: c.hora, eqn: c.eq.map(e => e.n) } : {}), s: q.s, L: q.N ? q.N - 0.5 : 0.5, sel: m.sel, cuota: q.cuota || null, res: null, manual: 1 }) });
@@ -2292,7 +2295,7 @@ $("main").addEventListener("change", e => {
   if (t.classList.contains("miC")) { const v = numC(t.value); if (v > 1.01) MIS[t.dataset.k] = r2(v); else delete MIS[t.dataset.k]; lsw("fb_mis", MIS); rerender(); return }
   if (t.classList.contains("caI")) { const v = numC(t.value); if (v > 1.01) CA[t.dataset.k] = r2(v); else delete CA[t.dataset.k]; lsw("fb_ca", CA); rerender(); return }
   if (t.dataset.c || (t.dataset.p != null && t.dataset.f)) return; // la calculadora se actualiza con "input"
-  if (t.dataset.r && t.dataset.f) { const r = REG.find(x => x.id === t.dataset.r), f = t.dataset.f; if (r) { if (f === "link") { const l = linkB3(t.value); if (t.value.trim() && !l) { t.value = linkB3(r.link); avisoTop("⚠ Ese no es un link de Compartir de bet365."); rerender(); return } r.link = l; r.mod = Date.now(); guardarReg(r.id); rerender(); return } if (f === "ss") { r.patas.forEach(p => { if (t.value) p.ss = 1; else delete p.ss; if (p.auto) Object.assign(p, { res: null, nulo: 0, val: null, auto: 0 }) }); r.mod = Date.now(); liquidar(); guardarReg(r.id); rerender(); return } if (f === "estado") r.autoEst = 0; r[f] = f === "bono" ? (t.value ? 1 : 0) : f === "stake" ? (num(t.value) || null) : f === "cuota" ? (numC(t.value) > 1 ? r2(numC(t.value)) : null) : t.value; guardarReg(r.id); rerender() } return }
+  if (t.dataset.r && t.dataset.f) { const r = REG.find(x => x.id === t.dataset.r), f = t.dataset.f; if (r) { if (f === "link") { const l = linkB3(t.value); if (t.value.trim() && !l) { t.value = linkB3(r.link); avisoTop("⚠ Ese no es un link de Compartir de bet365."); rerender(); return } r.link = l; r.mod = Date.now(); guardarReg(r.id); rerender(); return } if (f === "ss") { r.patas.forEach(p => { if (t.value) p.ss = 1; else delete p.ss; if (p.auto) Object.assign(p, { res: null, nulo: 0, val: null, auto: 0 }) }); r.mod = Date.now(); liquidar(); guardarReg(r.id); rerender(); return } if (f === "estado") r.autoEst = 0; if (f === "bono") ponePag(r, t.value); else r[f] = f === "stake" ? (num(t.value) || null) : f === "cuota" ? (numC(t.value) > 1 ? r2(numC(t.value)) : null) : t.value; guardarReg(r.id); rerender() } return }
   if (t.id === "exS") { EX.s = t.value; EX.L = LINEAS[EX.s][Math.min(1, LINEAS[EX.s].length - 1)] }
   if (t.id === "exL") EX.L = +t.value;
   if (t.id === "exC") EX.cl = t.value;
