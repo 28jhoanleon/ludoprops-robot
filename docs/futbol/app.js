@@ -24,7 +24,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612301712";
+const VER = "202612301731";
 let revisando = 0, RECARGA = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1745,8 +1745,8 @@ const MERC_T = { remates: "remates", al_arco: "al arco", recibidas: "faltas reci
 // Un solo color por pata: verde bien (cumplió o va adelantado), amarillo justo, rojo mal (atrasado o no llegó)
 const colPata = st => st.k === "ok" ? "g" : st.k === "mal" ? "r" : st.k === "vivo" && st.val != null ? (st.rit === "adelantado" ? "g" : st.rit === "atrasado" ? "r" : "a") : "";
 const casiPata = st => st.k === "vivo" && st.val > 0 && Math.ceil(st.nec) - st.val === 1;
-// El escudo del club del jugador. Si no se sabe con certeza cuál de los dos es, no va ninguno
-const escudoPata = (pt, eq) => { const i = eq && infoP(pt); if (!i || !i.ids || i.eq.length !== 2) return ""; const c = [0, 1].filter(k => eqParecido(eq, i.eq[k])); return c.length === 1 ? escudoId(i.ids[c[0]], "m") : "" };
+// Nombre y club entran juntos en el renglón: si no dan, el nombre de pila va con la inicial, y si sigue largo queda el apellido
+const nomPata = (n, eq) => { n = String(n || ""); const w = n.split(" "), e = eq ? eqCorto(eq).length : 0; if (!e || w.length < 2 || n.length + e < 28) return n; const ap = w.slice(1).join(" "); return ap.length + e < 23 ? w[0][0] + ". " + ap : ap };
 function filaPata(r, pt, k, comun) {
   const st = estPata(pt); if (comun && comun.has(st.nota)) st.nota = ""; const ub = ubicar(pt), H = st.k === "pend" && pt.p40 == null && r.estado === "pendiente" ? histPata(pt) : null;
   const eq = pt.eq || (ub ? eqDe({ p: ub.p, j: ub.j }).n : "") || (H && H.eq) || "";
@@ -1758,7 +1758,7 @@ function filaPata(r, pt, k, comun) {
   if (pt.s === "otro") return `<li style="--i:${k}" class="lg ${st.k}${st.k === "ok" ? " c-g" : st.k === "mal" ? " c-r" : ""}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b"><div class="lg-t"><span class="lg-n"><b>${esc(pt.jug)}</b></span></div><div style="font-size:var(--fs3)">${esc(pt.sel || "")}${st.k === "ok" ? " · salió" : st.k === "mal" ? " · no salió" : ""}</div>${ABIERTO.has("e" + r.id) ? `<span class="lg-a">${corr}</span>` : ""}</div></li>`;
   const col = colPata(st), casi = casiPata(st);
   return `<li style="--i:${k}" class="lg ${st.k}${col ? " c-" + col : ""}${casi ? " casi" : ""}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b">
-    <div class="lg-t"><span class="lg-n">${escudoPata(pt, eq)}${st.rep ? `<i class="ent" aria-label="Entró">▲</i><b class="ent">${esc(st.rep)}</b>` : `<b>${esc(pt.jug)}</b>`}${eq ? ` <span class="lg-eq">${esc(eqCorto(eq))}</span>` : ""}</span><span class="supb${pt.ss ? " sin" : st.rep ? " on" : ""}"${pt.ss ? ' title="Sin Suplente+"' : ""}>S+</span><span class="lg-c" data-nk="c${r.id}-${k}">${st.c != null && st.k === "vivo" ? (st.c > 0 && st.c < 0.01 ? "&lt;1%" : pct(st.c)) : ""}</span></div>
+    <div class="lg-t"><span class="lg-n">${st.rep ? `<i class="ent" aria-label="Entró">▲</i><b class="ent">${esc(nomPata(st.rep, eq))}</b>` : `<b>${esc(nomPata(pt.jug, eq))}</b>`}${eq ? ` <span class="lg-eq">${esc(eqCorto(eq))}</span>` : ""}</span><span class="supb${pt.ss ? " sin" : st.rep ? " on" : ""}"${pt.ss ? ' title="Sin Suplente+"' : ""}>S+</span><span class="lg-c" data-nk="c${r.id}-${k}">${st.c != null && st.k === "vivo" ? (st.c > 0 && st.c < 0.01 ? "&lt;1%" : pct(st.c)) : ""}</span></div>
     ${st.rep ? `<div class="lg-sal"><i aria-label="Salió">▼</i><s>${esc(pt.jug)}</s> <span>· hizo ${st.propio}</span></div>` : ""}<div class="lg-r"><span class="lg-m">${esc(selTxt(pt))}</span>${barra365(st, `p${r.id}-${k}`) || `<span class="lg-s">${esc(nota)}</span>`}${acc || (st.val != null ? `<span class="b3-r${casi ? " fal" : ""}">${casi ? "le falta 1" : st.k === "ok" ? "cumplió" : st.k === "mal" ? "no llegó" : st.rit || ""}</span>` : "")}</div>${nota && st.val != null ? `<div class="lg-s">${esc(nota)}</div>` : ""}</div></li>`;
 }
 // El mismo partido puede venir con dos números distintos (LudoProps y calendario): también lo reconozco por equipos y hora

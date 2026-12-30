@@ -295,4 +295,4 @@ main .caja{padding:6px 14px!important;margin:0}
 /* Ticket de varios partidos: un bloque por partido, con el marcador de título */
 .lgp{margin:0 0 10px;border-radius:var(--r3);background:var(--glass2);padding:0 11px 5px}.lgp:last-of-type{margin-bottom:6px}.p4 .bt .lgp>.pm{margin:0 -11px 3px;padding:9px 11px 8px;border-radius:0;background:none!important;border:0;border-bottom:1px solid color-mix(in srgb,currentColor 13%,transparent)!important}
 [data-est=c][data-t=light] .lgp{background:rgba(255,255,255,.5)}
-.lg-n .escudo{margin-right:6px}.lgp .lg-n:has(.escudo) .lg-eq{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.lgp .pm-e{font-weight:700}.p4 .bt .lgp>.pm{gap:5px}.lgp .pm-t{min-width:32px}.p4 .bt .lgp>.pm .escudo{width:20px;height:20px;margin:0 1px 0 0}.p4 .bt .lgp>.pm .d .escudo{margin:0 0 0 1px}
+.lgp .pm-e{font-weight:700}.p4 .bt .lgp>.pm{gap:5px}.lgp .pm-t{min-width:32px}.p4 .bt .lgp>.pm .escudo{width:20px;height:20px;margin:0 1px 0 0}.p4 .bt .lgp>.pm .d .escudo{margin:0 0 0 1px}
