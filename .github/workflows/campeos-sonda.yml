@@ -1,6 +1,9 @@
 name: campeos-sonda
 run-name: "Campeos (solo lectura)"
-on: { workflow_dispatch: }
+on:
+  workflow_dispatch:
+    inputs:
+      busca: { description: "A qué hora abrió: equipo|equipo", required: false, default: "" }
 jobs:
   ver:
     runs-on: ubuntu-24.04
@@ -12,4 +15,4 @@ jobs:
       - run: npm ci --ignore-scripts
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
       - run: node robot/campeos-sonda.mjs
-        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}" }
+        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", VAPID_PRIVATE: "${{ secrets.VAPID_PRIVATE }}", ODDSAPI_KEY: "${{ secrets.ODDSAPI_KEY }}", BUSCA: "${{ inputs.busca }}" }
