@@ -133,7 +133,7 @@ async function mandar(b, texto, a = DESTINOS) {
   console.log(`  llegó a ${a.length - no.length} de ${a.length} grupos`); return no;
 }
 // Ligas que no van a ningún grupo: la foto igual se lee para la app
-const SIN_GRUPO = new Set(["eng.2"]);
+const SIN_GRUPO = new Set(["eng.2", "sco.1"]);
 async function mandarA(d, b, texto) {
   for (let k = 0; k < 3; k++) { try { return await mandar1(d, b, texto); } catch (e) { console.log("Telegram no responde:", e.message); await dormir(5000); } }
   return false;
