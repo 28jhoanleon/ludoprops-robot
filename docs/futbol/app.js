@@ -24,7 +24,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612291737";
+const VER = "202612301530";
 let revisando = 0, RECARGA = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1959,6 +1959,27 @@ function porDia(L) {
   return [...G].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([f, g]) => { const ab = DIAS_AB.has(f), u = Math.round(g.u), t = new Date(f + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short" }).replace(".", "");
     return `<button class="glass dia-r" data-act="diaReg" data-v="${f}" aria-expanded="${ab}"><span><b>${t.charAt(0).toUpperCase() + t.slice(1)} ${f.slice(8)}/${f.slice(5, 7)}</b> <span class="sub">· ${g.l.length} ticket${g.l.length > 1 ? "s" : ""}</span></span><b class="${u > 0 ? "pos" : u < 0 ? "neg" : ""}">${u > 0 ? "+" : u < 0 ? "−" : ""}${plata(Math.abs(u))}</b></button>${ab ? `<ul class="bts">${g.l.map(filaApuesta).join("")}</ul>` : ""}` }).join("");
 }
+// Portada en vivo: el ticket que está más cerca de salir (con una pata adentro y ninguna caída). Tocándola se abre
+let PORT_N = "";
+function portada(l) {
+  if (FALLO || navigator.onLine === false || IMP || CIERRE) return ""; // sin señal no muestro un vivo que puede estar viejo
+  const X = l.map(r => { const sts = r.patas.map(estPata), v = sts.filter(s => s.k !== "banco" && s.k !== "nula"), g = v.filter(s => s.k === "ok").length;
+    const cs = v.map(s => s.k === "ok" ? 1 : s.c != null ? s.c : s.k === "vivo" ? null : r.patas[sts.indexOf(s)].p40 ?? null), vv = cs.every(c => c != null) ? FB.valorVivo(v.map((s, k) => { const p = r.patas[sts.indexOf(s)]; return { s: p.s, c: cs[k], mid: (infoP(p) || {}).mid } })) : null;
+    return { r, sts, v, g, f: v.length - g, ch: vv ? vv.p : null } })
+    .filter(x => x.r.estado === "pendiente" && x.r.cuota && x.g > 0 && x.f > 0 && !x.sts.some(s => s.k === "mal") && !x.r.patas.some(p => (VIV[(infoP(p) || {}).mid] || {}).error) && x.ch != null && x.ch >= 0.02).sort((a, b) => b.ch - a.ch);
+  const x = X[0]; if (!x) return "";
+  const { r, sts, g, f, v, ch } = x, faltan = r.patas.map((p, k) => [p, sts[k]]).filter(([, s]) => s.k === "vivo" || s.k === "pend"), prop = s => s.val != null && s.nec ? s.val / Math.ceil(s.nec) : -1;
+  const [p, s] = faltan.sort((a, b) => (b[1].k === "vivo") - (a[1].k === "vivo") || prop(b[1]) - prop(a[1]))[0] || []; if (!p) return "";
+  const i = infoP(p), z = i && VIV[i.mid], juega = z && z.est === "in", ce = cuotaEf(r, sts), pg = r.stake ? ce.n ? ce.c ? "~" + plata(paga(r, ce.c)) : "" : plata(paga(r, r.cuota)) : "", eq = p.eq ? eqCorto(p.eq) : "", n = `${r.id}|${f}`, nv = n !== PORT_N; PORT_N = n;
+  const min = juega ? minutoDe(z) : 0, cuando = juega ? (/HT|descanso|half|entretiempo/i.test(z.reloj + (z.det || "")) ? "Entretiempo" : `${min}'`) : i && i.hora ? hora(i.hora) : "";
+  const cuanto = p.s === "otro" ? "" : p.s === "tarjetas" ? "amarilla" : `${s.k === "vivo" && s.val != null ? `<b>${s.val}</b> de ` : ""}${s.k === "vivo" && s.val != null ? Math.ceil(s.nec) : Math.ceil(s.nec) + "+"} ${MERC_T[p.s] || ""}`.trim();
+  return `<section class="port${nv ? " nv" : ""}" data-act="verPort" data-r="${r.id}" role="button" tabindex="0" aria-label="Ver el ticket que está más cerca"><div class="po-t"><small>${f === 1 ? "Te falta" : "Te faltan"}</small><b><span class="po-n">${f}</span><em>${f === 1 ? "pata" : "patas"}</em></b><small>${pg ? "para cobrar " + pg : "para completarlo"}</small></div>
+    <div class="po-p"><i></i><span>${esc(s.rep || p.jug)}${eq ? ` (${esc(eq)})` : ""}${cuanto ? " · " + cuanto : ""}</span></div>
+    <div class="po-g"><div class="po-a"><span>${i && i.eq.length === 2 ? esc(i.eq.map(eqCorto).join(" - ")) : v.length + " patas"}</span>${casaTag(r.casa)}</div><div class="po-b"><i style="width:${Math.round(g / v.length * 100)}%"></i></div><div class="po-l"><span>${g} de ${v.length} adentro</span><span>${esc(cuando)}</span></div>
+    <div class="po-c"><div><span>Pusiste</span><b>${r.stake ? plata(r.stake) : "–"}</b></div><div><span>Chance</span><b>${pct(ch)}</b></div><div><span>Cuota</span><b>${fmtC(r.cuota)}</b></div></div></div></section>`;
+}
+// La escena sube hasta el borde de la pantalla, por detrás del encabezado: mido cuánto hay arriba
+function ubicaPortada() { const h = document.querySelector("#main .port"); if (!h) return; const m = $("main"), y = Math.round(m.getBoundingClientRect().top + scrollY); if (y > 0 && y < 260) m.style.setProperty("--hyp", y + "px") }
 function vRegistro() {
   const sigue = r => r.estado === "cashout" && !r.sinCO && r.patas.some(p => p.res == null && !p.nulo);
   const enTab = r => REG_TAB === "resueltas" ? r.estado !== "pendiente" : (r.estado === "pendiente" || sigue(r));
@@ -2019,7 +2040,7 @@ function vRegistro() {
   const claves = [...grupos.keys()].sort((a, b) => (orden.includes(a) ? orden.indexOf(a) : a === "cobrado" ? 101 : a === "perdido" ? 100 : a === "sin" ? 99 : 10) - (orden.includes(b) ? orden.indexOf(b) : b === "cobrado" ? 101 : b === "perdido" ? 100 : b === "sin" ? 99 : 10) || a.localeCompare(b));
   // "Ya cobrados" es un anexo de los que siguen en juego: una sola tarjeta pegada debajo, cerrada; muestra cuántos y cuánto ganaste
   const anexo = l => { const ab = SEC_CERR.cobrado === false || l.some(r => ABIERTO.has("r" + r.id)), g = l.reduce((a, r) => a + cobrado(r) - mio(r), 0); return `<section class="glass anexo${ab ? " ab" : ""}"><button class="anx-h" data-act="secTog" data-v="cobrado" aria-expanded="${ab}"><span>💵 Ya cobrados <span class="cnt">${l.length}</span></span><b class="${g > 0 ? "pos" : g < 0 ? "neg" : ""}">${signo(g)}</b><span class="sec-fl" aria-hidden="true"></span></button>${ab ? `<ul class="bts">${l.slice().sort((a, b) => cobrado(b) - mio(b) - cobrado(a) + mio(a)).map(filaCobrada).join("")}</ul>` : ""}</section>` }, solas = claves.filter(k => k !== "cobrado").length;
-  return arriba0 + seg0(nV, nP) + imp + subieronHtml() + (abiertas.length > 5 || REG_CASA !== "todas" ? filCasa : "") + claves.map(k => { if (k === "cobrado") return anexo(grupos.get(k)); const kc = k, cerr = SEC_CERR[kc] != null ? !!SEC_CERR[kc] : kc === "perdido"; // "Ya perdidos" arranca contraída
+  return (AB_SUB === "vivo" ? portada(lista) : "") + arriba0 + seg0(nV, nP) + imp + subieronHtml() + (abiertas.length > 5 || REG_CASA !== "todas" ? filCasa : "") + claves.map(k => { if (k === "cobrado") return anexo(grupos.get(k)); const kc = k, cerr = SEC_CERR[kc] != null ? !!SEC_CERR[kc] : kc === "perdido"; // "Ya perdidos" arranca contraída
     return (solas === 1 && k === "vivo" ? "" : `<button class="reg-sec" data-act="secTog" data-v="${kc}" aria-expanded="${!cerr}">${TIT[k] || "📅 " + nomDia(k.slice(4))} <span class="cnt">${grupos.get(k).length}</span><span class="sec-fl" aria-hidden="true"></span></button>`) + (cerr ? "" : `<ul class="bts">${grupos.get(k).map(filaApuesta).join("")}</ul>`) }).join("");
 }
 // Los desplegables (Las formas de siempre, ¿Paga de verdad?, Gráfico…) quedan como los dejaste cuando la pantalla se vuelve a dibujar
@@ -2033,7 +2054,7 @@ function avisoFuentes() {
   return l.length ? `<div class="glass nota-l"><span>⚠️ <b>Hay datos sin actualizar</b><br><span class="sub">${esc(l.join(" · "))}. Confirmá la cuota en la casa.</span></span></div>` : "";
 }
 function render() {
-  const abiertos = new Map(desplegables().map(([k, d]) => [k, d.open])); if (globalThis.VIDRIO) VIDRIO.antes(); try { dibujar() } finally { for (const [k, d] of desplegables()) if (abiertos.has(k) && d.open !== abiertos.get(k)) d.open = abiertos.get(k); ENTRA = "" }
+  const abiertos = new Map(desplegables().map(([k, d]) => [k, d.open])); if (globalThis.VIDRIO) VIDRIO.antes(); try { dibujar(); ubicaPortada() } finally { for (const [k, d] of desplegables()) if (abiertos.has(k) && d.open !== abiertos.get(k)) d.open = abiertos.get(k); ENTRA = "" }
 }
 let RAPIDO = 0; // solo cambió un filtro: los datos y el análisis son los mismos
 function dibujar() {
@@ -2109,6 +2130,8 @@ function aCalc(o) {
 $("tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; vista = b.dataset.v; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0, behavior: "smooth" }) };
 $("misXI").onclick = e => { if (!e.target.closest("[data-ir]")) return; vista = "registro"; lsw("fb2_vista", vista); render(); window.scrollTo({ top: 0, behavior: "smooth" }) };
 $("ligas").onclick = e => { const b = e.target.closest("button"); if (!b) return; liga = b.dataset.l; guardaFil({ liga }); render() };
+$("main").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".port")) { e.preventDefault(); irTicket(e.target.dataset.r) } });
+addEventListener("resize", ubicaPortada);
 $("main").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act;
@@ -2132,6 +2155,7 @@ $("main").addEventListener("click", e => {
   }
   if (act === "pedir") { pedirRobot(); window.scrollTo({ top: 0 }); return }
   if (act === "claude") { copiarClaude(); window.scrollTo({ top: 0 }); return }
+  if (act === "verPort") { irTicket(b.dataset.r); return }
   if (act === "mnu") { MNU = MNU === b.dataset.r ? "" : b.dataset.r; rerender(); if (MNU) setTimeout(() => { const m = document.querySelector(".bt-mnu"); if (m) m.scrollIntoView({ block: "nearest" }) }, 60); return }
   if (act === "subFut") { activarAvisos(); return }
   if (act === "armarBk") { armarBetano(b.dataset.id, b); return }

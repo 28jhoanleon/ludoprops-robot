@@ -19,7 +19,7 @@ const nbaT=[tk("a",{cuota:63.68,monto:15000,casa:"Betsson",aseg:1},[L("Austin Re
 tk("b",{cuota:3.4,monto:10000,casa:"Betano"},[L("Luka Doncic","pts",30),L("Bam Adebayo","reb",9)]),tk("c",{cuota:11,monto:2500},[L("Nikola Jokic","ast",12),L("Tyler Herro","fg3m",4),L("Derrick White","fg3m",3)]),
 tk("g",{fecha:ayer,cuota:9.5,monto:5000},[L("Austin Reaves","ast",5,{res:"g",fin:7}),L("Jamal Murray","pts",20,{res:"g",fin:28})]),tk("p",{fecha:ayer,cuota:12,monto:5000},[L("Bam Adebayo","reb",9,{res:"p",fin:6}),L("Tyler Herro","pts",20,{res:"g",fin:22})]),tk("d",{fecha:ayer,cuota:12,monto:4000,cash:4000},[L("Bam Adebayo","reb",9,{res:"p",fin:6}),L("Tyler Herro","pts",20,{res:"g",fin:22})]),tk("n",{fecha:ayer,cuota:6,monto:4000},[L("Devin Booker","pts",25,{anul:1}),L("Tyler Herro","pts",20,{res:"g",fin:22})])];
 /* FUTBOL */
-const F=JSON.parse(fs.readFileSync(D+"pruebas/futbol.json","utf8"));F.ts=Date.now();F.fecha=hoy;F.partidos.forEach((x,i)=>{x.hora=H(1.5+i);});F.partidos[0].vts=Date.now()-5*36e5;
+export const F=JSON.parse(fs.readFileSync(D+"pruebas/futbol.json","utf8"));F.ts=Date.now();F.fecha=hoy;F.partidos.forEach((x,i)=>{x.hora=H(1.5+i);});F.partidos[0].vts=Date.now()-5*36e5;
 const pl=(k,i)=>{const p=F.partidos[k],j=p.j[i];return{jug:j.n,pid:j.id,mid:p.id,hora:p.hora,eqn:[p.eq[0].n,p.eq[1].n],eq:p.eq[j.eq?0:1].n}};
 const P=(b,s,LL,x)=>({...b,s,L:LL-.5,sel:LL+"+",p40:.5,res:null,...x});
 const TF=(id,patas,x)=>({id,casa:"bet365",tipo:"Crear Apuesta",stake:10000,cuota:20,estado:"pendiente",ts:Date.now(),mod:1,patas,...x});
