@@ -24,7 +24,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612301621";
+const VER = "202612301712";
 let revisando = 0, RECARGA = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1745,6 +1745,8 @@ const MERC_T = { remates: "remates", al_arco: "al arco", recibidas: "faltas reci
 // Un solo color por pata: verde bien (cumplió o va adelantado), amarillo justo, rojo mal (atrasado o no llegó)
 const colPata = st => st.k === "ok" ? "g" : st.k === "mal" ? "r" : st.k === "vivo" && st.val != null ? (st.rit === "adelantado" ? "g" : st.rit === "atrasado" ? "r" : "a") : "";
 const casiPata = st => st.k === "vivo" && st.val > 0 && Math.ceil(st.nec) - st.val === 1;
+// El escudo del club del jugador. Si no se sabe con certeza cuál de los dos es, no va ninguno
+const escudoPata = (pt, eq) => { const i = eq && infoP(pt); if (!i || !i.ids || i.eq.length !== 2) return ""; const c = [0, 1].filter(k => eqParecido(eq, i.eq[k])); return c.length === 1 ? escudoId(i.ids[c[0]], "m") : "" };
 function filaPata(r, pt, k, comun) {
   const st = estPata(pt); if (comun && comun.has(st.nota)) st.nota = ""; const ub = ubicar(pt), H = st.k === "pend" && pt.p40 == null && r.estado === "pendiente" ? histPata(pt) : null;
   const eq = pt.eq || (ub ? eqDe({ p: ub.p, j: ub.j }).n : "") || (H && H.eq) || "";
@@ -1756,14 +1758,23 @@ function filaPata(r, pt, k, comun) {
   if (pt.s === "otro") return `<li style="--i:${k}" class="lg ${st.k}${st.k === "ok" ? " c-g" : st.k === "mal" ? " c-r" : ""}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b"><div class="lg-t"><span class="lg-n"><b>${esc(pt.jug)}</b></span></div><div style="font-size:var(--fs3)">${esc(pt.sel || "")}${st.k === "ok" ? " · salió" : st.k === "mal" ? " · no salió" : ""}</div>${ABIERTO.has("e" + r.id) ? `<span class="lg-a">${corr}</span>` : ""}</div></li>`;
   const col = colPata(st), casi = casiPata(st);
   return `<li style="--i:${k}" class="lg ${st.k}${col ? " c-" + col : ""}${casi ? " casi" : ""}"><span class="lg-i">${ICO_EST[st.k]}</span><div class="lg-b">
-    <div class="lg-t"><span class="lg-n">${st.rep ? `<i class="ent" aria-label="Entró">▲</i><b class="ent">${esc(st.rep)}</b>` : `<b>${esc(pt.jug)}</b>`}${eq ? ` <span class="lg-eq">${esc(eqCorto(eq))}</span>` : ""}</span><span class="supb${pt.ss ? " sin" : st.rep ? " on" : ""}"${pt.ss ? ' title="Sin Suplente+"' : ""}>S+</span><span class="lg-c" data-nk="c${r.id}-${k}">${st.c != null && st.k === "vivo" ? (st.c > 0 && st.c < 0.01 ? "&lt;1%" : pct(st.c)) : ""}</span></div>
+    <div class="lg-t"><span class="lg-n">${escudoPata(pt, eq)}${st.rep ? `<i class="ent" aria-label="Entró">▲</i><b class="ent">${esc(st.rep)}</b>` : `<b>${esc(pt.jug)}</b>`}${eq ? ` <span class="lg-eq">${esc(eqCorto(eq))}</span>` : ""}</span><span class="supb${pt.ss ? " sin" : st.rep ? " on" : ""}"${pt.ss ? ' title="Sin Suplente+"' : ""}>S+</span><span class="lg-c" data-nk="c${r.id}-${k}">${st.c != null && st.k === "vivo" ? (st.c > 0 && st.c < 0.01 ? "&lt;1%" : pct(st.c)) : ""}</span></div>
     ${st.rep ? `<div class="lg-sal"><i aria-label="Salió">▼</i><s>${esc(pt.jug)}</s> <span>· hizo ${st.propio}</span></div>` : ""}<div class="lg-r"><span class="lg-m">${esc(selTxt(pt))}</span>${barra365(st, `p${r.id}-${k}`) || `<span class="lg-s">${esc(nota)}</span>`}${acc || (st.val != null ? `<span class="b3-r${casi ? " fal" : ""}">${casi ? "le falta 1" : st.k === "ok" ? "cumplió" : st.k === "mal" ? "no llegó" : st.rit || ""}</span>` : "")}</div>${nota && st.val != null ? `<div class="lg-s">${esc(nota)}</div>` : ""}</div></li>`;
 }
-function partidosDe(r) {
-  const ms = []; r.patas.forEach(pt => { const i = infoP(pt); if (i && !ms.some(m => m.mid === i.mid)) ms.push(i) });
+// El mismo partido puede venir con dos números distintos (LudoProps y calendario): también lo reconozco por equipos y hora
+const mismoP = (a, b) => a.mid === b.mid || (a.eq.length === 2 && b.eq.length === 2 && Math.abs(Date.parse(a.hora) - Date.parse(b.hora)) < 3 * 3600e3 && [0, 1].every(k => eqParecido(a.eq[k], b.eq[k])));
+const partidosTk = r => { const ms = []; r.patas.forEach(pt => { const i = infoP(pt); if (i && !ms.some(m => mismoP(m, i))) ms.push(i) }); return ms };
+// Un ticket de varios partidos va separado: el marcador y, abajo, las patas de ese partido. Con uno solo queda la lista de siempre
+function patasDe(r, comun) {
+  const ms = partidosTk(r), ol = l => `<ol class="lgs${ENTRA === "r" + r.id ? " entra" : ""}" style="--n:${r.patas.length}">${l.map(k => filaPata(r, r.patas[k], k, comun)).join("")}</ol>`, todas = r.patas.map((_, k) => k);
+  if (ms.length < 2) return ol(todas) + `<div class="pms">${partidosDe(r, ms)}</div>`;
+  const de = k => { const i = infoP(r.patas[k]); return i ? ms.findIndex(m => mismoP(m, i)) : -1 }, sin = todas.filter(k => de(k) < 0);
+  return ms.map((m, n) => `<section class="lgp">${partidosDe(r, [m], ms)}${ol(todas.filter(k => de(k) === n))}</section>`).join("") + (sin.length ? `<section class="lgp">${ol(sin)}</section>` : "");
+}
+function partidosDe(r, ms, todos = ms) {
   return ms.map(i => { const x = VIV[i.mid], R = RES[i.mid], g = x && !x.sin && x.est !== "pre" ? [x.gl, x.gv] : R && R.g ? R.g : null;
     const t = x && x.est === "in" ? `<span class="rel" data-nk="t${r.id}-${i.mid}">${esc(x.reloj)}</span>` : g ? '<span class="sub">Final</span>' : empezo(i) ? '<span class="rel">en juego</span>' : new Date(i.hora).toDateString() !== new Date().toDateString() ? `<span class="sub">${new Date(i.hora).toLocaleDateString("es-AR", { weekday: "short", day: "numeric" })} ${hora(i.hora)}</span>` : `<span class="sub">${hora(i.hora)}</span>`;
-    return `<div class="pm" data-act="prevAbrir" data-mid="${esc(String(i.mid))}" data-mids="${esc(ms.map(m => m.mid).join(","))}" title="Ver la previa"><span class="pm-e">${escudoId(i.ids && i.ids[0], "m")}<span class="pm-n">${esc(eqCorto(i.eq[0] || ""))}</span></span><b data-nk="gl${r.id}-${i.mid}">${g ? g[0] : ""}</b><span class="pm-t">${t}</span><b data-nk="gv${r.id}-${i.mid}">${g ? g[1] : ""}</b><span class="pm-e d"><span class="pm-n">${esc(eqCorto(i.eq[1] || ""))}</span>${escudoId(i.ids && i.ids[1], "m")}</span></div>` }).join("");
+    return `<div class="pm" data-act="prevAbrir" data-mid="${esc(String(i.mid))}" data-mids="${esc(todos.map(m => m.mid).join(","))}" title="Ver la previa"><span class="pm-e">${escudoId(i.ids && i.ids[0], "m")}<span class="pm-n">${esc(eqCorto(i.eq[0] || ""))}</span></span><b data-nk="gl${r.id}-${i.mid}">${g ? g[0] : ""}</b><span class="pm-t">${t}</span><b data-nk="gv${r.id}-${i.mid}">${g ? g[1] : ""}</b><span class="pm-e d"><span class="pm-n">${esc(eqCorto(i.eq[1] || ""))}</span>${escudoId(i.ids && i.ids[1], "m")}</span></div>` }).join("");
 }
 function pillEst(r) {
   if (r.estado === "ganada") return `<span class="pl2 ok">Ganada · ${faltaCobro(r) ? "falta cuánto cobraste" : plata(cobrado(r))}</span>`;
@@ -1871,8 +1882,7 @@ function filaApuesta(r) {
      <span class="bt-3"><b class="bt-m">${fmtC(r.cuota)}</b><span class="bt-pl">${r.stake ? plata(r.stake) : "sin monto"}${!res && r.stake && r.cuota ? (ce => ce.n ? ` · <s>${plata(paga(r, r.cuota))}</s> ${ce.c ? `paga ~<b>${plata(paga(r, ce.c))}</b>` : "paga menos"}` : ` paga <b>${plata(paga(r, r.cuota))}</b>`)(cuotaEf(r, sts)) : ""}${vivo ? ` · <b data-nk="s${r.id}">${ok}/${r.patas.length - fuera}</b> salieron${fuera ? ` · ${fuera} sin jugar` : ""}` : ""}${(x => x ? `<span class="bt-x">${x}</span>` : "")((!res && !vivo ? segTxt(r) : "") + (r.orig === "app" ? `<span class="orig" title="${esc(r.origT || "")}">de la app</span>` : r.orig === "mixto" ? `<span class="orig" title="${esc(r.origT || "")}">mitad app</span>` : ""))}</span></span>
      <span class="bt-2">${pts_}</span>${vivo || res || ok ? barraTicket(sts, chance, r.id) : ""}${(r.estado === "perdida" || (r.estado === "cashout" && r.sinCO)) ? faltoTxt(r, sts) : ""}</button>
    ${r.estado === "cashout" && (vivo || r.sinCO) ? tiraCO(r, chance, sts) : ""}
-   ${ab ? `<div class="bt-d">${PV(4) ? `<div class="corte" aria-hidden="true"></div>` : ""}${[...comun].map(n => `<div class="bt-nota">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div>`).join("")}<ol class="lgs${ENTRA === "r" + r.id ? " entra" : ""}" style="--n:${r.patas.length}">${r.patas.map((pt, k) => filaPata(r, pt, k, comun)).join("")}</ol>
-     <div class="pms">${partidosDe(r)}</div>
+   ${ab ? `<div class="bt-d">${PV(4) ? `<div class="corte" aria-hidden="true"></div>` : ""}${[...comun].map(n => `<div class="bt-nota">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div>`).join("")}${patasDe(r, comun)}
      ${res ? `<div class="bt-f"><div><span>${esc(r.tipo)}${r.bono ? " con bono" : ""}</span><b>${r.stake ? plata(r.stake) : "—"}</b></div><div><span>${r.estado === "perdida" && r.aseg ? "Devolvieron" : res ? "Ganancias" : "Ganancias potenciales"}</span><b class="${r.estado === "ganada" || r.estado === "cashout" ? "pos" : ""}">${faltaCobro(r) ? "cargá lo que cobraste en Editar" : res ? plata(cobrado(r)) : r.stake && r.cuota ? (ce => ce.n && ce.c ? "~" + plata(paga(r, ce.c)) : ce.n ? "a recalcular" : plata(paga(r, r.cuota)))(cuotaEf(r, sts)) : "—"}</b></div></div>` : ""}
      ${(ce => ce.n && r.stake && (r.estado === "pendiente" || (r.estado === "ganada" && !num(r.cobro))) ? `<div class="sub bt-rec">⚠ ${ce.n} pata${ce.n > 1 ? "s anuladas" : " anulada"}: ${esc(r.casa || "la casa")} recalcula la cuota sin ${ce.n > 1 ? "ellas" : "ella"}${ce.todas ? (r.bono ? "" : " (si se anulan todas, te devuelven lo apostado)") : ce.c ? ` · estimo @${fmtC(ce.c)} con la cuota suelta de las que quedan` : " · no tengo la cuota suelta de las que quedan"}. Cuando cobres, poné el monto real en ✏️ Editar.</div>` : "")(cuotaEf(r, sts))}
      ${ed ? editar(r) : ""}${COB && COB.id === r.id && !res ? cobHtml(r) : ""}
