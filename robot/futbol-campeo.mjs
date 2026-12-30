@@ -31,7 +31,7 @@ const URL_FUTBOL = process.env.LP_FUTBOL_URL || "https://ludoprops.com/futbol/";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
 const get = async ruta => { const r = await fetch(URL_FUTBOL + "api/" + ruta, { headers: { "User-Agent": UA, Accept: "application/json", Referer: URL_FUTBOL } }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
 const dormir = ms => new Promise(r => setTimeout(r, ms));
-const MERC = [["remates", 1.5, "remates"], ["al_arco", 0.5, "remates al arco"]]; // solo lo que le interesa: remates y al arco
+const MERC = [["remates", 1.5, "remates"]]; // solo remates (30/12, pedido de Jhoan: si abre al arco da igual). Al abrir remates, el campeo termina
 const CASAS = { b365: ["b365", "🟢 bet365"] }; // Betano salió del campeo (25/12, pedido de Jhoan: llegaba tarde o no llegaba, y el campeo quedaba abierto esperándolo). Su link solo sirve para encontrar el partido
 const inicio = Date.now(), limite = inicio + 5.6 * 3600e3;
 const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -70,7 +70,7 @@ const LINKS = { betano: /^https:\/\/(www\.)?betano\.bet\.ar\//.test(LINK) ? LINK
 
 // bet365 también desde Odds-API.io (lo publica semanas antes que LudoProps). Solo le pido Bet365, la casa elegida en el plan.
 const OA_KEY = (process.env.ODDSAPI_KEY || "").trim(), OA = "https://api.odds-api.io/v3";
-const OA_MERC = { remates: "Player Shots", al_arco: "Player Shots on Target" };
+const OA_MERC = { remates: "Player Shots" };
 let oaId = /^oa\d+$/.test(String(MID)) ? String(MID).slice(2) : null; // "oa123": partido que solo está en Odds-API
 const SOLO_OA = !!oaId;
 const nrm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
