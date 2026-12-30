@@ -61,6 +61,13 @@ test("soñadoras: tres a 4+ del mismo partido, los dos partidos más abiertos y 
   assert.equal(arma([par(5, 9, 71)]).length, 0); assert.equal(arma([par(5, 9, 47, 0)]).length, 0);
   const p = (mid, L = 3.5) => ({ s: "remates", L, mid }); assert.ok(FB.esSonadora([p(1), p(1), p(1)])); assert.ok(!FB.esSonadora([p(1), p(1), p(2)])); assert.ok(!FB.esSonadora([p(1), p(1), p(1, 2.5)]));
 });
+test("dos y dos: dos a 2+ al arco en cada uno de dos partidos del mismo horario", () => {
+  const e = l => ({ id: l + 1, n: "E" + l, local: l, pj: 10, loc: "1".repeat(12), res: { al_arco: [5, 5] }, sede: {} });
+  const par = (id, h, ligaId = 47) => { const j = ["2202022022", "2130212021", "0100101000"].map((x, i) => ({ id: id * 10 + i, n: "J" + id + i, pos: "DEL", eq: i % 2, tit: 1, min: "", ti: "1".repeat(10), s: { al_arco: x }, v: {} })); return { id, ligaId, liga: "X", hora: `2026-12-30T${h}:00Z`, xi: "predicted", eq: [e(1), e(0)], j, q: { "al_arco|1.5": Object.fromEntries(j.map(x => [x.id, [3.5, 3.5]])) } } };
+  const arma = ps => FB.analizar({ v: 2, ts: 1, partidos: ps }, {}, {}).armados.filter(t => t.k === "dosydos"), T = arma([par(5, "20:00"), par(6, "20:15"), par(7, "17:00")]);
+  assert.equal(T.length, 1); assert.deepEqual([...new Set(T[0].ps.map(p => p.id))].sort(), [5, 6]); assert.equal(new Set(T[0].patas.map(x => x.j.id)).size, 4); assert.ok(!T[0].patas.some(x => x.j.id % 10 === 2)); assert.ok(Math.abs(T[0].cuota - 3.5 ** 4 * .92 ** 2) < 1e-6);
+  assert.equal(arma([par(5, "20:00"), par(6, "20:15", 71)]).length, 0);
+});
 test("soñadoras: la cuenta cierra al triplicar o al 60'", () => {
   const h = "2026-12-26T15:00:00Z", x = ev => ({ e: { s: "remates", L: 3.5, p: { id: 1, hora: h } }, c: 4, m: 2.4, ev, sale: null, res: false });
   const bien = cobroDe([x([3, 9, 14]), x([5, 12, 20]), x([8, 16, 21])], 60), mal = cobroDe([x([]), x([]), x([])], 60); assert.ok(bien.x3 >= 3); assert.ok(mal.x3 < 1 && mal.x3 === mal.v);

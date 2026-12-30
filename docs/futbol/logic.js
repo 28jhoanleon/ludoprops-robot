@@ -698,7 +698,7 @@
   const SS_BT = { 47: 1, 87: 1, 222: 1, 48: 1, 64: 0, 40: 0, 113: 1 };
   const conSS = (p, casa) => { const b = casa === "Betano", u = (globalThis.FB_SS || {})[(b ? "b" : "") + p.ligaId]; return u != null ? u : (b ? SS_BT : SS_BASE)[p.ligaId] };
   // Primero los de bet365; después los que solo tienen suplente en Betano (con al menos un partido de esas ligas), con la cuota de Betano
-  function armarArmados(D, todos) { return [...armarBase(D, todos), ...armarMixtos(D, todos), ...armarSonadoras(D, todos)] }
+  function armarArmados(D, todos) { return [...armarBase(D, todos), ...armarMixtos(D, todos), ...armarSonadoras(D, todos), ...armarDosYDos(D, todos)] }
   /* Mixtos (27/12, idea de Jhoan: cobró Rashford 2+ con Ndoye, Gibbs-White y Delap 1+ @11,75): uno a 2+ al arco y tres a 1+,
      del mismo partido y con jugadores de los dos equipos. Probado en 218 partidos (9–26/12) con las cuotas de cada día y titulares
      reales: esa forma queda cerca de empatar (sale 7 de cada 100 a ~@15); 2 a 2+ devolvió $45 de cada $100 y 3 a 2+ nada (0 de 38).
@@ -722,9 +722,9 @@
   }
   /* Soñadoras (30/12, idea de Jhoan: tres del mismo partido a cuota alta para cerrar temprano). Tres titulares a 4+ remates, los de
      mejor acierto × cuota y que lo hayan hecho 2 de sus últimos 10 al menos, en los dos partidos del día donde los equipos reciben más
-     remates. Este mismo armado en 137 partidos (9–27/12), con las cuotas de cada día y el cash estimado, cerrando al triplicar o al 60':
-     $149 ±43 de cada $100 en 24 tickets (7 triplicaron); sin elegir partido, $118 ±22 en 70. Hasta el final casi no sale ninguna.
-     Muestra chica: se mide sola en la auditoría (arm_sonadora). */
+     remates. OJO: en 24 tickets (9–27/12) volvían $149 de cada $100, pero con la muestra grande (ago–dic, ligas con suplente, cash
+     estimado, cerrando al triplicar o al 60') fueron $75 ±32 en 57 tickets. Por eso está "en prueba" y sin plata.
+     Se mide sola en la auditoría (arm_sonadora). */
   const SO = { min: 2.2, max: 10, f: 0.88, lo: 15, hi: 400, dia: 2 };
   const esSonadora = l => l.length === 3 && l.every(x => x.s === "remates" && +x.L === 3.5) && l[0].mid != null && new Set(l.map(x => String(x.mid))).size === 1;
   function armarSonadoras(D, todos) {
@@ -737,6 +737,22 @@
       if (!best) continue; best.abre = p.eq.reduce((m, q) => m + ((q.res && q.res.remates && q.res.remates[1]) || 0), 0);
       const d = new Date(Date.parse(p.hora) - 3 * 3600e3).toISOString().slice(0, 10); (dias[d] = dias[d] || []).push(best) }
     for (const l of Object.values(dias)) out.push(...l.sort((a, b) => b.abre - a.abre).slice(0, SO.dia).filter(t => t.cuota >= SO.lo && t.cuota <= SO.hi));
+    return out;
+  }
+  /* Dos y dos (30/12, por la @126 que cobró Jhoan): dos jugadores a 2+ al arco en cada uno de dos partidos que arrancan juntos.
+     Muestra grande (ago–dic, ligas con suplente, cash estimado, cerrando al triplicar o al 60'): $115 ±60 de cada $100 en 113 tickets;
+     en todas las ligas $100 ±38 en 226. Promete pero no está probada: "en prueba" y sin plata. Cuatro del mismo partido dio $68 en 285. */
+  function armarDosYDos(D, todos) {
+    const PA = { DEL: 0.9, MED: 0.4, DEF: 0.18 }, T = [], H = b => Date.parse(b.p.hora), dias = {};
+    for (const casa of ["bet365", "Betano"]) { const X = new Map(), cu = e => casa === "Betano" ? e.betano : e.b365;
+      for (const e of todos) { if (e.s !== "al_arco" || e.L !== 1.5 || !e.j.tit || e.j.baja || !PA[e.j.pos] || conSS(e.p, casa) !== 1) continue; const c = cu(e); if (!c || c < 2.2 || c > 9) continue;
+        const S = (e.j._v && e.j._v.al_arco) || (e.j._s && e.j._s.al_arco); if (!S) continue; const t = S.filter((v, i) => v != null && e.j._ti && e.j._ti[i]).slice(0, 20); if (t.length < 8) continue;
+        const x = { e, c, v: poisMas((t.reduce((a, b) => a + b, 0) + PA[e.j.pos] * 4) / (t.length + 4), 1.5) * c }; if (!X.has(e.p.id)) X.set(e.p.id, []); X.get(e.p.id).push(x) }
+      const B = [...X.values()].filter(l => l.length > 1).map(l => { const g = l.sort((a, b) => b.v - a.v).slice(0, 2); return { p: g[0].e.p, g, v: g[0].v * g[1].v } }).sort((a, b) => b.v - a.v), us = new Set();
+      for (const b of B) { if (us.has(b)) continue; const d = B.find(y => y !== b && !us.has(y) && Math.abs(H(y) - H(b)) <= 20 * 60000); if (!d) continue; us.add(b); us.add(d);
+        const g = [...b.g, ...d.g], cuota = g.reduce((m, x) => m * x.c, 0.92 * 0.92); if (cuota < 30 || cuota > 600) continue;
+        T.push({ k: "dosydos", n: 4, casa, v: b.v * d.v, cuota, ps: g.map(x => x.e.p), patas: g.map(x => x.e), cs: g.map(x => x.c) }) } }
+    const us = new Set(), out = []; for (const t of T.sort((a, b) => b.v - a.v)) { const d = new Date(Date.parse(t.ps[0].hora) - 3 * 3600e3).toISOString().slice(0, 10); if (t.ps.some(p => us.has(p.id)) || (dias[d] || 0) >= 2) continue; dias[d] = (dias[d] || 0) + 1; t.ps.forEach(p => us.add(p.id)); out.push(t) }
     return out;
   }
   function armarBase(D, todos) { return [...armarCasa(D, todos, "bet365"), ...armarCasa(D, todos, "Betano").filter(t => t.ps.some(p => conSS(p) !== 1))] }
