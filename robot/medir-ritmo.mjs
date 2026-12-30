@@ -1,5 +1,14 @@
-// Vuelca (comprimido) el minuto a minuto de ESPN ya guardado: es información pública. Sirve para hacer mediciones afuera.
-import { gzipSync } from "node:zlib"; import { gistId, leer } from "./lib.mjs";
-const id = await gistId(), o = {}; for (let d = Date.parse("2026-12-08T00:00:00Z"); d < Date.now() - 864e5; d += 864e5) { const f = new Date(d).toISOString().slice(0, 10), r = await leer(id, `ritmo-${f}.json`).catch(() => null); o[f] = r && r.ev ? Object.values(r.ev).filter(v => v.t) : []; console.log(f, o[f].length); }
-const RES = ((await leer(id, "res.json")) || {}).p || {}; console.log("resultados guardados:", Object.keys(RES).length);
-const b = gzipSync(JSON.stringify(o).replace(/"(\d+)"/g, '"$1"'), { level: 9 }).toString("base64"); console.log("tamaño", b.length); for (let i = 0; i < b.length; i += 9000) console.log("RIT " + b.slice(i, i + 9000));
+// Vuelca (comprimido) el minuto a minuto público de ESPN de unos días: remates, titulares y cambios. Para hacer mediciones afuera.
+import { gzipSync } from "node:zlib";
+const E = "https://site.api.espn.com/apis/site/v2/sports/soccer/", dorm = ms => new Promise(r => setTimeout(r, ms)), LIG = ["eng.1", "eng.2", "eng.league_cup", "esp.1", "esp.copa_del_rey", "ita.1", "ita.coppa_italia", "ita.super_cup", "ger.1", "fra.1", "ned.1", "uefa.champions", "uefa.europa", "uefa.europa.conf"];
+const js = async u => { for (let k = 0; k < 3; k++) { try { const r = await fetch(u); if (r.ok) return await r.json(); if (r.status < 500 && r.status !== 429) return {}; } catch (e) { console.log("red:", e.message); } await dorm(1500 * (k + 1)); } return {}; };
+const par = async (l, f, n) => { const o = []; let i = 0; await Promise.all([...Array(n)].map(async () => { while (i < l.length) { const k = i++; o[k] = await f(l[k]).catch(() => null); } })); return o; };
+const min = t => { const m = String(t || "").match(/(\d+)'?(?:\s*\+\s*(\d+))?/); return m ? +m[1] + (m[2] ? Math.min(+m[2], 9) / 10 : 0) : null; };
+const DIA = []; for (let d = Date.parse("2026-12-08T00:00:00Z"); d < Date.now(); d += 864e5) DIA.push(new Date(d).toISOString().slice(0, 10).replace(/-/g, ""));
+const EV = new Map(); await par(LIG.flatMap(s => DIA.map(d => [s, d])), async ([s, d]) => { const x = await js(`${E}${s}/scoreboard?dates=${d}`); for (const e of x.events || []) if (e.status.type.completed) EV.set(e.id, [s, e.id, e.date]); }, 12);
+const M = (await par([...EV.values()], async ([s, i, h]) => { const x = await js(`${E}${s}/summary?event=${i}`); if (!x.header || !(x.commentary || []).length) return null; const c = x.header.competitions[0], L = c.competitors.find(q => q.homeAway === "home"), V = c.competitors.find(q => q.homeAway === "away"), J = {}, T = [], v = new Set();
+  for (const r of x.rosters || []) for (const a of r.roster || []) if (a.athlete && a.starter) J[a.athlete.displayName] = 0;
+  for (const k of x.keyEvents || []) if (/substitution/i.test((k.type && (k.type.type || k.type.text)) || "")) { const q = (k.participants || []).map(z => z.athlete && z.athlete.displayName), m = min(k.clock && k.clock.displayValue); if (q[1] in J) J[q[1]] = m; if (q[0]) T.push([m, q[0], "E", q[1]]); }
+  for (const q of x.commentary) { const ty = (q.play && q.play.type && q.play.type.text) || ""; if (!/shot|goal|penalty - scored/i.test(ty) || /own goal/i.test(ty + q.text) || v.has(q.play.id)) continue; v.add(q.play.id); const n = q.play.participants && q.play.participants[0] && q.play.participants[0].athlete && q.play.participants[0].athlete.displayName; if (n) T.push([min(q.time && q.time.displayValue), n, /goal|scored/i.test(ty) ? "G" : /on target/i.test(ty) ? "A" : "R"]); }
+  return { s, h, e: [L.team.displayName, V.team.displayName], J, T }; }, 12)).filter(Boolean);
+const b = gzipSync(JSON.stringify(M), { level: 9 }).toString("base64"); console.log("partidos", M.length, "tamaño", b.length); for (let i = 0; i < b.length; i += 9000) console.log("RIT " + b.slice(i, i + 9000));
