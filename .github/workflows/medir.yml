@@ -3,7 +3,7 @@ run-name: "Medir a pedido: ${{ inputs.que }}"
 on:
   workflow_dispatch:
     inputs:
-      que: { description: "Qué medir", required: true, type: choice, options: [arqueros, sonadoras] }
+      que: { description: "Qué medir", required: true, type: choice, options: [arqueros, sonadoras, ritmo] }
 permissions:
   contents: read
 jobs:
