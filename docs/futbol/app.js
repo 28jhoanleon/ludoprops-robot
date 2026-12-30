@@ -24,7 +24,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612301610";
+const VER = "202612301621";
 let revisando = 0, RECARGA = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1649,7 +1649,7 @@ function estadoAb(r) {
 // Link de "Compartir" de bet365: reabre el mismo ticket en su app, con la cuota del momento. Se acepta solo ese formato, aunque venga con texto alrededor
 const linkB3 = t => { const m = String(t || "").match(/https:\/\/www\.bet365\.(?:bet\.ar|com|[a-z]{2,3}(?:\.[a-z]{2})?)\/s\/r\/[\w-]{3,40}(?![\w./-])/i); return m ? m[0] : "" };
 const botB3 = (r, corto) => { const l = linkB3(r.link); return l ? `<a class="lnk" href="${esc(l)}" target="_blank" rel="noopener" title="Abre este mismo ticket en bet365 con la cuota de ahora">${corto ? "bet365 ↗" : "🔗 Abrir en bet365"}</a>` : "" };
-// Con qué se apostó: plata, bono, o plata con el seguro de la casa (si se pierde, la devuelve en plata o en créditos)
+// Con qué se apostó: plata, bono, o plata con el seguro de la casa (si se pierde, la devuelve en bonos de apuesta)
 const optPag = r => [["", "Plata", !r.bono && !r.aseg], ["1", "Bono", r.bono], ["a", "Asegurada", r.aseg && !r.bono]].map(([v, n, on]) => `<option value="${v}" ${on ? "selected" : ""}>${n}</option>`).join("");
 const ponePag = (r, v) => { r.bono = v === "1" ? 1 : 0; r.aseg = v === "a" ? 1 : 0 };
 function editar(r) {
@@ -1658,7 +1658,7 @@ function editar(r) {
    <div><label>Estado</label><select data-r="${r.id}" data-f="estado">${ESTADOS.map(([v, n]) => `<option value="${v}" ${r.estado === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
    <div><label>Apostado con</label><select data-r="${r.id}" data-f="bono">${optPag(r)}</select></div>
    <div><label>Suplente+</label><select data-r="${r.id}" data-f="ss"><option value="" ${r.patas.some(p => p.ss) ? "" : "selected"}>Sí</option><option value="1" ${r.patas.length && r.patas.every(p => p.ss) ? "selected" : ""}>No</option></select></div>${(r.casa || "bet365") === "bet365" ? `<div style="grid-column:1/-1"><label>Link de bet365 (Compartir)</label><input data-r="${r.id}" data-f="link" inputmode="url" autocomplete="off" placeholder="Pegá el link para volver a abrirlo" value="${esc(linkB3(r.link))}"></div>` : ""}</div>
-   ${r.estado === "cashout" || r.estado === "ganada" ? `<div class="acc"><label>${r.estado === "ganada" ? "Cobré $ (si la casa recalculó)" : "Cobrado $"}</label><input data-r="${r.id}" data-f="cobro" inputmode="decimal" value="${esc(r.cobro || "")}"></div>` : r.estado === "perdida" && r.aseg ? `<div class="acc"><label>Me devolvieron $ (en plata)</label><input data-r="${r.id}" data-f="dev" inputmode="decimal" placeholder="Vacío si fue en créditos" value="${esc(r.dev || "")}"></div>` : ""}`;
+   ${r.estado === "cashout" || r.estado === "ganada" ? `<div class="acc"><label>${r.estado === "ganada" ? "Cobré $ (si la casa recalculó)" : "Cobrado $"}</label><input data-r="${r.id}" data-f="cobro" inputmode="decimal" value="${esc(r.cobro || "")}"></div>` : r.estado === "perdida" && r.aseg ? `<div class="acc"><label>Me devolvieron $ (en plata)</label><input data-r="${r.id}" data-f="dev" inputmode="decimal" placeholder="Vacío si fue en bono" value="${esc(r.dev || "")}"></div>` : ""}`;
 }
 // Lista de patas del desplegado: antes del partido (datos), o con su resultado y la corrección a mano
 function patasDet(r) {
@@ -1767,7 +1767,7 @@ function partidosDe(r) {
 }
 function pillEst(r) {
   if (r.estado === "ganada") return `<span class="pl2 ok">Ganada · ${faltaCobro(r) ? "falta cuánto cobraste" : plata(cobrado(r))}</span>`;
-  if (r.estado === "perdida") return `<span class="pl2 mal">Perdida${r.aseg ? num(r.dev) ? " · devolvieron " + plata(num(r.dev)) : " · fijate la devolución" : ""}</span>`;
+  if (r.estado === "perdida") return `<span class="pl2 mal">Perdida${r.aseg ? num(r.dev) ? " · devolvieron " + plata(num(r.dev)) : r.stake ? ` · vuelven ${plata(r.stake)} en bono` : " · vuelve en bono" : ""}</span>`;
   if (r.estado === "cashout") return `<span class="pl2 co">Cash out · ${plata(cobrado(r))}</span>`;
   if (r.estado === "anulada") return `<span class="pl2">Anulada</span>`;
   const is = r.patas.map(infoP).filter(Boolean), v = is.find(i => enJuego(i) && VIV[i.mid] && VIV[i.mid].est === "in");
@@ -1801,10 +1801,10 @@ function tiraCO(r, chance, sts) {
   if (r.estado === "pendiente" && r.stake && chance == null && sts && sts.some(s => s.k === "vivo" || s.k === "ok") && !sts.some(s => s.k === "mal")) return `<div class="co-t co-h"><div class="co-r"><span class="sub">Para decirte si conviene cerrar me falta el dato de una pata (por ejemplo barridas): cargala con − y +.</span></div></div>`;
   if (chance == null || !r.stake || r.estado !== "pendiente") return "";
   const cv = cuotaViva(r, sts); if (!cv) return "";
-  const pot = paga(r, cv); r._justo = chance * pot; r._seg = r.aseg ? r.stake * (1 - chance) * .65 : 0; // si se pierde vuelve en créditos: valen ~65% de lo mismo en plata (igual que NBA)
+  const pot = paga(r, cv); r._justo = chance * pot; r._seg = r.aseg ? r.stake * (1 - chance) * .65 : 0; // si se pierde vuelve en bonos: valen ~65% de lo mismo en plata (igual que NBA)
   return `<div class="co-t"><div class="co-v"><span class="sub">Vale ahora</span><b>${plata(r._justo)}</b><span class="sub">${pct(chance)} de ${plata(pot)}${r._casa ? `<br>te ofrecerían ~${plata(r._casa * pot)}` : ""}</span></div>
     <label class="co-o"><span class="sub">Cash out</span><input inputmode="decimal" placeholder="$" data-ofe="${r.id}" value="${r.oferta ? String(r.oferta).replace(".", ",") : ""}"></label>
-    <div class="co-r" id="cor-${r.id}">${veredictoCO(r)}</div>${r._seg ? `<div class="co-r"><span class="sub">Asegurada: si cerrás, fijate si perdés la devolución de ${plata(r.stake)}</span></div>` : ""}
+    <div class="co-r" id="cor-${r.id}">${veredictoCO(r)}</div>${r._seg ? `<div class="co-r"><span class="sub">Asegurada: si cerrás, fijate si perdés los ${plata(r.stake)} en bono</span></div>` : ""}
     <button class="btn s co-b" data-act="cobAbrir" data-r="${r.id}">💵 Cerré con este cash out</button></div>`;
 }
 /* Cash out ya hecho en la casa: ponés cuánto te dieron y deslizás para anotarlo (así no se cierra un ticket con un toque sin querer) */
