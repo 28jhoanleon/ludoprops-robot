@@ -115,7 +115,6 @@ async function estado(soloOA) {
   }
   return E;
 }
-const faltan = k => MERC.map(([, , n]) => n).filter(n => !(visto[k] && visto[k].has(n))); // si abre uno solo, el campeo sigue por el otro
 const abiertos = m => MERC.filter(([s]) => (m[s] || 0) >= 3).map(([s, , n]) => n);
 
 // Estado visible para /campeos en el grupo (un archivo por campeo; se borra al terminar)
@@ -140,7 +139,7 @@ let ultimaEscritura = Date.now(), vuelta = 0;
 if (RONDA === "0") {
   const ya = Object.keys(CASAS).filter(k => visto[k]).map(k => `${CASAS[k][1]}: ${abiertos(E0[k]).join(", ")}`);
   console.log("Arranco. Ya abiertos:", ya.join(" · ") || "ninguno");
-  if (ya.length) await avisar("🔔 Ya hay mercados en " + TXT, ya.join(" · ") + (faltan("b365").length ? ` · sigo mirando ${faltan("b365").join(" y ")}` : ""), "campeo-" + MID, LINKS[Object.keys(CASAS).find(k => visto[k])] || url, "futbol");
+  if (ya.length) await avisar("🔔 Ya hay mercados en " + TXT, ya.join(" · "), "campeo-" + MID, LINKS[Object.keys(CASAS).find(k => visto[k])] || url, "futbol");
 }
 while (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < Math.min(fin, limite)) {
   await dormir(60e3); vuelta++;
@@ -161,7 +160,7 @@ while (Object.keys(CASAS).some(k => !avisado[k]) && Date.now() < Math.min(fin, l
     const vel = k === "b365" && antesOA ? { visto: Date.now(), antes: antesOA, upd: isNaN(upd) ? null : upd } : null;
     if (vel) { console.log(`Velocidad bet365: visto ${hhmm(vel.visto)}, revisión anterior sin mercado ${hhmm(vel.antes)}${vel.upd ? ", Odds-API lo actualizó " + hhmm(vel.upd) : ""}`);
       try { const V = (await leer(GID, "velocidad.json")) || { L: [] }; V.L.push({ mid: MID, txt: TXT, casa: k, merc: st0, ...vel }); V.L = V.L.slice(-300); await escribir(GID, { "velocidad.json": V }); } catch (e) { console.log("velocidad:", e.message); } }
-    await avisar(`${CASAS[k][1]} abrió ${ab[0]}`, `${TXT}: ${ab.join(" y ")} (${n} jugadores con cuota).${faltan(k).length ? ` Sigo mirando ${faltan(k).join(" y ")}.` : ""} Tocá para ir al partido.`, "campeo-" + MID + "-" + k + "-" + ab.join("-").replace(/\s+/g, ""), LINKS[k] || url, "futbol");
+    await avisar(`${CASAS[k][1]} abrió ${ab[0]}`, `${TXT}: ${ab.join(" y ")} (${n} jugadores con cuota). Tocá para ir al partido.`, "campeo-" + MID + "-" + k + "-" + ab.join("-").replace(/\s+/g, ""), LINKS[k] || url, "futbol");
   }
   if (escribir1 || ultimaEscritura === 0) { await guardarEstado(E); ultimaEscritura = Date.now(); }
 }
