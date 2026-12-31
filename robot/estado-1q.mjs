@@ -6,3 +6,4 @@ const sb = await j(B + "scoreboard?dates=20261230"); for (const e of sb.events |
   for (const t of c) for (const n of N[LP.triEspn(t.team.abbreviation)] || []) { const k = Object.keys(J).find(x => LP.sameName(x, n)), a = J[k], parte = (S.injuries || []).flatMap(x => x.injuries || []).find(i => LP.sameName(i.athlete.displayName, n)), q = u ? LP.totalesDe(pl, k || n, u.id) : null; if (!a && !parte && e.status.type.state === "pre") continue; log(`  ${n} (${LP.triEspn(t.team.abbreviation)}) ${a ? (a.st ? "TITULAR" : "suplente") : "sin datos"}${parte ? " · parte " + parte.status : ""}${a && a.v("MIN") ? ` · ${a.v("MIN")}m PTS ${a.v("PTS")} REB ${a.v("REB")} AST ${a.v("AST")} 3PT ${a.v("3PT")} FG ${a.v("FG")} F ${a.v("PF")}` : ""}${q ? ` · 1ºC: ${q.pts} pts ${q.reb} reb ${q.ast} ast` : ""}`); } }
 // 1798685074
 // 1798685349
+// 1798686026
