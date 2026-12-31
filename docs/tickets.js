@@ -383,6 +383,12 @@
     if (v == null || !gm) return; const r = window.LP.resPata(p, v, /final/i.test(gm.cabeza || "")); if (r == p.res) return;
     delete p.res; delete p.fin; if (r) window.LP.cierraPata(p, v, 1); p.rv = Date.now(); guardar();
   }
+  /* La única puerta para cerrar una pata desde la pantalla: decide LP.resPata (la misma regla que usa el robot), la anota y arma lo que se muestra. null = sigue en juego */
+  function cierra(p, v, fin, n) {
+    if (!window.LP.cierraPata(p, v, fin)) return null; guardar();
+    if (p.dev) return { e: "⚪", t: "Devuelta", v, n, fin: 1, anul: 1 };
+    return { e: p.res == "g" ? "✅" : "❌", t: p.res == "g" ? "Cumplida" : p.u && v > p.l ? "Lo superó" : "No llegó", v, n, fin: 1 };
+  }
   function estadoPata(p, fecha) {
     if (p.res && fecha) repasa(p, fecha);
     const st = A().st(), n = SN(p) ? 1 : Math.floor(p.l) + 1;
@@ -390,14 +396,13 @@
     if (p.res) return { e: p.res == "g" ? "✅" : "❌", t: p.res == "g" ? "Cumplida" : "No llegó", v: p.fin, n, fin: 1 };
     if (p.pk == "otro") return { e: "✍️", t: p.txt || "", n, man: 1 }; // no la puedo seguir: queda pendiente hasta que la marques
     if (/^eq_/.test(p.pk)) { const L0 = liveDe(st), f = L0 && window.LP.eqFind(p, L0.games); if (!f) return { e: "⏳", t: "", n };
-      if (p.pk == "eq_hcp" && !(f.fin && f.gm.rt)) return { e: f.v > p.l ? "🟢" : "🔴", t: "", v: f.v, n }; // puede darse vuelta: se define al final
-      const ok = p.u ? f.v < p.l : f.v > p.l; if ((f.fin && f.gm.rt) || (!p.u && ok) || (p.u && f.v > p.l)) { p.res = ok ? "g" : "p"; p.fin = f.v; guardar(); return { e: ok ? "✅" : "❌", t: ok ? "Cumplida" : "No llegó", v: f.v, n, fin: 1 }; }
+      const X = cierra(p, f.v, f.fin && !!f.gm.rt, n); if (X) return X;
+      if (p.pk == "eq_hcp") return { e: f.v > p.l ? "🟢" : "🔴", t: "", v: f.v, n }; // puede darse vuelta: se define al final
       return { e: "🟡", t: "todo el equipo", v: f.v, n }; }
     if (/^1q_/.test(p.pk)) { // 1º cuarto: jugada a jugada de ESPN en tiempo real
       const L0 = liveDe(st), f = L0 && window.LP.q1Find(p, L0.games);
       if (!f) return { e: "⏳", t: "1º cuarto", n };
-      const ok = p.u ? f.v < p.l : f.v > p.l;
-      if (f.fin || (!p.u && ok) || (p.u && f.v > p.l)) { p.res = ok ? "g" : "p"; p.fin = f.v; guardar(); return { e: ok ? "✅" : "❌", t: ok ? "Cumplida" : "No llegó", v: f.v, n, fin: 1 }; }
+      const X = cierra(p, f.v, f.fin, n); if (X) return X;
       const row1 = (st.data || []).find(x => x.n == p.n), s1 = window.LP.liveFind({ n: p.n, pk: "pts", l: 0, mn: row1 && row1.mn }, L0); // si está en cancha, igual que en las otras patas
       const mt = String((A().marcador(f.gm) || {}).det || "").match(/(\d+):(\d+)/), ju = mt ? Math.max(0, 12 - mt[1] - mt[2] / 60) : 0, ri = ju ? f.v / ju * 12 : 0; // color por ritmo, recién con medio cuarto jugado
       return { c: ju < 5 ? "⏳" : p.u ? (ri > p.l + 1 ? "🔴" : ri > p.l - .5 ? "🟡" : "🟢") : ri >= n * 1.15 ? "🟢" : ri >= n * .6 ? "🟡" : "🔴", e: "🟡", t: "1º cuarto en juego · lleva " + f.v + (s1 && s1.min ? " · " + Math.round(s1.min) + " min" : ""), v: f.v, n, rest: mt ? +mt[1] + mt[2] / 60 : null, enc: s1 ? s1.enc : 0 }; // sin fila en la planilla = todavía no entró: está en el banco
@@ -407,13 +412,9 @@
     const s = live && window.LP.liveFind(q, live);
     if (!s) { const g0 = row && live && (live.games || []).find(g => (g.a == row.eq || g.b == row.eq) && window.LP.empezo(g) && !/final/i.test(g.cabeza || "")); return { e: "⏳", t: "", n, ...(g0 && (g0.tablas || []).length ? { enc: 0 } : {}) }; } // ya arrancó y todavía no entró
     const le = window.LP.liveEstado(q, s), fin = !!s.gm.rt && /final/i.test(s.gm.cabeza || ""); // el resultado definitivo solo con ESPN
+    const X = cierra(p, s.v, fin, n); if (X) return X;
     if (p.u) { // ⬇️ under: se pierde apenas lo supera, se gana al final
-      if (s.v > p.l) { p.res = "p"; p.fin = s.v; guardar(); return { e: "❌", t: "Lo superó", v: s.v, n, fin: 1 }; }
-      if (fin && +s.v === +p.l) { U.cierraPata(p, s.v, 1); guardar(); return { e: "⚪", t: "Devuelta", v: s.v, n, fin: 1, anul: 1 }; }
-      if (fin) { p.res = "g"; p.fin = s.v; guardar(); return { e: "✅", t: "Cumplida", v: s.v, n, fin: 1 }; }
       const pr = le.proj; return { e: (s.min || 0) < 12 ? "⏳" : pr == null ? "⏳" : pr < p.l - 1 ? "🟢" : pr < p.l + 1 ? "🟡" : "🔴", t: (s.min ? Math.round(s.min) + " min" : "") + (pr != null ? " · proyecta " + coma(pr.toFixed(1)) : ""), v: s.v, n, proj: pr, min: s.min, enc: s.enc }; }
-    if (fin && le.dev) { U.cierraPata(p, s.v, 1); guardar(); return { e: "⚪", t: "Devuelta", v: s.v, n, fin: 1, anul: 1 }; }
-    if (le.e == "✅" || (fin && le.e == "❌")) { p.res = le.e == "✅" ? "g" : "p"; p.fin = s.v; guardar(); return { e: le.e, t: le.e == "✅" ? "Cumplida" : "No llegó", v: s.v, n, fin: 1 }; }
     const banco = enBanco(p.n, s, row);
     let t = (banco ? "⚠️ " + banco + " · " : "") + (s.min ? Math.round(s.min) + " min" : "") + (le.proj != null ? " · proyecta " + coma(le.proj.toFixed(1)) : "") + (s.pf >= 4 ? " · ⚠ " + s.pf + " faltas" : "");
     if (s.tri) { const x = { e: "⏳", t: banco ? "⚠️ " + banco : "", v: s.v, n, min: s.min, tri: s.tri, gm: window.LP.minJ(s.gm.m || {}), enc: fin ? null : s.enc }; return x; }

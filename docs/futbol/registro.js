@@ -75,6 +75,12 @@ function unirTicket(a, b) {
   }
 
   const estadoDe = P => P.some(p => p.res === 0) ? "perdida" : P.every(p => p.res === 1 || p.nulo) && P.some(p => p.res === 1) ? "ganada" : P.every(p => p.nulo) ? "anulada" : null;
+  // Resultado de una pata con el partido terminado (res.json). Única regla: la usan la app para cerrarla y el robot para avisar
+  function resultado(p, x) {
+    const j = x.e !== "cancelado" && x.j && x.j[p.pid]; if (!j || j.t === 0) return { res: null, nulo: 1, val: null, sin: null }; // cancelado o no fue titular: se anula aunque haya entrado
+    const v = j.s && j.s[p.s], sin = v ? v[1] : 0, val = p.ss ? sin : v ? v[0] : 0; // ss = sin Suplente+: cuenta solo lo suyo
+    return { res: val > p.L ? 1 : 0, nulo: 0, val, sin };
+  }
   // Marca las patas cuyo partido terminó (salvo las marcadas a mano). RES = res.json (.p); vivo(p) = estado de ESPN de ese partido
   function liquidar(REG, RES, vivo, VIVO) {
     const tocados = new Set();
@@ -93,10 +99,7 @@ function unirTicket(a, b) {
         if (!x) { if (p.res == null && !p.nulo) porEspn(); continue }
         if (x.e === "postergado" || x.e === "suspendido") continue; // no sé cómo la cierra la casa: queda para que la marques vos
         if (x.e === "terminado" && Object.keys(x.j || {}).length < 10) { if (porEspn()) continue; if (p.auto) { Object.assign(p, { res: null, nulo: 0, val: null, sin: null, auto: 0 }); t() } continue }
-        let res = null, nulo = 0, val = null, sin = null;
-        if (x.e === "cancelado") nulo = 1;
-        else { const jj = x.j && x.j[p.pid]; // si no fue titular, la pata se anula aunque haya entrado
-          if (!jj || jj.t === 0) nulo = 1; else { const v = jj.s && jj.s[p.s]; sin = v ? v[1] : 0; val = p.ss ? sin : v ? v[0] : 0; /* ss = sin Suplente+: cuenta solo lo suyo */ res = val > p.L ? 1 : 0 } }
+        const { res, nulo, val, sin } = resultado(p, x);
         if ((p.res ?? null) !== res || !!p.nulo !== !!nulo || (p.val ?? null) !== val || !p.auto) { Object.assign(p, { res, nulo, val, sin, auto: 1 }); t() }
       }
       const est = estadoDe(r.patas || []);
@@ -129,5 +132,5 @@ function unirTicket(a, b) {
 
   // Apuesta con bono: no es plata tuya, así que no cuenta como apostada y la casa paga solo la ganancia (no devuelve el monto). La misma regla que NBA
   const mio = r => r.bono ? 0 : +r.stake || 0, paga = (r, c) => { const m = +r.stake || 0; return Math.max(0, m * (+c || 0) - (r.bono ? m : 0)) };
-  G.FBR = { mio, paga, unirTicket, enlazarCal, liquidar, estadoDe, eqCoincide, eqParecido, partidoDelTicket, fArt, tkEq, b64, de64, hkdf, cerrar, abrir, par, cifrarPara, abrirMio, jwkDe };
+  G.FBR = { mio, paga, unirTicket, enlazarCal, resultado, liquidar, estadoDe, eqCoincide, eqParecido, partidoDelTicket, fArt, tkEq, b64, de64, hkdf, cerrar, abrir, par, cifrarPara, abrirMio, jwkDe };
 })(globalThis);

@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { gistId, leer, escribir, avisar } from "./lib.mjs";
 import "../docs/futbol/logic.js"; // FB.mismoJugador para reconocer por nombre
 
-const { paga } = globalThis.FBR;
+const FBR = globalThis.FBR, { paga } = FBR;
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 globalThis.window = globalThis;
 new Function(fs.readFileSync(path.join(RAIZ, "docs/futbol/vivo.js"), "utf8"))();
@@ -30,15 +30,13 @@ const desc = r => `${r.tipo} en ${r.casa || "bet365"} @${r.cuota}${r.stake ? ` �
 const info = pt => { const p = D && D.partidos && D.partidos.find(q => q.id === pt.mid); return p ? { mid: p.id, liga: p.liga, hora: p.hora, eq: p.eq.map(q => q.n) } : pt.hora ? { mid: pt.mid || (pt.cal ? "c" + pt.cal : undefined), liga: pt.liga, hora: pt.hora, eq: pt.eqn || [], espn: pt.cal, slug: pt.calS } : null; }; // los que no están en LudoProps van por el calendario de ESPN
 let enviados = 0;
 async function una(clave, titulo, cuerpo) { if (AV[clave]) return; if (await avisar(titulo, cuerpo, clave, URL_APP, "futbol")) enviados++; AV[clave] = ahora; }
-const hizo = pt => { const x = RES[pt.mid], j = x && x.j && x.j[pt.pid], v = j && j.s && j.s[pt.s]; return v ? v[0] : 0; };
+const hizo = pt => (RES[pt.mid] && FBR.resultado(pt, RES[pt.mid]).val) || 0;
 
 // Resultado de una pata con res.json (igual que la web): 1 salió, 0 no, "n" nula, null todavía
 function resPata(pt) {
   const x = RES[pt.mid]; if (!x || !x.e) return null;
-  if (x.e === "cancelado") return "n"; if (x.e === "postergado" || x.e === "suspendido") return null;
-  if (Object.keys(x.j || {}).length < 10) return null;
-  const j = x.j[pt.pid]; if (!j || j.t === 0) return "n"; // si no arrancó de titular se anula, igual que en la app
-  const v = j.s && j.s[pt.s]; return (v ? v[0] : 0) > pt.L ? 1 : 0;
+  if (x.e === "postergado" || x.e === "suspendido" || (x.e !== "cancelado" && Object.keys(x.j || {}).length < 10)) return null;
+  const o = FBR.resultado(pt, x); return o.nulo ? "n" : o.res; // la misma regla con la que la app cierra la pata
 }
 
 const FB = globalThis.FB, minutoDe = x => /HT|descanso|half|entretiempo/i.test(x.reloj + (x.det || "")) ? 45 : (String(x.reloj).match(/\d+/g) || [0]).slice(0, 2).reduce((a, b) => a + +b, 0);

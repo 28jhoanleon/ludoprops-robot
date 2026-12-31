@@ -53,7 +53,7 @@ test("N-24 · todas las patas anuladas: devuelto, ni en juego ni ganado", () => 
 test("N-11 · justo en una línea entera la pata se devuelve: over, under y hándicap, igual en vivo que al cerrar", () => {
   for (const p of [{ pk: "pts", l: 20 }, { pk: "pts", l: 20, u: 1 }, { pk: "eq_hcp", l: 20 }]) { assert.equal(LP.resPata(p, 20, true), "d"); assert.equal(LP.resPata(p, 20, false), ""); const q = { ...p }; assert.equal(LP.cierraPata(q, 20, true), 1); assert.ok(q.anul && q.dev && !q.res); }
   assert.deepEqual([LP.resPata({ pk: "pts", l: 19.5 }, 20, false), LP.resPata({ pk: "pts", l: 20.5, u: 1 }, 20, true), LP.resPata({ pk: "pts", l: 19.5, u: 1 }, 20, false), LP.resPata({ pk: "pts", l: 20.5 }, 20, true)], ["g", "g", "p", "p"]);
-  assert.match(leer("robot/auditoria.mjs"), /\+v === \+p\.l/);
+  for (const f of ["robot/auditoria.mjs", "robot/tick.mjs", "docs/tickets.js"]) assert.match(leer(f), /LP\.(resPata|cierraPata)\(p, (s\.)?v, /, f); assert.ok(!/p\.res = /.test(leer("docs/tickets.js").match(/function estadoPata[\s\S]*?\n  \}\n/)[0]), "estadoPata no decide por su cuenta: usa cierra()");
   const base = { id: "a", mod: 1, fecha: "f", patas: [{ n: "X", pk: "pts", l: 20 }] }, dev = structuredClone(base); LP.cierraPata(dev.patas[0], 20, true); assert.ok(LP.unirTk({ ...structuredClone(base), mod: 2 }, dev).patas[0].dev); assert.equal(LP.nucleoTk(base), LP.nucleoTk(dev)); });
 
 /* ---------- N-07 ---------- */

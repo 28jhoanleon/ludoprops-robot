@@ -42,6 +42,10 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { ref: "${{ inputs.volver_a || github.sha }}" }
+      # La versión se pone sola acá (también al volver atrás): así todos los celulares bajan lo nuevo
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { path: _main, sparse-checkout: robot/version.mjs, sparse-checkout-cone-mode: false }
+      - run: node _main/robot/version.mjs docs
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         with: { path: docs }
       - id: p

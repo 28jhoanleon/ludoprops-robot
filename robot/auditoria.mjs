@@ -175,19 +175,18 @@ async function auditar(fecha, cal) {
   /* 🎟️ Tickets (tuyos y ajenos): corrige patas pendientes (también 1º cuarto) y arma estadísticas */
   const TKD = {}, TKM = {}; // los empates y los que no jugaron se marcan también en la copia en memoria, para que el premio salga bien
   const anula = (p, o) => { p.anul = 1; Object.assign(p, o); };
+  // Misma regla que la app (LP.resPata). Devuelve 1 salió, 0 no, null devuelta
+  const define = (t, p, i, v) => { const r = LP.resPata(p, v, true); if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), fin: v, ...(r === "d" ? { anul: 1, dev: 1 } : { res: r }) }); if (r === "d") { anula(p, { dev: 1 }); return null; } return r === "g" ? 1 : 0; };
   for (const t of Object.values((TKS && TKS.t) || {})) { if (t.fecha !== fecha && !t.patas.some(p => p.f === fecha)) continue; const who = t.aj ? "aj" : "mio";
     let falla = false, desc = false, alguna = false;
     t.patas.forEach((p, i) => { if (p.anul || (p.f || t.fecha) !== fecha) return; const j = jug(p.n);
+      if (p.pk == "otro" || p.pk == "eq_hcp") { if (p.res) { alguna = true; if (p.res == "p") falla = true; } else desc = true; return; } // «otro» lo marcás vos; el hándicap lo cierra la app con el marcador (acá solo hay planillas de jugadores)
       if (/^eq_/.test(p.pk)) { const t3 = LP.triDe(p.n), k3 = p.pk.slice(3), E = P.filter(y => y.eq == t3 && !y.dnp); if (!t3 || !E.length) { desc = true; return; }
-        const v = E.reduce((s, y) => s + (y[k3] || 0), 0); if (+v === +p.l) { if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), anul: 1, dev: 1, fin: v }); anula(p, { dev: 1 }); return; }
-        const hit = (p.u ? v < p.l : v > p.l) ? 1 : 0; alguna = true; if (!hit) falla = true; if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), res: hit ? "g" : "p", fin: v }); return; }
-      if (p.pk == "otro") { if (p.res) { alguna = true; if (p.res == "p") falla = true; } else desc = true; return; } // la marcás vos en la app
+        const hit = define(t, p, i, E.reduce((s, y) => s + (y[k3] || 0), 0)); if (hit == null) return; alguna = true; if (!hit) falla = true; return; }
       if (!j) { desc = true; return; } // nombre que no encuentro: no la toco
       if (j.dnp) { if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), anul: 1, dnp: 1 }); anula(p, { dnp: 1 }); return; }
       const v = j[p.pk]; if (v == null || isNaN(v)) { desc = true; return; }
-      if (+v === +p.l) { if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), anul: 1, dev: 1, fin: v }); anula(p, { dev: 1 }); return; } // justo en la línea: devuelta
-      const hit = (p.u ? v < p.l : v > p.l) ? 1 : 0; alguna = true; if (!hit) falla = true;
-      if (!p.res) PARCHES.push({ id: t.id, i, k: LP.pataK(p), res: hit ? "g" : "p", fin: v });
+      const hit = define(t, p, i, v); if (hit == null) return; alguna = true; if (!hit) falla = true;
       const ln = R.find(y => LP.sameName(y.n, p.n) && LP.pkOf(y) == p.pk && y.l == p.l), pr = ln ? LP.prob(ln) : 0;
       const o = (TKM[who] = TKM[who] || {})[p.pk] = (TKM[who] || {})[p.pk] || { n: 0, g: 0, sp: 0, na: 0 }; o.n++; o.g += hit; if (ln) { o.sp += pr; o.na++; } });
     if (!alguna || (desc && !falla && t.cash == null)) continue;

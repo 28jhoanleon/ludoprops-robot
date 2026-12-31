@@ -225,9 +225,9 @@ if (vivos.length) {
       let ok2 = 0, mal = null;
       for (const p of patas) {
         const s = p.res ? null : LP.liveFind({ n: p.n, pk: p.pk, l: p.l }, live), k = `${data.fecha}|${t.id}|${p.n}|${p.pk}`;
-        const hecho = p.res === "g" || (s && s.v > p.l), fin = s && /final/i.test(s.gm.cabeza || "");
+        const fin = s && /final/i.test(s.gm.cabeza || ""), r = p.res || (s ? LP.resPata(p, s.v, fin) : ""), hecho = r === "g"; // misma regla que la app
         if (hecho) { ok2++; if (!p.res && !state.tkAv[k + "|ok"]) { state.tkAv[k + "|ok"] = 1; msgs.push(`✅ ${p.n} (${eqDe(p.n)}) ${Math.floor(p.l) + 1}+ ${LP.mName({ pk: p.pk }).toLowerCase()} · ${nombre(t)}`); } continue; }
-        if (p.res === "p" || (fin && s && s.v <= p.l)) { mal = mal || `${p.n} ${s ? s.v : ""}/${Math.floor(p.l) + 1}`; continue; }
+        if (r === "p") { mal = mal || `${p.n} ${s ? s.v : ""}/${Math.floor(p.l) + 1}`; continue; }
         if (s && !fin && s.min != null) { // ¿dejó de jugar?
           const gm = LP.minJ(s.gm.m || {}), o = state.tkMin[p.n];
           if (!o || s.min > o.min + .3) state.tkMin[p.n] = { min: s.min, gm, f: data.fecha };
