@@ -356,7 +356,7 @@
   /* Un resultado de un partido que todavía no empezó es imposible: lo borro (30/12: contó los números de anoche) */
   function noEmpezo(p, fecha) {
     const R = A().st().REM; if (!p.res || p.man || !R || (p.f || fecha) != R.fecha) return false;
-    const g = juegoDe(p.n, p.f || fecha), t = g && window.LP.startOf(R.fecha, g.hora); if (!t || Date.now() > +t - 5 * 60000) return false;
+    const g = juegoDe(p.n, p.f || fecha), t = g && window.LP.startOf(R.fecha, g.hora); if (!t || Date.now() > +t - 5 * 60000 || ((liveDe(A().st()) || {}).games || []).some(x => window.LP.empezo(x) && (x.id == g.id || (x.a == g.a && x.b == g.b)))) return false;
     delete p.res; delete p.fin; p.rv = Date.now(); guardar(); return true;
   }
   /* Detecta a un jugador que dejó de sumar minutos (¿lesión?): mismo minutaje mientras el partido avanzó 8+ minutos */
