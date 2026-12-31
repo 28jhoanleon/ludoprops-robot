@@ -336,7 +336,7 @@ if(est=="Entretiempo")pausa="⏸ Entretiempo";else if(est=="En vivo"){if(/timeou
 else if(/end of (the )?(\d|1st|2nd|3rd|4th|quarter|period)|end period/i.test(ut)||((clk=="0.0"||clk=="0:00")&&per<4))pausa="⏸ Fin del "+per+"º cuarto";}
 return{id,a,b,rt:1,per,pausa,vis:est=="Final"?null:window.LP.vistos(S),ini:+new Date(ev.date||comp.date||0),pl:window.LP.jugadasDe(S),q1:window.LP.q1De(S),m:{a,pa:String(away.score||0),b,pb:String(home.score||0),est,det},cabeza:a+" "+(away.score||0)+" "+est+" "+det+" "+b+" "+(home.score||0),tablas}}
 function aplicarRT(){const ids=Object.keys(RTG).filter(k=>Date.now()-RTG[k].ts<90000);if(!ids.length)return;
-if(!LIVE||!LIVE.games)LIVE={ts:Date.now(),games:[]};LIVE=Object.assign({},LIVE,{games:LIVE.games.filter(window.LP.empezo)});
+if(!LIVE||!LIVE.games)LIVE={ts:Date.now(),games:[]};LIVE=Object.assign({},LIVE,{games:LIVE.games.filter(g=>window.LP.empezo(g)&&window.LP.deJornada(g,REM))});
 ids.forEach(id=>{const g=RTG[id].g;const i=LIVE.games.findIndex(x=>x.id==id||(x.a==g.a&&x.b==g.b));if(i>=0)LIVE.games[i]=g;else LIVE.games.push(g)});
 LIVE.ts=Math.max(...ids.map(id=>RTG[id].ts));LIVE.rt=1}
 /* 🚑 Puede no volver: noticias de RotoWire (Bluesky) + tiempo sin jugar contra su descanso normal */

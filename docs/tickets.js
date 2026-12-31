@@ -351,7 +351,14 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden && ls("tkLec", null)) esperarLectura(); });
 
   /* ---------- Estado en vivo de una pata ---------- */
-  function liveDe(st) { return st.LIVE && Date.now() - st.LIVE.ts < 6 * 3600000 ? st.LIVE : null; }
+  // Solo los partidos de la jornada: la planilla de anoche puede seguir guardada en el celular
+  function liveDe(st) { const L = st.LIVE; return L && Date.now() - L.ts < 6 * 3600000 ? Object.assign({}, L, { games: (L.games || []).filter(g => window.LP.deJornada(g, st.REM)) }) : null; }
+  /* Un resultado de un partido que todavía no empezó es imposible: lo borro (30/12: contó los números de anoche) */
+  function noEmpezo(p, fecha) {
+    const R = A().st().REM; if (!p.res || p.man || !R || (p.f || fecha) != R.fecha) return false;
+    const g = juegoDe(p.n, p.f || fecha), t = g && window.LP.startOf(R.fecha, g.hora); if (!t || Date.now() > +t - 5 * 60000) return false;
+    delete p.res; delete p.fin; p.rv = Date.now(); guardar(); return true;
+  }
   /* Detecta a un jugador que dejó de sumar minutos (¿lesión?): mismo minutaje mientras el partido avanzó 8+ minutos */
   const BANCO = {};
   function enBanco(n, s, row) {
@@ -366,9 +373,10 @@
   const SN = p => p.pk == "dd" || p.pk == "td"; // mercados de sí o no
   /* ESPN manda: si un resultado guardado no coincide con la planilla en tiempo real (LudoProps dio "Final" antes de hora, o corrigieron una asistencia), se corrige solo */
   function repasa(p, fecha) {
-    if (!p.res || p.man || p.anul || p.pk == "otro" || /^1q_/.test(p.pk) || (p.f || fecha) != hoy()) return;
+    if (!p.res || p.man || p.anul || p.pk == "otro" || (p.f || fecha) != hoy() || noEmpezo(p, fecha)) return;
     const L = liveDe(A().st()), G = L ? (L.games || []).filter(g => g.rt) : []; if (!G.length) return;
-    let v, gm; if (/^eq_/.test(p.pk)) { const f = window.LP.eqFind(p, G); if (f) { v = f.v; gm = f.gm; } } else { const s = window.LP.liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: G }); if (s) { v = s.v; gm = s.gm; } }
+    let v, gm; if (/^1q_/.test(p.pk)) { const f = window.LP.q1Find(p, G); if (!f || !(f.gm.per > 0)) return; const r = window.LP.resPata(p, f.v, f.fin); if (r == p.res) return; delete p.res; delete p.fin; if (r) window.LP.cierraPata(p, f.v, f.fin); p.rv = Date.now(); guardar(); return; }
+    if (/^eq_/.test(p.pk)) { const f = window.LP.eqFind(p, G); if (f) { v = f.v; gm = f.gm; } } else { const s = window.LP.liveFind({ n: p.n, pk: p.pk, l: p.l }, { games: G }); if (s) { v = s.v; gm = s.gm; } }
     if (v == null || !gm) return; const r = window.LP.resPata(p, v, /final/i.test(gm.cabeza || "")); if (r == p.res) return;
     delete p.res; delete p.fin; if (r) window.LP.cierraPata(p, v, 1); p.rv = Date.now(); guardar();
   }

@@ -6,6 +6,11 @@ const P = (n, pk, l, x) => ({ n, id: n, pk, l, u: 80, t: 80, tn: 20, mod: 80, cb
 const T = (mod, patas, x) => ({ id: "a", mod, fecha: "2026-12-16", casa: "Betano", cuota: 5, monto: 100, patas, ...x });
 
 test("los archivos de la app se pueden leer", () => { for (const f of ["app.js", "tickets.js", "logic.js", "cancha.js"]) execFileSync("node", ["--check", "docs/" + f]); });
+test("la planilla de anoche no cuenta para los tickets de hoy (30/12)", () => {
+  const R = { fecha: "2026-12-30", g: [["HOU", "GSW", "00:00", "9"], ["NOP", "DET", "21:00", "5"]] };
+  assert.ok(!L.deJornada({ id: "4", a: "HOU", b: "LAL" }, R)); assert.ok(L.deJornada({ id: "x", a: "DET", b: "NOP" }, R)); assert.ok(L.deJornada({ id: "9", a: "HOU", b: "GSW", ini: Date.parse("2026-12-31T03:00Z") }, R));
+  assert.ok(!L.deJornada({ id: "x", a: "HOU", b: "GSW", ini: Date.parse("2026-12-30T03:00Z") }, R), "la revancha de ayer tampoco"); assert.ok(L.deJornada({ a: "HOU", b: "LAL" }, null));
+});
 test("Betano: dentro de un partido solo se combinan los mercados CA", () => {
   const pts = P("A", "pts", 10.5), reb = P("B", "reb", 5.5), q1 = P("C", "1q_pts", 2.5), otro = P("D", "1q_pts", 2.5, { eq: "BOS", rv: "NYK" });
   assert.ok(L.entraBetano([pts], reb)); assert.ok(!L.entraBetano([pts], q1)); assert.ok(!L.entraBetano([q1], reb)); assert.ok(L.entraBetano([q1], otro));
