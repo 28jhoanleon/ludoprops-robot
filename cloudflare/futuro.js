@@ -1,7 +1,9 @@
 // Apuestas a futuro → apuestas de hoy, en el grupo de Jhoan (31/12). Cuando alguien sube un ticket al tema "futuro", el bot lee en la
 // foto qué día se juega y lo anota. Desde las 8 de la mañana de ese día lo reenvía al tema "hoy" (se sigue viendo quién lo subió).
 //  · Con partidos de varios días, pasa el día del primero.  · Si no puede leer la fecha no lo toca y avisa por privado al dueño del grupo.
-//  · Los que ya estaban en "futuro" antes de esto no los puede ver: un bot solo recibe lo que llega desde que está andando.
+//  · Los que ya estaban en "futuro" antes de esto no los puede ver (un bot solo recibe lo que llega desde que está andando): se los
+//    reenvían por privado al bot, él les pone 👍 si leyó la fecha o 🤔 si no, y los pasa a "hoy" cuando toca.
+//  · El link que mandan aparte de la foto viaja con ella: el que responde a la foto, o el de la misma persona a menos de 5 minutos.
 export const FUT = { chat: "-1005786105234", hoy: 2, futuro: 445, desde: 8 };
 const BORRAR = false; // primero dos días sin borrar nada de "futuro"; si acierta con las fechas, pasa a true
 export const dia = ms => new Date(ms - 3 * 3600e3).toISOString().slice(0, 10), horaAr = ms => new Date(ms - 3 * 3600e3).getUTCHours();
@@ -22,54 +24,74 @@ export function elegirFecha(T, subido) {
   return F[0] || null;
 }
 
+const LINK = /https?:\/\//i, texto = m => m.text || "";
+const conLink = m => !foto(m) && (LINK.test(texto(m)) || (m.entities || []).some(e => e.type === "text_link"));
+// Quién y cuándo lo mandó de verdad: si es un reenvío por privado, lo dice el original
+const origen = m => { const o = m.forward_origin; return !o ? { u: String((m.from || {}).id || ""), ts: m.date * 1000 } : { u: String((o.sender_user && o.sender_user.id) || o.sender_user_name || (o.sender_chat && o.sender_chat.id) || (o.chat && o.chat.id) || ""), ts: o.date * 1000 } };
+export const reenviado = m => m.chat.type === "private" && !!m.forward_origin && (!!foto(m) || conLink(m));
+
 // Del lado del worker: lee la foto y le pasa la fecha a la fila (que es la que guarda y mueve)
-export async function alLlegar(env, m, { fila, leer, buscar, cupo }) {
-  const t = temaDe(m), f = foto(m); if (!t || !f) return;
-  if (t === "hoy") return fila(env, { t: "futHoy", h: huella(m) });
-  const ts = m.date * 1000, base = { id: m.message_id, ts, h: huella(m), g: m.media_group_id || null };
+export async function alLlegar(env, m, { fila, leer, buscar, cupo, marca = async () => {} }) {
+  const priv = m.chat.type === "private", t = priv ? "futuro" : temaDe(m), f = foto(m); if (!t || (!f && !conLink(m))) return;
+  if (t === "hoy") return f && fila(env, { t: "futHoy", h: huella(m) });
+  const base = { id: m.message_id, ...origen(m), ...(priv ? { c: m.chat.id } : {}) };
+  if (!f) { await fila(env, { t: "futNuevo", x: { ...base, l: 1, re: (m.reply_to_message || {}).message_id || null } }); return priv && marca("👍"); }
+  Object.assign(base, { h: huella(m), g: m.media_group_id || null, fi: f.file_id });
   await fila(env, { t: "futNuevo", x: base }); // primero queda anotado: si la lectura falla, igual sé que existe
-  const c = await cupo(env, "todos", "futuro"); if (!c.ok) return fila(env, { t: "futNuevo", x: { ...base, no: "tope" } });
-  const T = await leer(env, f.file_id, PEDIDO(dia(ts))); let fecha = elegirFecha(T, dia(ts));
-  // Sin fecha a la vista (bet365 plegado): la busco por los equipos
-  if (!fecha && T && T.partidos) { const L = []; for (const p of T.partidos.slice(0, 1)) if ((p.equipos || []).length === 2) { const b = await buscar(p.equipos.join(" ")).catch(() => ({})), x = (b.lista || [])[0]; if (x && x.hora) L.push({ fecha: dia(Date.parse(x.hora)) }); } if (T.partidos.length === 1) fecha = elegirFecha({ partidos: L }, dia(ts)); }
-  const nada = T && !T.error && !(T.partidos || []).length; // un meme o una charla: no es un ticket
-  return fila(env, { t: "futNuevo", x: { ...base, fecha, no: fecha ? null : nada ? "nada" : T && T.error ? "error" : "fecha" } });
+  const c = await cupo(env, "todos", priv ? "futuroPriv" : "futuro"); if (!c.ok) { await fila(env, { t: "futNuevo", x: { ...base, no: "tope" } }); return priv && marca("🤔"); }
+  const x = await leerUno(env, base, { fila, leer, buscar }); if (priv) await marca(x.fecha ? "👍" : "🤔");
 }
+async function leerUno(env, base, { fila, leer, buscar }) {
+  const sub = dia(base.ts), min = [sub, dia(Date.now())].sort()[1], T = await leer(env, base.fi, PEDIDO(sub)); let fecha = elegirFecha(T, min);
+  // Sin fecha a la vista (bet365 plegado): la busco por los equipos
+  const P = (T && T.partidos) || [], p = P[0]; if (!fecha && P.length === 1 && !p.fecha && (p.equipos || []).length === 2) { const b = await buscar(p.equipos.join(" ")).catch(() => ({})), y = (b.lista || [])[0]; if (y && y.hora) fecha = elegirFecha({ partidos: [{ fecha: dia(Date.parse(y.hora)) }] }, min); }
+  const no = fecha ? null : !T || T.error ? "error" : !P.length ? "nada" : P.some(q => q.fecha) ? "paso" : "fecha"; // nada: un meme, no es un ticket · paso: ya se jugó
+  const x = { ...base, fecha, no, lec: (base.lec || 0) + 1 }; await fila(env, { t: "futNuevo", x }); return x;
+}
+// Las que fallaron al leer (Claude ocupado, foto que no bajó) se prueban de nuevo, de a pocas
+export async function releer(env, d) { const L = await d.fila(env, { t: "futFallas" }); for (const x of L.l || []) { const y = await leerUno(env, x, d); if (y.fecha && y.c && d.marcaEn) await d.marcaEn(y.c, y.id, "👍"); } }
 
 // Del lado de la fila (Durable Object): "f:<mensaje>" = un ticket de futuro; "fh:<huella>" = foto que ya está en hoy
-export const futNuevo = async (s, x) => { const k = "f:" + x.id, v = (await s.get(k)) || {}; if (v.paso) return; await s.put(k, { ...v, ...x }); };
+const clave = x => "f:" + (x.c ? "p" : "") + x.id;
+export const futFallas = async s => ({ l: [...(await s.list({ prefix: "f:" })).values()].filter(x => x.no === "error" && !x.paso && (x.lec || 0) < 4).slice(0, 4) });
+export const futNuevo = async (s, x) => { const k = clave(x), v = (await s.get(k)) || {}; if (v.paso) return; await s.put(k, { ...v, ...x }); };
 export const futHoy = async (s, h) => { if (h) await s.put("fh:" + h, Date.now()); };
 export async function futMover(s, tg) {
   const ya = Date.now(), hoy = dia(ya); if (horaAr(ya) < FUT.desde) return { n: 0 };
-  const L = [...(await s.list({ prefix: "f:" })).values()].sort((a, b) => a.id - b.id), R = (await s.get("futDia")) || {}, D = R.dia === hoy ? R : { dia: hoy, pasados: 0 };
+  const X = [...(await s.list({ prefix: "f:" })).values()].sort((a, b) => a.id - b.id), L = X.filter(x => !x.l), R = (await s.get("futDia")) || {}, D = R.dia === hoy ? R : { dia: hoy, pasados: 0 };
   // Dos capturas del mismo ticket en un álbum: la que no muestra fecha usa la de su compañera
-  for (const x of L) if (!x.fecha && x.g && !x.paso) { const c = L.filter(y => y.g === x.g && y.fecha).map(y => y.fecha).sort()[0]; if (c) { x.fecha = c; x.no = null; await s.put("f:" + x.id, x); } }
+  for (const x of L) if (!x.fecha && x.g && !x.paso) { const c = L.filter(y => y.g === x.g && y.fecha).map(y => y.fecha).sort()[0]; if (c) { x.fecha = c; x.no = null; await s.put(clave(x), x); } }
+  // Cada link va con su foto: la que responde o, si no, la más cercana de la misma persona
+  const de = new Map(); for (const l of X) if (l.l && !l.paso) { const cerca = L.filter(x => (x.c || 0) === (l.c || 0) && (l.re ? x.id === l.re : x.u === l.u && Math.abs(x.ts - l.ts) <= 5 * 60e3)).sort((a, b) => Math.abs(a.id - l.id) - Math.abs(b.id - l.id))[0]; if (cerca) de.set(clave(cerca), [...(de.get(clave(cerca)) || []), l]); else l.solo = 1; }
   let n = 0;
   for (const x of L) {
     if (x.fecha !== hoy || x.paso || n >= 12) continue; // de a 12 por vuelta: Telegram frena si van muchos juntos, y a los 10 minutos sigue
-    if (x.h && await s.get("fh:" + x.h)) { x.paso = "ya"; await s.put("f:" + x.id, x); continue; } // alguien ya lo pasó a mano
-    x.paso = "si"; await s.put("f:" + x.id, x); // lo marco antes: si se corta a la mitad, no sale dos veces
-    const r = await tg("forwardMessage", { chat_id: FUT.chat, from_chat_id: FUT.chat, message_thread_id: FUT.hoy, message_id: x.id, disable_notification: true });
-    if (r.ok) { n++; D.pasados++; if (x.h) await futHoy(s, x.h); if (BORRAR) await tg("deleteMessage", { chat_id: FUT.chat, message_id: x.id }); continue; }
+    if (x.h && await s.get("fh:" + x.h)) { x.paso = "ya"; await s.put(clave(x), x); continue; } // alguien ya lo pasó a mano
+    x.paso = "si"; await s.put(clave(x), x); // lo marco antes: si se corta a la mitad, no sale dos veces
+    const pasar = y => tg("forwardMessage", { chat_id: FUT.chat, from_chat_id: y.c || FUT.chat, message_thread_id: FUT.hoy, message_id: y.id, disable_notification: true });
+    const r = await pasar(x);
+    if (r.ok) { n++; D.pasados++; if (x.h) await futHoy(s, x.h); const Y = [x];
+      for (const l of de.get(clave(x)) || []) { const q = await pasar(l); l.paso = q.ok ? "si" : "error"; await s.put(clave(l), l); if (q.ok) Y.push(l); }
+      if (BORRAR) for (const y of Y) if (!y.c) await tg("deleteMessage", { chat_id: FUT.chat, message_id: y.id }); continue; }
     if (/not found|MESSAGE_ID_INVALID/i.test(r.description || "")) x.paso = "borrado"; // lo sacaron de futuro
-    else { x.paso = null; x.int = (x.int || 0) + 1; if (x.int >= 5) x.paso = "error"; D.error = r.description || "error"; console.log("futuro:", r.description); await s.put("f:" + x.id, x); break; }
-    await s.put("f:" + x.id, x);
+    else { x.paso = null; x.int = (x.int || 0) + 1; if (x.int >= 5) x.paso = "error"; D.error = r.description || "error"; console.log("futuro:", r.description); await s.put(clave(x), x); break; }
+    await s.put(clave(x), x);
   }
   await s.put("futDia", D);
   // Un resumen por día, por privado y solo al dueño del grupo: lo que no pude leer
-  const dudas = L.filter(x => !x.paso && !x.fecha && x.no !== "nada" && !x.dicho && ya - x.ts > 10 * 60e3);
+  const dudas = X.filter(x => !x.c && !x.paso && !x.dicho && ya - x.ts > 10 * 60e3 && (x.l ? x.solo : !x.fecha && !["nada", "paso"].includes(x.no))); // links sin foto y fotos sin fecha; a los que vinieron por privado ya les puso 🤔
   if (!D.resumen && (D.pasados || dudas.length) && !L.some(x => x.fecha === hoy && !x.paso)) {
     const a = await tg("getChatAdministrators", { chat_id: FUT.chat }), yo = a.ok && a.result.find(y => y.status === "creator");
     if (yo) { const r = await tg("sendMessage", { chat_id: yo.user.id, parse_mode: "HTML", disable_web_page_preview: true, text: `📅 <b>Apuestas de futuro</b>\n${D.pasados ? `Pasé ${D.pasados} a hoy.` : "Hoy no había ninguna para pasar."}${dudas.length ? `\n\nNo pude leer la fecha de ${dudas.length === 1 ? "esta" : "estas"}, ${dudas.length === 1 ? "pasala" : "pasalas"} vos:\n${dudas.slice(0, 15).map(x => "• " + link(x.id)).join("\n")}` : ""}` });
-      D.resumen = r.ok ? 1 : "no"; await s.put("futDia", D); if (r.ok) for (const x of dudas) { x.dicho = 1; await s.put("f:" + x.id, x); } }
+      D.resumen = r.ok ? 1 : "no"; await s.put("futDia", D); if (r.ok) for (const x of dudas) { x.dicho = 1; await s.put(clave(x), x); } }
   }
   // Limpieza de lo anotado (no del grupo): lo que pasó hace más de una semana, y lo que nunca se pudo leer hace un mes
-  for (const x of L) if (x.fecha ? Date.parse(x.fecha) < ya - 8 * DIA : x.ts < ya - 30 * DIA) await s.delete("f:" + x.id);
+  for (const x of X) if (x.fecha ? Date.parse(x.fecha) < ya - 8 * DIA : x.ts < ya - 30 * DIA) await s.delete(clave(x));
   for (const [k, t] of await s.list({ prefix: "fh:" })) if (t < ya - 30 * DIA) await s.delete(k);
   return { n };
 }
 export async function futEstado(s, tg) {
-  const L = [...(await s.list({ prefix: "f:" })).values()], yo = await tg("getMe", {}), m = yo.ok ? await tg("getChatMember", { chat_id: FUT.chat, user_id: yo.result.id }) : yo, x = m.ok ? m.result : {};
+  const X = [...(await s.list({ prefix: "f:" })).values()], L = X.filter(x => !x.l), yo = await tg("getMe", {}), m = yo.ok ? await tg("getChatMember", { chat_id: FUT.chat, user_id: yo.result.id }) : yo, x = m.ok ? m.result : {};
   const tema = async id => { const r = await tg("sendChatAction", { chat_id: FUT.chat, message_thread_id: id, action: "typing" }); return r.ok ? "bien" : r.description; };
-  return { admin: x.status || m.description, borra: !!x.can_delete_messages, hoy: await tema(FUT.hoy), futuro: await tema(FUT.futuro), anotados: L.length, conFecha: L.filter(y => y.fecha).length, sinFecha: L.filter(y => !y.fecha && y.no && y.no !== "nada").length, pasados: L.filter(y => y.paso === "si").length, porque: [...new Set(L.map(y => y.no).filter(Boolean))], dia: await s.get("futDia") || null };
+  return { admin: x.status || m.description, borra: !!x.can_delete_messages, hoy: await tema(FUT.hoy), futuro: await tema(FUT.futuro), anotados: L.length, links: X.length - L.length, conFecha: L.filter(y => y.fecha).length, sinFecha: L.filter(y => !y.fecha && y.no && y.no !== "nada").length, pasados: L.filter(y => y.paso === "si").length, porque: [...new Set(L.map(y => y.no).filter(Boolean))], dia: await s.get("futDia") || null };
 }

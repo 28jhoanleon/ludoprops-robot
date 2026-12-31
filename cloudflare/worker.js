@@ -10,7 +10,7 @@
 // Una vez cargados:  curl https://<tu-worker>.workers.dev/setup -H "X-Clave: <WEBHOOK_SECRET>"   (la clave va en un encabezado: en la dirección quedaba en los registros)
 
 import { GIST } from "./gist.js";
-import { alLlegar, temaDe, PEDIDO, elegirFecha, dia } from "./futuro.js"; // tickets a futuro → hoy, en el grupo de Jhoan
+import { alLlegar, releer, reenviado, FUT, temaDe, PEDIDO, elegirFecha, dia } from "./futuro.js"; // tickets a futuro → hoy, en el grupo de Jhoan
 export { Turnos } from "./turnos.js"; // reparto de jugadas por turnos (/jugada)
 
 const REPO = "28jhoanleon/ludoprops-robot";
@@ -25,7 +25,7 @@ const AYUDA = `<b>Campeo de cuotas</b> (remates en bet365)\n\n`
 
 /* ---------- Quién puede usarlo y cuánto ----------
    Solo gente del grupo. Cada lectura de foto le cuesta plata a la clave de Claude, así que tiene tope por persona y para todos, por día. */
-const TOPES = { foto: [15, 120], stats: [80, 1500], futuro: [80, 80] }; // [por persona, entre todos]
+const TOPES = { foto: [15, 120], stats: [80, 1500], futuro: [80, 80], futuroPriv: [200, 200] }; // [por persona, entre todos]
 const MIEMBRO = new Map(); // id → { ok, t }: para no preguntarle a Telegram en cada mensaje
 async function esDelGrupo(env, id) {
   const v = MIEMBRO.get(id); if (v && Date.now() - v.t < 10 * 60e3) return v.ok;
@@ -46,7 +46,7 @@ export async function vigilarTick(env, ahora = Date.now()) {
 const h = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(vigilarTick(env).catch(e => console.log("vigía:", e.message))); if (env.TURNOS) ctx.waitUntil(fila(env, { t: "futMover" }).catch(e => console.log("futuro:", e.message))); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(vigilarTick(env).catch(e => console.log("vigía:", e.message))); if (env.TURNOS) ctx.waitUntil(releer(env, dFut(env)).then(() => fila(env, { t: "futMover" })).catch(e => console.log("futuro:", e.message))); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), clave = iguales(req.headers.get("X-Clave"), env.WEBHOOK_SECRET);
 
@@ -90,9 +90,11 @@ export default {
     if (env.TURNOS && u && u.callback_query && /^J\|/.test(u.callback_query.data || "")) { ctx.waitUntil(fila(env, { t: "cb", q: u.callback_query }).catch(e => console.log("fila:", e.message))); return new Response("ok"); }
     if (u && u.callback_query) { try { await boton(env, u.callback_query); } catch (e) { console.log("boton:", e.message); } return new Response("ok"); }
     const m = u && u.message;
-    if (env.TURNOS && m && temaDe(m)) { ctx.waitUntil(alLlegar(env, m, { fila, leer: leerFoto, buscar: buscarPartido, cupo }).catch(e => console.log("futuro:", e.message))); return new Response("ok"); }
+    if (env.TURNOS && m && temaDe(m)) { ctx.waitUntil(alLlegar(env, m, dFut(env)).catch(e => console.log("futuro:", e.message))); return new Response("ok"); }
     // Por privado, solo la gente del grupo (antes, cualquiera que encontrara el bot podía usar la clave de Claude)
     if (m && m.chat.type === "private" && !(m.from && await esDelGrupo(env, m.from.id))) { if (/^\//.test(m.text || "") || m.photo) await tg(env, "sendMessage", { chat_id: m.chat.id, text: "Este bot es solo para la gente del grupo." }); return new Response("ok"); }
+    // Reenviado por privado por un administrador del grupo de Jhoan: es un ticket de "futuro" de los que ya estaban
+    if (env.TURNOS && m && reenviado(m) && await esAdmin(env, FUT.chat, m.from)) { const d = dFut(env); ctx.waitUntil(alLlegar(env, m, { ...d, marca: e => d.marcaEn(m.chat.id, m.message_id, e) }).catch(e => console.log("futuro:", e.message))); return new Response("ok"); }
     const CMD_EST = /^\/(estadisticas|estadísticas|stats|est)(@\w+)?\b/i;
     if (m && (String(m.chat.id) === String(env.TG_CHAT) || m.chat.type === "private")) {
       const conFoto = m.photo && CMD_EST.test(m.caption || "") ? m : null;
@@ -113,6 +115,7 @@ export default {
 };
 
 const tg = async (env, metodo, body) => (await fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/${metodo}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })).json();
+const dFut = env => ({ fila, leer: leerFoto, buscar: buscarPartido, cupo, marcaEn: (chat_id, message_id, emoji) => tg(env, "setMessageReaction", { chat_id, message_id, reaction: [{ type: "emoji", emoji }] }) });
 const ghH = env => ({ Authorization: "Bearer " + env.GH_TOKEN, Accept: "application/vnd.github+json", "User-Agent": "campers-props", "Content-Type": "application/json" });
 const gh = async (env, ruta, op = {}) => { const r = await fetch(`https://api.github.com/repos/${REPO}/${ruta}`, { ...op, headers: ghH(env) }); if (!r.ok && r.status !== 204) throw new Error("GitHub " + r.status); return r.status === 204 || r.status === 202 ? {} : r.json(); };
 

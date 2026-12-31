@@ -3,7 +3,7 @@
 // Es un Durable Object: una sola instancia atiende todos los toques de a uno y tiene su propio reloj (alarm).
 // La jugada no se guarda acá: solo el número del mensaje del admin, que se copia a cada uno en su turno.
 
-import { futNuevo, futHoy, futMover, futEstado } from "./futuro.js"; // los tickets de "futuro" también se guardan en esta fila
+import { futFallas, futNuevo, futHoy, futMover, futEstado } from "./futuro.js"; // los tickets de "futuro" también se guardan en esta fila
 const GRUPO_LISTO = false; // false = solo pruebas en privado; no puede publicar nada en el grupo
 
 const h = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -20,7 +20,7 @@ export class Turnos {
   turno(f) { const p = this.cola.then(f); this.cola = p.catch(() => {}); return p; }
   async fetch(req) {
     const b = await req.json();
-    try { const r = await this.turno(() => this[{ empezar: "empezar", msg: "mensaje", cb: "boton", anotar: "porLink", cupo: "cupo", futNuevo: "fNuevo", futHoy: "fHoy", futMover: "fMover", futEstado: "fEstado" }[b.t]](b)); return Response.json(r || {}); }
+    try { const r = await this.turno(() => this[{ empezar: "empezar", msg: "mensaje", cb: "boton", anotar: "porLink", cupo: "cupo", futNuevo: "fNuevo", futHoy: "fHoy", futMover: "fMover", futEstado: "fEstado", futFallas: "fFallas" }[b.t]](b)); return Response.json(r || {}); }
     catch (e) { console.log("turnos:", e.message); return Response.json({ error: 1 }); }
   }
   alarm() { return this.turno(() => this.reloj()); }
@@ -38,6 +38,7 @@ export class Turnos {
   fNuevo({ x }) { return futNuevo(this.s, x); }
   fHoy({ h }) { return futHoy(this.s, h); }
   fMover() { return futMover(this.s, (m, b) => this.tg(m, b)); }
+  fFallas() { return futFallas(this.s); }
   fEstado() { return futEstado(this.s, (m, b) => this.tg(m, b)); }
   // Tope de usos por día (hora argentina), por persona y entre todos: { ok: 1 } o { ok: 0, por: "yo" | "todos" }
   async cupo({ u, k, max: [yo, todos] }) {
