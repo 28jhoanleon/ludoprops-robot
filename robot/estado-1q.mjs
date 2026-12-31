@@ -8,3 +8,5 @@ for (const e of (sb.events || []).filter(e => e.status.type.state !== "pre")) { 
 // 1798740926
 // 1798747266
 // 1798756566
+{ const e = (sb.events || []).find(e => /BKN/.test(e.shortName)), S = await j(B + "summary?event=" + e.id); log("RANDLE " + e.shortName + " " + e.status.type.shortDetail + " parte: " + (S.injuries || []).map(t => t.team.abbreviation + ": " + (t.injuries || []).map(i => i.athlete.displayName + " " + i.status).join(", ")).join(" || ")); }
+// 1798756607
