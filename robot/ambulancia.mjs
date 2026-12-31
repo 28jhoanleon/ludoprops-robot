@@ -7,7 +7,7 @@ const BETANO = "https://www.betano.bet.ar/live/"; // si no hay enlace del partid
 // k = clave en el registro de unders: con eso la página pregunta ahí mismo si la línea estaba abierta
 const boton = (t, c, u, k) => "https://28jhoanleon.github.io/ludoprops-robot/abrir.html?" + new URLSearchParams({ u, t, c, ...(k ? { k } : {}) });
 const manda = (t, c, tag, u, k) => avisar(t, c, tag, boton(t, c, u, k));
-/* ⏸ Avisos de «menos» en pausa (Jhoan, 30/12): Betano los suele cerrar antes. Se sigue anotando y corrigiendo todo igual; para volver, PAUSA = false.
+/* ⏸ Avisos de los unders de un solo jugador en pausa (Jhoan, 30/12): Betano los suele cerrar antes. El del descanso sigue. Se sigue anotando y corrigiendo todo igual; para volver, PAUSA = false.
    Solo queda el 🚑 de un jugador que está en un ticket suyo, por el cash out. */
 const PAUSA = true, mandaM = (...a) => PAUSA ? true : manda(...a), mandaNV = (a, tag, k) => !PAUSA ? manda(a.titulo, a.cuerpo, tag, LK[a.eq] || BETANO, k) : a.mios ? manda(a.titulo, a.corto, tag, LK[a.eq] || BETANO) : true;
 let LK = {}, lkT = 0; // equipo → enlace del partido en Betano
@@ -27,7 +27,7 @@ async function palizas(E, hasta, probar) {
     if (g && (probar ? ty.state === "in" : ty.name === "STATUS_HALFTIME" && d >= 15) && !hasta) { const Y = E.ds = E.ds || {}, w = Y[g[3]] = Y[g[3]] || { t: Date.now() }; if (w.ok) continue;
       const eq = +m.pa < +m.pb ? m.a : m.b, L = ((await leer(id, "live.json", true).catch(() => null)) || {}).lin || {}, x = LP.descanso(probar ? 15 : d, LP.titulares(await trae("/summary?event=" + ev.id)).J.filter(j => j.eq === eq), L[g[3]]);
       if (!x || x.J.length < 2 || (!x.lineas && !probar && Date.now() - w.t < 5 * 60e3)) { k += .001; continue; } const [ti, cu] = LP.descansoTxt(x, m, eq);
-      if (await (probar ? manda : mandaM)((probar ? "Prueba · " : "") + ti, cu, "ds-" + g[3], LK[eq] || BETANO)) { w.ok = 1; k++; if (probar) { console.log("Enlace del partido:", LK[eq] ? "sí" : "no"); return k; } } continue; }
+      if (await manda((probar ? "Prueba · " : "") + ti, cu, "ds-" + g[3], LK[eq] || BETANO)) { w.ok = 1; k++; if (probar) { console.log("Enlace del partido:", LK[eq] ? "sí" : "no"); return k; } } continue; }
     if (!hasta) continue; // 🧹 apagado el 25/12: cuando avisa, Betano ya sacó a los sentados. Queda la tarjeta en Vivo
     if (probar || !g || d < 20 || (E.pz || {})[g[3]] || (hasta ? ty.state !== "post" : ty.state !== "in" || (c.status || {}).period < 3)) continue;
     const { t, J } = LP.titulares(await trae("/summary?event=" + ev.id), hasta); if (!lin) lin = ((await leer(id, "live.json", true).catch(() => null)) || {}).lin || {};
