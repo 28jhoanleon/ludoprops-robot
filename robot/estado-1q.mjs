@@ -16,3 +16,5 @@ for (const e of (sb.events || []).filter(e => e.status.type.state !== "pre")) { 
 // 1798758950
 // 1798759374
 // 1798760457
+{ const e = (sb.events || []).find(e => /BKN/.test(e.shortName)), S = await j(B + "summary?event=" + e.id); for (const p of (S.plays || []).filter(p => /Randle/.test(p.text || "") && /enters|rebound/.test(p.text)).slice(-8)) log("RAN " + p.period.number + "C " + p.clock.displayValue + " " + p.text); }
+// 1798760579
