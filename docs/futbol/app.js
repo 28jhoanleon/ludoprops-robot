@@ -24,7 +24,7 @@ const SITUACION = [[1, "Normal"], [1.25, "Su equipo va perdiendo"], [1.2, "El ri
 let XIS = ls("fb_xi", {}), RES = ls("fb_res", {});
 // Actualización automática: la app instalada en el inicio guarda la página vieja; al abrirla
 // (o volver a ella) comparo con version.json y, si hay una nueva, recargo con la versión en la URL
-const VER = "202612302048";
+const VER = "202612310245";
 let revisando = 0, RECARGA = 0;
 async function revisarVersion() {
   if (revisando || !navigator.onLine) return; revisando = 1;
@@ -1975,23 +1975,30 @@ function porDia(L) {
     return `<button class="glass dia-r" data-act="diaReg" data-v="${f}" aria-expanded="${ab}"><span><b>${t.charAt(0).toUpperCase() + t.slice(1)} ${f.slice(8)}/${f.slice(5, 7)}</b> <span class="sub">· ${g.l.length} ticket${g.l.length > 1 ? "s" : ""}</span></span><b class="${u > 0 ? "pos" : u < 0 ? "neg" : ""}">${u > 0 ? "+" : u < 0 ? "−" : ""}${plata(Math.abs(u))}</b></button>${ab ? `<ul class="bts">${g.l.map(filaApuesta).join("")}</ul>` : ""}` }).join("");
 }
 // Portada en vivo: el ticket que está más cerca de salir (con una pata adentro y ninguna caída). Tocándola se abre
-let PORT_N = "";
+let PORT_N = "", PORT_L = [0, 0, 0, 0], PORT_OK = { id: "", t: 0 };
+// 💡 De noche el estadio se prende con el ticket: cuatro torres en proporción a las patas adentro (la que recién entra titila); completo, se enciende el arco
+function luces(g, tot, mismo) {
+  const L = tot ? g / tot * 4 : 0, O = [0, 1, 2, 3].map(i => { const x = Math.max(0, Math.min(1, L - i)); return x ? +(0.35 + 0.65 * x).toFixed(2) : 0 }), A = mismo ? PORT_L : [0, 0, 0, 0]; PORT_L = O;
+  return `<div class="lucesp${g >= tot ? " lleno" : ""}" style="--l:${(L / 4).toFixed(2)}" aria-hidden="true"><i class="os"></i><i class="pi"></i>${O.map((o, i) => `<i class="hz h${i + 1}${o > A[i] ? " pr" : ""}" style="opacity:${o}"></i>`).join("")}<i class="ni"></i><i class="fi"></i><i class="fl"></i><i class="fl f2"></i></div>`;
+}
 function portada(l) {
   if (FALLO || navigator.onLine === false || IMP || CIERRE) return ""; // sin señal no muestro un vivo que puede estar viejo
-  const X = l.map(r => { const sts = r.patas.map(estPata), v = sts.filter(s => s.k !== "banco" && s.k !== "nula"), g = v.filter(s => s.k === "ok").length;
+  const antes = PORT_N.split("|")[0], T = l.map(r => { const sts = r.patas.map(estPata), v = sts.filter(s => s.k !== "banco" && s.k !== "nula"), g = v.filter(s => s.k === "ok").length;
     const cs = v.map(s => s.k === "ok" ? 1 : s.c != null ? s.c : s.k === "vivo" ? null : r.patas[sts.indexOf(s)].p40 ?? null), vv = cs.every(c => c != null) ? FB.valorVivo(v.map((s, k) => { const p = r.patas[sts.indexOf(s)]; return { s: p.s, c: cs[k], mid: (infoP(p) || {}).mid } })) : null;
-    return { r, sts, v, g, f: v.length - g, ch: vv ? vv.p : null } })
-    .filter(x => x.r.estado === "pendiente" && x.r.cuota && x.g > 0 && x.f > 0 && !x.sts.some(s => s.k === "mal") && !x.r.patas.some(p => (VIV[(infoP(p) || {}).mid] || {}).error) && x.ch != null && x.ch >= 0.02).sort((a, b) => b.ch - a.ch);
+    return { r, sts, v, g, f: v.length - g, ch: vv ? vv.p : null } });
+  // El que estaba en la portada y se completó queda medio minuto, con todo encendido
+  const ok = T.find(x => x.r.id === antes && x.f === 0 && x.g > 0 && x.r.cuota && !x.sts.some(s => s.k === "mal")); if (ok && PORT_OK.id !== antes) PORT_OK = { id: antes, t: Date.now() + 30000 }; const lleno = ok && Date.now() < PORT_OK.t;
+  const X = lleno ? [ok] : T.filter(x => x.r.estado === "pendiente" && x.r.cuota && x.g > 0 && x.f > 0 && !x.sts.some(s => s.k === "mal") && !x.r.patas.some(p => (VIV[(infoP(p) || {}).mid] || {}).error) && x.ch != null && x.ch >= 0.02).sort((a, b) => b.ch - a.ch);
   const x = X[0]; if (!x) return "";
-  const { r, sts, g, f, v, ch } = x, faltan = r.patas.map((p, k) => [p, sts[k]]).filter(([, s]) => s.k === "vivo" || s.k === "pend"), prop = s => s.val != null && s.nec ? s.val / Math.ceil(s.nec) : -1;
+  const { r, sts, g, f, v, ch } = x, faltan = r.patas.map((p, k) => [p, sts[k]]).filter(([, s]) => lleno ? s.k === "ok" : s.k === "vivo" || s.k === "pend"), prop = s => s.val != null && s.nec ? s.val / Math.ceil(s.nec) : -1;
   const [p, s] = faltan.sort((a, b) => (b[1].k === "vivo") - (a[1].k === "vivo") || prop(b[1]) - prop(a[1]))[0] || []; if (!p) return "";
   const i = infoP(p), z = i && VIV[i.mid], juega = z && z.est === "in", ce = cuotaEf(r, sts), pg = r.stake ? ce.n ? ce.c ? "~" + plata(paga(r, ce.c)) : "" : plata(paga(r, r.cuota)) : "", eq = p.eq ? eqCorto(p.eq) : "", n = `${r.id}|${f}`, nv = n !== PORT_N; PORT_N = n;
   const min = juega ? minutoDe(z) : 0, cuando = juega ? (/HT|descanso|half|entretiempo/i.test(z.reloj + (z.det || "")) ? "Entretiempo" : `${min}'`) : i && i.hora ? hora(i.hora) : "";
-  const cuanto = p.s === "otro" ? "" : p.s === "tarjetas" ? "amarilla" : `${s.k === "vivo" && s.val != null ? `<b>${s.val}</b> de ` : ""}${s.k === "vivo" && s.val != null ? Math.ceil(s.nec) : Math.ceil(s.nec) + "+"} ${MERC_T[p.s] || ""}`.trim();
-  return `<section class="port${nv ? " nv" : ""}" data-act="verPort" data-r="${r.id}" role="button" tabindex="0" aria-label="Ver el ticket que está más cerca"><div class="po-t"><small>${f === 1 ? "Te falta" : "Te faltan"}</small><b><span class="po-n">${f}</span><em>${f === 1 ? "pata" : "patas"}</em></b><small>${pg ? "para cobrar " + pg : "para completarlo"}</small></div>
+  const cuanto = lleno ? "✓ adentro" : p.s === "otro" ? "" : p.s === "tarjetas" ? "amarilla" : `${s.k === "vivo" && s.val != null ? `<b>${s.val}</b> de ` : ""}${s.k === "vivo" && s.val != null ? Math.ceil(s.nec) : Math.ceil(s.nec) + "+"} ${MERC_T[p.s] || ""}`.trim();
+  return `<section class="port${nv ? " nv" : ""}" data-act="verPort" data-r="${r.id}" role="button" tabindex="0" aria-label="Ver el ticket que está más cerca">${luces(g, v.length, r.id === antes)}<div class="po-t"><small>${lleno ? "Salió completo" : f === 1 ? "Te falta" : "Te faltan"}</small><b><span class="po-n">${lleno ? g + "/" + v.length : f}</span><em>${lleno ? "" : f === 1 ? "pata" : "patas"}</em></b><small>${pg ? (lleno ? "cobrás " : "para cobrar ") + pg : "para completarlo"}</small></div>
     <div class="po-p"><i></i><span>${esc(s.rep || p.jug)}${eq ? ` (${esc(eq)})` : ""}${cuanto ? " · " + cuanto : ""}</span></div>
     <div class="po-g"><div class="po-a"><span>${i && i.eq.length === 2 ? esc(i.eq.map(eqCorto).join(" - ")) : v.length + " patas"}</span>${casaTag(r.casa)}</div><div class="po-b"><i style="width:${Math.round(g / v.length * 100)}%"></i></div><div class="po-l"><span>${g} de ${v.length} adentro</span><span>${esc(cuando)}</span></div>
-    <div class="po-c"><div><span>Pusiste</span><b>${r.stake ? plata(r.stake) : "–"}</b></div><div><span>Chance</span><b>${pct(ch)}</b></div><div><span>Cuota</span><b>${fmtC(r.cuota)}</b></div></div></div></section>`;
+    <div class="po-c"><div><span>Pusiste</span><b>${r.stake ? plata(r.stake) : "–"}</b></div><div><span>Chance</span><b>${pct(lleno ? 1 : ch)}</b></div><div><span>Cuota</span><b>${fmtC(r.cuota)}</b></div></div></div></section>`;
 }
 // La escena sube hasta el borde de la pantalla, por detrás del encabezado: mido cuánto hay arriba
 function ubicaPortada() { const h = document.querySelector("#main .port"); if (!h) return; const m = $("main"), y = Math.round(m.getBoundingClientRect().top + scrollY); if (y > 0 && y < 260) m.style.setProperty("--hyp", y + "px") }
