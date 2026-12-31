@@ -7,3 +7,4 @@ for (const e of (sb.events || []).filter(e => e.status.type.state !== "pre")) { 
   for (const t of (S.boxscore || {}).players || []) { const s = (t.statistics || [])[0] || {}, L = s.labels || s.names || []; for (const a of s.athletes || []) { if (!N.some(n => LP.sameName(n, a.athlete.displayName))) continue; const g = k => (a.stats || [])[L.indexOf(k)] || 0; log(`  ${t.team.abbreviation} ${a.athlete.displayName}${a.starter ? " T" : ""}: ${g("MIN")}m ${g("PTS")}p ${g("REB")}r ${g("AST")}a · FG ${g("FG")} 3P ${g("3PT")} FT ${g("FT")} · tap ${g("BLK")} f ${g("PF")} per ${g("TO")}`); } } }
 // 1798740926
 // 1798747266
+// 1798756566
