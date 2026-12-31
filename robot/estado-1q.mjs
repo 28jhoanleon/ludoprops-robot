@@ -6,3 +6,4 @@ for (const e of (sb.events || []).filter(e => Date.parse(e.date) < Date.parse("2
   for (const t of (S.boxscore || {}).players || []) { const A = ((t.statistics || [])[0] || {}).athletes || []; log(`  ${t.team.abbreviation} titulares: ${A.filter(a => a.starter).map(a => a.athlete.displayName).join(", ") || "todavía no"} · no juegan: ${A.filter(a => a.didNotPlay || a.active === false).map(a => a.athlete.displayName).join(", ")}`); }
   log("  parte: " + (S.injuries || []).map(t => t.team.abbreviation + ": " + (t.injuries || []).map(i => i.athlete.displayName + " " + i.status).join(", ")).join(" || ")); }
 // 1798738426
+// 1798739499
