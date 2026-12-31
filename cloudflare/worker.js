@@ -405,12 +405,12 @@ async function comando(env, m) {
         const st = mid && mid !== "0" ? await fetch(GIST + `campeo-${mid.replace(/[^\w]/g, "")}.json?t=${Date.now()}`).then(x => x.ok ? x.json() : null).catch(() => null) : null;
         const nom = h(cortoP(nombreRun(r).replace(/^⏳ | \(buscándolo\)$/g, "")));
         if (!st || !st.casas) return `${i + 1}. ${mid === "0" ? "🔎" : "⏳"} <b>${nom}</b> · <i>${mid === "0" ? "buscándolo" : "arrancando"}</i>`;
-        const b3 = st.casas.b365 || {}, ic = k => ((b3.m || {})[k] >= 3 ? "✅" : "⏳");
+        const b3 = st.casas.b365 || {}, abrio = (b3.m || {}).remates >= 3;
         const viejo = st.ts && Date.now() - st.ts > 40 * 60e3 ? " ⚠️" : ""; // hace rato que no revisa
-        return `${i + 1}. <b>${nom}</b> · ${st.hora ? fecha(st.hora) : ""}\n      ${ic("remates")} remates${viejo}`;
+        return `${i + 1}. <b>${nom}</b> · ${st.hora ? fecha(st.hora) : ""}\n      ${abrio ? "✅ bet365 ya abrió remates" : "⏳ bet365 todavía no abrió"}${viejo}`;
       }));
       const abiertos = filas.filter(f => /✅/.test(f)).length;
-      return tg(env, "sendMessage", { chat_id: m.chat.id, text: `<b>Campeando ${L.length}</b>${abiertos ? ` · ${abiertos} ya abrieron` : ""}\n\n` + filas.join("\n") + "\n\n<i>En bet365: ✅ abrió · ⏳ todavía no\nPara cortar uno, tocá su botón.</i>", parse_mode: "HTML", disable_web_page_preview: true, reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}), reply_markup: botonesParar(L) });
+      return tg(env, "sendMessage", { chat_id: m.chat.id, text: `<b>Campeando ${L.length}</b>${abiertos ? ` · ${abiertos} ya abrieron` : ""}\n\n` + filas.join("\n") + "\n\n<i>Aviso acá apenas abra. Para cortar uno, tocá su botón.</i>", parse_mode: "HTML", disable_web_page_preview: true, reply_to_message_id: m.message_id, ...(m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {}), reply_markup: botonesParar(L) });
     }
     if (cmd === "/parar") {
       const L = await activos(env); if (!L.length) return responder("No estoy campeando nada ahora.");
