@@ -1,13 +1,8 @@
-// 🔎 A mano: combinadas de hoy contra los últimos partidos de cada jugador (ESPN, público)
+// 🔎 A mano: titulares, bajas y línea de los partidos de hoy (ESPN, público)
 import { LP } from "./lib.mjs";
 const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", log = x => console.log("» " + x), j = async u => { for (let k = 0; k < 3; k++) try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (r.ok) return await r.json(); } catch (e) { } return {}; };
-const W = "Victor Wembanyama", R = "Naz Reid", T = "Tobias Harris", C = "Julian Champagnie", M = "Brandon Miller", S = "Dennis Schroder", K = "Stephon Castle", O = "Kelly Oubre Jr.", G = "Rudy Gobert", F = "Kingston Flemings", N = "Aaron Nesmith";
-const TK = { "HARPER REB": [["Dylan Harper", "REB", 5]], "HARPER AST": [["Dylan Harper", "AST", 5]] };
-const Q = [...new Set(Object.values(TK).flat().map(p => p[0]))], quien = n => Q.find(x => LP.sameName(x, n)), hoy = "2026-12-31", H = {};
-for (let d = 40; d >= 1; d -= 5) await Promise.all([0, 1, 2, 3, 4].map(async i => { const k = d - i; if (k < 1) return; const f = new Date(Date.parse(hoy) - k * 864e5).toISOString().slice(0, 10), s = await j(B + "scoreboard?dates=" + f.replace(/-/g, "")); for (const e of (s.events || []).filter(e => e.status.type.state === "post")) { const Y = await j(B + "summary?event=" + e.id); for (const t of (Y.boxscore || {}).players || []) { const s0 = (t.statistics || [])[0] || {}, L = s0.labels || s0.names || []; for (const a of s0.athletes || []) { const q = quien(a.athlete.displayName); if (!q || a.didNotPlay || !(a.stats || []).length) continue; const x = k => String(a.stats[L.indexOf(k)] || "0"), v = k => parseInt(x(k)) || 0; (H[q] = H[q] || []).push({ f, eq: LP.triEspn(t.team.abbreviation), st: a.starter ? 1 : 0, m: v("MIN"), PTS: v("PTS"), REB: v("REB"), AST: v("AST"), FG: v("FG"), "3P": v("3PT"), "3PA": +(x("3PT").split("-")[1] || 0), TO: v("TO"), BLK: v("BLK"), PF: v("PF"), PRA: v("PTS") + v("REB") + v("AST"), AR: v("REB") + v("AST") }); } } } }));
-for (const n in H) H[n].sort((a, b) => a.f < b.f ? -1 : 1);
-for (const [k, P] of Object.entries(TK)) { let pr = 1; const o = []; const J = {}; P.forEach(p => (J[p[0]] = J[p[0]] || []).push(p)); // las patas de un mismo jugador se cuentan juntas
-  for (const [n, X] of Object.entries(J)) { const h = H[n] || [], u = h.slice(-10), ok = g => X.every(([, k, l]) => g[k] >= l), c = u.filter(ok).length, t = h.filter(ok).length, q = u.length ? (c + t / h.length * 4 + 1) / (u.length + 6) : 0; pr *= q; o.push(`${n} ${X.map(x => x[2] + "+" + x[1] + (X.length > 1 ? " " + u.filter(g => g[x[1]] >= x[2]).length : "")).join("/")}: ${c}/${u.length} (${t}/${h.length}) ult ${h.slice(-14).map(g => X.map(x => g[x[1]]).join("-") + "(" + g.m + "m)").join(" ")}`); }
-  log(`== ${k}: 1 de ${(1 / pr).toFixed(1)}`); o.forEach(x => log("   " + x)); }
-
-// 1798735425.4629688
+const sb = await j(B + "scoreboard?dates=20261231");
+for (const e of (sb.events || []).filter(e => Date.parse(e.date) < Date.parse("2026-12-31T23:30:00Z"))) { const c = e.competitions[0], S = await j(B + "summary?event=" + e.id), o = (c.odds || [])[0]; log(`${e.shortName} ${e.status.type.shortDetail} ${o ? o.details + " o/u " + o.overUnder : ""}`);
+  for (const t of (S.boxscore || {}).players || []) { const A = ((t.statistics || [])[0] || {}).athletes || []; log(`  ${t.team.abbreviation} titulares: ${A.filter(a => a.starter).map(a => a.athlete.displayName).join(", ") || "todavía no"} · no juegan: ${A.filter(a => a.didNotPlay || a.active === false).map(a => a.athlete.displayName).join(", ")}`); }
+  log("  parte: " + (S.injuries || []).map(t => t.team.abbreviation + ": " + (t.injuries || []).map(i => i.athlete.displayName + " " + i.status).join(", ")).join(" || ")); }
+// 1798738426
