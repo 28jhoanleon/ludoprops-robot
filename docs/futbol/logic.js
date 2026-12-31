@@ -1240,6 +1240,14 @@
     return out;
   }
 
-  const FB = { esSonadora, conSS, ritmoCal, chanceRem, valorVivo, chanceCasa, ritmoDe, chanceVivo, esperadoArq, probAtaj, arqEspera, arqProb, candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, unirXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
+  // ¿La lectura de LudoProps está atrasada de verdad? El robot lee 8:40, 11:40, 13:40, 15:40, 17:40 y 20:40 (Argentina) y de noche duerme:
+  // solo cuenta como atrasada si pasó un horario de lectura hace más de 2 h (GitHub a veces lo corre tarde) y los datos son de antes
+  const LEE = [11, 14, 16, 18, 20, 23];
+  function atraso(ts, ahora = Date.now()) {
+    const T = []; for (let d = -2; d <= 1; d++) { const b = new Date(ahora + d * 864e5); for (const h of LEE) T.push(Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate(), h, 40)) }
+    const debio = Math.max(...T.filter(t => t + 2 * 3600e3 <= ahora)), prox = Math.min(...T.filter(t => t > ahora));
+    return { atrasada: ts < debio, prox: new Date(prox - 3 * 3600e3).toISOString().slice(11, 16).replace(/^0/, "") };
+  }
+  const FB = { atraso, esSonadora, conSS, ritmoCal, chanceRem, valorVivo, chanceCasa, ritmoDe, chanceVivo, esperadoArq, probAtaj, arqEspera, arqProb, candTecho, atacanteT: atacante, prep, calibracion, leerTicket, desdeClaude, mismoJugador, puedeSer, normT, NOMBRE, CORTO, LINEAS, POS, CLASE, sel, pct, pts, r1, r2, hora, partidoTxt, analizar, aplicarXI, unirXI, xiEstado, puntajeTicket, claveBk, kelly, clave, textoClaude, poisMas, cashoutVivo, compararCA, clase };
   if (typeof globalThis !== "undefined") globalThis.FB = FB;
 })();

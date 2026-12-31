@@ -73,6 +73,14 @@ test("dos y dos: dos a 2+ al arco en cada uno de dos partidos del mismo horario"
   assert.equal(T.length, 1); assert.deepEqual([...new Set(T[0].ps.map(p => p.id))].sort(), [5, 6]); assert.equal(new Set(T[0].patas.map(x => x.j.id)).size, 4); assert.ok(!T[0].patas.some(x => x.j.id % 10 === 2)); assert.ok(Math.abs(T[0].cuota - 3.5 ** 4 * .92 ** 2) < 1e-6);
   assert.equal(arma([par(5, "20:00"), par(6, "20:15", 71)]).length, 0);
 });
+test("lectura: de noche el robot duerme y no es que LudoProps no responda", () => {
+  const u = t => Date.parse(t), n = u("2026-12-31T07:46:00Z"), leyo = u("2026-12-31T01:16:00Z");
+  assert.deepEqual(FB.atraso(leyo, n), { atrasada: false, prox: "8:40" }); // 04:46 con datos de las 22:16
+  assert.equal(FB.atraso(leyo, u("2026-12-31T12:30:00Z")).atrasada, false); // 9:30: la de las 8:40 todavía puede venir tarde
+  assert.equal(FB.atraso(leyo, u("2026-12-31T13:45:00Z")).atrasada, true); // 10:45 y sigue lo de anoche
+  assert.equal(FB.atraso(u("2026-12-30T18:40:00Z"), n).atrasada, true); // se perdió la de las 20:40
+  assert.equal(FB.atraso(u("2026-12-31T16:41:00Z"), u("2026-12-31T17:00:00Z")).prox, "15:40");
+});
 test("soñadoras: la cuenta cierra al triplicar o al 60'", () => {
   const h = "2026-12-26T15:00:00Z", x = ev => ({ e: { s: "remates", L: 3.5, p: { id: 1, hora: h } }, c: 4, m: 2.4, ev, sale: null, res: false });
   const bien = cobroDe([x([3, 9, 14]), x([5, 12, 20]), x([8, 16, 21])], 60), mal = cobroDe([x([]), x([]), x([])], 60); assert.ok(bien.x3 >= 3); assert.ok(mal.x3 < 1 && mal.x3 === mal.v);

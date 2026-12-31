@@ -2084,7 +2084,7 @@ function dibujar() {
   $("kpis").innerHTML = [[ps.length, "partidos"], [A.picks.filter(e => okP(e.p)).length, "simples que valen su cuota"], [A.tickets.filter(x => okP(x.p)).length, "tickets"], [A.arq.filter(g => okP(g.p)).length, "arqueros"]].map(([n, l]) => `<div class="kpi lente"><b>${n}</b><span>${l}</span></div>`).join("");
   if (D.futuro) { $("est").innerHTML = `Cuotas de ${hace(D.ts)} · ${ps.length} partidos`; pintaEstado() }
   else $("est").innerHTML = `Cuotas ${hace(Math.max(D.ts, (D.oa && D.oa.ts) || 0))} · ${ps.length} partidos`;
-  if (!D.futuro && Date.now() - D.ts > 6 * 3600000) $("est").innerHTML += ` · <b class="neg">LudoProps sin responder</b>`;
+  if (!D.futuro) { const l = FB.atraso(D.ts); $("est").innerHTML += l.atrasada ? ` · <b class="neg">LudoProps sin responder</b>` : !ps.length ? ` · vuelve a leer ${l.prox}` : "" }
   pintaEstado();
   $("est").title = `${D.partidos.length} partidos leídos${D.saltados ? ` (${D.saltados} de ligas menores quedaron afuera)` : ""} · series de hasta ${D.ultimos} partidos`;
   const ligas = {}; D.partidos.forEach(p => { if (pend(p)) ligas[p.ligaId] = p.liga });
