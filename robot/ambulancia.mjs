@@ -7,6 +7,9 @@ const BETANO = "https://www.betano.bet.ar/live/"; // si no hay enlace del partid
 // k = clave en el registro de unders: con eso la página pregunta ahí mismo si la línea estaba abierta
 const boton = (t, c, u, k) => "https://28jhoanleon.github.io/ludoprops-robot/abrir.html?" + new URLSearchParams({ u, t, c, ...(k ? { k } : {}) });
 const manda = (t, c, tag, u, k) => avisar(t, c, tag, boton(t, c, u, k));
+/* ⏸ Avisos de «menos» en pausa (Jhoan, 30/12): Betano los suele cerrar antes. Se sigue anotando y corrigiendo todo igual; para volver, PAUSA = false.
+   Solo queda el 🚑 de un jugador que está en un ticket suyo, por el cash out. */
+const PAUSA = true, mandaM = (...a) => PAUSA ? true : manda(...a), mandaNV = (a, tag, k) => !PAUSA ? manda(a.titulo, a.cuerpo, tag, LK[a.eq] || BETANO, k) : a.mios ? manda(a.titulo, a.corto, tag, LK[a.eq] || BETANO) : true;
 let LK = {}, lkT = 0; // equipo → enlace del partido en Betano
 async function enlaces() { if (Date.now() - lkT < 4 * 60e3) return; lkT = Date.now(); try { for (const x of await enlacesBetano()) for (const t of [LP.triDe(x.h), LP.triDe(x.a)]) if (t) LK[t] = x.u; } catch (e) { console.log("Enlaces: " + e.message); } }
 if (process.env.PRUEBA === "1") { const x = (await enlacesBetano().catch(() => [])).sort((a, b) => b.vivo - a.vivo)[0]; console.log("Prueba:", await manda("🚑 Prueba: tocame", x ? `${x.a} - ${x.h}` : "Betano en vivo", "amb-prueba", x ? x.u : BETANO)); process.exit(0); }
@@ -24,7 +27,7 @@ async function palizas(E, hasta, probar) {
     if (g && (probar ? ty.state === "in" : ty.name === "STATUS_HALFTIME" && d >= 15) && !hasta) { const Y = E.ds = E.ds || {}, w = Y[g[3]] = Y[g[3]] || { t: Date.now() }; if (w.ok) continue;
       const eq = +m.pa < +m.pb ? m.a : m.b, L = ((await leer(id, "live.json", true).catch(() => null)) || {}).lin || {}, x = LP.descanso(probar ? 15 : d, LP.titulares(await trae("/summary?event=" + ev.id)).J.filter(j => j.eq === eq), L[g[3]]);
       if (!x || x.J.length < 2 || (!x.lineas && !probar && Date.now() - w.t < 5 * 60e3)) { k += .001; continue; } const [ti, cu] = LP.descansoTxt(x, m, eq);
-      if (await manda((probar ? "Prueba · " : "") + ti, cu, "ds-" + g[3], LK[eq] || BETANO)) { w.ok = 1; k++; if (probar) { console.log("Enlace del partido:", LK[eq] ? "sí" : "no"); return k; } } continue; }
+      if (await (probar ? manda : mandaM)((probar ? "Prueba · " : "") + ti, cu, "ds-" + g[3], LK[eq] || BETANO)) { w.ok = 1; k++; if (probar) { console.log("Enlace del partido:", LK[eq] ? "sí" : "no"); return k; } } continue; }
     if (!hasta) continue; // 🧹 apagado el 25/12: cuando avisa, Betano ya sacó a los sentados. Queda la tarjeta en Vivo
     if (probar || !g || d < 20 || (E.pz || {})[g[3]] || (hasta ? ty.state !== "post" : ty.state !== "in" || (c.status || {}).period < 3)) continue;
     const { t, J } = LP.titulares(await trae("/summary?event=" + ev.id), hasta); if (!lin) lin = ((await leer(id, "live.json", true).catch(() => null)) || {}).lin || {};
@@ -55,7 +58,7 @@ async function solos(S, C) {
   const V = LP.vistos(S), X = LP.limitados(V, LP.jugadasDe(S), rot, eq => T[eq] - T[eqs2.find(e => e !== eq)], vale(eqs2[0]));
   // ❄️ al registro: cada uno, la primera vez que aparece
   const nue = X.filter(x => !SOL.has(clave(x))); if (nue.length) try { const D = vacio(await leer(id, "solos.json", true)); if (anota(D, data.fecha, nue, V.ahora, linDe(eqs2[0]))) await escribir(id, { "solos.json": poda(D) }); nue.forEach(x => SOL.add(clave(x))); } catch (e) { mal++; }
-  for (const x of X) { const g = eqs2.slice().sort().join("-") + (x.corto ? "-c" : "-r"); if (E.li[g]) continue; const [ti, cu] = LP.limTxt(x); if (await manda(ti, cu, "li-" + g, LK[x.eq] || BETANO, data.fecha + "|" + clave(x))) { E.li[g] = Date.now(); k++; } }
+  for (const x of X) { const g = eqs2.slice().sort().join("-") + (x.corto ? "-c" : "-r"); if (E.li[g]) continue; const [ti, cu] = LP.limTxt(x); if (await mandaM(ti, cu, "li-" + g, LK[x.eq] || BETANO, data.fecha + "|" + clave(x))) { E.li[g] = Date.now(); k++; } }
   return k;
 }
 /* 🚑 también queda anotado: si volvió o no, y si la línea estaba abierta */
@@ -66,7 +69,7 @@ async function raros() {
   for (const ev of sb.events || []) { const c = (ev.competitions || [])[0] || {}; if ((((c.status || {}).type) || {}).state !== "in" || c.status.period < 2) continue;
     const S = await trae("/summary?event=" + ev.id), d = Math.abs((c.competitors || []).reduce((s, x) => s + (x.homeAway === "home" ? +x.score : -x.score), 0));
     try { k += await solos(S, c.competitors); } catch (e) { mal++; }
-    for (const a of globalThis.AMB.raros(S, { rot, med, dicho: E.r, d, r: data.r, tks, lin: linDe(LP.triEspn((((c.competitors || [])[0] || {}).team || {}).abbreviation)) })) if (await manda(a.titulo, a.cuerpo, "raro-" + a.id, LK[a.eq] || BETANO, data.fecha + "|" + LP.nvClave(a.n))) { E.r[a.id] = Date.now(); k++; await anotaNV(a); } }
+    for (const a of globalThis.AMB.raros(S, { rot, med, dicho: E.r, d, r: data.r, tks, lin: linDe(LP.triEspn((((c.competitors || [])[0] || {}).team || {}).abbreviation)) })) if (await mandaNV(a, "raro-" + a.id, data.fecha + "|" + LP.nvClave(a.n))) { E.r[a.id] = Date.now(); k++; await anotaNV(a); } }
   return k;
 }
 const suma = () => { mal++; }, bluesky = (c, f) => leerBluesky(c, f, 40, suma), telegram = () => leerTelegram(LP.novedadTG, suma);
@@ -80,7 +83,7 @@ while (Date.now() < fin && enJuego().length) {
     const N = LP.unirNov(E.nv || [], rw, bm);
     const J = enJuego(), eqDe = q => { const x = eqs.find(e => LP.sameName(e[0], q)); return x && J.some(g => g.a === x[1] || g.b === x[1]) ? x[1] : null; };
     const antes = JSON.stringify(E.d), A = globalThis.AMB.avisos(N, E.d, { desde: Math.max(Math.min(...J.map(g => g.st)), Date.now() - 15 * 60e3), eqDe, med, tks, r: data.r, lin: linDe });
-    for (const a of A) if (await manda(a.titulo, a.cuerpo, "amb-" + a.id, LK[a.eq] || BETANO, data.fecha + "|" + LP.nvClave(a.n))) { n++; await anotaNV(a); }
+    for (const a of A) if (await mandaNV(a, "amb-" + a.id, data.fecha + "|" + LP.nvClave(a.n))) { n++; await anotaNV(a); }
     if (JSON.stringify(E.d) !== antes || JSON.stringify(E.nv || []) !== nvA || JSON.stringify(E.lk) !== JSON.stringify(LK)) { E.lk = { ...LK }; await escribir(id, { "ambulancia.json": E }); }
   } catch (e) { mal++; }
   await espera(20e3);
