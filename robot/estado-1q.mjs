@@ -13,3 +13,4 @@ for (const e of (sb.events || []).filter(e => e.status.type.state !== "pre")) { 
 { const e = (sb.events || []).find(e => /DEN/.test(e.shortName)), S = await j(B + "summary?event=" + e.id); for (const p of (S.plays || []).filter(p => /Jokic/.test(p.text || "")).slice(-14)) log("JOK " + p.period.number + "C " + p.clock.displayValue + " " + p.text); for (const p of (S.plays || []).filter(p => /foul|injur/i.test(p.text || "") && /Jokic/.test(p.text)).slice(-6)) log("JOKF " + p.period.number + "C " + p.clock.displayValue + " " + p.text); }
 // 1798757275
 // 1798757647
+// 1798758950
