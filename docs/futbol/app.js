@@ -1976,11 +1976,6 @@ function porDia(L) {
 }
 // Portada en vivo: el ticket que está más cerca de salir (con una pata adentro y ninguna caída). Tocándola se abre
 let PORT_N = "", PORT_L = [0, 0, 0, 0], PORT_OK = { id: "", t: 0 };
-// 💡 De noche el estadio se prende con el ticket: cuatro torres en proporción a las patas adentro (la que recién entra titila); completo, se enciende el arco
-function luces(g, tot, mismo) {
-  const L = tot ? g / tot * 4 : 0, O = [0, 1, 2, 3].map(i => { const x = Math.max(0, Math.min(1, L - i)); return x ? +(0.35 + 0.65 * x).toFixed(2) : 0 }), A = mismo ? PORT_L : [0, 0, 0, 0]; PORT_L = O;
-  return `<div class="lucesp${g >= tot ? " lleno" : ""}" style="--l:${(L / 4).toFixed(2)}" aria-hidden="true"><i class="os"></i><i class="pi"></i>${O.map((o, i) => `<i class="hz h${i + 1}${o > A[i] ? " pr" : ""}" style="opacity:${o}"></i>`).join("")}<i class="ni"></i><i class="fi"></i><i class="fl"></i><i class="fl f2"></i></div>`;
-}
 function portada(l) {
   if (FALLO || navigator.onLine === false || IMP || CIERRE) return ""; // sin señal no muestro un vivo que puede estar viejo
   const antes = PORT_N.split("|")[0], T = l.map(r => { const sts = r.patas.map(estPata), v = sts.filter(s => s.k !== "banco" && s.k !== "nula"), g = v.filter(s => s.k === "ok").length;
@@ -1995,10 +1990,10 @@ function portada(l) {
   const i = infoP(p), z = i && VIV[i.mid], juega = z && z.est === "in", ce = cuotaEf(r, sts), pg = r.stake ? ce.n ? ce.c ? "~" + plata(paga(r, ce.c)) : "" : plata(paga(r, r.cuota)) : "", eq = p.eq ? eqCorto(p.eq) : "", n = `${r.id}|${f}`, nv = n !== PORT_N; PORT_N = n;
   const min = juega ? minutoDe(z) : 0, cuando = juega ? (/HT|descanso|half|entretiempo/i.test(z.reloj + (z.det || "")) ? "Entretiempo" : `${min}'`) : i && i.hora ? hora(i.hora) : "";
   const cuanto = lleno ? "✓ adentro" : p.s === "otro" ? "" : p.s === "tarjetas" ? "amarilla" : `${s.k === "vivo" && s.val != null ? `<b>${s.val}</b> de ` : ""}${s.k === "vivo" && s.val != null ? Math.ceil(s.nec) : Math.ceil(s.nec) + "+"} ${MERC_T[p.s] || ""}`.trim();
-  return `<section class="port${nv ? " nv" : ""}" data-act="verPort" data-r="${r.id}" role="button" tabindex="0" aria-label="Ver el ticket que está más cerca">${luces(g, v.length, r.id === antes)}<div class="po-t"><small>${lleno ? "Salió completo" : f === 1 ? "Te falta" : "Te faltan"}</small><b><span class="po-n">${lleno ? g + "/" + v.length : f}</span><em>${lleno ? "" : f === 1 ? "pata" : "patas"}</em></b><small>${pg ? (lleno ? "cobrás " : "para cobrar ") + pg : "para completarlo"}</small></div>
-    <div class="po-p"><i></i><span>${esc(s.rep || p.jug)}${eq ? ` (${esc(eq)})` : ""}${cuanto ? " · " + cuanto : ""}</span></div>
-    <div class="po-g"><div class="po-a"><span>${i && i.eq.length === 2 ? esc(i.eq.map(eqCorto).join(" - ")) : v.length + " patas"}</span>${casaTag(r.casa)}</div><div class="po-b"><i style="width:${Math.round(g / v.length * 100)}%"></i></div><div class="po-l"><span>${g} de ${v.length} adentro</span><span>${esc(cuando)}</span></div>
-    <div class="po-c"><div><span>Pusiste</span><b>${r.stake ? plata(r.stake) : "–"}</b></div><div><span>Chance</span><b>${pct(lleno ? 1 : ch)}</b></div><div><span>Cuota</span><b>${fmtC(r.cuota)}</b></div></div></div></section>`;
+  const mismas = r.id === antes ? PORT_L : [0, 0, 0, 0]; PORT_L = PORTADA.niveles(g, v.length);
+  return PORTADA.html({ attrs: `data-act="verPort" data-r="${r.id}"`, nueva: nv, g, tot: v.length, antes: mismas, lleno, pie: pg ? (lleno ? "cobrás " : "para cobrar ") + pg : "para completarlo",
+    pata: `${esc(s.rep || p.jug)}${eq ? ` (${esc(eq)})` : ""}${cuanto ? " · " + cuanto : ""}`, titulo: i && i.eq.length === 2 ? esc(i.eq.map(eqCorto).join(" - ")) : v.length + " patas", casa: casaTag(r.casa), cuando: esc(cuando),
+    puso: r.stake ? plata(r.stake) : "–", chance: pct(lleno ? 1 : ch), cuota: fmtC(r.cuota) });
 }
 // La escena sube hasta el borde de la pantalla, por detrás del encabezado: mido cuánto hay arriba
 function ubicaPortada() { const h = document.querySelector("#main .port"); if (!h) return; const m = $("main"), y = Math.round(m.getBoundingClientRect().top + scrollY); if (y > 0 && y < 260) m.style.setProperty("--hyp", y + "px") }
