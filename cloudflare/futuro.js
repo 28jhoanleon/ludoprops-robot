@@ -41,10 +41,21 @@ export async function alLlegar(env, m, { fila, leer, buscar, cupo, marca = async
   const c = await cupo(env, "todos", priv ? "futuroPriv" : "futuro"); if (!c.ok) { await fila(env, { t: "futNuevo", x: { ...base, no: "tope" } }); return priv && marca("🤔"); }
   const x = await leerUno(env, base, { fila, leer, buscar }); if (priv) await marca(x.fecha ? "👍" : "🤔");
 }
+// Los partidos sin fecha a la vista (recién hecha en bet365, o plegado) se buscan por los equipos en el calendario de los próximos 30 días
+const pal = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4), junta = (a, b) => pal(a).filter(w => pal(b).includes(w)).length;
+export async function fechaDe(T, min, buscar) {
+  const P = [];
+  for (const p of ((T && T.partidos) || []).slice(0, 8)) {
+    const [a, b] = p.equipos || []; if (p.fecha || !a || !b) { P.push(p); continue; }
+    const r = await buscar(a + " " + b).catch(() => ({}));
+    // mismo local y mismo visitante: la vuelta entre los mismos equipos es otro partido
+    const x = (r.lista || []).find(x => { const [l, v] = String(x.txt || "").split(" vs "); return x.hora && dia(Date.parse(x.hora)) >= min && junta(a, l) + junta(b, v) > junta(a, v) + junta(b, l); });
+    P.push({ ...p, fecha: x ? dia(Date.parse(x.hora)) : null });
+  }
+  return elegirFecha({ partidos: P }, min);
+}
 async function leerUno(env, base, { fila, leer, buscar }) {
-  const sub = dia(base.ts), min = [sub, dia(Date.now())].sort()[1], T = await leer(env, base.fi, PEDIDO(sub)); let fecha = elegirFecha(T, min);
-  // Sin fecha a la vista (bet365 plegado): la busco por los equipos
-  const P = (T && T.partidos) || [], p = P[0]; if (!fecha && P.length === 1 && !p.fecha && (p.equipos || []).length === 2) { const b = await buscar(p.equipos.join(" ")).catch(() => ({})), y = (b.lista || [])[0]; if (y && y.hora) fecha = elegirFecha({ partidos: [{ fecha: dia(Date.parse(y.hora)) }] }, min); }
+  const sub = dia(base.ts), min = [sub, dia(Date.now())].sort()[1], T = await leer(env, base.fi, PEDIDO(sub)), P = (T && T.partidos) || [], fecha = await fechaDe(T, min, buscar);
   const no = fecha ? null : !T || T.error ? "error" : !P.length ? "nada" : P.some(q => q.fecha) ? "paso" : "fecha"; // nada: un meme, no es un ticket · paso: ya se jugó
   const x = { ...base, fecha, no, lec: (base.lec || 0) + 1 }; await fila(env, { t: "futNuevo", x }); return x;
 }

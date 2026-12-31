@@ -1,6 +1,6 @@
 // Tickets de "futuro" que pasan a "hoy" (cloudflare/futuro.js), con un Telegram de mentira
 import test from "node:test"; import assert from "node:assert/strict";
-import { releer, futFallas, reenviado, FUT, alLlegar, elegirFecha, futMover, futNuevo, futHoy, temaDe } from "../cloudflare/futuro.js";
+import { fechaDe, releer, futFallas, reenviado, FUT, alLlegar, elegirFecha, futMover, futNuevo, futHoy, temaDe } from "../cloudflare/futuro.js";
 const real = Date.now; let T = Date.parse("2027-01-01T20:00:00Z"); Date.now = () => T; const u = t => Date.parse(t);
 function armar(resp = {}) {
   const K = new Map(), M = [], s = { async get(k) { return structuredClone(K.get(k)) }, async put(k, v) { K.set(k, structuredClone(v)) }, async delete(k) { K.delete(k) }, async list({ prefix }) { return new Map([...K].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k, structuredClone(v)])) } };
@@ -27,7 +27,7 @@ test("sin fecha: no lo toca, avisa una vez solo al dueño; un meme no molesta", 
   const a = E.M.filter(x => x.m === "sendMessage"); assert.equal(a.length, 1); assert.equal(a[0].chat_id, 77); assert.match(a[0].text, /\/445\/800/); assert.ok(!/801/.test(a[0].text)); assert.deepEqual(E.va(), []);
 });
 test("sin fecha a la vista la busca por los equipos; en un álbum usa la de la otra captura", async () => {
-  T = u("2027-01-01T20:00:00Z"); const E = armar(); E.lista = [{ hora: "2027-01-02T14:00:00Z" }]; await llega(E, msj(810, FUT.futuro), { partidos: [{ equipos: ["Torino", "Venezia"], fecha: null }] }); E.lista = [];
+  T = u("2027-01-01T20:00:00Z"); const E = armar(); E.lista = [{ txt: "Venezia vs Torino", hora: "2027-01-01T23:00:00Z" }, { txt: "Torino vs Venezia", hora: "2027-01-02T14:00:00Z" }]; await llega(E, msj(810, FUT.futuro), { partidos: [{ equipos: ["Torino", "Venezia"], fecha: null }] }); E.lista = [];
   await llega(E, msj(820, FUT.futuro, { media_group_id: "a" }), { partidos: [{ fecha: "2027-01-02" }] }); await llega(E, msj(821, FUT.futuro, { media_group_id: "a" }), { partidos: [{ fecha: null }] }); T = u("2027-01-02T11:04:00Z"); await E.mover(); assert.deepEqual(E.va(), [810, 820, 821]);
 });
 test("si Telegram falla reintenta; si lo borraron de futuro, listo; muchos juntos van de a 12", async () => {
@@ -46,6 +46,10 @@ test("los viejos reenviados por privado: usa la fecha original, contesta con una
 });
 test("si la lectura falla, prueba de nuevo", async () => {
   T = u("2027-01-01T20:00:00Z"); const E = armar(); await llega(E, msj(40, FUT.futuro), { error: "ocupado" }); assert.equal(E.K.get("f:40").no, "error"); await releer({}, { fila: async (_, b) => b.t === "futFallas" ? futFallas(E.s) : futNuevo(E.s, b.x), leer: async () => ({ partidos: [{ fecha: "2027-01-02" }] }), buscar: async () => ({}) }); assert.equal(E.K.get("f:40").fecha, "2027-01-02"); assert.equal(E.K.get("f:40").no, null);
+});
+test("varios partidos sin fecha: busca todos y manda el primero; si ya se jugó, no inventa", async () => {
+  const C = { "Paderborn RB Leipzig": { txt: "SC Paderborn 07 vs RB Leipzig", hora: "2027-01-09T14:30:00Z" }, "TSG Hoffenheim Elversberg": { txt: "TSG Hoffenheim vs SV Elversberg", hora: "2027-01-08T19:30:00Z" } }, b = async q => ({ lista: C[q] ? [C[q]] : [] }), P = [["Paderborn", "RB Leipzig"], ["TSG Hoffenheim", "Elversberg"]].map(equipos => ({ equipos, fecha: null }));
+  assert.equal(await fechaDe({ partidos: P }, "2026-12-31", b), "2027-01-08"); assert.equal(await fechaDe({ partidos: [P[0], { equipos: ["X", "Y"], fecha: null }] }, "2026-12-31", b), "2027-01-09"); assert.equal(await fechaDe({ partidos: P }, "2027-01-10", b), null);
 });
 test("solo mira esos dos temas de ese grupo, y con el tope del día no lee", async () => {
   assert.equal(temaDe(msj(1, 15287)), null); assert.equal(temaDe({ ...msj(1, FUT.futuro), chat: { id: -100123 } }), null); T = u("2027-01-01T20:00:00Z");

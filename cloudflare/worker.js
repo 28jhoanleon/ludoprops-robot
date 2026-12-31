@@ -10,7 +10,7 @@
 // Una vez cargados:  curl https://<tu-worker>.workers.dev/setup -H "X-Clave: <WEBHOOK_SECRET>"   (la clave va en un encabezado: en la dirección quedaba en los registros)
 
 import { GIST } from "./gist.js";
-import { alLlegar, releer, reenviado, FUT, temaDe, PEDIDO, elegirFecha, dia } from "./futuro.js"; // tickets a futuro → hoy, en el grupo de Jhoan
+import { alLlegar, releer, reenviado, FUT, temaDe, PEDIDO, fechaDe, dia } from "./futuro.js"; // tickets a futuro → hoy, en el grupo de Jhoan
 export { Turnos } from "./turnos.js"; // reparto de jugadas por turnos (/jugada)
 
 const REPO = "28jhoanleon/ludoprops-robot";
@@ -76,7 +76,7 @@ export default {
     if (url.pathname === "/fut") { // estado de futuro → hoy; con una imagen en el cuerpo, prueba la lectura de la fecha
       if (!clave) return new Response("no", { status: 403 }); const hoy = dia(Date.now());
       const r = req.method === "POST" ? await preguntar(env, await req.arrayBuffer(), PEDIDO(hoy)) : await fila(env, { t: "futEstado" });
-      return Response.json(req.method === "POST" ? { lei: r, fecha: elegirFecha(r, hoy) } : r); }
+      return Response.json(req.method === "POST" ? { lei: r, fecha: await fechaDe(r, hoy, buscarPartido) } : r); }
     if (url.pathname === "/s") { let out = ""; const m = { chat: { id: 0 }, message_id: 0 }; await statsJugador({ ...env, PRUEBA: 1 }, m, url.searchParams.get("q") || "", t => { out = t }); return new Response(out.replace(/<[^>]+>/g, ""), { headers: { "Content-Type": "text/plain; charset=utf-8" } }); }
     if (url.pathname === "/lp") {
       const f = url.searchParams.get("f");
@@ -141,11 +141,18 @@ const pega = (w, n) => norm(n).split(" ").some(v => v === w || (w.length >= 5 &&
 const FEM = /\b(w|women|woman|womens|femenino|femenina|feminino|feminina|femmes|feminine|frauen|ladies|wsl|nwsl|liga f|fem)\b/;
 // Cuántas palabras de lo que escribieron coinciden con los dos equipos (incluye "united", "city", etc. para desempatar)
 const puntos = (texto, a, b) => norm(texto).split(" ").filter(w => w.length >= 3 && !/^(vs|contra|cup|copa|masculino|fa)$/.test(w)).filter(w => pega(w, a) || pega(w, b) || norm(a + " " + b).split(" ").includes(w)).length;
+// El calendario de los próximos 31 días, guardado 10 minutos: varias búsquedas seguidas lo piden una sola vez
+let AGENDA = null;
+function agenda() {
+  if (AGENDA && Date.now() - AGENDA.t < 6e5) return AGENDA.p;
+  const dias = [...Array(31)].map((_, d) => new Date(Date.now() - 3 * 3600e3 + d * 864e5).toISOString().slice(0, 10));
+  const p = Promise.all(dias.map(f => fetch(LP + "dia?fecha=" + f, { headers: LPH }).then(r => r.ok ? r.json() : null).catch(() => null)));
+  AGENDA = { t: Date.now(), p }; p.then(r => { if (r.some(x => !x)) AGENDA = null; }, () => { AGENDA = null; }); return p; // si faltó algún día, la próxima lo pide de nuevo
+}
 async function buscarPartido(texto) {
   const tok = norm(texto).split(" ").filter(w => w.length >= 4 && !GENERICAS.test(w));
   if (tok.length < 2) return { error: "pocas" };
-  const dias = [...Array(31)].map((_, d) => new Date(Date.now() - 3 * 3600e3 + d * 864e5).toISOString().slice(0, 10));
-  const res = await Promise.all(dias.map(f => fetch(LP + "dia?fecha=" + f, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", Referer: "https://ludoprops.com/futbol/" } }).then(r => r.ok ? r.json() : null).catch(() => null)));
+  const res = await agenda();
   if (res.every(x => !x)) return { error: "sin-datos" };
   const hall = [];
   for (const dia of res) for (const l of (dia && dia.ligas) || []) for (const p of l.partidos || []) {
