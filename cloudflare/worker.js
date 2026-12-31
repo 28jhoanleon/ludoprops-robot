@@ -10,6 +10,7 @@
 // Una vez cargados:  curl https://<tu-worker>.workers.dev/setup -H "X-Clave: <WEBHOOK_SECRET>"   (la clave va en un encabezado: en la dirección quedaba en los registros)
 
 import { GIST } from "./gist.js";
+import { alLlegar, temaDe, PEDIDO, elegirFecha, dia } from "./futuro.js"; // tickets a futuro → hoy, en el grupo de Jhoan
 export { Turnos } from "./turnos.js"; // reparto de jugadas por turnos (/jugada)
 
 const REPO = "28jhoanleon/ludoprops-robot";
@@ -24,7 +25,7 @@ const AYUDA = `<b>Campeo de cuotas</b> (remates en bet365)\n\n`
 
 /* ---------- Quién puede usarlo y cuánto ----------
    Solo gente del grupo. Cada lectura de foto le cuesta plata a la clave de Claude, así que tiene tope por persona y para todos, por día. */
-const TOPES = { foto: [15, 120], stats: [80, 1500] }; // [por persona, entre todos]
+const TOPES = { foto: [15, 120], stats: [80, 1500], futuro: [80, 80] }; // [por persona, entre todos]
 const MIEMBRO = new Map(); // id → { ok, t }: para no preguntarle a Telegram en cada mensaje
 async function esDelGrupo(env, id) {
   const v = MIEMBRO.get(id); if (v && Date.now() - v.t < 10 * 60e3) return v.ok;
@@ -45,7 +46,7 @@ export async function vigilarTick(env, ahora = Date.now()) {
 const h = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(vigilarTick(env).catch(e => console.log("vigía:", e.message))); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(vigilarTick(env).catch(e => console.log("vigía:", e.message))); if (env.TURNOS) ctx.waitUntil(fila(env, { t: "futMover" }).catch(e => console.log("futuro:", e.message))); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), clave = iguales(req.headers.get("X-Clave"), env.WEBHOOK_SECRET);
 
@@ -72,6 +73,10 @@ export default {
 
     // Chequeos para el workflow que publica el bot. Con clave: sin ella cualquiera podía gastar pedidos sin límite
     if ((url.pathname === "/s" || url.pathname === "/lp") && !clave) return new Response("no", { status: 403 });
+    if (url.pathname === "/fut") { // estado de futuro → hoy; con una imagen en el cuerpo, prueba la lectura de la fecha
+      if (!clave) return new Response("no", { status: 403 }); const hoy = dia(Date.now());
+      const r = req.method === "POST" ? await preguntar(env, await req.arrayBuffer(), PEDIDO(hoy)) : await fila(env, { t: "futEstado" });
+      return Response.json(req.method === "POST" ? { lei: r, fecha: elegirFecha(r, hoy) } : r); }
     if (url.pathname === "/s") { let out = ""; const m = { chat: { id: 0 }, message_id: 0 }; await statsJugador({ ...env, PRUEBA: 1 }, m, url.searchParams.get("q") || "", t => { out = t }); return new Response(out.replace(/<[^>]+>/g, ""), { headers: { "Content-Type": "text/plain; charset=utf-8" } }); }
     if (url.pathname === "/lp") {
       const f = url.searchParams.get("f");
@@ -85,6 +90,7 @@ export default {
     if (env.TURNOS && u && u.callback_query && /^J\|/.test(u.callback_query.data || "")) { ctx.waitUntil(fila(env, { t: "cb", q: u.callback_query }).catch(e => console.log("fila:", e.message))); return new Response("ok"); }
     if (u && u.callback_query) { try { await boton(env, u.callback_query); } catch (e) { console.log("boton:", e.message); } return new Response("ok"); }
     const m = u && u.message;
+    if (env.TURNOS && m && temaDe(m)) { ctx.waitUntil(alLlegar(env, m, { fila, leer: leerFoto, buscar: buscarPartido, cupo }).catch(e => console.log("futuro:", e.message))); return new Response("ok"); }
     // Por privado, solo la gente del grupo (antes, cualquiera que encontrara el bot podía usar la clave de Claude)
     if (m && m.chat.type === "private" && !(m.from && await esDelGrupo(env, m.from.id))) { if (/^\//.test(m.text || "") || m.photo) await tg(env, "sendMessage", { chat_id: m.chat.id, text: "Este bot es solo para la gente del grupo." }); return new Response("ok"); }
     const CMD_EST = /^\/(estadisticas|estadísticas|stats|est)(@\w+)?\b/i;
@@ -278,6 +284,20 @@ async function enviarTarjeta(env, m, pid, x, s, L, quien, extra) {
 // ===== Ticket en foto + /estadisticas: Claude lee las patas y mando una tarjeta por cada una =====
 const b64 = buf => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 const MERC_TICKET = { remates: "remates", "remates al arco": "al_arco", al_arco: "al_arco", atajadas: "atajadas", "faltas recibidas": "recibidas", recibidas: "recibidas", "faltas cometidas": "faltas", faltas: "faltas", barridas: "entradas", entradas: "entradas" };
+// Baja una foto de Telegram y se la muestra a Claude con un pedido que se contesta en JSON
+async function leerFoto(env, fileId, prompt) {
+  const f = await tg(env, "getFile", { file_id: fileId }); if (!f.ok) return { error: "no pude bajar la foto" };
+  const img = await fetch(`https://api.telegram.org/file/bot${env.TG_TOKEN}/${f.result.file_path}`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  return img ? preguntar(env, img, prompt) : { error: "no pude bajar la foto" };
+}
+async function preguntar(env, img, prompt) {
+  if (!env.ANTHROPIC_API_KEY) return { error: "sin clave" };
+  const c = new Uint8Array(img.slice(0, 12)), tipo = c[0] === 0x89 ? "image/png" : c[0] === 0x52 ? "image/webp" : "image/jpeg";
+  const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 1200, messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: tipo, data: b64(img) } }, { type: "text", text: prompt }] }] }) });
+  const j = await r.json().catch(() => null); if (!r.ok || !j) return { error: "no pude leer" + (j && j.error ? ` (${j.error.message})` : "") };
+  try { return JSON.parse((j.content || []).map(c => c.text || "").join("").match(/\{[\s\S]*\}/)[0]); } catch { return { error: "no entendí" }; }
+}
 async function leerTicket(env, fileId) {
   const f = await tg(env, "getFile", { file_id: fileId }); if (!f.ok) return { error: "no pude bajar la foto" };
   const img = await fetch(`https://api.telegram.org/file/bot${env.TG_TOKEN}/${f.result.file_path}`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);

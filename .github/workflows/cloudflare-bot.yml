@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["cloudflare/worker.js", "cloudflare/gist.js", "cloudflare/turnos.js", "cloudflare/wrangler.toml"]
+    paths: ["cloudflare/worker.js", "cloudflare/gist.js", "cloudflare/turnos.js", "cloudflare/futuro.js", "cloudflare/wrangler.toml"]
 jobs:
   publicar:
     runs-on: ubuntu-24.04
@@ -47,6 +47,8 @@ jobs:
           sleep 8
           for i in 1 2 3 4 5 6 7 8; do R=$(curl -s "${{ steps.dep.outputs.url }}/setup" -H "X-Clave: $W"); echo "$R" | grep -q "Webhook listo" && break; sleep 8; done
           echo "$R"; echo "$R" | grep -q "❌" && exit 1; echo "$R" | grep -q "Webhook listo" || exit 1
+          echo "== futuro → hoy"; curl -s "${{ steps.dep.outputs.url }}/fut" -H "X-Clave: $W"; echo
+          for f in pruebas/ticket-*.png; do echo "$f"; curl -s -X POST --data-binary "@$f" "${{ steps.dep.outputs.url }}/fut" -H "X-Clave: $W"; echo; done
           curl -s "${{ steps.dep.outputs.url }}/lp" -H "X-Clave: $W"; echo
           for f in 2026-12-20 2026-12-27 2027-01-03 2027-01-09; do echo "== $f"; curl -s "${{ steps.dep.outputs.url }}/lp?f=$f" -H "X-Clave: $W" | head -c 3000; echo; done
           for q in "Robert%20Vinicius" "Vinicius" "Manzambi"; do echo "== /stats $q"; curl -s "${{ steps.dep.outputs.url }}/s?q=$q" -H "X-Clave: $W"; echo; done
