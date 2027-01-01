@@ -1,0 +1,25 @@
+# 🔄 El cambio en el entretiempo (robot/entretiempo.mjs). Lo arranca tick.yml cada 10 minutos; sin partidos cerca termina enseguida.
+name: entretiempo
+on:
+  workflow_dispatch:
+    inputs:
+      evento: { description: "Prueba con un partido ya jugado: liga/id de ESPN (eng.1/123). No manda nada", required: false, default: "" }
+permissions:
+  contents: read
+concurrency: { group: "entretiempo-${{ inputs.evento }}", cancel-in-progress: false }
+jobs:
+  mirar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/entretiempo.mjs
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PRUEBA: ${{ inputs.evento != '' && '1' || '' }}
+          EVENTO: ${{ inputs.evento }}
