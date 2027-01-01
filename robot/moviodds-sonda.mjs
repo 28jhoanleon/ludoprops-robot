@@ -4,12 +4,12 @@ import { gistId, leer, escribir } from "./lib.mjs"; import { MERC, etiqueta, mis
 const KEY = (process.env.MOVIODDS_KEY || "").trim(), OA = (process.env.ODDSAPI_KEY || "").trim(), AUTO = process.env.AUTO === "1", FIN = Date.parse("2027-01-09T23:59:00-03:00");
 if (AUTO && (!KEY || Date.now() > FIN)) { console.log(KEY ? "La prueba de MoviOdds terminó." : "Todavía no está MOVIODDS_KEY."); process.exit(0); }
 const B = "https://moviodds.com", tapa = s => KEY ? String(s).replaceAll(KEY, "•") : String(s), hh = m => m ? new Date(new Date(m) - 3 * 3600e3).toISOString().slice(5, 16).replace("T", " ") : "-";
-const mo = async r => { const t = Date.now(); try { const x = await fetch(B + r, { headers: { ...(KEY ? { "X-API-Key": KEY } : {}), "Accept-Encoding": "gzip" }, signal: AbortSignal.timeout(90000) }), b = await x.text(); let j = null; try { j = JSON.parse(b) } catch { } return { ok: x.ok, st: x.status, ms: Date.now() - t, kb: Math.round(b.length / 1024), j, b: j && x.ok ? "" : tapa(b.slice(0, 160)) }; } catch (e) { return { ok: false, st: 0, ms: Date.now() - t, kb: 0, j: null, b: tapa(e.message) }; } };
+const mo = async r => { const t = Date.now(); try { const x = await fetch(B + r, { headers: { ...(KEY ? { "X-API-Key": KEY } : {}), "Accept-Encoding": "gzip" }, signal: AbortSignal.timeout(90000) }), b = await x.text(); let j = null; try { j = JSON.parse(b) } catch (e) { console.log("  respuesta que no es JSON:", e.name) } return { ok: x.ok, st: x.status, ms: Date.now() - t, kb: Math.round(b.length / 1024), j, b: j && x.ok ? "" : tapa(b.slice(0, 160)) }; } catch (e) { return { ok: false, st: 0, ms: Date.now() - t, kb: 0, j: null, b: tapa(e.message) }; } };
 const lista = j => Array.isArray(j) ? j : j && (j.matches || j.fixtures || j.events || j.data || j.odds || Object.values(j).find(Array.isArray)) || [], comb = (a, b) => a + "|" + b;
 // Nombre de mercado de bet365 → stat de la app
 const STAT = g => { const n = String(g || "").toLowerCase(); if (/1st half|first half|2nd half|team|match|header|outside/.test(n)) return null; return /shots? on target/.test(n) ? "al_arco" : /shots?/.test(n) ? "remates" : /save/.test(n) ? "atajadas" : /fouled|to be fouled|fouls won/.test(n) ? "recibidas" : /foul/.test(n) ? "faltas" : /tackle/.test(n) ? "entradas" : null; };
 const ver = process.env.VER === "1", forma = o => o && typeof o === "object" ? Object.keys(o).join(",") : typeof o;
-const LIGAS = (process.env.LIGAS || "England Premier League,Spain La Liga,Italy Serie A,Germany Bundesliga,France Ligue 1,England Championship").split(",").map(s => s.trim());
+const LIGAS = (process.env.LIGAS || "England Premier League,Spain La Liga,Italy Serie A,Germany Bundesliga I,France Ligue 1,England Championship").split(",").map(s => s.trim());
 for (const sp of ["soccer", "basketball"]) { const c = await mo(`/catalog?sport=${sp}`), L = lista(c.j), lg = {}; for (const m of L) lg[m.league] = (lg[m.league] || 0) + 1;
   console.log(`CATALOGO ${sp}: estado ${c.st}, ${L.length} partidos, ${c.ms} ms, ${c.kb} KB ${c.b}`); if (L[0]) console.log("  campos:", forma(L[0])); console.log("  ligas:", Object.entries(lg).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, v]) => `${k} ${v}`).join(" · ")); }
 if (!KEY) { console.log("Sin clave: hasta acá."); process.exit(0); }
@@ -18,6 +18,8 @@ if (F[0]) { console.log("  campos partido:", forma(F[0])); console.log("  campos
 // Odds-API de los mismos días
 const iso = m => new Date(m).toISOString().slice(0, 19) + "Z", oa = async q => { const x = await fetch("https://api.odds-api.io/v3" + q + `&apiKey=${encodeURIComponent(OA)}`, { signal: AbortSignal.timeout(30000) }); return x.ok ? x.json() : null; };
 const EV = OA ? await oa(`/events?sport=football&bookmaker=Bet365&status=pending&from=${iso(Date.now() - 3600e3)}&to=${iso(Date.now() + 9 * 864e5)}&limit=5000`).catch(() => null) : null, id = await gistId(), S = (await leer(id, "moviodds-prueba.json").catch(() => null)) || { p: {} }, T = {};
+// Con el plan gratis no vienen remates: la cuenta de quién abre antes arranca en la primera lectura con el plan pago
+if (!S.lleno && F.some(f => (f.quotes || []).some(q => STAT(q.group_name)))) { S.lleno = Date.now(); S.p = {}; console.log("PLAN con mercados de jugadores: empieza la medición"); }
 const par = F.map(f => ({ f, e: eventoDe(Array.isArray(EV) ? EV : [], f.home, f.away, Date.parse(f.kickoff_utc)) })), ids = par.filter(x => x.e).map(x => x.e.e.id), O = {};
 for (let i = 0; i < ids.length; i += 10) for (const o of (await oa(`/odds/multi?eventIds=${ids.slice(i, i + 10).join(",")}&bookmakers=Bet365`).catch(() => null)) || []) O[o.id] = (o.bookmakers || {}).Bet365 || [];
 const grupos = {}, abre = [];
