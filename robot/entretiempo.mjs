@@ -21,7 +21,7 @@ const entre = st => !!(st && st.type) && (/HALFTIME/i.test(st.type.name || "") |
 export function leerPartido(s, sim) {
   const c = (s.header && s.header.competitions && s.header.competitions[0]) || {}, st = c.status || {};
   const eq = (c.competitors || []).map(x => { const R = (s.rosters || []).find(r => r.team && String(r.team.id) === String(x.team && x.team.id)) || {};
-    const L = (R.roster || []).map(p => ({ id: p.athlete && String(p.athlete.id), n: p.athlete && (p.athlete.displayName || p.athlete.fullName), pos: (p.position && p.position.abbreviation) || "", tit: !!p.starter, entra: !!p.subbedIn, sale: !!p.subbedOut, rem: +(((p.stats || []).find(k => k.name === "totalShots") || {}).value || 0) })).filter(p => p.n);
+    const L = (R.roster || []).map(p => ({ id: p.athlete && String(p.athlete.id), n: p.athlete && (p.athlete.displayName || p.athlete.fullName), pos: (p.position && p.position.abbreviation) || "", tit: !!p.starter, entra: !!p.subbedIn, sale: !!p.subbedOut, v: Object.fromEntries((p.stats || []).map(k => [k.name, +k.value || 0])), rem: +(((p.stats || []).find(k => k.name === "totalShots") || {}).value || 0) })).filter(p => p.n);
     return { id: String(x.team && x.team.id), n: x.team && (x.team.shortDisplayName || x.team.displayName), nl: x.team && x.team.displayName, g: sim ? +(((x.linescores || [])[0] || {}).displayValue || 0) : +x.score || 0,
       cancha: L.filter(p => sim ? p.tit : (p.tit && !p.sale) || (p.entra && !p.sale)), banco: L.filter(p => sim ? !p.tit : !p.tit && !p.entra), todos: L }; });
   const cambios = (s.keyEvents || []).filter(k => /substitution/i.test((k.type && (k.type.type || k.type.text)) || "")).map(k => { const a = (k.participants || []).map(z => z.athlete && String(z.athlete.id)); return a.length > 1 ? { entra: a[0], sale: a[1], min: parseInt((k.clock && k.clock.displayValue) || "") || 0 } : null; }).filter(Boolean);
@@ -54,6 +54,9 @@ async function main() {
   if (SIM) { let [s, ev] = process.env.EVENTO.split("/"); if (!/^\d+$/.test(ev)) { const q = (((await leer(id, "calendario.json")) || {}).p || []).filter(p => p.s === s && Date.parse(p.h) < Date.now() && p.e.some(t => t[1].includes(ev))).pop(); if (!q) return console.log("No lo encuentro en el calendario."); ev = q.id; }
     const x = leerPartido(await resumen({ s, id: ev }), true), f = await ritmos(x);
     for (const e of x.eq) console.log(`${e.n} ${e.g} | cancha: ${e.cancha.map(p => `${p.n}(${p.pos}) ${f(p) == null ? "—" : u(f(p))}`).join(", ")} | banco: ${e.banco.map(p => `${p.n} ${f(p) == null ? "—" : u(f(p))}`).join(", ")}`);
+    // Planilla final: remates/al arco/faltas hechas/recibidas, y los cambios (datos públicos del partido)
+    for (const e of x.eq) console.log(`FINAL ${e.n}: ` + e.todos.filter(p => p.tit || p.entra).map(p => `${p.n} ${["totalShots", "shotsOnTarget", "foulsCommitted", "foulsSuffered", "totalGoals", "goalAssists"].map(k => p.v[k] ?? "?").join("/")}`).join(" | "));
+    console.log("CAMBIOS " + x.cambios.map(c => `${c.min}' ${c.sale}→${c.entra}`).join(" "));
     const C = candidatos(x, f); if (!C.length) console.log("No avisaría."); for (const c of C) console.log("\n" + texto(c).join("\n") + "\nDespués: " + JSON.stringify(despues(c, x))); return; }
 
   const E = (await leer(id, "entretiempo.json")) || { v: 1, p: {} }, CAL = (await leer(id, "calendario.json")) || {}; let cambio = false;
