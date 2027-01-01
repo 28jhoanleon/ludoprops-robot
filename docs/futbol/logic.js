@@ -628,9 +628,11 @@
   }
   // Chance de llegar a n atajadas (binomial negativa) mezclada con la que da la cuota
   function arqProb(l, n, c) { const p = AQ.k / (AQ.k + l); let t = p ** AQ.k, s = 0; for (let i = 0; i < n; i++) { s += t; t *= (AQ.k + i) / (i + 1) * (1 - p) } const f = q => Math.log(q / (1 - q)), z = Math.min(0.99, Math.max(0.002, 1 - s)); return 1 / (1 + Math.exp(-(AQ.w[0] + AQ.w[1] * f(z) + AQ.w[2] * f(1 / c)))) }
+  // Championship afuera (1/1, lo pidió Jhoan): 290 arqueros a 3+/4+/5+ devolvieron $80 ±8 de cada $100, igual en las dos mitades; el resto, $100 (1.818)
+  const ARQ_SIN = new Set([48]);
   function arqArmados(todos) {
     const M = new Map();
-    for (const e of todos) { if (e.s !== "atajadas" || !e.j.tit || e.j.baja) continue; const n = e.L + 0.5, c = e.b365; if (n < 3 || n > 7 || !c || c < AQ.cmin) continue; const l = arqEspera(e.p, e.j); if (l == null) continue;
+    for (const e of todos) { if (e.s !== "atajadas" || !e.j.tit || e.j.baja || ARQ_SIN.has(+e.p.ligaId)) continue; const n = e.L + 0.5, c = e.b365; if (n < 3 || n > 7 || !c || c < AQ.cmin) continue; const l = arqEspera(e.p, e.j); if (l == null) continue;
       const pr = arqProb(l, n, c), v = pr * c, k = e.p.id + "|" + e.j.id; if (pr < AQ.min || v < AQ.v) continue; if (!M.has(k) || M.get(k).v < v) M.set(k, { e, c, pr, v }) }
     return [...M.values()].sort((a, b) => COPA_EU(b.e.p) - COPA_EU(a.e.p) || b.v - a.v);
   }

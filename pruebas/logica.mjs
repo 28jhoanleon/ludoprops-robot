@@ -90,6 +90,10 @@ const pArq = (ml, local, liga = "Premier League") => { const eq = l => ({ n: "x"
 const jArq = eq => ({ id: 9, n: "Arq", pos: "POR", eq, tit: 1, _s: { atajadas: [3, 4, 3, 4, 3, 4, 3, 4] } });
 test("arqueros: visitante contra un favorito ataja más que local contra uno inferior", () => { const a = FB.arqEspera(pArq([1.3, 5.5, 9]), jArq(1)), b = FB.arqEspera(pArq([1.3, 5.5, 9]), jArq(0)); assert.ok(a > b * 1.3, a + " " + b); });
 test("arqueros: en copa europea sin 1X2 no arriesga", () => { assert.equal(FB.arqEspera(pArq(null, 0, "Champions League"), jArq(1)), null); assert.ok(FB.arqEspera(pArq(null), jArq(1)) > 0); });
+test("arqueros: Armados los junta en las demás ligas, pero nunca los del Championship", () => {
+  const e = l => ({ id: l + 1, n: "E" + l, local: l, pj: 10, loc: "1".repeat(12), res: { al_arco: [6, 6], goles: [1.5, 1.5] }, sede: { al_arco: [6, 6] }, nSede: 8 }), j = { id: 9, n: "Arq", pos: "POR", eq: 1, tit: 1, min: "", ti: "1".repeat(10), s: { atajadas: "4343534344" }, v: {} };
+  const par = (id, ligaId) => ({ id, ligaId, liga: "X", hora: "2026-12-30T20:00:00Z", xi: "predicted", ml: [1.4, 5, 8], eq: [e(1), e(0)], j: [{ ...j, id: id * 10 }], q: { "atajadas|3.5": { [id * 10]: [3, null] } } }), arma = l => FB.analizar({ v: 2, ts: 1, partidos: [par(1, l), par(2, l), par(3, l)] }, {}, {}).armados.filter(t => t.k === "atajadas");
+  assert.ok(arma(47).length >= 1); assert.equal(arma(48).length, 0); });
 test("arqueros: la chance baja con la línea y sube con la espera", () => { assert.ok(FB.arqProb(4, 4, 2) > FB.arqProb(4, 5, 3) && FB.arqProb(5, 5, 3) > FB.arqProb(3, 5, 3)); });
 test("sin XI probable: toma a los habituales y se corrige cuando sale la formación", () => { const j = (id, ti) => ({ id, n: "J" + id, pos: "DEL", eq: 0, tit: 0, min: "", ti, s: {}, v: {} }), e = l => ({ n: "E" + l, local: l, pj: 10, res: {}, sede: {} });
   const D = { v: 2, ts: 1, partidos: [{ id: 5, liga: "X", hora: "2026-12-30T20:00:00Z", xi: null, eq: [e(1), e(0)], j: [j(1, "1111111111"), j(2, "0100010000"), j(3, "1101111111")], q: {} }] }; FB.analizar(D, {}, {}); const p = D.partidos[0];
