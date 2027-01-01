@@ -1,0 +1,23 @@
+name: moviodds-sonda
+run-name: "Prueba de MoviOdds (solo lectura)"
+on:
+  workflow_dispatch:
+    inputs:
+      ver: { description: "1 = mostrar todos los mercados", required: false, default: "1" }
+  schedule:
+    # Del 2 al 9/1/2027, para medir quién abre antes; sin MOVIODDS_KEY no hace nada
+    - cron: "7,27,47 * 2-9 1 *"
+permissions: { contents: read }
+concurrency: { group: moviodds-sonda }
+jobs:
+  ver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 20 }
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: node robot/moviodds-sonda.mjs
+        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", VAPID_PRIVATE: "${{ secrets.VAPID_PRIVATE }}", ODDSAPI_KEY: "${{ secrets.ODDSAPI_KEY }}", MOVIODDS_KEY: "${{ secrets.MOVIODDS_KEY }}", VER: "${{ inputs.ver }}", AUTO: "${{ github.event_name == 'schedule' && '1' || '' }}" }
