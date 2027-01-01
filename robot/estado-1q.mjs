@@ -5,3 +5,4 @@ for (;;) { const S = await j(B + "summary?event=" + id); if (S) { const c = S.he
   const P = (S.plays || []).filter(p => /Randle/.test(p.text || "") && /enters/.test(p.text)).pop(), dentro = P && /^Julius Randle enters/.test(P.text); const por = g("REB") >= META ? "REBOTE" : dentro && per === 4 && !process.env.YA ? "ENTRO" : g("PF") >= 4 ? "FALTAS" : dif >= 30 ? "PALIZA" : st.type.state === "post" ? "FINAL" : ""; if (por) { console.log("» " + por + " " + u); break; } }
   if (Date.now() - t0 > 285000) { console.log("» SIGUE " + u); break; } await new Promise(r => setTimeout(r, 7000)); }
 // 1798764796
+// 1798765108
