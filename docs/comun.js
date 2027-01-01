@@ -143,5 +143,29 @@
   function fondoQuieto() { const D = G.document; if (!D || !D.documentElement) return; const R = D.documentElement; let t = 0; const vive = () => { if (R.classList.contains("quieto")) R.classList.remove("quieto"); clearTimeout(t); t = setTimeout(() => R.classList.add("quieto"), 10000); };
     ["pointerdown", "scroll", "keydown"].forEach(e => G.addEventListener(e, vive, { passive: true, capture: true })); vive(); }
 
-  G.COMUN = { cuotaTxt, jornada, filtros, aviso, fondoQuieto, tokenOk, fallas, anota, norm, persona, elegir, equipo, eqNorm, partido, noSeJuega, linea, cuotaSin, premio, tope, pedir, pedirJson };
+  /* ---------- Ofertas de cash out (las dos apps) ----------
+     Cada oferta = { t: hora, v: lo que ofrecen, p: premio, ch: chance calculada en ese momento, g/tot: patas cumplidas, pj: minuto de cada partido pendiente, cap: 1 si salió de una captura }.
+     ch falta cuando no se pudo calcular: nunca se inventa. En fútbol el monto se guarda como "of" (así está desde siempre). */
+  const montoOf = o => +(o.v != null ? o.v : o.of) || 0;
+  const unirOf = (a, b) => { const m = {}; for (const o of [...(a || []), ...(b || [])]) m[o.t] = { ...m[o.t], ...o }; return Object.values(m).sort((x, y) => x.t - y.t).slice(-30); };
+  // Suma una oferta; null si no es válida o si es la misma de hace menos de 5 minutos
+  function sumaOf(L, o) { const v = montoOf(o), u = (L || [])[(L || []).length - 1]; if (!(v > 0) || (o.p > 0 && v > o.p * 1.05) || (u && montoOf(u) === v && Math.abs(o.t - u.t) < 5 * 60000)) return null;
+    const x = {}; for (const k in o) if (o[k] != null && !(typeof o[k] === "number" && !isFinite(o[k]))) x[k] = o[k]; return unirOf(L, [x]); }
+  // Minuto de juego que muestra una captura: "Q3 04:19" → 31,7 (NBA) · "38'" o "45+2" → 38 y 47 (fútbol)
+  function minCaptura(txt, nba) { const s = String(txt || ""); if (!s) return null; if (/descanso|entretiempo|half|\bHT\b/i.test(s)) return nba ? 24 : 45;
+    if (nba) { const q = s.match(/([1-4])\s*(?:Q|C|º|°|er|do|to|nd|rd|st|th)|(?:Q|C|cuarto)\s*([1-4])/i), r = s.match(/(\d{1,2}):(\d\d)/); return q && r && +r[1] <= 12 ? (+(q[1] || q[2])) * 12 - r[1] - r[2] / 60 : null; }
+    const m = s.match(/(\d{1,3})(?:\s*'?\s*\+\s*(\d{1,2}))?/); return m ? +m[1] + (+m[2] || 0) : null; }
+  // ¿La captura es de ahora? Sin reloj vale solo si nada empezó; con reloj, si algún partido está a menos de 4 minutos de eso
+  const esDeAhora = (min, pj) => { const V = (pj || []).filter(x => x > 0); return min == null ? !V.length : V.some(x => Math.abs(x - min) <= 4); };
+  /* Qué pasó con las ofertas. T = [{ of, cash: lo cobrado o null, sal: 1 salía · 0 no · null sin terminar, pr: premio }] */
+  function balanceOf(T) { const B = { n: 0, tk: 0, ac: { n: 0, co: 0, si: 0 }, re: { n: 0, mej: 0, co: 0 }, cal: { n: 0, of: 0, ch: 0, sal: 0 } };
+    for (const t of T) { const L = t.of || []; if (!L.length) continue; B.tk++; B.n += L.length; if (t.sal == null) continue; const si = t.sal ? +t.pr || 0 : 0;
+      if (t.cash != null) { B.ac.n++; B.ac.co += +t.cash; B.ac.si += si; } else { B.re.n++; B.re.mej += Math.max(...L.map(montoOf)); B.re.co += si; }
+      const o = [...L].reverse().find(o => o.ch != null && o.p > 0); if (o) { B.cal.n++; B.cal.of += montoOf(o) / o.p; B.cal.ch += o.ch; B.cal.sal += t.sal; } } return B; }
+  function balanceTxt(B) { if (!B.n) return "Cuando la casa te ofrezca cerrar, mandá la captura del ticket o escribí el monto. Acá vas a ver si te convenía."; const $ = x => "$" + Math.round(x).toLocaleString("es-AR"), c = B.cal, pc = x => Math.round(100 * x / c.n) + "%";
+    return [B.n + (B.n === 1 ? " oferta anotada" : " ofertas anotadas") + " en " + B.tk + (B.tk === 1 ? " ticket." : " tickets."),
+      B.ac.n ? "Cerraste " + B.ac.n + ": cobraste <b>" + $(B.ac.co) + "</b> y dejándolos eran <b>" + $(B.ac.si) + "</b>." : "", B.re.n ? "No cerraste " + B.re.n + ": la mejor oferta de cada uno sumaba <b>" + $(B.re.mej) + "</b> y terminaron dando <b>" + $(B.re.co) + "</b>." : "",
+      c.n ? "La casa pagaba como si salieran el " + pc(c.of) + ", la app calculaba " + pc(c.ch) + " y salieron " + pc(c.sal) + "." + (c.n < 20 ? " Con " + c.n + " todavía es poco para sacar conclusiones." : "") : ""].filter(Boolean).join(" "); }
+
+  G.COMUN = { unirOf, sumaOf, minCaptura, esDeAhora, balanceOf, balanceTxt, cuotaTxt, jornada, filtros, aviso, fondoQuieto, tokenOk, fallas, anota, norm, persona, elegir, equipo, eqNorm, partido, noSeJuega, linea, cuotaSin, premio, tope, pedir, pedirJson };
 })(typeof window !== "undefined" ? window : globalThis);

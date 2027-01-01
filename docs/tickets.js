@@ -327,7 +327,7 @@
       const N = nombres(), casaOK = c => { const x = String(c || "").toLowerCase(); return /betsson/.test(x) ? "Betsson" : /betano/.test(x) ? "Betano" : /365/.test(x) ? "bet365" : /stake/.test(x) ? "Stake" : "Otra"; };
       const conv = t => { const monto = +t.monto || null, pot = +t.pot || null;
         return { fecha: /^\d{4}-\d\d-\d\d$/.test(t.fecha || "") ? t.fecha : hoy(), casa: casaOK(t.casa), cuota: +t.cuota || (pot && monto ? +(pot / monto).toFixed(2) : null), monto, ...(pot ? { pot } : {}),
-          ...(t.bono ? { bono: 1 } : {}), ...(t.asegurada ? { aseg: 1 } : {}), ...(t.estado == "cashout" && +t.cobro ? { cash: +t.cobro } : {}), ...(t.estado == "ganada" && +t.cobro ? { cobro: +t.cobro } : {}),
+          ...(t.bono ? { bono: 1 } : {}), ...(t.asegurada ? { aseg: 1 } : {}), ...(t.estado == "cashout" && +t.cobro ? { cash: +t.cobro } : {}), ...(t.estado == "ganada" && +t.cobro ? { cobro: +t.cobro } : {}), ...(!t.estado && +t.oferta > 0 ? { _of: { v: +t.oferta, momento: t.momento } } : {}),
           patas: (t.patas || []).map(p => { const raw = String(p.jugador || "").trim(), pk = MERC.some(m => m[0] == p.mercado) ? p.mercado : "otro", eq = /^eq_/.test(pk) && U.triDe(raw), n = pk == "otro" ? raw || "Pata" : /^eq_/.test(pk) ? eq && U.TEAM[eq] : encuentra(raw, N);
             const o = { n: n || raw, pk, l: isFinite(+p.linea) ? +p.linea : 0.5 }; if (p.under) o.u = 1; if (/^\d{4}-\d\d-\d\d$/.test(p.fecha || "") && p.fecha != t.fecha) o.f = p.fecha; if (p.anulada) o.anul = 1; if (+p.cuota > 1) o.q = +p.cuota; if (pk == "otro") { o.txt = String(p.texto || "").slice(0, 120); if (p.res == "ganada" || p.res == "perdida") { o.res = p.res == "ganada" ? "g" : "p"; o.man = 1; } } if (!n) o.dudosa = true; return o; }) }; };
       const ape = n => norm(n || "").split(/\s+/).filter(x => x && !/^(jr|sr|ii|iii|iv)\.?$/.test(x)).pop() || "";
@@ -335,11 +335,14 @@
         r.patas.filter(q => m.patas.some(p => ape(p.n) == ape(q.n) && p.l == q.l)).length >= Math.ceil(r.patas.length * 0.8));
       const todos = (lec.tickets || []).map(conv).map(t => jornada(t, Date.now())).filter(r => r.patas.length), nuevos = todos.filter(r => !ya(r)), rep = todos.length - nuevos.length;
       if (!todos.length) throw new Error("Claude no encontró ningún ticket en las capturas.");
-      LECT = ""; if (!nuevos.length) { lecMsg("Ese ticket ya lo tenías cargado: no lo dupliqué."); return; }
+      // Captura de un ticket abierto con su oferta de cash out: queda anotada sola, también si el ticket ya estaba cargado
+      let ofs = 0; todos.forEach(r => { const o = r._of, m = o && ya(r); delete r._of; if (!o) return; if (m) { if (m.cash == null && anotarOferta(m, o.v, 0, o)) ofs++; } else r.__o = o; });
+      LECT = ""; if (!nuevos.length && ofs) { lecMsg("✅ Anoté " + (ofs > 1 ? "las " + ofs + " ofertas" : "la oferta") + " de cash out. El ticket ya lo tenías cargado: no lo dupliqué."); ticketsCard(); return; }
+      if (!nuevos.length) { lecMsg("Ese ticket ya lo tenías cargado: no lo dupliqué."); return; }
       // Si cierra todo (jugadores reconocidos y monto × cuota = premio), se guarda solo; lo que no cierra, lo revisás vos
       const bien = r => r.monto > 0 && r.cuota > 1 && r.pot > 0 && Math.abs(r.pot / (r.monto * r.cuota) - 1) < .02 && r.casa != "Otra" && r.patas.every(p => !p.dudosa && p.pk != "otro" && p.n);
-      const solos = nuevos.filter(bien), rev = nuevos.filter(r => !bien(r));
-      if (solos.length) { solos.forEach((r, i) => TK.push(Object.assign({}, r, { id: (Date.now() + i).toString(36) }))); guardar(); LBT = solos; }
+      const solos = nuevos.filter(bien), rev = nuevos.filter(r => !bien(r)); rev.forEach(r => delete r.__o);
+      if (solos.length) { solos.forEach((r, i) => { const o = r.__o, t = Object.assign({}, r, { id: (Date.now() + i).toString(36) }); delete t.__o; TK.push(t); if (o) anotarOferta(t, o.v, 1, o); }); nuevos.forEach(r => delete r.__o); guardar(); LBT = solos; }
       const gu = solos.length ? "✅ Guardé " + solos.map(r => r.casa + " @" + coma(r.cuota) + " · $" + r.monto.toLocaleString("es-AR") + " · " + r.patas.length + (r.patas.length > 1 ? " patas" : " pata")).join(" | ") + "." : "";
       if (!rev.length) { COLA = []; BORR = null; ticketsCard(); A().irTab && A().irTab("tk"); A().tabsUpd && A().tabsUpd(); lecMsg(gu + (rep ? " (" + rep + " ya estaba cargado)" : "")); return; }
       nuevos.splice(0, nuevos.length, ...rev); COLA = nuevos.slice(1); BORR = nuevos[0]; ticketsCard(); A().irTab && A().irTab("tk");
@@ -624,9 +627,12 @@
     return '<div class="sub expo">'+IC.gente+' Los que más se repiten: ' + r.slice(0, 3).map(l).join(" · ") + ' tickets.' + (r.length > 3 ? '<details class="mas"' + (EXPO ? ' open' : '') + '><summary>Ver los ' + r.length + '</summary><div class="sub">' + r.slice(3).map(l).join(" · ") + '</div></details>' : '') + '</div>'; }
   /* 💵 Ofertas de cash out: guardo cada una con lo que la app calculaba en ese momento, para medir después cuánto recorta la casa */
   let OFT = 0;
-  function anotarOferta(t, v, sinGuardar) { const p = premio(t), O = t.of || [], u = O[O.length - 1]; if (!(v > 0) || v > p * 1.05 || (u && u.v == v && Date.now() - u.t < 10 * 60000)) return;
-    const s = estadoTicket(t); t.of = O.concat({ t: Date.now(), v, p: Math.round(p), ch: +chance(s, t).toFixed(4), g: s.g }).slice(-30); if (!sinGuardar) guardar(); }
-  function ofertasHtml(t) { const O = (t.of || []).slice(-4); return O.length ? '<div class="sub" style="margin-top:5px">Anteriores: ' + O.map(o => new Date(o.t).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false }) + ' $' + Math.round(o.v).toLocaleString("es-AR") + ' (' + pcCh(o.v / o.p).replace("≈", "") + ')').join(" · ") + '</div>' : ""; }
+  // Minuto de cada partido con patas pendientes (0 = no empezó)
+  function minutosDe(t) { const LV = liveDe(A().st()), M = {}; for (const p of t.patas) { if (p.res || p.anul) continue; const g = juegoDe(p.n, p.f || t.fecha); if (!g) continue;
+    const lg = LV && LV.games.find(x => (g.id && x.id == g.id) || (x.a == g.a && x.b == g.b)); M[g.k] = lg && window.LP.empezo(lg) ? +window.LP.minJ(lg.m || {}).toFixed(1) : 0; } return Object.values(M); }
+  function anotarOferta(t, v, sinGuardar, cap) { const s = estadoTicket(t), pj = minutosDe(t), ok = !cap || COMUN.esDeAhora(COMUN.minCaptura(cap.momento, 1), pj), L = COMUN.sumaOf(t.of, { t: Date.now(), v, p: PR(t).falta ? null : Math.round(premio(t)), ...(ok ? { ch: +chance(s, t).toFixed(4), g: s.g, tot: s.tot, pj } : {}), ...(cap ? { cap: 1 } : {}) });
+    if (!L) return 0; t.of = L; if (!sinGuardar) guardar(); return ok ? 1 : 2; }
+  function ofertasHtml(t) { const O = (t.of || []).slice(-4); return O.length ? '<div class="sub" style="margin-top:5px">Anteriores: ' + O.map(o => new Date(o.t).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false }) + ' $' + Math.round(o.v).toLocaleString("es-AR") + (o.p > 0 ? ' (' + pcCh(o.v / o.p).replace("≈", "") + ')' : '')).join(" · ") + '</div>' : ""; }
   /* Deslizar para confirmar: hay que llevarlo hasta el final, un toque suelto no hace nada */
   function desliza(c, puede, hecho) { const b = c.querySelector("button"); let x0 = null, x = 0, W = 0, fin = 0; const pon = (v, t) => { x = v; c.classList.toggle("suelto", !!t); c.style.setProperty("--x", v + "px"); c.style.setProperty("--a", W ? v / W : 0); };
     const ok = () => { fin = 1; pon(W, 1); c.classList.add("ya"); c.querySelector("span").textContent = "Anotado"; b.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>'; setTimeout(hecho, 520); };
@@ -778,9 +784,9 @@
     document.querySelectorAll("details.tkt,details.hist,details.hday").forEach(d => d.ontoggle = () => { OPN[d.dataset.tid] = d.open; if (d.classList.contains("hist")) { const x = d.querySelector(":scope>summary .sub"); if (x) x.textContent = d.open ? "ocultar" : "ver"; } const b = $("tkAll"); if (b) b.textContent = act.some(t => OPN[t.id]) ? "Contraer todo" : "Expandir todo"; });
     if ($("tkAll")) $("tkAll").onclick = () => { const abrir = !act.some(t => OPN[t.id]); act.forEach(t => OPN[t.id] = abrir); ticketsCard(); };
     document.querySelectorAll("[data-cash]").forEach(b => b.onclick = () => { CASHED = b.dataset.cash; ticketsCard(); setTimeout(() => $("cashIn") && $("cashIn").focus(), 50); });
-    document.querySelectorAll("[data-cashx]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.cashx); if (t) { delete t.cash; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); } });
+    document.querySelectorAll("[data-cashx]").forEach(b => b.onclick = () => { const t = TK.find(x => x.id == b.dataset.cashx); if (t) { delete t.cash; delete t.cashT; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); } });
     if ($("cashOk")) { const cobre = () => { const v = plata($("cashIn").value);
-        if (!(v > 0)) { $("cashIn").placeholder = "Poné un número"; $("cashIn").value = ""; return; } const t = TK.find(x => x.id == CASHED); clearTimeout(OFT); if (t) { if (t.monto && t.cuota) anotarOferta(t, v, 1); t.cash = v; } CASHED = null; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); };
+        if (!(v > 0)) { $("cashIn").placeholder = "Poné un número"; $("cashIn").value = ""; return; } const t = TK.find(x => x.id == CASHED); clearTimeout(OFT); if (t) { if (t.monto && t.cuota) anotarOferta(t, v, 1); t.cash = v; t.cashT = Date.now(); } CASHED = null; guardar(); ticketsCard(); A().tabsUpd && A().tabsUpd(); };
       desliza($("cashSl"), () => { if (plata($("cashIn").value) > 0) return true; $("cashSl").classList.remove("no"); void $("cashSl").offsetWidth; $("cashSl").classList.add("no"); $("cashIn").placeholder = "Primero poné cuánto cobraste"; $("cashIn").value = ""; }, cobre);
       $("cashIn").oninput = () => { const t = TK.find(x => x.id == CASHED), v = plata($("cashIn").value), c = $("cashC"); if (!t || !(v > 0) || !t.monto || !t.cuota) { c.textContent = !t || (t.monto && t.cuota) ? "Poné lo que te ofrece la casa y lo comparo con lo que vale tu ticket ahora." : "Para comparar, el ticket necesita monto y cuota."; return; }
         const pr = premio(t), ch = chance(estadoTicket(t), t), vale = pr * ch, $f = x => "$" + Math.round(x).toLocaleString("es-AR"), ra = v / vale, seg = t.aseg && t.monto ? t.monto * (1 - ch) * .65 : 0; // la devolución es en créditos: un crédito vale ~65% de lo mismo en plata
@@ -870,6 +876,7 @@
       '<div class="rk"><span><b>' + Z.cerro.v + ' de ' + Z.cerro.n + '</b><span class="sub">cerrados con ganancia</span></span><span><b>' + Z.fin.v + ' de ' + Z.fin.n + '</b><span class="sub">ganados hasta el final</span></span></div>' +
       '<div class="box ren" style="margin-top:12px">' + [["Con cash out", sg(Z.cerro.co - Z.cerro.ap)], ["Hasta el final", sg(Z.fin.co - Z.fin.ap)], ...(Z.top > 0 ? [["Todo, sin tu mejor ticket", sg(sin)]] : []), ...(Z.dev ? [["Devueltos enteros, no cuentan", Z.dev]] : [])].map(x => '<div><span>' + x[0] + '</span><span>' + x[1] + '</span></div>').join("") + '</div>' +
       (V.n ? '<div class="sec" style="margin-top:12px">¿Conviene cerrar?</div><div class="sub">En ' + V.n + (V.n == 1 ? ' ticket cerrado' : ' tickets cerrados') + ' ya se sabe cómo terminaron: habrían salido <b>' + V.sal + '</b>. Cobraste <b>' + $(V.co) + '</b> y dejándolos cobrabas <b>' + $(V.si) + '</b>. Cerrar te ' + (d >= 0 ? 'sumó ' : 'costó ') + sg(d) + '.</div>' : '') +
+      '<div class="sec" style="margin-top:12px">Ofertas de cash out</div><div class="sub">' + COMUN.balanceTxt(COMUN.balanceOf(X.map(x => ({ of: x.t.of, cash: x.cash ? x.co : null, sal: x.sal, pr: x.pr })))) + '</div>' +
       '<div class="sec" style="margin-top:12px">Dónde ganás</div><div class="sub">La barra es cuánto volvió de lo apostado. La marca del medio es salir hecho.</div>' + Z.cuota.map(fila).join("") + Z.patas.map(fila).join("") +
       (G.length ? '<details class="mas"><summary>Tus tickets con ganancia: ' + G.length + '</summary><div class="cmb">' + G.slice(0, 15).map(carta).join("") + '</div></details>' : '') + '</details>';
   }

@@ -1438,14 +1438,15 @@ async function esperarLectura() {
     for (const t of lec.tickets) { const r = FB.desdeClaude(t, { ...A, todos: IMP_TODOS }); await completarHist(r, ""); listos.push({ estado: "listo", texto: "Leído por Claude (" + (lec.modelo || "") + ")\n\n" + JSON.stringify(t, null, 1), r, todos: IMP_TODOS, partes: L.n }) }
     if (!listos.length) throw new Error("Claude no encontró ningún ticket en las capturas.");
     // Los que ya tenías registrados no se duplican: si vienen terminados o con cash out, actualizo el tuyo con el resultado
-    let act = 0, co = 0, ya = 0, ult = null; const nuevos = [];
+    let act = 0, co = 0, ya = 0, ofs = 0, ult = null; const nuevos = [];
     for (const x of listos) { const m = yaRegistrado(x.r); if (!m) { nuevos.push(x); continue } ult = m;
       if (x.r.estado && m.estado === "pendiente") { m.estado = x.r.estado; m.autoEst = 0; if (x.r.cobro) m.cobro = num(x.r.cobro) || x.r.cobro; if (x.r.estado === "cashout") { co++; m.coTs = m.coTs || Date.now() } act++ }
       else if (x.r.estado === "cashout" && m.estado === "cashout" && !num(m.cobro) && x.r.cobro) { m.cobro = num(x.r.cobro) || x.r.cobro; act++; co++ }
       else ya++;
+      if (x.r.ofe && m.estado === "pendiente") { m.oferta = x.r.ofe.v; m.ofts = Date.now(); if (anotarOferta(m, x.r.ofe)) ofs++ } // la oferta de cash out que se ve en la captura queda anotada sola
       x.r.patas.forEach(q => { const pt = m.patas.find(p => p.res == null && !p.nulo && apellido(p.jug) === apellido(q.txt || "") && (p.s === "tarjetas" || p.L + 0.5 === q.N)); if (!pt) return; if (q.nulC) Object.assign(pt, { nulo: 1 }); else if (q.resC != null) Object.assign(pt, { res: q.resC, val: q.valC != null ? q.valC : pt.val, auto: 0, cap: 1 }) });
       guardarReg(m.id) }
-    if (act || ya) { lsw("fb2_reg", REG); liquidar(); if (act + ya === 1 && !nuevos.length) cierra(act ? "act" : "rep", ult); else NOTA_IMP = [act ? `Actualicé ${act} ticket${act > 1 ? "s" : ""} que ya tenías${co ? ` (${co} con cash out)` : ""}` : "", ya ? `${ya} ya estaba${ya > 1 ? "n" : ""} registrado${ya > 1 ? "s" : ""} y no los dupliqué` : ""].filter(Boolean).join(" · ") }
+    if (act || ya) { lsw("fb2_reg", REG); liquidar(); if (act + ya === 1 && !nuevos.length && !ofs) cierra(act ? "act" : "rep", ult); else NOTA_IMP = [act ? `Actualicé ${act} ticket${act > 1 ? "s" : ""} que ya tenías${co ? ` (${co} con cash out)` : ""}` : "", ya ? `${ya} ya estaba${ya > 1 ? "n" : ""} registrado${ya > 1 ? "s" : ""} y no los dupliqué` : "", ofs ? `Anoté ${ofs > 1 ? `${ofs} ofertas` : "la oferta"} de cash out` : ""].filter(Boolean).join(" · ") }
     (IMP && IMP.mini || []).forEach(u => URL.revokeObjectURL(u));
     if (!nuevos.length) { lsw("fb2_lec", null); IMP = null; if (vista !== "registro") { vista = "registro"; lsw("fb2_vista", vista) } rerender(); return }
     listos.length = 0; listos.push(...nuevos);
@@ -1869,10 +1870,13 @@ function filaCobrada(r) {
   const js = [...new Map(r.patas.map((p, k) => [ap(p), sts[k].k])).entries()].map(([n, k]) => `<span class="rs-${k}">${n}</span>`).join(", ");
   return `<li id="bt-${r.id}" class="bt cobr"><button class="bt-h" data-act="tog" data-k="r${r.id}" aria-expanded="false" aria-label="Cerrado en ${esc(plata(cobrado(r)))}: ver el ticket"><span class="cb-t"><span class="cb-j">${js}</span><span class="cb-s">${casaTag(r.casa)} @${fmtC(r.cuota).replace(/,00$/, "")}${como ? ` · <span data-nk="cb${r.id}">${como}</span>` : ""}</span></span><b class="cb-g ${g > 0 ? "pos" : g < 0 ? "neg" : ""}">${signo(g)}</b></button></li>`;
 }
+// Chance en vivo del ticket y lo que suele ofrecer la casa; null si todavía no arrancó o falta el dato de una pata
+function valorTk(r, sts) { const cs = sts.map((s, k) => s.k === "banco" || s.k === "nula" ? 1 : s.k === "ok" ? 1 : s.c != null ? s.c : s.k === "vivo" ? null : r.patas[k].p40 ?? null);
+  return sts.some(s => s.k === "vivo") && cs.every(c => c != null) ? FB.valorVivo(cs.map((c, k) => ({ s: r.patas[k].s, c, mid: (infoP(r.patas[k]) || {}).mid }))) : null }
 function filaApuesta(r) {
   const ab = ABIERTO.has("r" + r.id), ed = ABIERTO.has("e" + r.id), res = r.estado !== "pendiente";
   const sts = r.patas.map(estPata), ok = sts.filter(s => s.k === "ok").length, vivo = sts.some(s => s.k === "vivo");
-  const fuera = sts.filter(s => s.k === "banco" || s.k === "nula").length, cs = sts.map((s, k) => s.k === "banco" || s.k === "nula" ? 1 : s.k === "ok" ? 1 : s.c != null ? s.c : s.k === "vivo" ? null : r.patas[k].p40 ?? null), vv = vivo && cs.every(c => c != null) ? FB.valorVivo(cs.map((c, k) => ({ s: r.patas[k].s, c, mid: (infoP(r.patas[k]) || {}).mid }))) : null, chance = vv ? vv.p : null; r._casa = vv ? vv.casa : null; r._min = vivo ? Math.max(0, ...r.patas.map(p => { const i = infoP(p), x = i && VIV[i.mid]; return x && x.est === "in" ? minutoDe(x) : 0 })) : null;
+  const fuera = sts.filter(s => s.k === "banco" || s.k === "nula").length, vv = valorTk(r, sts), chance = vv ? vv.p : null; r._casa = vv ? vv.casa : null; r._min = vivo ? Math.max(0, ...r.patas.map(p => { const i = infoP(p), x = i && VIV[i.mid]; return x && x.est === "in" ? minutoDe(x) : 0 })) : null;
   const rep = {}; sts.forEach(s => { if (s.nota && !s.po && s.k === "pend") rep[s.nota] = (rep[s.nota] || 0) + 1 }); const comun = new Set(Object.keys(rep).filter(n => rep[n] > 1));
   const unM = r.patas.every(p => p.s === r.patas[0].s) ? r.patas[0].s : ""; // un solo mercado: se dice una vez al final
   const pts_ = r.patas.map((p, k) => p.s === "otro" ? `<span class="rs-${sts[k].k}">${esc(p.jug)}</span>` : `<span class="rs-${sts[k].k}">${sts[k].rep ? `<i class="ent-m">▲</i>` : ""}${esc((sts[k].rep || p.jug).split(" ").slice(-1)[0])} ${esc(selTxt(p).split(" ")[0])}${!unM && MERC_T[p.s] ? " " + MERC_T[p.s] : ""}</span>`).join(", ") + (unM && MERC_T[unM] ? ` <span class="bt-me">· ${MERC_T[unM]}</span>` : "");
@@ -2294,12 +2298,15 @@ $("main").addEventListener("input", e => { const t = e.target;
   if (t.id === "impBus" && IMP && IMP.edQ) { IMP.edQ.bus = t.value; const c = $("impCand"); if (c) c.innerHTML = candidatos(IMP.edQ); return } if (t.dataset.pot) potTxt(t.dataset.pot);
   if (t.dataset.ofe) { const r = REG.find(x => x.id === t.dataset.ofe); if (!r) return; r.oferta = num(t.value) || null; r.ofts = Date.now(); lsw("fb2_reg", REG); const o = $("cor-" + r.id); if (o) o.innerHTML = veredictoCO(r) } });
 // Cada oferta que cargás queda anotada con lo que valía en ese momento, para saber si la casa paga de más
-function anotarOferta(r) { const of = num(r.oferta), j = r._justo; if (!of || !j) return; const u = (r.oL || []).slice(-1)[0]; if (u && u.of === of && Date.now() - u.t < 300000) return;
-  r.oL = [...(r.oL || []), { t: Date.now(), of, j: Math.round(j), m: r._min || null }].slice(-20); guardarReg(r.id) }
+// (y cuántas patas iban, y en qué minuto). Sin chance calculable queda igual anotada, pero sin ese dato
+function anotarOferta(r, cap) { const of = num(r.oferta); if (!of) return 0; const sts = r.patas.map(estPata), vv = valorTk(r, sts), pr = r.stake && cuotaViva(r, sts) ? paga(r, cuotaViva(r, sts)) : 0, M = {};
+  r.patas.forEach((p, k) => { if (/^(ok|mal|nula|banco)$/.test(sts[k].k)) return; const i = infoP(p), x = i && VIV[i.mid]; if (i && !(x && x.est === "post")) M[i.mid] = x && x.est === "in" ? minutoDe(x) : 0 });
+  const pj = Object.values(M), ok = !cap || COMUN.esDeAhora(COMUN.minCaptura(cap.momento), pj), L = COMUN.sumaOf(r.oL, { t: Date.now(), of, p: pr ? Math.round(pr) : null, ...(ok ? { j: vv && pr ? Math.round(vv.p * pr) : null, ch: vv ? +vv.p.toFixed(4) : null, g: sts.filter(s => s.k === "ok").length, tot: sts.filter(s => s.k !== "nula" && s.k !== "banco").length, m: Math.max(0, ...pj) || null, pj } : {}), ...(cap ? { cap: 1 } : {}) });
+  if (!L) return 0; r.oL = L; guardarReg(r.id); return ok ? 1 : 2 }
 function ofertasHtml() {
-  const L = REG.flatMap(r => (r.oL || []).map(o => ({ ...o, r }))); if (!L.length) return `<div class="glass nota-l"><span>📝 <b>Tus ofertas</b><br><span class="sub">Cuando tengas un ticket en vivo, cargá en Registro lo que te ofrece la casa. Acá vas a ver si de verdad te pagan de más.</span></span></div>`;
+  const bal = COMUN.balanceTxt(COMUN.balanceOf(REG.map(r => { const e = r.estado === "cashout" ? r.sinCO : r.estado; return { of: r.oL, cash: r.estado === "cashout" ? cobrado(r) : null, sal: e === "ganada" ? 1 : e === "perdida" ? 0 : null, pr: r.estado === "ganada" ? cobrado(r) : sinCerrarPaga(r) } }))), L = REG.flatMap(r => (r.oL || []).filter(o => o.j > 0).map(o => ({ ...o, r }))); if (!L.length) return `<div class="glass nota-l"><span>📝 <b>Tus ofertas</b><br><span class="sub">${bal}</span></span></div>`;
   const cs = [...new Set(L.map(o => o.r.casa || "Otra"))], fila = (n, l) => { const f = l.reduce((a, o) => a + o.of, 0) / l.reduce((a, o) => a + o.j, 0); return `<tr><td>${n}</td><td class="n">${l.length}</td><td class="n">${l.filter(o => o.of > o.j).length}</td><td class="n"><b class="${f >= 1 ? "pos" : "neg"}">$${Math.round(100 * f)}</b></td></tr>` };
-  return `<article class="glass card"><div class="quien">📝 Tus ofertas de cash out</div><div class="scroll"><table><thead><tr><th>Casa</th><th class="n">Ofertas</th><th class="n">De más</th><th class="n">Pagan *</th></tr></thead><tbody>${cs.map(c => fila(casaTag(c), L.filter(o => (o.r.casa || "Otra") === c))).join("")}</tbody></table></div><div class="sub" style="margin-top:6px">* Lo que te ofrecieron por cada $100 que valía el ticket.</div>${L.length < 20 ? `<div class="sub" style="margin-top:6px">Con ${L.length} todavía es poco: desde unas 20 empieza a decir algo.</div>` : ""}</article>` }
+  return `<article class="glass card"><div class="quien">📝 Tus ofertas de cash out</div><div class="scroll"><table><thead><tr><th>Casa</th><th class="n">Ofertas</th><th class="n">De más</th><th class="n">Pagan *</th></tr></thead><tbody>${cs.map(c => fila(casaTag(c), L.filter(o => (o.r.casa || "Otra") === c))).join("")}</tbody></table></div><div class="sub" style="margin-top:6px">* Lo que te ofrecieron por cada $100 que valía el ticket.</div><div class="sub" style="margin-top:6px">${bal}</div>${L.length < 20 ? `<div class="sub" style="margin-top:6px">Con ${L.length} todavía es poco: desde unas 20 empieza a decir algo.</div>` : ""}</article>` }
 $("main").addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.ofe) { const r = REG.find(x => x.id === t.dataset.ofe); if (r) anotarOferta(r); return }

@@ -38,6 +38,15 @@ test("cash out: reproduce ofertas reales y la casa paga de más cuando faltan pa
   const V = FB.valorVivo([{ s: "al_arco", c: 0.23, mid: 1 }, { s: "al_arco", c: 0.39, mid: 1 }]); assert.ok(Math.abs(V.casa - 1 / 7) < 0.02); assert.ok(V.casa > V.p);
   assert.equal(FB.valorVivo([{ s: "remates", c: 1, mid: 1 }]).p, 1); assert.equal(FB.valorVivo([{ s: "remates", c: 0, mid: 1 }, { s: "remates", c: 1, mid: 1 }]).p, 0);
 });
+test("ofertas de cash out: se anotan con su chance, no se repiten y una captura vieja no lleva chance", async () => {
+  const C = globalThis.COMUN, t0 = 1e12, L = C.sumaOf([], { t: t0, v: 300, p: 3000, ch: .12, g: 2, pj: [20] }); assert.equal(L.length, 1); assert.equal(C.sumaOf(L, { t: t0 + 6e4, v: 300, p: 3000 }), null);
+  assert.equal(C.sumaOf(L, { t: t0 + 6e5, v: 4000, p: 3000 }), null, "más que el premio es un error de lectura"); assert.ok(!("ch" in C.sumaOf([], { t: t0, v: 5, p: 50, ch: NaN })[0]), "sin chance no se inventa");
+  assert.ok(Math.abs(C.minCaptura("Q3 04:19", 1) - 31.68) < .05); assert.ok(Math.abs(C.minCaptura("3C 4:19", 1) - 31.68) < .05); assert.equal(C.minCaptura("Descanso", 1), 24); assert.equal(C.minCaptura("45+2"), 47); assert.equal(C.minCaptura("38'"), 38); assert.equal(C.minCaptura(null), null);
+  assert.ok(C.esDeAhora(31.7, [0, 33])); assert.ok(!C.esDeAhora(12, [33])); assert.ok(C.esDeAhora(null, [0])); assert.ok(!C.esDeAhora(null, [20]));
+  const B = C.balanceOf([{ of: [{ t: 1, v: 100, p: 1000, ch: .2 }, { t: 2, v: 400, p: 1000, ch: .3 }], cash: 400, sal: 0, pr: 1000 }, { of: [{ t: 1, of: 300, p: 900, ch: .5 }], cash: null, sal: 1, pr: 900 }, { of: [{ t: 1, v: 9, p: 90 }], cash: null, sal: null, pr: 90 }, { cash: 5, sal: 0 }]);
+  assert.deepEqual([B.n, B.tk, B.ac.co, B.ac.si, B.re.mej, B.re.co, B.cal.n, B.cal.sal], [4, 3, 400, 0, 300, 900, 2, 1]); assert.match(C.balanceTxt(B), /Cerraste 1[\s\S]*No cerraste 1/);
+  if (!globalThis.LP) await import("../docs/logic.js"); const x = { id: "a", fecha: "2026-12-31", mod: 2, patas: [], of: [{ t: 1, v: 5 }] }, y = { ...x, mod: 1, of: [{ t: 2, v: 6 }] }; assert.equal(globalThis.LP.unirTk(x, y).of.length, 2);
+});
 test("registro: las ofertas de dos dispositivos se juntan", () => {
   const a = { id: "x", mod: 2, estado: "pendiente", patas: [], oL: [{ t: 1, of: 5, j: 4 }] }, b = { ...a, mod: 1, oL: [{ t: 2, of: 6, j: 4 }] }; assert.equal(FBR.unirTicket(a, b).oL.length, 2);
 });

@@ -391,7 +391,7 @@ function unirTk(a,b){const igual=(a.mod||0)==(b.mod||0),[n,v]=(a.mod||0)>=(b.mod
 /* rv = resultado corregido con ESPN (la hora): le gana a cualquier copia con el resultado viejo, aunque la corrección sea "todavía no terminó" */
 r.patas.forEach(p=>{const q=(v.patas||[]).find(x=>pataK(x)==pataK(p));if(!q||(q.f||v.fecha)!=(p.f||r.fecha))return;
 const rp=p.rv||0,rq=q.rv||0;if(rp!=rq&&!p.man&&!q.man){if(rq>rp){p.rv=rq;delete p.res;delete p.fin;if(q.res){p.res=q.res;if(q.fin!=null)p.fin=q.fin}}return}
-if(p.res||p.anul)return;if(q.res){p.res=q.res;if(q.fin!=null)p.fin=q.fin;if(q.man)p.man=1}else if(q.anul&&(igual||q.dnp||q.dev)){p.anul=1;if(q.dnp)p.dnp=1;if(q.dev){p.dev=1;if(q.fin!=null)p.fin=q.fin}}});return r}
+if(p.res||p.anul)return;if(q.res){p.res=q.res;if(q.fin!=null)p.fin=q.fin;if(q.man)p.man=1}else if(q.anul&&(igual||q.dnp||q.dev)){p.anul=1;if(q.dnp)p.dnp=1;if(q.dev){p.dev=1;if(q.fin!=null)p.fin=q.fin}}});if((a.of||b.of)&&G.COMUN){const o=G.COMUN.unirOf(v.of,n.of);if(o.length)r.of=o}return r}
 const canonTk=v=>JSON.stringify(v,(k,x)=>x&&typeof x=="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,y)=>{if(x[y]!==undefined)o[y]=x[y];return o},{}):x);
 /* Lo que decidís vos en un ticket (sin los resultados automáticos): solo si cambia esto la copia pasa a ser "más nueva" */
 const nucleoTk=t=>canonTk(Object.assign({},t,{mod:undefined,patas:(t.patas||[]).map(p=>{const o=Object.assign({},p);delete o.rv;delete o.noe;if(!p.man){delete o.res;delete o.fin}if(p.dnp||p.dev){delete o.anul;delete o.dnp;if(p.dev){delete o.dev;delete o.fin}}return o})}));
