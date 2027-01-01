@@ -98,6 +98,9 @@ function auditar(D, evs = []) {
     cobrar: tks((A.cobrar && A.cobrar.dobles) || [], t => t.cuota), cobrarS: grupo(((A.cobrar && A.cobrar.sueltas) || []).map(x => x.e)),
     // Armados (24/12): los tickets con el método de Jhoan, por tipo
     ...Object.fromEntries(["remates", "al_arco", "atajadas", "mixto", "sonadora", "dosydos"].map(k => ["arm_" + k, tks((A.armados || []).filter(t => t.k === k), t => t.cuota)])),
+    // Por liga (1/1): para ver con el tiempo si las de segunda rinden. Un ticket cuenta en cada liga que toca
+    lig: (() => { const o = {}, arm = A.armados || [], nom = p => p.ligaId + "|" + p.liga; for (const k of new Set([...A.picks.map(e => nom(e.p)), ...arm.flatMap(t => t.ps.map(nom))])) {
+      const g = grupo(A.picks.filter(e => nom(e.p) === k), e => e.vale.pr), t = tks(arm.filter(t => t.ps.some(p => nom(p) === k)), t => t.cuota), z = {}; if (g.n) z.s = { n: g.n, h: g.h, u: g.u }; if (t.n) z.a = { n: t.n, h: t.h, u: t.u, co: t.co }; if (z.s || z.a) o[k] = z; } return o; })(),
     // Las mismas patas de las combinadas jugadas como simples (1u cada una), para comparar
     combSueltas: grupo([...new Set((A.comb || []).flatMap(t => t.patas))]),
     // Arqueros: sueltas con cuota de bet365 (por línea) y combinadas del mismo horario (con cuota / seguras 3+ / altas)
