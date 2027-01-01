@@ -17,7 +17,7 @@ const SAL = [], sale = x => { SAL.push(x); priv(x); };
 const CUO = []; if (C.cuotas) for (const a of ["futbol.json", ...[0, 1, 2].map(d => `futuro-${new Date(Date.now() - 3 * 3600e3 + d * 864e5).toISOString().slice(0, 10)}.json`)]) {
   const D = await leer(id, a).catch(() => null); if (!D || !Array.isArray(D.partidos)) continue; const lim = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   for (const c of C.cuotas) for (const p of D.partidos) if (p.eq.some(e => lim(e.n).includes(lim(c.eq)))) for (const j of p.j || []) if (lim(j.n).includes(lim(c.jug))) { const q = ((p.q || {})[`${c.s}|${c.L}`] || {})[j.id] || [];
-    CUO.push("CUO " + JSON.stringify({ archivo: a, leido: new Date(D.ts).toISOString(), partido: p.eq.map(e => e.n).join(" v "), jug: j.n, s: c.s, L: c.L, bet365: q[0] ?? null, betano: q[1] ?? null })); }
+    CUO.push("CUO " + JSON.stringify({ archivo: a, leido: new Date(D.ts).toISOString(), partido: p.eq.map(e => e.n).join(" v "), jug: j.n, pid: j.id, s: c.s, L: c.L, bet365: q[0] ?? null, betano: q[1] ?? null })); }
 }
 const { unirTicket } = FBR;
 const n0 = await cambiarReg(id, R => {
