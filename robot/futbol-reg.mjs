@@ -13,6 +13,12 @@ if (C.dev && /^[a-z0-9]{6,20}$/.test(C.dev.id || "") && C.dev.pub) { const L = (
 if (C.sub && C.sub.endpoint) { const S = (await leer(id, "subs.json")) || {}; S.futbol = C.sub; S.ts = Date.now(); await escribir(id, { "subs.json": S }); console.log("Suscripción de avisos de fútbol guardada."); }
 // Lo que se pide leer (reporte/buscar) vuelve cifrado para quien lo pidió (C.para = su clave pública)
 const SAL = [], sale = x => { SAL.push(x); priv(x); };
+// Cuotas de una lista de patas en las dos casas, de la última lectura de LudoProps: { cuotas: [{ eq: "leeds", jug: "okafor", s: "remates", L: 3.5 }] }
+const CUO = []; if (C.cuotas) for (const a of ["futbol.json", ...[0, 1, 2].map(d => `futuro-${new Date(Date.now() - 3 * 3600e3 + d * 864e5).toISOString().slice(0, 10)}.json`)]) {
+  const D = await leer(id, a).catch(() => null); if (!D || !Array.isArray(D.partidos)) continue; const lim = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  for (const c of C.cuotas) for (const p of D.partidos) if (p.eq.some(e => lim(e.n).includes(lim(c.eq)))) for (const j of p.j || []) if (lim(j.n).includes(lim(c.jug))) { const q = ((p.q || {})[`${c.s}|${c.L}`] || {})[j.id] || [];
+    CUO.push("CUO " + JSON.stringify({ archivo: a, leido: new Date(D.ts).toISOString(), partido: p.eq.map(e => e.n).join(" v "), jug: j.n, s: c.s, L: c.L, bet365: q[0] ?? null, betano: q[1] ?? null })); }
+}
 const { unirTicket } = FBR;
 const n0 = await cambiarReg(id, R => {
 const tocados = [], marca = i => tocados.push(i); SAL.length = 0;
@@ -24,6 +30,7 @@ if (C.reporte) {
   for (const t of ab) sale("REP " + JSON.stringify({ id: t.id, casa: t.casa, tipo: t.tipo, stake: t.stake, cuota: t.cuota, est: t.estado, cobro: t.cobro, partido: t.partido, ts: t.ts, patas: (t.patas || []).map(p => [p.jug, p.eq || "", p.s, p.L, p.pid || "", p.mid || "", p.hora || p.fj || "", (p.eqn || []).join("|"), p.res, p.val, p.nulo ? 1 : 0, p.manual ? 1 : 0]) }));
 }
 // Buscar (solo lectura): tickets de cualquier estado que tengan alguno de estos jugadores, o borrados
+for (const x of CUO) sale(x);
 if (C.buscar) {
   const q = C.buscar.map(w => String(w).toLowerCase());
   for (const t of Object.values(R.r)) if ((t.patas || []).some(p => q.some(w => String(p.jug || "").toLowerCase().includes(w))))
