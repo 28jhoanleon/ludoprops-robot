@@ -35,3 +35,10 @@ tramo("MKT20", p => p.s);
 tramo("CUOTA", p => !p.c ? "?" : p.c < 1.6 ? "a<1.6" : p.c < 2.2 ? "b1.6-2.2" : p.c < 3.5 ? "c2.2-3.5" : "d3.5+");
 tramo("EDGE", p => { const e = p.hit - 1 / (p.c || 99); return e < 0.05 ? "a<5" : e < 0.10 ? "b5-10" : e < 0.20 ? "c10-20" : "d20+"; });
 tramo("MKTxEDGE", p => p.s + (p.hit - 1 / (p.c || 99) >= 0.10 ? " ≥10" : " <10"));
+// Armados: lo que la app mostró de verdad cada día y cómo terminó (por cada $1 puesto en cada ticket)
+{ const T = {}, r2 = v => Math.round(v * 100) / 100;
+  for (const d of dias) for (const k of ["remates", "al_arco", "atajadas", "mixto", "sonadora", "dosydos"]) { const x = AU.dias[d]["arm_" + k]; if (!x || !x.n) continue;
+    const g = T[k] || (T[k] = { dias: 0, n: 0, h: 0, u: 0, co: 0, v60: 0, x3: 0, tope: 0, tr: 0 }); g.dias++; g.n += x.n; g.h += x.h; g.u += x.u;
+    for (const t of x.det || []) { if (t.co) { g.co++; g.v60 += t.co.v; g.x3 += t.co.x3 ?? t.co.v; g.tope += t.co.tope; if (t.co.tope >= 3) g.tr++; }
+      console.log(`ARMT ${d} ${k} @${t.c} ${t.ok ? "ENTERA" : "falta" + t.falta} ${t.co ? `60':${t.co.v} x3:${t.co.x3} tope:${t.co.tope}` : "sin minutos"} | ${t.pa} | ${t.patas.map(p => `${p.n} ${p.sel}=${p.v}`).join(" + ")}`); } }
+  for (const [k, g] of Object.entries(T)) console.log(`ARMTOT ${k}: ${g.dias} días, ${g.n} tickets, enteras ${g.h}, sin cerrar vuelve ${r2((g.u + g.n) / g.n)} · medidos ${g.co}: al 60' ${r2(g.v60 / g.co)} · al triplicar o 60' ${r2(g.x3 / g.co)} · tocaron x3 ${g.tr}`); }
