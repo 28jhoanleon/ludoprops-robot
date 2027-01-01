@@ -209,7 +209,7 @@ html[data-va=luz]::view-transition-new(root){mix-blend-mode:normal;animation:ama
 /* El fondo ya es suave: la tarjeta no necesita desenfocar nada, y así cuesta mucho menos al bajar */
 [data-est=c] main .glass,[data-est=c] .hero .lente{background:var(--carta);border:1px solid var(--carta-b);box-shadow:var(--carta-s);-webkit-backdrop-filter:none;backdrop-filter:none}[data-est=c] main .glass::before{display:none}
 [data-est=c] main .glass .lente,[data-est=c] .res-l{box-shadow:none;border:0}
-[data-est=c] main .glass.enjuego{border-color:color-mix(in srgb,#ff8a3d 62%,transparent)}[data-est=c] main .glass.enjuego.caida{border-color:var(--carta-b)}[data-est=c] main .glass.ganada{border-color:color-mix(in srgb,var(--acc) 60%,transparent)}
+[data-est=c] main .glass.enjuego{border-color:color-mix(in srgb,#ff8a3d 62%,transparent)}[data-est=c] main .anexo .glass.bt{border-color:var(--borde);border-width:1px 0 0}[data-est=c] main .glass.enjuego.caida{border-color:var(--carta-b)}[data-est=c] main .glass.ganada{border-color:color-mix(in srgb,var(--acc) 60%,transparent)}
 [data-est=c][data-t=light] .velo{background:linear-gradient(90deg,rgba(190,240,224,.86),rgba(200,220,252,.86))}[data-est=c][data-t=dark] .velo{background:linear-gradient(90deg,rgba(5,42,38,.86),rgba(8,24,62,.86))}
 [data-est=c].p2 .tabbar button.on{color:var(--acc2)}[data-est=c][data-t=dark].p2 .tabbar button.on{color:var(--g)}[data-est=c][data-t=light] .gota{background:rgba(255,255,255,.95);box-shadow:0 2px 8px -2px rgba(40,70,140,.28)}[data-est=c][data-t=dark] .gota{background:rgba(61,220,155,.14)}
 [data-est=c] .res-l .q,[data-est=c] .q-techo b{color:var(--g)}

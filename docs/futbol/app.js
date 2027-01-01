@@ -1974,7 +1974,9 @@ function subieronHtml() {
 // Los que rehiciste dejando el viejo abierto: esperan que la cuota vuelva para cerrarlos por lo que pusiste (el robot avisa)
 function esperaHtml() {
   const l = REG.filter(r => r.vuelve && r.estado === "pendiente" && r.patas.every(p => p.hora && Date.parse(p.hora) > Date.now())); if (!l.length) return "";
-  return `<article class="glass card"><div class="quien">⏳ Esperando que baje para cerrar</div>${l.map(r => { const x = segC(r); return `<div class="exq"><div><b>${r.patas.map(p => esc(p.jug.split(" ").slice(-1)[0]) + " " + (p.L + 0.5) + "+").join(", ")}</b></div><div class="sub">${casaTag(r.casa)} La vieja, a <b>@${fmtC(r.cuota)}</b>${x ? ` · ahora ~@${fmtC(x.c)}` : ""}</div><div class="sub">${x && x.r <= 1.03 ? `<b class="pos">Ya volvió: mirá si te dan ${plata(r.stake)}</b>` : `Te aviso cuando vuelva a @${fmtC(r.cuota)}`}</div></div>` }).join("")}</article>` }
+  // Contraída es una sola línea; cuando la cuota vuelve se prende (sin abrirse sola). Al empezar el partido se va (ya no se puede esperar)
+  const ya = l.filter(r => { const x = segC(r); return x && x.r <= 1.03 }), ab = SEC_CERR.espera === false;
+  return `<section class="glass anexo espera${ab ? " ab" : ""}${ya.length ? " lista" : ""}"><button class="anx-h" data-act="secTog" data-v="espera" aria-expanded="${ab}"><span>${ya.length ? "✅ Ya volvió la cuota" : "⏳ Esperando que baje"} <span class="cnt">${ya.length || l.length}</span></span><span class="sec-fl" aria-hidden="true"></span></button>${ab ? `<div class="esp-l">${l.sort((a, b) => ya.includes(b) - ya.includes(a)).map(r => { const x = segC(r), v = ya.includes(r); return `<div class="exq"><div><b>${r.patas.map(p => esc(p.jug.split(" ").slice(-1)[0]) + " " + (p.L + 0.5) + "+").join(", ")}</b></div><div class="sub">${casaTag(r.casa)} La vieja, a <b>@${fmtC(r.cuota)}</b>${x ? ` · ahora ~@${fmtC(x.c)}` : ""}</div><div class="sub">${v ? `<b class="pos">Ya volvió: cerrala si te dan ${plata(r.stake)}</b>` : `Te aviso cuando vuelva a @${fmtC(r.cuota)}`}</div></div>` }).join("")}</div>` : ""}</section>` }
 // Resueltas por día, con lo que ganaste o perdiste cada uno. Arrancan cerrados (igual que en NBA) y solo se dibujan los tickets del día que abrís
 const DIAS_AB = new Set();
 function porDia(L) {
@@ -2201,7 +2203,8 @@ $("main").addEventListener("click", e => {
     return }
   if (act === "regCasa") { REG_CASA = b.dataset.v; guardaFil({ casa: REG_CASA }); render(); return }
   if (act === "diaReg") { const k = b.dataset.v; DIAS_AB.has(k) ? DIAS_AB.delete(k) : DIAS_AB.add(k); render(); return }
-  if (act === "secTog") { const k = b.dataset.v; SEC_CERR[k] = !(SEC_CERR[k] != null ? SEC_CERR[k] : k === "perdido" || k === "cobrado"); lsw("fb2_secCerr", SEC_CERR); render(); return }
+  if (act === "secTog") { const k = b.dataset.v; const ab = b.getAttribute("aria-expanded") === "true"; SEC_CERR[k] = ab; /* lo que se ve manda: abierta se cierra y cerrada se abre */
+    if (ab && k === "cobrado") for (const e of b.parentElement.querySelectorAll('[id^="bt-"]')) ABIERTO.delete("r" + e.id.slice(3)); /* un ticket abierto adentro no la deja trabada */ lsw("fb2_secCerr", SEC_CERR); render(); return }
   if (act === "regTab") { const v = b.dataset.v; if (v === "resueltas") REG_TAB = v; else { REG_TAB = "abiertas"; if (v !== "abiertas") AB_SUB = v } lsw("fb2_regtab", REG_TAB); render(); return }
   if (act === "audDia") { AUD_DIA = b.dataset.v; render(); return }
   if (act === "modoTk") { MODO_TK = b.dataset.v; lsw("fb2_tk", MODO_TK); if (vista !== "tickets") { vista = "tickets"; lsw("fb2_vista", vista) } render(); return }

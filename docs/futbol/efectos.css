@@ -61,3 +61,6 @@ svg.ico{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:current
 .anx-h .sec-fl{flex:none;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;border-radius:1px;transform:rotate(-45deg);transition:transform .2s;opacity:.55}.anexo.ab .sec-fl{transform:rotate(45deg)}
 .anexo .bts{margin:0;gap:0}.anexo .bt{border-radius:0;border-top:1px solid var(--borde);background:none}.bt.cobr .bt-h{display:flex;align-items:center;gap:10px;min-height:50px;padding:7px 14px}.cb-t{flex:1;min-width:0;display:grid;gap:3px}.cb-j,.cb-s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cb-j{font-size:var(--fs3);font-weight:600}.cb-s{font-size:var(--fs2);color:var(--mu)}.cb-s .casa-t{font-size:var(--fs1);padding:1px 7px;margin-right:3px}.cb-g{flex:none;font-size:var(--fs3);font-variant-numeric:tabular-nums}
 .cb-j .rs-ok{color:var(--g)}.cb-j .rs-mal{color:var(--r)}.cb-j .rs-nula,.cb-j .rs-banco{text-decoration:line-through;color:var(--mu)}
+/* Esperando que baje: una línea; cuando la cuota vuelve, se prende */
+.esp-l{padding:0 14px 12px}.esp-l .exq:first-child{margin-top:0}.anexo.espera .anx-h .sec-fl{margin-left:auto}
+.anexo.espera.lista{border-color:var(--g);box-shadow:0 0 0 1px var(--g),0 0 22px color-mix(in srgb,var(--g) 38%,transparent)}.anexo.espera.lista .anx-h{color:var(--g)}
