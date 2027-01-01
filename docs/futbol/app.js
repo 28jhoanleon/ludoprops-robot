@@ -1781,7 +1781,7 @@ function partidosDe(r, ms, todos = ms) {
 }
 function pillEst(r) {
   if (r.estado === "ganada") return `<span class="pl2 ok">Ganada · ${faltaCobro(r) ? "falta cuánto cobraste" : plata(cobrado(r))}</span>`;
-  if (r.estado === "perdida") return `<span class="pl2 mal">Perdida${r.aseg ? num(r.dev) ? " · devolvieron " + plata(num(r.dev)) : r.stake ? ` · vuelven ${plata(r.stake)} en bono` : " · vuelve en bono" : ""}</span>`;
+  if (r.estado === "perdida") return `<span class="pl2 mal">Perdida${r.aseg ? num(r.dev) ? " · devolvieron " + plata(num(r.dev)) : num(r.devB) || r.stake ? ` · vuelven ${plata(num(r.devB) || r.stake)} en bono` : " · vuelve en bono" : ""}</span>`;
   if (r.estado === "cashout") return `<span class="pl2 co">Cash out · ${plata(cobrado(r))}</span>`;
   if (r.estado === "anulada") return `<span class="pl2">Anulada</span>`;
   const is = r.patas.map(infoP).filter(Boolean), v = is.find(i => enJuego(i) && VIV[i.mid] && VIV[i.mid].est === "in");
@@ -1815,7 +1815,7 @@ function tiraCO(r, chance, sts) {
   if (r.estado === "pendiente" && r.stake && chance == null && sts && sts.some(s => s.k === "vivo" || s.k === "ok") && !sts.some(s => s.k === "mal")) return `<div class="co-t co-h"><div class="co-r"><span class="sub">Para decirte si conviene cerrar me falta el dato de una pata (por ejemplo barridas): cargala con − y +.</span></div></div>`;
   if (chance == null || !r.stake || r.estado !== "pendiente") return "";
   const cv = cuotaViva(r, sts); if (!cv) return "";
-  const pot = paga(r, cv); r._justo = chance * pot; r._seg = r.aseg ? r.stake * (1 - chance) * .65 : 0; // si se pierde vuelve en bonos: valen ~65% de lo mismo en plata (igual que NBA)
+  const pot = paga(r, cv); r._justo = chance * pot; r._seg = r.aseg ? (num(r.devB) || r.stake) * (1 - chance) * .65 : 0; /* devB: cuando la promo devuelve solo una parte */ // si se pierde vuelve en bonos: valen ~65% de lo mismo en plata (igual que NBA)
   return `<div class="co-t"><div class="co-v"><span class="sub">Vale ahora</span><b>${plata(r._justo)}</b><span class="sub">${pct(chance)} de ${plata(pot)}${r._casa ? `<br>te ofrecerían ~${plata(r._casa * pot)}` : ""}</span></div>
     <label class="co-o"><span class="sub">Cash out</span><input inputmode="decimal" placeholder="$" data-ofe="${r.id}" value="${r.oferta ? String(r.oferta).replace(".", ",") : ""}"></label>
     <div class="co-r" id="cor-${r.id}">${veredictoCO(r)}</div>${r._seg ? `<div class="co-r"><span class="sub">Asegurada: si cerrás, fijate si perdés los ${plata(r.stake)} en bono</span></div>` : ""}
