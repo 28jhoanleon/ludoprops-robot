@@ -284,3 +284,12 @@ main .caja{padding:6px 14px!important;margin:0}
 .lgp{margin:0 0 10px;border-radius:var(--r3);background:var(--glass2);padding:0 11px 5px}.lgp:last-of-type{margin-bottom:6px}.p4 .bt .lgp>.pm{margin:0 -11px 3px;padding:9px 11px 8px;border-radius:0;background:none!important;border:0;border-bottom:1px solid color-mix(in srgb,currentColor 13%,transparent)!important}
 [data-est=c][data-t=light] .lgp{background:rgba(255,255,255,.5)}
 .lgp .pm-e{font-weight:700}.p4 .bt .lgp>.pm{gap:5px}.lgp .pm-t{min-width:32px}.p4 .bt .lgp>.pm .escudo{width:20px;height:20px;margin:0 1px 0 0}.p4 .bt .lgp>.pm .d .escudo{margin:0 0 0 1px}
+/* ===== Noche verde, crema y dorado. El dorado va solo en la portada en vivo: cuánto te falta se lee sobre el césped. Verde sigue siendo "salió" ===== */
+[data-est=c][data-t=dark]{--bg:#0b1310;--texto1:#f4eddf;--texto2:#b9c2b4;--fuera:#d3d3c2;--glass2:rgba(206,222,196,.08);--glass3:rgba(206,222,196,.045);--borde:rgba(226,228,205,.13);--pileta:rgba(206,222,196,.075);--tubo:rgba(214,226,200,.16);--pildora:rgba(214,226,200,.17);--tinte:rgba(19,32,26,.78);--flota:0 12px 32px -8px rgba(0,6,2,.7);--aro:inset 0 0 0 .75px rgba(228,232,210,.18);--carta:rgba(150,182,156,.1);--carta-b:rgba(226,228,205,.14);--carta-s:0 8px 24px -12px rgba(0,6,2,.6)}
+[data-est=c][data-t=dark] .port{--acc:#f4d35e;--pi:#f2e8d5}
+[data-est=c][data-t=dark] .aurora{background:linear-gradient(180deg,#07110d,#0d1713 50%,#131f19)}
+[data-est=c][data-t=dark] .aurora i:nth-child(1){background:radial-gradient(closest-side,rgba(38,120,82,.5),transparent)}
+[data-est=c][data-t=dark] .aurora i:nth-child(2){background:radial-gradient(closest-side,rgba(100,128,108,.34),transparent)}
+[data-est=c][data-t=dark] .aurora i:nth-child(3){background:radial-gradient(closest-side,rgba(146,120,52,.2),transparent)}
+[data-est=c][data-t=dark] .aurora i:nth-child(4){background:radial-gradient(closest-side,rgba(52,110,80,.36),transparent)}
+[data-est=c][data-t=dark] .velo{background:linear-gradient(90deg,rgba(10,38,27,.88),rgba(20,32,26,.88))}
