@@ -6,3 +6,4 @@ const t = await j(B + "scoreboard?dates=20270101"); for (const e of t.events) { 
   for (const q of S.boxscore.players || []) { const s = q.statistics[0], L = s.labels || s.names; for (const a of s.athletes) { const n = a.athlete.displayName; if (!N.includes(n)) continue; const g = k => (a.stats || [])[L.indexOf(k)] || "-"; let q1 = ""; try { const z = LP.totalesDe(pl, n, u.id); q1 = ` | 1C p${z.pts} r${z.reb} a${z.ast}`; } catch (x) { } console.log(`»   ${n} ${g("MIN")}m ${g("PTS")}p ${g("REB")}r ${g("AST")}a 3t ${g("3PT")} tl ${g("FT")} to ${g("TO")} f${g("PF")}${q1}`); } } }
 // 1798847013
 // 1798847492
+// 1798847850
