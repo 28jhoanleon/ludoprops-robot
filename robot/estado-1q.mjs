@@ -2,7 +2,5 @@
 const B = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/", j = async u => { try { const r = await fetch(u + "&_=" + Date.now(), { signal: AbortSignal.timeout(9000) }); if (r.ok) return await r.json(); } catch (e) { } return null; }, t0 = Date.now();
 const ids = (await j(B + "scoreboard?dates=20270101")).events.filter(e => /DET|TOR|HOU/.test(e.shortName)).map(e => e.id);
 for (;;) { const o = {}, O = []; for (const S of await Promise.all(ids.map(i => j(B + "summary?event=" + i)))) { if (!S) continue; const c = S.header.competitions[0]; O.push(c.competitors.map(x => x.team.abbreviation + " " + x.score).join("-") + " " + c.status.type.shortDetail); for (const q of S.boxscore.players) { const s = q.statistics[0], L = s.labels || s.names; for (const a of s.athletes) { const n = a.athlete.displayName; if (!/Ausar|Ja'Kobe|Sengun|Eason/.test(n)) continue; const g = k => parseInt((a.stats || [])[L.indexOf(k)]) || 0; o[n.split(" ")[0]] = { ft: g("FT"), r: g("REB"), a: g("AST"), to: g("TO"), m: g("MIN"), fin: c.status.type.state === "post" }; O.push(`${n} ${g("MIN")}m ${g("PTS")}p ${g("REB")}r ${g("AST")}a tl ${(a.stats || [])[L.indexOf("FT")]} to ${g("TO")} f ${g("PF")}`); } } }
-  const A = o.Ausar || {}, W = o["Ja'Kobe"] || {}, ev = [A.r >= 7 && A.a >= 7 ? "AUSAR" : "", W.ft >= 2 ? "WALTER" : "", A.fin ? "FIN-DET" : "", W.fin ? "FIN-TOR" : ""].filter(Boolean); if (ev.length || Date.now() - t0 > 240000) { console.log("» " + (ev.join("+") || "SIGUE") + " || " + O.join(" · ")); break; } await new Promise(r => setTimeout(r, 6000)); }
-// 1798856036
-// 1798856306
-// 1798857207
+  const A = o.Ausar || {}, W = o["Ja'Kobe"] || {}, ev = [A.r >= 7 && A.a >= 7 ? "AUSAR" : "", W.ft >= 2 ? "WALTER" : "", A.fin ? "FIN-DET" : "", W.fin ? "FIN-TOR" : ""].filter(Boolean); if (ev.length || Date.now() - t0 > 3000) { console.log("» " + (ev.join("+") || "SIGUE") + " || " + O.join(" · ")); break; } await new Promise(r => setTimeout(r, 6000)); }
+// 1798857529
