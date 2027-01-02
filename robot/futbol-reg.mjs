@@ -32,9 +32,9 @@ if (C.reporte) {
 // Buscar (solo lectura): tickets de cualquier estado que tengan alguno de estos jugadores, o borrados
 for (const x of CUO) sale(x);
 if (C.buscar) {
-  const q = C.buscar.map(w => String(w).toLowerCase());
-  for (const t of Object.values(R.r)) if ((t.patas || []).some(p => q.some(w => String(p.jug || "").toLowerCase().includes(w))))
-    sale("BUS " + JSON.stringify({ id: t.id, casa: t.casa, tipo: t.tipo, stake: t.stake, cuota: t.cuota, est: t.estado, cobro: t.cobro, sinCO: t.sinCO, ts: t.ts, mod: t.mod, orig: t.orig, patas: (t.patas || []).map(p => [p.jug, p.s, p.L, p.mid || p.cal || "", p.res, p.nulo ? 1 : 0, p.cal || "", p.calS || "", p.hora || "", p.liga || "", p.pid || "", p.ss ? 1 : 0, (p.eqn || []).join("|")]) }));
+  const q = C.buscar.map(w => String(w).toLowerCase()); // "@rehechas" = las que pasaron de una cuota a otra
+  for (const t of Object.values(R.r)) if (q.includes("@rehechas") && ((t.antes || []).length || t.vuelve) || (t.patas || []).some(p => q.some(w => String(p.jug || "").toLowerCase().includes(w))))
+    sale("BUS " + JSON.stringify({ id: t.id, casa: t.casa, tipo: t.tipo, stake: t.stake, cuota: t.cuota, est: t.estado, cobro: t.cobro, sinCO: t.sinCO, antes: t.antes, vuelve: t.vuelve, ts: t.ts, mod: t.mod, orig: t.orig, patas: (t.patas || []).map(p => [p.jug, p.s, p.L, p.mid || p.cal || "", p.res, p.nulo ? 1 : 0, p.cal || "", p.calS || "", p.hora || "", p.liga || "", p.pid || "", p.ss ? 1 : 0, (p.eqn || []).join("|")]) }));
   sale("BORRADOS " + Object.keys(R.del).length);
 }
 // Parches puntuales (correcciones revisadas a mano): { id, t: {campos del ticket}, p: { índice: { set: {…}, del: [campos] } } }
