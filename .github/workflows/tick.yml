@@ -80,3 +80,8 @@ jobs:
         run: gh workflow run entretiempo.yml -R ${{ github.repository }} --ref main
         env:
           GH_TOKEN: ${{ github.token }}
+      # Prueba de MoviOdds: pasada la fecha termina sola enseguida. Sacar después del 9/1/2027
+      - if: always()
+        run: gh workflow run moviodds-sonda.yml -R ${{ github.repository }} --ref main -f auto=1 -f ver=0
+        env:
+          GH_TOKEN: ${{ github.token }}

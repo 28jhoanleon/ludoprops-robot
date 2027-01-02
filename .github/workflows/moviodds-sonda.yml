@@ -4,9 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       ver: { description: "1 = mostrar todos los mercados", required: false, default: "1" }
-  schedule:
-    # Del 2 al 9/1/2027, para medir quién abre antes; sin MOVIODDS_KEY no hace nada
-    - cron: "7,27,47 * 2-9 1 *"
+      auto: { description: "1 = lectura de rutina (la pide tick.yml)", required: false, default: "" }
+# La rutina la arranca tick.yml cada 10 minutos hasta el 9/1/2027 (el reloj de GitHub la corría una vez cada varias horas)
 permissions: { contents: read }
 concurrency: { group: moviodds-sonda }
 jobs:
@@ -20,4 +19,4 @@ jobs:
       - run: npm ci --ignore-scripts
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
       - run: node robot/moviodds-sonda.mjs
-        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", VAPID_PRIVATE: "${{ secrets.VAPID_PRIVATE }}", ODDSAPI_KEY: "${{ secrets.ODDSAPI_KEY }}", MOVIODDS_KEY: "${{ secrets.MOVIODDS_KEY }}", VER: "${{ inputs.ver }}", AUTO: "${{ github.event_name == 'schedule' && '1' || '' }}" }
+        env: { GIST_TOKEN: "${{ secrets.GIST_TOKEN }}", VAPID_PRIVATE: "${{ secrets.VAPID_PRIVATE }}", ODDSAPI_KEY: "${{ secrets.ODDSAPI_KEY }}", MOVIODDS_KEY: "${{ secrets.MOVIODDS_KEY }}", VER: "${{ inputs.ver }}", AUTO: "${{ (github.event_name == 'schedule' || inputs.auto == '1') && '1' || '' }}" }
