@@ -61,7 +61,7 @@ for (const r of abiertas) {
     if (!x || x.xi !== "confirmed" || !x.tit || x.tit.length < 22 || !i || new Date(i.hora) < ahora - 10 * 60000) continue;
     const titular = pt.pid ? x.tit.map(String).includes(String(pt.pid)) : Object.values(x.nom || {}).some(v => globalThis.FB.puedeSer(pt.jug, v[0]));
     if (!pt.pid && Object.keys(x.nom || {}).length < 20) continue; // sin la lista de nombres no puedo saber si juega
-    if (!titular) await una(`banco|${r.id}|${pt.pid || pt.jug}`, `⚠️ ${pt.jug} arranca en el banco`, `${i.eq.join(" vs ")} · empieza ${new Date(i.hora).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Argentina/Buenos_Aires" })}\nTu pata: ${pt.sel} — ${desc(r)}\nAl no ser titular, la pata se anula (aunque entre después) y la cuota del ticket baja.`);
+    if (!titular && !(x.extra || []).some(n => globalThis.FB.puedeSer(pt.jug, n))) await una(`banco|${r.id}|${pt.pid || pt.jug}`, `⚠️ ${pt.jug} arranca en el banco`, `${i.eq.join(" vs ")} · empieza ${new Date(i.hora).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Argentina/Buenos_Aires" })}\nTu pata: ${pt.sel} — ${desc(r)}\nAl no ser titular, la pata se anula (aunque entre después) y la cuota del ticket baja.`);
   }
 
   // 3) En vivo: le falta una sola pata

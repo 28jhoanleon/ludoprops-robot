@@ -1683,6 +1683,7 @@ function xiPata(pt) {
   // "Al banco" solo con los 22: si al XI le falta un nombre, el que falta puede ser justo este (pasó con Hinshelwood, 2/1/2027)
   const no = x.tit.length >= 22 ? "banco" : null;
   if (pt.pid && x.tit.map(String).includes(String(pt.pid))) return "tit";
+  if ((x.extra || []).some(n => FB.puedeSer(pt.jug, n))) return "tit"; // leído en la foto del club, pero no estaba en el plantel de LudoProps
   const ns = Object.values(x.nom || {}).map(v => v[0]); if (pt.pid) return no; if (ns.length < 20) return null;
   return ns.some(n => FB.puedeSer(pt.jug, n)) ? "tit" : no;
 }
