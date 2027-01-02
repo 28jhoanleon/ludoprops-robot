@@ -1,0 +1,17 @@
+name: moviodds-link
+run-name: "MoviOdds: links a bet365"
+on:
+  workflow_dispatch:
+    inputs:
+      busca: { description: "Equipo", required: false, default: "bournemouth" }
+permissions: { contents: read }
+jobs:
+  ver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 20 }
+      - run: node robot/moviodds-link.mjs
+        env: { MOVIODDS_KEY: "${{ secrets.MOVIODDS_KEY }}", BUSCA: "${{ inputs.busca }}" }
