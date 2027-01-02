@@ -1,0 +1,15 @@
+// Cuándo abre bet365 los remates de jugador en cada liga (con el historial de MoviOdds). Guarda solo horas, ninguna cuota: aperturas.json
+import { gistId, leer, escribir } from "./lib.mjs";
+const KEY = (process.env.MOVIODDS_KEY || "").trim(), B = "https://moviodds.com"; if (!KEY) { console.log("Sin MOVIODDS_KEY."); process.exit(0); }
+const mo = async r => { for (let k = 0; k < 2; k++) { try { const x = await fetch(B + r, { headers: { "X-API-Key": KEY, "Accept-Encoding": "gzip" }, signal: AbortSignal.timeout(90000) }); if (x.ok) return await x.json(); } catch (e) { console.log("reintento:", e.name) } } return null; };
+const lista = j => Array.isArray(j) ? j : (j && (j.matches || j.fixtures || j.events || j.data || Object.values(j).find(Array.isArray))) || [], ms = t => typeof t === "number" ? (t < 1e12 ? t * 1000 : t) : Date.parse(t), hh = t => new Date(t - 3 * 3600e3).toISOString().slice(5, 16).replace("T", " ");
+const LIGAS = "England Premier League,Spain La Liga,Italy Serie A,Germany Bundesliga I,France Ligue 1,Netherlands Eredivisie,UEFA Champions League,UEFA Europa League,England Championship,Portugal Primeira Liga,Belgium First Division A,Türkiye Super Lig,Scotland Premiership,Mexico Liga MX,Argentina Liga Profesional,Brazil Serie A".split(",");
+const id = await gistId(), G = (await leer(id, "aperturas.json")) || { v: 1, p: {} }; let n = 0;
+for (const lg of LIGAS) { const F = lista(await mo("/odds?league=" + encodeURIComponent(lg))).filter(f => !f.in_play && Date.parse(f.kickoff_utc) > Date.now());
+  for (const f of F) { const k = String(f.id); if (G.p[k] && G.p[k].r) continue; const o = { h: f.kickoff_utc, lg, t: `${f.home} v ${f.away}` };
+    for (const [c, re] of [["r", /^shots$/i], ["a", /^shots on target$/i], ["g", /^goalscorers$/i]]) { const q = (f.quotes || []).find(z => re.test(z.group_name || "")); if (!q) continue; const h = await mo(`/history?fi=${f.id}&group=${encodeURIComponent(q.group_id)}&limit=50000`), P = (h && h.points) || []; if (!P.length) continue; const t0 = Math.min(...P.map(p => ms(p.ts)).filter(Boolean)); o[c] = t0; if (h.truncated) o.cut = 1; }
+    if (o.r) { G.p[k] = o; n++; } } }
+await escribir(id, { "aperturas.json": G }); const med = l => l.sort((a, b) => a - b)[l.length >> 1];
+for (const lg of LIGAS) { const L = Object.values(G.p).filter(o => o.lg === lg && !o.cut); if (!L.length) continue; const H = L.map(o => (Date.parse(o.h) - o.r) / 36e5), dia = {}; for (const o of L) { const d = new Date(o.r - 3 * 3600e3), k = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"][d.getUTCDay()] + " " + d.getUTCHours() + "h"; dia[k] = (dia[k] || 0) + 1; }
+  console.log(`APERTURA ${lg}: ${L.length} partidos · mediana ${(med(H) / 24).toFixed(1)} días antes (de ${(Math.min(...H) / 24).toFixed(1)} a ${(Math.max(...H) / 24).toFixed(1)}) · momentos: ${Object.entries(dia).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} (${v})`).join(", ")} · último: ${(x => x.t + " abrió " + hh(x.r))(L.sort((a, b) => b.r - a.r)[0])}`); }
+console.log(`Guardados ${n} partidos nuevos, ${Object.values(G.p).filter(o => o.cut).length} con historia cortada.`);

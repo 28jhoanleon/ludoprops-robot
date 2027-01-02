@@ -21,5 +21,6 @@ jobs:
         env:
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          MOVIODDS_KEY: ${{ secrets.MOVIODDS_KEY }}
           PRUEBA: ${{ inputs.evento != '' && '1' || '' }}
           EVENTO: ${{ inputs.evento }}
