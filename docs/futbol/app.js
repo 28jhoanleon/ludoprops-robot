@@ -1680,9 +1680,11 @@ const MERC_C = { remates: "Remates", al_arco: "Remates al arco", recibidas: "Fal
 // Estado de una pata ahora: en vivo (ESPN), terminada (resultado) o por jugarse
 function xiPata(pt) {
   const x = pt.mid && XIS && XIS[pt.mid]; if (!x || x.xi !== "confirmed" || !x.tit || x.tit.length < 20) return null;
-  if (pt.pid) return x.tit.map(String).includes(String(pt.pid)) ? "tit" : "banco";
-  const ns = Object.values(x.nom || {}).map(v => v[0]); if (ns.length < 20) return null;
-  return ns.some(n => FB.puedeSer(pt.jug, n)) ? "tit" : "banco";
+  // "Al banco" solo con los 22: si al XI le falta un nombre, el que falta puede ser justo este (pasó con Hinshelwood, 2/1/2027)
+  const no = x.tit.length >= 22 ? "banco" : null;
+  if (pt.pid && x.tit.map(String).includes(String(pt.pid))) return "tit";
+  const ns = Object.values(x.nom || {}).map(v => v[0]); if (pt.pid) return no; if (ns.length < 20) return null;
+  return ns.some(n => FB.puedeSer(pt.jug, n)) ? "tit" : no;
 }
 const NOSEJUEGA = { postergado: "postergado", suspendido: "suspendido" };
 function estPata(pt) {

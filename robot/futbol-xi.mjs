@@ -41,7 +41,7 @@ const conEdge = new Set([...A.picks.map(e => e.p.id + "|" + e.j.id), ...A.ticket
 let cambios = 0;
 for (const p of enVentana) {
   const prev = XI[p.id];
-  if (prev && prev.xi === "confirmed") continue;
+  if (prev && prev.xi === "confirmed" && (prev.tit || []).length >= 22) continue; // incompleto: se vuelve a leer
   let d;
   try { d = await get(`partido?id=${p.id}&stat=remates&linea=0.5&ultimos=5&supersub=1`); }
   catch (e) { console.log("No pude leer", p.id, e.message); continue; }
@@ -51,7 +51,7 @@ for (const p of enVentana) {
   let tit = [], nom = {};
   (d.equipos || []).forEach((e, ie) => (e.jugadores || []).forEach(j => { if (j.titular) { tit.push(j.id); nom[j.id] = [j.nombre, j.posicion, ie]; } }));
   // Si LudoProps todavía no lo confirmó, pruebo con ESPN (suele publicar el XI oficial antes)
-  if (xi !== "confirmed") {
+  if (xi !== "confirmed" || tit.length < 22) {
     try {
       const es = await xiEspn(p);
       if (!es) console.log(`  ${p.eq[0].n} vs ${p.eq[1].n}: ESPN no tiene este partido`);
@@ -59,7 +59,7 @@ for (const p of enVentana) {
       else {
         const eqs = d.equipos || [], porLado = [eqs.find(e => e.id === p.eq[0].id) || eqs[0], eqs.find(e => e.id === p.eq[1].id) || eqs[1]];
         const r = [cruzar(es.local, (porLado[0].jugadores || []).map(j => ({ id: j.id, nombre: j.nombre }))), cruzar(es.visita, (porLado[1].jugadores || []).map(j => ({ id: j.id, nombre: j.nombre })))];
-        if (r[0].ids.length >= 9 && r[1].ids.length >= 9) {
+        if (r[0].ids.length >= 9 && r[1].ids.length >= 9 && (xi !== "confirmed" || r[0].ids.length + r[1].ids.length > tit.length)) {
           tit = []; nom = {};
           r.forEach((x, ie) => x.ids.forEach(id => { const j = porLado[ie].jugadores.find(y => y.id === id); tit.push(id); nom[id] = [j.nombre, j.posicion, p.eq.findIndex(e => e.id === porLado[ie].id)]; }));
           extra = [...r[0].sinMatch, ...r[1].sinMatch];
