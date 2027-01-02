@@ -3,7 +3,7 @@ run-name: "MoviOdds: qué da en vivo (solo lectura)"
 on:
   workflow_dispatch:
     inputs:
-      partido: { description: "Equipos separados por coma", required: false, default: "" }
+      liga: { description: "Ligas de bet365 separadas por coma", required: false, default: "" }
 permissions: { contents: read }
 jobs:
   ver:
@@ -14,4 +14,4 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 20 }
       - run: node robot/moviodds-vivo.mjs
-        env: { MOVIODDS_KEY: "${{ secrets.MOVIODDS_KEY }}", PARTIDO: "${{ inputs.partido }}" }
+        env: { MOVIODDS_KEY: "${{ secrets.MOVIODDS_KEY }}", LIGA: "${{ inputs.liga }}" }
