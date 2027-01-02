@@ -1,0 +1,9 @@
+// Qué trae MoviOdds de la NBA de hoy (sobre todo primeros cuartos). Solo cantidades y nombres de mercados: ninguna cuota
+const KEY = (process.env.MOVIODDS_KEY || "").trim(), B = "https://moviodds.com"; if (!KEY) { console.log("Sin MOVIODDS_KEY."); process.exit(0); }
+const mo = async r => { const t = Date.now(); try { const x = await fetch(B + r, { headers: { "X-API-Key": KEY, "Accept-Encoding": "gzip" }, signal: AbortSignal.timeout(90000) }), s = await x.text(); console.log(`PIDE ${r} → ${x.status} · ${Math.round(s.length / 1024)} KB · ${Date.now() - t} ms`); return x.ok ? JSON.parse(s) : null; } catch (e) { console.log("PIDE", r, "falló:", e.name); return null; } };
+const lista = j => Array.isArray(j) ? j : (j && (j.matches || j.fixtures || j.events || j.data || Object.values(j).find(Array.isArray))) || [], hh = t => new Date(Date.parse(t) - 3 * 3600e3).toISOString().slice(5, 16).replace("T", " ");
+let F = []; for (const r of ["/odds?league=NBA", "/odds?sport=basketball&league=NBA", "/odds?sport=basketball", "/odds?sport=18"]) { F = lista(await mo(r)).filter(f => /nba/i.test(f.league || f.competition || "") || /league=NBA/.test(r)); if (F.length) break; }
+console.log(`NBA: ${F.length} partidos`); const M = {};
+for (const f of F) { const Q = f.quotes || [], g = {}; for (const q of Q) { const n = q.group_name || q.group_id; (g[n] = g[n] || new Set()).add(q.side); } const c = Object.entries(g).filter(([n]) => /quarter|1q|q1/i.test(n));
+  console.log(`PARTIDO ${hh(f.kickoff_utc)} ${f.home} v ${f.away} · ${Q.length} cuotas · ${Object.keys(g).length} mercados · de cuarto: ${c.length}`); for (const [n, s] of Object.entries(g)) { const m = M[n] = M[n] || { p: 0, j: 0 }; m.p++; m.j += s.size; } }
+for (const [n, m] of Object.entries(M).sort((a, b) => b[1].p - a[1].p).slice(0, 150)) console.log(`MERCADO ${n}: ${m.p} partidos, ${Math.round(m.j / m.p)} opciones por partido`);
