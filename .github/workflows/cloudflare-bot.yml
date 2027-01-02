@@ -52,6 +52,7 @@ jobs:
           for i in 1 2 3 4 5 6 7 8; do R=$(curl -s "${{ steps.dep.outputs.url }}/setup" -H "X-Clave: $W"); echo "$R" | grep -q "Webhook listo" && break; sleep 8; done
           echo "$R"; echo "$R" | grep -q "❌" && exit 1; echo "$R" | grep -q "Webhook listo" || exit 1
           echo "== vivo"; sleep 5; curl -s -o /dev/null -w "sin clave: %{http_code}\n" "${{ steps.dep.outputs.url }}/vivo"; curl -s "${{ steps.dep.outputs.url }}/vivo" -H "X-App: $P" | head -c 700; echo
+          for m in q1 p c; do curl -s "https://campers-props.28jhoanleon.workers.dev/nba?m=$m" -H "X-App: $P" -o /tmp/n.json -w "== nba $m: %{http_code} %{time_total}s " ; node -e 'const j=JSON.parse(require("fs").readFileSync("/tmp/n.json"));const l=j.l||[];console.log(l.length+" líneas, "+new Set(l.map(x=>x[0])).size+" equipos, "+new Set(l.map(x=>x[1])).size+" jugadores")' || head -c 200 /tmp/n.json; done
           echo "== futuro → hoy"; curl -s "${{ steps.dep.outputs.url }}/fut" -H "X-Clave: $W"; echo
           for f in pruebas/ticket-*.png; do echo "$f"; curl -s -X POST --data-binary "@$f" "${{ steps.dep.outputs.url }}/fut" -H "X-Clave: $W"; echo; done
           curl -s "${{ steps.dep.outputs.url }}/lp" -H "X-Clave: $W"; echo

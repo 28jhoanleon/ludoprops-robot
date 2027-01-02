@@ -14,3 +14,7 @@ test("la app suma el mayor, y la cuota en vivo da la chance", async () => {
   assert.equal(x.jug[0].v.totalShots, 2); assert.equal(x.jug[1].v.totalShots, 1); assert.equal(x.reloj, "20'"); assert.equal(x.gl, "1");
   const pt = { jug: "Pascal Groß", s: "remates", L: 1.5 }, v = VIVO.pata(x, pt), m = VIVO.mercado(x, pt, v); assert.ok(m > .45 && m < .5); assert.equal(VIVO.mercado(x, { jug: "Diego Gómez", s: "remates", L: 3.5 }, { nec: 4 }), null);
 });
+test("NBA: las líneas del más, la mejor de las dos formas, sin suspendidas ni empezados", async () => {
+  const { lineasNba } = await import("../cloudflare/vivo.js"), h = new Date(Date.now() + 36e5).toISOString(), z = (group_id, side, odds_dec, x) => ({ group_id, side, odds_dec, n2: "CLE Cavaliers", line: "James Harden", ...x });
+  assert.deepEqual(lineasNba([{ kickoff_utc: h, quotes: [z("181551", "5", 2), z("181477", "Over", 1.9, { handicap: "4.5" }), z("181477", "Under", 1.9, { handicap: "4.5" }), z("181551", "10", 9, { suspended: true })] }, { kickoff_utc: h, in_play: true, quotes: [z("181551", "3", 2)] }], "q1"), [["CLE Cavaliers", "James Harden", "1q_pts", 4.5, 2]]);
+});

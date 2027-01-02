@@ -293,3 +293,11 @@ test("📣 las noticias cambian los datos: afuera, en duda, banco y vuelta", () 
   assert.deepEqual(c.sort(), ["A Uno", "B Dos", "C Tres", "D Cuatro"]); assert.deepEqual(D.r.map(p => p.les), ["hoy no juega", "muy en duda", "", "", "Tobillo: afuera"]); assert.match(D.r[2].mn, /suplente hoy/); assert.equal(D.arm.length, 1); assert.equal(D.q1.length, 0); assert.equal(D.dif.length, 1);
   assert.equal(L.aplicaNov(D, { "A Uno": { k: "out" } }).length, 0, "aplicar dos veces no cambia nada"); L.aplicaNov(D, { "A Uno": { k: "juega" } }); assert.equal(D.r[0].les, "", "si al final juega, vuelve");
 });
+test("bet365 al momento: entra por equipo y jugador, y no toca lo de Betano", () => {
+  const R = [P("James Harden", "1q_pts", 4.5, { eq: "CLE", rv: "CHA" })], d = L.con365(R, [["James Harden", "1q_pts", 4.5, 0, 1.8, 0, 0]], [["CLE Cavaliers", "James Harden", "1q_pts", 4.5, 2], ["CLE Cavaliers", "James Harden", "1q_pts", 2.5, 1.3], ["CHA Hornets", "James Harden", "1q_pts", 2.5, 9], ["POR Trail Blazers", "X", "pts", 1, 2]]);
+  assert.deepEqual(d, [["James Harden", "1q_pts", 4.5, 0, 1.8, 2, 0], ["James Harden", "1q_pts", 2.5, 0, 0, 1.3, 0]]); assert.equal(L.conDif(R, d)[0].c3, 2); assert.equal(L.conDif(R, d)[0].cb, 1.8); for (const t of ["POR Trail Blazers", "LA Lakers", "LA Clippers", "GS Warriors", "NY Knicks", "NO Pelicans", "SA Spurs", "PHI 76ers", "OKC Thunder", "MIN Timberwolves"]) assert.ok(L.triDe(t), t);
+});
+test("1º cuarto en bet365: dos jugadores distintos por partido, entre 1,70 y 2,20", () => {
+  const v = Array(20).fill(5), q = (n, x) => P(n, "1q_pts", 4.5, { v, mn: "titular", eq: "CLE", rv: "CHA", ...x }), D = L.q1Dobles([q("A"), q("B"), q("C", { mn: "suplente" }), q("E", { eq: "BOS", rv: "POR" })], [["A", "1q_pts", 4.5, 0, 0, 1.4, 0], ["A", "1q_pts", 2.5, 0, 0, 1.3, 0], ["B", "1q_pts", 4.5, 0, 0, 1.35, 0], ["C", "1q_pts", 4.5, 0, 0, 1.5, 0], ["E", "1q_pts", 4.5, 0, 0, 1.5, 0]]);
+  assert.equal(D.length, 1); assert.deepEqual(D[0].P.map(x => x.n + x.l), ["A4.5", "B4.5"]);
+});
