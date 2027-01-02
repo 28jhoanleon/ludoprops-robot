@@ -1,6 +1,8 @@
 name: moviodds-historia
 run-name: "Cuándo abre bet365 los remates (historial)"
-on: { workflow_dispatch: {} }
+on:
+  workflow_dispatch: {}
+  schedule: [{ cron: "23 11 * * *" }]
 permissions: { contents: read }
 concurrency: { group: moviodds-historia }
 jobs:
