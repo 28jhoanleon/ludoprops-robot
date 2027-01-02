@@ -6,7 +6,7 @@
     "scrape": "node robot/scrape.mjs",
     "tick": "node robot/tick.mjs",
     "test": "npm run revisar && npm run prueba:logica && npm run prueba:auditoria && npm run prueba:app && npm run prueba:nba && npm run prueba:nba-app",
-    "prueba:logica": "node --test pruebas/logica.mjs pruebas/turnos.mjs pruebas/futuro.mjs pruebas/entretiempo.mjs",
+    "prueba:logica": "node --test pruebas/logica.mjs pruebas/turnos.mjs pruebas/futuro.mjs pruebas/entretiempo.mjs pruebas/vivo.mjs",
     "prueba:app": "node pruebas/app.mjs && node pruebas/futbol-efectos.mjs && node pruebas/avisos.mjs && node pruebas/pantalla.mjs",
     "prueba:nba": "node --test pruebas/nba.mjs",
     "prueba:nba-app": "node pruebas/nba-app.mjs && node pruebas/tema.mjs && node pruebas/ui.mjs",

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["cloudflare/worker.js", "cloudflare/gist.js", "cloudflare/turnos.js", "cloudflare/futuro.js", "cloudflare/wrangler.toml"]
+    paths: ["cloudflare/worker.js", "cloudflare/gist.js", "cloudflare/turnos.js", "cloudflare/futuro.js", "cloudflare/vivo.js", "cloudflare/wrangler.toml"]
 jobs:
   publicar:
     runs-on: ubuntu-24.04
@@ -37,6 +37,8 @@ jobs:
           TG_USUARIOS: ${{ secrets.TG_USUARIOS }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ODDSAPI_KEY: ${{ secrets.ODDSAPI_KEY }}
+          MOVIODDS_KEY: ${{ secrets.MOVIODDS_KEY }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
         run: |
           W=$(printf '%s' "campers:$TG_TOKEN" | sha256sum | cut -c1-40); echo "::add-mask::$W"  # fija: si algo falla a mitad, el webhook sigue andando
           put() { printf '%s' "$2" | npx -y wrangler@3.114.17 secret put "$1" --name campers-props >/dev/null 2>&1 && echo "✅ $1" || { echo "❌ $1"; exit 1; }; }
@@ -44,9 +46,12 @@ jobs:
           [ -n "$TG_USUARIOS" ] && put TG_USUARIOS "$TG_USUARIOS"
           [ -n "$ANTHROPIC_API_KEY" ] && put ANTHROPIC_API_KEY "$ANTHROPIC_API_KEY"
           [ -n "$ODDSAPI_KEY" ] && put ODDSAPI_KEY "$ODDSAPI_KEY"
+          [ -n "$MOVIODDS_KEY" ] && put MOVIODDS_KEY "$MOVIODDS_KEY"
+          P=$(node robot/clave-app.mjs); echo "::add-mask::$P"; put APP_CLAVE "$P"  # la misma cuenta que hace la app con la clave de su registro
           sleep 8
           for i in 1 2 3 4 5 6 7 8; do R=$(curl -s "${{ steps.dep.outputs.url }}/setup" -H "X-Clave: $W"); echo "$R" | grep -q "Webhook listo" && break; sleep 8; done
           echo "$R"; echo "$R" | grep -q "❌" && exit 1; echo "$R" | grep -q "Webhook listo" || exit 1
+          echo "== vivo"; sleep 5; curl -s -o /dev/null -w "sin clave: %{http_code}\n" "${{ steps.dep.outputs.url }}/vivo"; curl -s "${{ steps.dep.outputs.url }}/vivo" -H "X-App: $P" | head -c 700; echo
           echo "== futuro → hoy"; curl -s "${{ steps.dep.outputs.url }}/fut" -H "X-Clave: $W"; echo
           for f in pruebas/ticket-*.png; do echo "$f"; curl -s -X POST --data-binary "@$f" "${{ steps.dep.outputs.url }}/fut" -H "X-Clave: $W"; echo; done
           curl -s "${{ steps.dep.outputs.url }}/lp" -H "X-Clave: $W"; echo

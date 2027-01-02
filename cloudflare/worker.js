@@ -10,6 +10,7 @@
 // Una vez cargados:  curl https://<tu-worker>.workers.dev/setup -H "X-Clave: <WEBHOOK_SECRET>"   (la clave va en un encabezado: en la dirección quedaba en los registros)
 
 import { GIST } from "./gist.js";
+import { vivo } from "./vivo.js"; // remates en vivo para la app
 import { alLlegar, releer, reenviado, FUT, temaDe, PEDIDO, fechaDe, dia } from "./futuro.js"; // tickets a futuro → hoy, en el grupo de Jhoan
 export { Turnos } from "./turnos.js"; // reparto de jugadas por turnos (/jugada)
 
@@ -50,6 +51,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url), clave = iguales(req.headers.get("X-Clave"), env.WEBHOOK_SECRET);
 
+    if (url.pathname === "/vivo") return vivo(req, env, iguales);
     // Configurar el webhook de Telegram (se abre una sola vez desde el navegador)
     if (url.pathname === "/setup") {
       if (!clave) return new Response("Clave incorrecta", { status: 403 });

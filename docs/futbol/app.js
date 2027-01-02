@@ -398,6 +398,11 @@ function irTicket(id) { vista = "registro"; REG_TAB = "abiertas"; REG_CASA = "to
 // Con un partido en juego pregunto cada 12 s (ESPN renueva cada ~10); si no hay ninguno, cada 40
 let vivoUlt = 0;
 setInterval(() => { if (document.visibilityState !== "visible") return; const juega = Object.values(VIV).some(x => x && x.est === "in"); if (Date.now() - vivoUlt < (juega ? 11000 : 39000)) return; vivoUlt = Date.now(); actualizarVivo() }, 4000);
+// Remates directo de bet365 cada 5 s mientras hay un partido en juego (ESPN tarda más)
+let rapCorre = 0;
+setInterval(async () => { if (document.visibilityState !== "visible" || rapCorre || !Object.values(VIV).some(x => x && x.est === "in")) return; rapCorre = 1;
+  try { const M = midsVivos(), n = await VIVO.rapido(Object.values(M)); if (!n.length) return; for (const m of n) if (VIV[m]) VIVO.unir(VIV[m], m);
+    try { avisaCumplidas() } catch (e) { console.warn("isla", e) } if (vista === "registro") rerender(); else misJugadas() } finally { rapCorre = 0 } }, 5000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { actualizarVivo(); bajarReg().then(cargarSegC) } });
 // Minuto jugado desde el reloj de ESPN ("45'+1'", "HT", "Final")
 const minutoDe = x => x.est === "post" ? 95 : /HT|descanso|half|entretiempo/i.test(x.reloj + (x.det || "")) ? 45 : (String(x.reloj).match(/\d+/g) || [0]).slice(0, 2).reduce((a, b) => a + +b, 0);
@@ -406,6 +411,7 @@ function chanceViva(pt, x, v) {
   if (v.ok) return 1;
   if (v.val == null) return null;
   if (x.est === "post") return 0;
+  const mk = VIVO.mercado(x, pt, v); if (mk != null) return mk; // la cuota en vivo de bet365 sabe más que el promedio
   const ub = ubicar(pt), e = ub && A ? A.todos.find(y => y.j.id === ub.j.id && y.p.id === ub.p.id && y.s === pt.s) : null;
   let ritmo = ub && A ? FB.ritmoCal(A.todos, ub.p.id, ub.j.id, pt.s) : null; if (ritmo == null && e) ritmo = e.avg20;
   if (ritmo == null && pt.p40 != null && pt.p40 > 0 && pt.p40 < 1) { let lo = 0.01, hi = 15; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (FB.poisMas(m, v.nec - 1) < pt.p40) lo = m; else hi = m } ritmo = lo } /* sin ritmo guardado: lo saco de su % previo */
@@ -420,7 +426,7 @@ function vivoCompacto(r) {
   filas.sort((a, b) => (!!a.v.noJuega - !!b.v.noJuega) || (b.v.ok - a.v.ok) || ((b.c ?? -1) - (a.c ?? -1)));
   const cs = filas.filter(f => !f.v.noJuega).map(f => f.c), todas = cs.every(c => c != null) ? cs.reduce((a, c) => a * c, 1) : null, ok = filas.filter(f => f.v.ok).length;
   const corto = n => String(n || "").replace(/^(FC|CF|SSC|SK|AFC|RB)\s+/i, "").slice(0, 3).toUpperCase();
-  return `<div class="lv"><div class="lv-cab"><span><span class="punto"></span>En vivo · <b>${ok}/${filas.filter(f => !f.v.noJuega).length}</b> salieron</span>${todas != null ? `<span>Ticket <b>${pct(todas)}</b></span>` : ""}</div>
+  return `<div class="lv"><div class="lv-cab"><span><span class="punto"></span>En vivo${VIVO.rapidoOk() ? " ⚡" : ""} · <b>${ok}/${filas.filter(f => !f.v.noJuega).length}</b> salieron</span>${todas != null ? `<span>Ticket <b>${pct(todas)}</b></span>` : ""}</div>
    ${filas.map(({ pt, i, x, v, c }) => { const k = v.ok ? "ok" : c != null && c < 0.15 ? "mal" : c != null && c >= 0.5 ? "bien" : "";
      return `<div class="lv-f ${k}"><i class="lv-fill" style="width:${v.val != null ? Math.min(100, Math.round(v.val / v.nec * 100)) : 0}%"></i>
       <span class="lv-n"><b>${esc(pt.jug.split(" ").slice(-1)[0])}</b> <span class="sub">${ico(pt.s)}${pt.s === "tarjetas" ? "tarjeta" : pt.L + 0.5 + "+"}</span></span>

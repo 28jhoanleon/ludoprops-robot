@@ -174,7 +174,41 @@
     return { val, nec, ok: val >= nec, sale: j.sale, rep, propio, noJuega: !j.tit && x.est !== "pre", src };
   }
 
+  /* ----- bet365 en vivo (MoviOdds), a través del programa de Cloudflare: remates y arcos por jugador con segundos de atraso y la cuota de cada línea -----
+     ESPN sigue siendo la base (titulares, cambios, faltas, atajadas); esto adelanta los remates. Si no contesta, todo sigue como antes. */
+  const MV_URL = "https://campers-props.28jhoanleon.workers.dev/vivo", MV = { t: 0, ix: [], ixT: 0, d: {}, pausa: 0, hu: null, de: {} };
+  async function mvPedir(f) {
+    if (!MV.hu) { let k = null; try { k = JSON.parse(localStorage.getItem("fb_llave")) } catch (e) { COMUN.anota("llave en vivo", e) } if (!k || !globalThis.crypto || !crypto.subtle) return null;
+      MV.hu = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("vivo-v1:" + k)))].map(b => b.toString(16).padStart(2, "0")).join(""); }
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 6000), r = await fetch(MV_URL + (f ? "?f=" + f : ""), { cache: "no-store", headers: { "X-App": MV.hu }, signal: c.signal }).finally(() => clearTimeout(t));
+    if (!r.ok) throw new Error("en vivo " + r.status); const j = await r.json(); if (j.apagado) { MV.pausa = Date.now() + 36e5; return null } return j.l || [];
+  }
+  // infos = lo que devuelve infoP de cada partido en juego. Devuelve los mid con datos nuevos
+  async function rapido(infos) {
+    if (Date.now() < MV.pausa || !infos.length) return [];
+    try {
+      if (Date.now() - MV.ixT > 60000) { const l = await mvPedir(); if (!l) return []; MV.ix = l; MV.ixT = Date.now(); MV.de = {} }
+      for (const i of infos) if (!(i.mid in MV.de) && i.eq && i.eq.length === 2) { const c = MV.ix.filter(x => COMUN.equipo(x.h, i.eq[0]) > 0 && COMUN.equipo(x.a, i.eq[1]) > 0 && (!x.k || Math.abs(Date.parse(x.k) - Date.parse(i.hora)) < 3 * 3600e3)); MV.de[i.mid] = c.length === 1 ? c[0].id : null }
+      const ids = [...new Set(infos.map(i => MV.de[i.mid]).filter(Boolean))]; if (!ids.length) return [];
+      const l = await mvPedir(ids.join(",")); if (!l) return []; MV.t = Date.now(); const nuevos = [];
+      for (const i of infos) { const d = l.find(x => x.id === MV.de[i.mid]); if (!d) continue; const a = MV.d[i.mid]; if (!a || a.u !== d.u || JSON.stringify(a.j) !== JSON.stringify(d.j)) nuevos.push(i.mid); d.t = Date.now(); MV.d[i.mid] = d }
+      return nuevos;
+    } catch (e) { MV.pausa = Date.now() + 30000; COMUN.anota("bet365 en vivo", e); return [] }
+  }
+  // Suma lo de bet365 a la planilla de ESPN: vale el mayor de los dos
+  function unir(x, mid) {
+    const d = MV.d[mid]; if (!x || x.sin || x.est !== "in" || !d || Date.now() - d.t > 40000) return x;
+    for (const [n, sh, ar] of d.j) { if (!sh) continue; const j = COMUN.elegir(n, x.jug); if (!j) continue; if (sh > (+j.v.totalShots || 0)) j.v.totalShots = sh; if (ar > (+j.v.shotsOnTarget || 0)) j.v.shotsOnTarget = ar }
+    const g = /^(\d+)-(\d+)$/.exec(d.sc || ""); if (g) { x.gl = g[1]; x.gv = g[2] }
+    if (d.m && /^(first|second)_half$/.test(d.fa)) { x.reloj = d.m + "'"; x.et = 0; x.det = "" } x.mv = d; return x;
+  }
+  // Chance de la pata según la cuota en vivo de bet365 (sin su ganancia). null si no la publica, si está suspendida o es vieja
+  function mercado(x, pt, v) {
+    const d = x && x.mv; if (!d || v.ok || v.sale || Date.now() - d.t > 25000 || !(pt.s === "remates" || pt.s === "al_arco")) return null;
+    const k = pt.s === "al_arco" ? "a|" : "r|", L = Object.keys(d.q).filter(z => z.startsWith(k)).map(z => ({ n: z.slice(2), q: d.q[z] })), j = COMUN.elegir(pt.jug, L), o = j && j.q[v.nec]; return o ? Math.min(.98, Math.pow(1 / o, 1.08)) : null;
+  }
+
   // Barridas: solo las da Sofascore. sinVivo dice, antes de apostar, si hoy se van a poder seguir
   const sinVivo = s => STAT[s] === null ? Date.now() < sfMuerto ? "no" : "quizas" : "";
-  window.VIVO = { partido, pata, liga, buscarJug, sinVivo };
+  window.VIVO = { partido: async p => unir(await partido(p), p.mid), pata, liga, buscarJug, sinVivo, rapido, unir, mercado, rapidoOk: () => Date.now() - MV.t < 20000 };
 })();
