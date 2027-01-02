@@ -5,3 +5,4 @@ for (;;) { const o = {}, O = []; for (const S of await Promise.all(ids.map(i => 
   const A = o.Ausar || {}, W = o["Ja'Kobe"] || {}, ev = [A.r >= 7 && A.a >= 7 ? "AUSAR" : "", W.ft >= 2 ? "WALTER" : "", A.fin ? "FIN-DET" : "", W.fin ? "FIN-TOR" : ""].filter(Boolean); if (ev.length || Date.now() - t0 > 240000) { console.log("» " + (ev.join("+") || "SIGUE") + " || " + O.join(" · ")); break; } await new Promise(r => setTimeout(r, 6000)); }
 // 1798856036
 // 1798856306
+// 1798857207
