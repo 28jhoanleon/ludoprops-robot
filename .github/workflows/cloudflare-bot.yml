@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["cloudflare/worker.js", "cloudflare/gist.js", "cloudflare/turnos.js", "cloudflare/futuro.js", "cloudflare/vivo.js", "cloudflare/wrangler.toml"]
+    paths: ["cloudflare/worker.js", "cloudflare/gist.js", "cloudflare/turnos.js", "cloudflare/futuro.js", "cloudflare/vivo.js", "robot/clave-app.mjs", "cloudflare/wrangler.toml"]
 jobs:
   publicar:
     runs-on: ubuntu-24.04
