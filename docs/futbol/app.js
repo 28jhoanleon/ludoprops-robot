@@ -2016,6 +2016,8 @@ function portada(l) {
 }
 // La escena sube hasta el borde de la pantalla, por detrás del encabezado: mido cuánto hay arriba
 function ubicaPortada() { const h = document.querySelector("#main .port"); if (!h) return; const m = $("main"), y = Math.round(m.getBoundingClientRect().top + scrollY); if (y > 0 && y < 260) m.style.setProperty("--hyp", y + "px") }
+// Si el encabezado cambia de alto después de dibujar (avisos del sistema, letra que termina de cargar), la escena se acomoda en el mismo cuadro y no pega un saltito a los 5 segundos
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => ubicaPortada()); for (let e = $("main") && $("main").previousElementSibling; e; e = e.previousElementSibling) ro.observe(e, { box: "border-box" }); } addEventListener("resize", () => ubicaPortada());
 function vRegistro() {
   const sigue = r => r.estado === "cashout" && !r.sinCO && r.patas.some(p => p.res == null && !p.nulo);
   const enTab = r => REG_TAB === "resueltas" ? r.estado !== "pendiente" : (r.estado === "pendiente" || sigue(r));
